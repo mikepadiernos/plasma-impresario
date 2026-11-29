@@ -1235,9 +1235,19 @@ private:
    * Inbox shows several accounts */
   QString forAccountOf(const Imap::Mailbox::Model *model,
                        const QString &text) const;
+  enum class UnifiedFolder {
+    Inbox,
+    Junk,
+  };
   /** @short Show the INBOX of all accounts in one list, or go back to the
    * folder which was shown before */
   void setUnifiedInbox(bool enabled, bool returnToFolder = true);
+  /** @short Show the Junk/Spam folders of all accounts in one list, or go back
+   * to the folder which was shown before */
+  void setUnifiedSpam(bool enabled, bool returnToFolder = true);
+  /** @short Show one unified folder of all accounts, or leave it */
+  void setUnifiedFolder(UnifiedFolder folder, bool enabled,
+                        bool returnToFolder = true);
   void syncUnifiedSources();
   void updateUnifiedStates();
   QStringList unifiedAccountIds() const;
@@ -1689,11 +1699,13 @@ private:
   Imap::Mailbox::UnifiedMsgListModel *m_unifiedModel = nullptr;
   Imap::Mailbox::PrettyUnifiedMsgListModel *m_prettyUnifiedModel = nullptr;
   bool m_unifiedInbox = false;
+  UnifiedFolder m_unifiedFolder = UnifiedFolder::Inbox;
   QAction *m_actionUnifiedInbox = nullptr;
+  QAction *m_actionUnifiedSpam = nullptr;
   QMenu *m_unifiedAccountsMenu = nullptr;
-  /** The folder to go back to when the Unified Inbox is left */
+  /** The folder to go back to when the unified list is left */
   QString m_unifiedReturnMailbox;
-  /** Whether threading could be chosen before the Unified Inbox disabled it */
+  /** Whether threading could be chosen before the unified list disabled it */
   bool m_unifiedThreadingEnabled = true;
   /** Search-across orchestration extracted from MainWindow for focused
    * decomposition */
