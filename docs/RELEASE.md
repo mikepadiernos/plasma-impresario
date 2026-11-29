@@ -1,27 +1,31 @@
 # Release readiness
 
-**[Documentation](README.md)** · **[Roadmap](ROADMAP.md)** ·
+**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
 **[Pending tasks](TODO.md)** · **[Bugs](BUGS.md)** ·
 **[Caveats](CAVEATS.md)** · **[Installation](INSTALL.md)** ·
 **[Security](../SECURITY.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
-The [M11](ROADMAP.md#m11-release-readiness-and-polish) criteria a Plasma
-Impresario release has to meet, the known issues its notes must state, and how
-to hand the work on
-([#54](https://github.com/mikepadiernos/plasma-impresario/issues/54)). This
-page records the state on 2026-11-28.
+This page is the source of truth for whether Plasma Impresario can be
+released: the [M11](ROADMAP.md#m11-release-readiness-and-polish) release
+criteria, the known issues that release notes must state, and the triage of
+every open bug and caveat
+([#54](https://github.com/mikepadiernos/plasma-impresario/issues/54),
+[#137](https://github.com/mikepadiernos/plasma-impresario/issues/137)). The
+criteria and triage were recorded on 2026-11-28; bug and caveat counts were
+checked again as of 2026-11-29.
 
-Legend: ![Met][met] · ![Pending][pending] · ![Not met][not-met] ·
-![Blocker][blocker] · ![Known issue][known-issue] ·
-![Session check][session-check]
+Legend: ![Met][met] criterion met · ![Pending][pending] work started, not
+verified · ![Not met][not-met] criterion open · ![Blocker][blocker] breaks a
+criterion · ![Known issue][known-issue] meets the criteria, documented ·
+![Session check][session-check] part of it can be confirmed only in a real
+Plasma session · ![Needs verification][needs-verification] no verdict yet
 
 > [!IMPORTANT]
 >
-> Plasma Impresario is **not ready to ship**. No open bug or caveat blocks a
-> release, but two criteria are still open: the renderer sandbox on Ubuntu
-> and use in a real Plasma session. See the
-> [decision](#release-decision).
+> Plasma Impresario is **not ready to ship**. No triaged bug or caveat blocks
+> a release, but two criteria are still open: use in a real Plasma session
+> and the renderer sandbox on Ubuntu. See the [decision](#release-decision).
 
 ## Contents
 
@@ -29,18 +33,21 @@ Legend: ![Met][met] · ![Pending][pending] · ![Not met][not-met] ·
 - [Release criteria](#release-criteria)
 - [Known issues](#known-issues)
 - [Triage](#triage)
-- [Handoff](#handoff)
+- [Release process](#release-process)
   - [Where the work is tracked](#where-the-work-is-tracked)
   - [Cutting a release](#cutting-a-release)
 
 ## Release decision
 
-| Question                                 | Answer                                                                                                                                                                                                                                     |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Can a release be made today?             | No.                                                                                                                                                                                                                                        |
-| What is missing?                         | [R7](#release-criteria) a real Plasma session ([M14](ROADMAP.md#m14-real-plasma-session-verification)) and [R8](#release-criteria) the renderer sandbox on Ubuntu ([#512](https://github.com/mikepadiernos/plasma-impresario/issues/512)). |
-| Do open bugs or caveats block a release? | No. There are no open bugs, and every open caveat is a documented known issue.                                                                                                                                                             |
-| What do users have to be told?           | The [known issues](#known-issues), in the release notes.                                                                                                                                                                                   |
+| Question                                 | Answer                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Can a release be made today?             | ![Not met][not-met] No.                                                                                                                                                                                                                                                                                              |
+| What is missing?                         | [R7](#release-criteria), a real Plasma session ([M14](ROADMAP.md#m14-real-plasma-session-verification), [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)), and [R8](#release-criteria), the renderer sandbox on Ubuntu ([#512](https://github.com/mikepadiernos/plasma-impresario/issues/512)). |
+| Do open bugs or caveats block a release? | No triaged one does. There are no open bugs, every triaged caveat is a documented known issue, and [#515](https://github.com/mikepadiernos/plasma-impresario/issues/515), opened after the triage, still needs a verdict.                                                                                            |
+| What do users have to be told?           | The [known issues](#known-issues), in the release notes.                                                                                                                                                                                                                                                             |
+
+The steps to finish M14 are kept in
+[pending tasks](TODO.md#m14-real-plasma-session-verification).
 
 ## Release criteria
 
@@ -84,15 +91,24 @@ Every open bug and caveat was checked against the
 [release criteria](#release-criteria) on 2026-11-28
 ([#137](https://github.com/mikepadiernos/plasma-impresario/issues/137)).
 
-| Result                          | Count | Meaning                                                                                      |
-| ------------------------------- | ----- | -------------------------------------------------------------------------------------------- |
-| ![Blocker][blocker]             | 0     | Breaks a criterion; must be fixed before a release.                                          |
-| ![Known issue][known-issue]     | 45    | Meets the criteria; documented, with the main ones in the [known issues](#known-issues).     |
-| ![Session check][session-check] | 18    | Also a known issue, and part of it can be confirmed only in a real Plasma session (R7, M14). |
+| Result                          | Count on 2026-11-28 | Meaning                                                                                      |
+| ------------------------------- | ------------------- | -------------------------------------------------------------------------------------------- |
+| ![Blocker][blocker]             | 0                   | Breaks a criterion; must be fixed before a release.                                          |
+| ![Known issue][known-issue]     | 45                  | Meets the criteria; documented, with the main ones in the [known issues](#known-issues).     |
+| ![Session check][session-check] | 18                  | Also a known issue, and part of it can be confirmed only in a real Plasma session (R7, M14). |
 
-**Bugs:** none open. All 9 reported bugs are closed; see [reported bugs](BUGS.md).
+As of 2026-11-29:
 
-**Caveats:** 45 open, all known issues.
+- **Bugs:** none open. All 10 reported bugs are closed; the latest,
+  [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532), was
+  fixed by [PR #535](https://github.com/mikepadiernos/plasma-impresario/pull/535)
+  after the triage. See [reported bugs](BUGS.md).
+- **Caveats:** 45 open. The table below has a verdict for 44 of them; it has
+  been kept current as caveats were resolved or, like
+  [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511),
+  added with a verdict.
+  [#515](https://github.com/mikepadiernos/plasma-impresario/issues/515) was
+  opened after the triage and has no verdict yet.
 
 <details>
 <summary>Verdict for each open caveat</summary>
@@ -143,10 +159,11 @@ Every open bug and caveat was checked against the
 | [#508](https://github.com/mikepadiernos/plasma-impresario/issues/508) | [Persistent outbox](CAVEATS.md#persistent-outbox)                                             |                                 | R1       | Interrupted messages wait for the user instead of risking a second delivery.                                       |
 | [#509](https://github.com/mikepadiernos/plasma-impresario/issues/509) | [Background header loading](CAVEATS.md#background-header-loading)                             |                                 | R3       | Bounded loading; other folders load when opened.                                                                   |
 | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) | [Release gate scope](CAVEATS.md#release-gate-scope)                                           |                                 | R5       | Gate passed; remaining gaps are documented residual risk.                                                          |
+| [#515](https://github.com/mikepadiernos/plasma-impresario/issues/515) | [Nextcloud files and share links](CAVEATS.md#nextcloud-files-and-share-links)                 |                                 |          | ![Needs verification][needs-verification] Opened after the triage; no verdict yet.                                 |
 
 </details>
 
-## Handoff
+## Release process
 
 ### Where the work is tracked
 
@@ -165,13 +182,14 @@ Every open bug and caveat was checked against the
 Once every criterion is met:
 
 1. Run the [release gate](release-gate.md#how-to-run) and the
-   [stabilization gate](stabilization-gate.md) on the commit to be
+   [stabilization gate](stabilization-gate.md#how-to-run) on the commit to be
    released, and record their results on their pages.
 2. Repeat the [triage](#triage) with the commands below; every open bug
    and caveat needs a verdict against the criteria.
 3. Set the version in `src/plasma-impresario-version`, which still reads
    Trojitá's `0.7-git`, and add a `<release>` entry to
-   `src/Gui/io.github.mikepadiernos.plasma_impresario.metainfo.xml`.
+   `src/Gui/io.github.mikepadiernos.plasma_impresario.metainfo.xml`, whose
+   newest entry is still Trojitá's 0.7 from 2016.
 4. Tag the commit on `main` and publish release notes that list the known
    issues.
 5. Update the [supported versions](../SECURITY.md#supported-versions) in the
@@ -185,6 +203,7 @@ gh issue list --label caveat --state open --limit 100
 [blocker]: https://img.shields.io/badge/Blocker-cf222e
 [known-issue]: https://img.shields.io/badge/Known_issue-bc4c00
 [met]: https://img.shields.io/badge/Met-1a7f37
+[needs-verification]: https://img.shields.io/badge/Needs_verification-0969da
 [not-met]: https://img.shields.io/badge/Not_met-cf222e
 [pending]: https://img.shields.io/badge/Pending-9a6700
 [session-check]: https://img.shields.io/badge/Session_check-0969da

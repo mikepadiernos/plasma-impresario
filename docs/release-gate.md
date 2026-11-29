@@ -1,22 +1,22 @@
 # Release gate
 
-**[Documentation](README.md)** · **[Roadmap](ROADMAP.md)** ·
+**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
 **[Release readiness](RELEASE.md)** · **[Pending tasks](TODO.md)** ·
 **[Caveats](CAVEATS.md)** · **[Stabilization gate](stabilization-gate.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
-The [M11](ROADMAP.md#m11-release-readiness-and-polish) checks a release
-candidate has to pass before it is tagged
+This page is the source of truth for the
+[M11](ROADMAP.md#m11-release-readiness-and-polish) checks a release candidate
+has to pass before it is tagged
 ([#482](https://github.com/mikepadiernos/plasma-impresario/issues/482)):
 formatting, supported dependency versions, a reproducible build, the full test
 suite with a coverage report, and static analysis without unreviewed findings.
-It is criterion [R5](RELEASE.md#release-criteria). This page lists the checks,
-how to run them, the result recorded on 2026-11-28 and the review of every
-accepted finding.
+Passing it is release criterion [R5](RELEASE.md#release-criteria). It records
+the result of 2026-11-28 and the review of every accepted finding.
 
 Legend: ![Pass][pass] passes · ![Excluded][excluded] left out, with the
-reason · ![Baseline][baseline] accepted after review · ![Residual risk][risk]
-known gap, tracked
+reason · ![Baseline][baseline] accepted after review · ![Fixed][fixed] found
+and fixed · ![Residual risk][risk] known gap, tracked
 
 > [!NOTE]
 >
@@ -38,13 +38,13 @@ known gap, tracked
 
 ## Checks
 
-| Check               | What it runs                                                                                                                                                                                         | Fails when                                                |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Formatting          | `clang-format --dry-run -Werror` with the project style, `tools/release/clang-format`, on every C++ file in `src/` and `tests/`                                                                      | A file outside the formatting baseline is not formatted   |
-| Dependency versions | Configures the coverage build; `cmake/DependencyVersions.cmake` writes what CMake found, and the gate compares each version with the declared minimum                                                | A dependency is older than its minimum                    |
-| Reproducible build  | Two clean Release builds in `build-release-repro` with `SOURCE_DATE_EPOCH` and `QT_RCC_SOURCE_DATE_OVERRIDE` set to the commit time and ccache off; compares the SHA-256 of every binary and library | Any binary differs between the builds                     |
-| Tests with coverage | `ctest` in a Debug build with `--coverage`, then `gcovr` over `src/`, without the bundled `qwwsmtpclient`                                                                                            | Any test fails                                            |
-| Static analysis     | `run-clang-tidy` over `src/` with correctness checks only: the core, C++ and Unix analyzers, `VirtualCall`, and five `bugprone` checks                                                               | A finding is not in the reviewed static analysis baseline |
+| Check               | What it runs                                                                                                                                                                                                                                         | Fails when                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Formatting          | `clang-format --dry-run -Werror` with the project style, `tools/release/clang-format`, on every tracked C++ file (`*.cpp`, `*.h`) in `src/` and `tests/`                                                                                             | A file outside the formatting baseline is not formatted   |
+| Dependency versions | Configures the coverage build; `cmake/DependencyVersions.cmake` writes what CMake found, and the gate compares each version with the declared minimum                                                                                                | A dependency is older than its minimum                    |
+| Reproducible build  | Two clean Release builds without tests in `build-release-repro`, with `SOURCE_DATE_EPOCH` and `QT_RCC_SOURCE_DATE_OVERRIDE` set to the commit time and ccache off; compares the SHA-256 of every binary and library                                  | Any binary differs between the builds                     |
+| Tests with coverage | `ctest --timeout 900` in a Debug build compiled with `--coverage -O0`, then `gcovr` over `src/`, without the bundled `qwwsmtpclient`                                                                                                                 | Any test fails                                            |
+| Static analysis     | `run-clang-tidy` over `src/` with correctness checks only: the core, C++ and Unix analyzers, `VirtualCall`, and five `bugprone` checks (use after move, dangling handle, undefined memory manipulation, infinite loop and unhandled self-assignment) | A finding is not in the reviewed static analysis baseline |
 
 The dependency minimums are declared in `CMakeLists.txt`: Qt 6.7.0, KDE
 Frameworks and ECM 6.26.0, Sonnet 6.21.0, and Gpgmepp and QGpgme 1.24.0.
@@ -55,9 +55,11 @@ Frameworks and ECM 6.26.0, Sonnet 6.21.0, and Gpgmepp and QGpgme 1.24.0.
 tools/dev-container/run.sh sh tools/dev-container/release-gate.sh -E Cryptography_PGP
 ```
 
-Arguments go to `ctest`. The gate keeps going after a failure, ends with a
-summary of each check, and exits non-zero if one failed. A full run takes about
-50 minutes on the machine below.
+Arguments go to `ctest`. The script is
+`tools/dev-container/release-gate.sh`; it keeps going after a failure and ends
+with a summary of each check. It exits with status 1 if a check failed, or 2
+if a check was skipped and the gate is **Incomplete**. A full run takes about
+50 minutes on the machine in the [result](#result).
 
 | Variable or path                             | Effect                                                                              |
 | -------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -71,8 +73,8 @@ summary of each check, and exits non-zero if one failed. A full run takes about
 > [!WARNING]
 >
 > Do not edit or commit tracked files while the gate runs. The version string
-> comes from `git describe --dirty`, so a change during the run makes the two
-> reproducibility builds differ.
+> comes from `git describe --dirty` (`cmake/ImpresarioVersion.cmake`), so a
+> change during the run makes the two reproducibility builds differ.
 
 ## Result
 
@@ -95,8 +97,9 @@ figures are the baseline for the next release.
 
 ## Baseline review
 
-Both baselines live in `tools/release/`. The gate reports a baseline entry that
-no longer applies, so the lists only shrink.
+Both baselines live in `tools/release/`. The gate lists baseline entries that
+no longer apply, such as a file that is now formatted ("formatted, remove from
+the baseline"), without failing; remove them so the lists only shrink.
 
 ### Formatting baseline
 
@@ -109,7 +112,8 @@ then leaves the baseline. New files are never added.
 ### Static analysis baseline
 
 `clang-tidy-baseline.txt` lists each accepted finding as file, check and
-message, without the line number, which moves with edits.
+message, without the line number, which moves with edits. Its nine entries
+are grouped below.
 
 | Finding                                                                                         | Status                | Why it is accepted                                                                                                                                   |
 | ----------------------------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,20 +125,19 @@ message, without the line number, which moves with edits.
 
 ## Found while running the gate
 
-- ![Pass][pass] **Three panels called a virtual method from their
+- ![Fixed][fixed] **Three panels called a virtual method from their
   constructors.** `ContactPanel`, `MessageDetailsPanel` and
   `RelatedMessagesPanel` called `refresh()` while being constructed. The calls
   now name the class's own `refresh()` explicitly, which is what ran before.
-- ![Pass][pass] **A link menu relied on an implicit check.** In
+- ![Fixed][fixed] **A link menu relied on an implicit check.** In
   `SimplePartWidget`, the context menu read the link text from a request that
   was checked only through an empty link address, which the analyzer could
   not follow. The menu now checks the request itself.
-- ![Pass][pass] **The first run passed without checking anything.** The
+- ![Fixed][fixed] **The first run passed without checking anything.** The
   pattern that extracts findings rejected check names with capitals, such as
   `NewDeleteLeaks`, so the first analysis reported nothing. The pattern was
   fixed and the gate rerun.
-
-- ![Pass][pass] **A settings handler hid a label after guarding itself.**
+- ![Fixed][fixed] **A settings handler hid a label after guarding itself.**
   In M12, the Nextcloud **Connect…** handler in `SettingsGroups.cpp`
   created a `QPointer` guard of the group before hiding the status label,
   so the analyzer treated the group as possibly null. The label is now hidden
@@ -142,16 +145,21 @@ message, without the line number, which moves with edits.
 
 ## Residual risk
 
+These limits are recorded in the
+[release gate scope caveat](CAVEATS.md#release-gate-scope) and the
+[sanitizers caveat](CAVEATS.md#sanitizers-and-data-races).
+
 | Risk                                                                                        | Status                 | Tracked in                                                            |
 | ------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------- |
 | No hosted CI runs the gate; a regression shows up only at the next manual run               | ![Residual risk][risk] | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) |
 | Reproducibility is checked in one directory on one machine, not across build paths or hosts | ![Residual risk][risk] | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) |
-| 763 inherited files are outside the formatting check                                        | ![Residual risk][risk] | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) |
+| 761 inherited files are outside the formatting check                                        | ![Residual risk][risk] | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) |
 | `test_Cryptography_PGP` is left out in the container                                        | ![Residual risk][risk] | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) |
 | Data races are not checked; ThreadSanitizer needs a Qt built for it                         | ![Residual risk][risk] | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507) |
 | Nothing here runs in a Plasma session                                                       | ![Residual risk][risk] | [M14](ROADMAP.md#m14-real-plasma-session-verification)                |
 
 [baseline]: https://img.shields.io/badge/Baseline-0969da
 [excluded]: https://img.shields.io/badge/Excluded-6e7781
+[fixed]: https://img.shields.io/badge/Fixed-1a7f37
 [pass]: https://img.shields.io/badge/Pass-1a7f37
 [risk]: https://img.shields.io/badge/Residual_risk-bc4c00

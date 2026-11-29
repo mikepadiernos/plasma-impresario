@@ -1,20 +1,27 @@
 # Performance and resource use
 
-**[Documentation](README.md)** · **[Roadmap](ROADMAP.md)** ·
+**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
 **[Pending tasks](TODO.md)** · **[Bugs](BUGS.md)** ·
 **[Caveats](CAVEATS.md)** · **[Edge cases](EDGE.md)** ·
+**[Stabilization gate](stabilization-gate.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
-Workload measurements for large folders, long conversations, bulk changes and
-attachments, recorded on 2026-11-27 for
-[#131](https://github.com/mikepadiernos/plasma-impresario/issues/131). Limits
+This page is the source of truth for the workload measurements and budgets of
+large folders, long conversations, bulk changes, attachments, the offline
+search index and background header loading. The measurements were recorded on
+2026-11-27 and 2026-11-28 for
+[#131](https://github.com/mikepadiernos/plasma-impresario/issues/131),
+[#52](https://github.com/mikepadiernos/plasma-impresario/issues/52),
+[#357](https://github.com/mikepadiernos/plasma-impresario/issues/357) and
+[#379](https://github.com/mikepadiernos/plasma-impresario/issues/379). Limits
 found here are tracked as the
 [performance caveat](CAVEATS.md#performance-and-resource-use)
 ([#506](https://github.com/mikepadiernos/plasma-impresario/issues/506)).
 
 Legend: ![Within budget][within-budget] stays inside its time and
 responsiveness budgets · ![Limitation][limitation] known limitation, see
-[caveats](CAVEATS.md) · ![Not measured][not-measured] no measurement yet
+[caveats](CAVEATS.md) · ![Not measured][not-measured] no measurement yet ·
+![Backlog][backlog] project board status
 
 > [!NOTE]
 >
@@ -41,7 +48,9 @@ responsiveness budgets · ![Limitation][limitation] known limitation, see
 
 The workloads live in `tests/Imap/test_Imap_Workloads.cpp` and run with the
 rest of the suite. By default they only check correctness; the variables below
-turn on the budgets, change the sizes and write a report.
+turn on the [budgets](#budgets), change the sizes and write a report. The
+[stabilization gate](stabilization-gate.md#how-to-run) runs them with budgets
+on.
 
 ```bash
 cmake --build build --target test_Imap_Workloads
@@ -73,6 +82,8 @@ stop responding.
 
 ## Results
 
+Recorded on 2026-11-27 in the [environment](#environment) above.
+
 | Workload                                 | Size                                 | Time       | Longest pass | Memory                             | Status                          |
 | ---------------------------------------- | ------------------------------------ | ---------- | ------------ | ---------------------------------- | ------------------------------- |
 | Large-folder sync                        | 50,000 messages                      | ~215 ms    | not measured | +44 MiB, about 0.9 KiB per message | ![Within budget][within-budget] |
@@ -92,6 +103,9 @@ not measured separately.
 The same workloads with `IMPRESARIO_WORKLOAD_SCALE=4`, run once to show how
 they grow. Budgets are not enforced at this scale.
 
+<details>
+<summary>Results at four times the size</summary>
+
 | Workload                                 | Size                       | Time   | Longest pass | Memory   |
 | ---------------------------------------- | -------------------------- | ------ | ------------ | -------- |
 | Large-folder sync                        | 200,000 messages           | 1.24 s | —            | +173 MiB |
@@ -102,6 +116,8 @@ they grow. Budgets are not enforced at this scale.
 | Removal reported as one `VANISHED` range | 40,000 of 200,000 messages | 8.06 s | 8.06 s       | —        |
 | Message with many attachments            | 800 attachments            | 5 ms   | —            | —        |
 | Large attachment opened                  | 80 MiB                     | 193 ms | 157 ms       | +83 MiB  |
+
+</details>
 
 ## Live server
 
@@ -134,10 +150,10 @@ not part of `ctest`.
 The first profile showed three costs that the fake-server workloads could not
 see, because they do not include the window:
 
-- Every changed message updated every message action at once, and the Delete
-  action set its icon again each time, which repainted every button showing
-  it. The window now updates its actions once after each burst of changes, and
-  only changes the Delete action when its mode changes.
+- Every changed message updated every message action at once. The window now
+  updates its actions once after each burst of changes.
+- The Delete action set its icon again each time, which repainted every button
+  showing it. It now changes only when its mode changes.
 - The message list restored its scroll position after each run of inserted or
   removed rows, which laid out the whole list again each time. It now restores
   the position once, before the list is painted again.
@@ -226,6 +242,18 @@ connection is free, once per batch: 90 batches of older messages take about
 4.5 s of waiting. Against a real server, each batch also waits for the server's
 answer, and anything the user asks for in the meantime goes first.
 
+> [!NOTE]
+>
+> This measurement predates two later changes from 2026-11-28
+> ([PR #528](https://github.com/mikepadiernos/plasma-impresario/pull/528),
+> commits `7fb6d801` and `7cad405d`): headers already in the cache no longer
+> count toward the 5,000-message limit, which now applies only to headers
+> fetched from the server, and a message the server leaves out of its answer is
+> asked for once more during the same synchronization. It has not been
+> repeated since. See the
+> [background header loading caveat](CAVEATS.md#background-header-loading)
+> ([#509](https://github.com/mikepadiernos/plasma-impresario/issues/509)).
+
 ## Findings
 
 - ![Within budget][within-budget] Sync, conversations, bulk flag changes and
@@ -276,17 +304,19 @@ because of the limitation above; lower it when removals are batched.
 | `backfill-older-headers`  | 60,000 ms   | 250 ms       |
 
 The budgets are several times the measured values so that slower machines and
-loaded CI runners pass; they catch large regressions, not small ones.
+loaded CI runners pass; they catch large regressions, not small ones. The
+search index budgets are listed under [search index](#search-index).
 
 ## Not measured yet
 
-| Area                                 | Status                        | Plan                                                                                          |
-| ------------------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------- |
-| Network latency                      | ![Not measured][not-measured] | Repeat the [live workloads](#live-server) with added latency, or against a remote test server |
-| A Release build                      | ![Not measured][not-measured] | Repeat the same workloads in a Release build                                                  |
-| Painting the message list and reader | ![Not measured][not-measured] | Measure with the GUI drawing, in a Plasma session                                             |
-| Startup time                         | ![Not measured][not-measured] | Planned in M13 ([#145](https://github.com/mikepadiernos/plasma-impresario/issues/145))        |
+| Area                                 | Status                        | Plan                                                                                                        |
+| ------------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Network latency                      | ![Not measured][not-measured] | Repeat the [live workloads](#live-server) with added latency, or against a remote test server               |
+| A Release build                      | ![Not measured][not-measured] | Repeat the same workloads in a Release build                                                                |
+| Painting the message list and reader | ![Not measured][not-measured] | Measure with the GUI drawing, in a Plasma session                                                           |
+| Startup time                         | ![Not measured][not-measured] | Planned in M13 ([#145](https://github.com/mikepadiernos/plasma-impresario/issues/145), ![Backlog][backlog]) |
 
+[backlog]: https://img.shields.io/badge/Backlog-6e7781
 [limitation]: https://img.shields.io/badge/Limitation-bc4c00
 [not-measured]: https://img.shields.io/badge/Not_measured-6e7781
 [within-budget]: https://img.shields.io/badge/Within_budget-1a7f37
