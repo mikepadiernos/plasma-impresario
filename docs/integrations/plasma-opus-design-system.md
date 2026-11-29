@@ -182,14 +182,14 @@ paths.
 
 Recommended baseline options by surface:
 
-| Surface | Recommended context-menu groups |
-| ------- | ------------------------------- |
-| File/list/tree views | Open/open with, open in new tab or pane, cut/copy/paste, rename/delete, sort or view options, properties/details |
-| Toolbars | Customize toolbar, icon or text mode (where supported), icon size, reset defaults |
-| Tabs/tab bars | New tab, duplicate or reopen where available, close/close others, move to pane/window, tab display options |
-| Side panels and embedded panes | Show/hide panel, placement options (where supported), panel-specific settings, refresh |
-| Status/location surfaces | Relevant toggles, visibility and style options, quick access to owning settings page |
-| Empty/background areas | New item actions, paste, refresh, view/layout toggles, access to related settings |
+| Surface                        | Recommended context-menu groups                                                                                  |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| File/list/tree views           | Open/open with, open in new tab or pane, cut/copy/paste, rename/delete, sort or view options, properties/details |
+| Toolbars                       | Customize toolbar, icon or text mode (where supported), icon size, reset defaults                                |
+| Tabs/tab bars                  | New tab, duplicate or reopen where available, close/close others, move to pane/window, tab display options       |
+| Side panels and embedded panes | Show/hide panel, placement options (where supported), panel-specific settings, refresh                           |
+| Status/location surfaces       | Relevant toggles, visibility and style options, quick access to owning settings page                             |
+| Empty/background areas         | New item actions, paste, refresh, view/layout toggles, access to related settings                                |
 
 Cross-app context-menu rules:
 
@@ -198,6 +198,42 @@ Cross-app context-menu rules:
 - Keep destructive actions separated and clearly labeled.
 - Provide keyboard-accessible equivalents for context-menu actions.
 - Do not expose private cross-app state changes through context menus.
+
+## Shared layout and customization decisions (Plasma Opus-derived)
+
+To keep both apps consistent and equally customizable where feature scope
+overlaps, adopt these shared decisions from Plasma Opus design and refinement
+plans (`docs/philosophy/designs.md`, `docs/refinements/01-menus.md`,
+`02-layouts.md`, `03-interaction.md`, `04-settings.md`):
+
+1. **Five-region layout model:** treat header, left column, middle workspace,
+   right column and footer as the common structural model, while allowing
+   sliding and floating panes outside fixed regions.
+2. **Unified customization mode:** provide one explicit customization mode for
+   rearranging layout and toolbar content; keep it separate from normal use
+   modes and reversible.
+3. **Region-aware toolbar placement:** support toolbars across major regions,
+   including per-column top/bottom placements where applicable, not only one
+   global toolbar row.
+4. **Parity for items + widgets:** toolbar customization should include both
+   action items and compatible widgets, preserving context ownership.
+5. **Context-scoped action availability:** menus, toolbars and context menus
+   must reflect active pane, selection, location and provider capability.
+6. **Preserve user customization:** avoid silently discarding saved layouts,
+   toolbar order, custom entries or shortcuts; apply new defaults only for new
+   setups or explicit reset.
+7. **Per-surface reset semantics:** allow targeted reset/revert for a specific
+   toolbar or layout scope without wiping unrelated customizations.
+8. **Keyboard and accessibility parity:** customization, context-menu actions
+   and pane targeting must remain keyboard-reachable and screen-reader friendly,
+   without relying on color alone or pointer-only interactions.
+9. **Clear pane targeting:** for dual/multi-pane workflows, make source and
+   destination explicit in labels and action state, including context menus.
+10. **Narrow-window and RTL resilience:** keep layout/customization usable under
+    small windows, high DPI, long translations and right-to-left layout.
+
+When one app cannot offer equivalent customization depth yet, document the gap,
+its fallback behavior and migration path rather than diverging silently.
 
 ## Interface-structure alignment (from `docs/philosophy/designs.md`)
 
@@ -362,6 +398,10 @@ For both Plasma Impresario and Plasma Opus:
 - [ ] Support settings category label modes including icon + title on the right of the icon.
 - [ ] Keep toolbar customization parity for items and widgets, with reversible behavior.
 - [ ] Provide context menus on major interactive surfaces with stable, context-appropriate option groups.
+- [ ] Keep shared five-region layout + sliding/floating pane model behavior aligned where scope overlaps.
+- [ ] Preserve user customizations by default and limit resets to explicit, scoped actions.
+- [ ] Keep menu/toolbar/context-menu action availability synchronized with active pane, selection and location.
+- [ ] Verify keyboard + screen-reader access for customization and context actions in both apps.
 
 ## Recommended next step
 
