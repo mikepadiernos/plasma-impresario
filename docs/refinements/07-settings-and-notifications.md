@@ -1,34 +1,66 @@
 # Settings and notifications refinement
 
-**[Documentation](../README.md)** · **[Roadmap: M13](../ROADMAP.md#m13-refinements)** ·
+**[Documentation](../README.md)** ·
+**[Roadmap: M13](../ROADMAP.md#m13-refinements)** ·
 **[Refinements](README.md)** ·
 **[Previous: Security and privacy](06-security-and-privacy.md)** ·
-**[Next: Desktop, services and assets](08-desktop-services-and-assets.md)**
+**[Next: Desktop, services, and assets](08-desktop-services-and-assets.md)**
 
-Refines settings organization, defaults, workspace preferences, notifications,
-status output and background-task feedback. Board statuses are as of
-2026-11-25.
+This page is the source of truth for the M13.08 plan: its goal, acceptance
+criteria and current baseline. The [roadmap](../ROADMAP.md#m13-refinements)
+owns the item list and the
+[project board](https://github.com/users/mikepadiernos/projects/4) owns status;
+statuses are as of 2026-11-29.
 
-Legend: ![Backlog][backlog] on the project board, not started
+Legend: ![Backlog][backlog] on the project board, not started ·
+![Merged][merged] merged into `main`
 
-| Roadmap subsection                                                  | Issue                                                               | Board               |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------- |
-| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Backlog][backlog] |
+| Roadmap subsection                                                  | Parent issue                                                        | Board               | Items        |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------- | ------------ |
+| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Backlog][backlog] | 9, none done |
 
-## Current state
+## Goal
 
-Settings open from **Application › Settings…** and account settings from
-**Application › Account Settings…** or an account's header menu. When a
-background account needs attention, a desktop notification offers **Open
-Account** and, where relevant, **Sign In**. Settings and workspace
-configuration work is planned in
+Refine settings organization, defaults, workspace preferences, notifications,
+status output and background-task feedback so that settings are easy to find
+and predictable, notifications stay useful without noise, and background
+failures are visible.
+
+## Acceptance criteria
+
+- Settings are discoverable and legible without requiring deep product
+  knowledge.
+- Notification behavior remains useful without becoming noisy or invasive.
+- Background failures are visible, actionable, and understandable.
+- Defaults and overrides remain predictable across app restarts and account
+  changes.
+
+## Current baseline
+
+No M13.08 work has started. Settings and workspace configuration were built in
 [M08](../ROADMAP.md#m08-settings-and-workspace-configuration)
 ([#9](https://github.com/mikepadiernos/plasma-impresario/issues/9),
-![Backlog][backlog]). A real Plasma session has not been verified.
+![Merged][merged]). The features this subsection refines:
 
-## Focus
+- **Settings:** **Application › Settings…** (`SettingsDialog`, with appearance
+  in `ThemeGroup`) and **Application › Account Settings…**, also on each
+  account's header menu.
+- **Notifications:** **Application › Configure Notifications…** configures the
+  `accountNeedsAttention`, `newMail` and `automationProblem` events. Each
+  folder has **Mailbox › Notify About New Mail**. When a background account
+  needs attention, the notification offers **Open Account** and, where
+  relevant, **Sign In**.
+- **Background activity:** **Application › Activity…** (`ActivityDialog`)
+  lists background work and its results.
 
-Every feature issue below is in the board's Backlog.
+Nothing has been checked in a real Plasma session; that is
+[M14: Real Plasma session verification](../ROADMAP.md#m14-real-plasma-session-verification)
+([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319),
+![Defined][defined]).
+
+## Refinements
+
+Every issue below is open and in the board's Backlog.
 
 | Refinement                                                                                                                | Issue                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -42,13 +74,13 @@ Every feature issue below is in the board's Backlog.
 | Confirm page-specific or global resets and distinguish app-owned settings from shared KDE data and credentials            | [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195) |
 | Keep settings search, keyboard navigation, and unsaved edits responsive while loading larger account or provider lists    | [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196) |
 
-## Acceptance criteria
+## Related caveats and issues
 
-- Settings are discoverable and legible without requiring deep product
-  knowledge.
-- Notification behavior remains useful without becoming noisy or invasive.
-- Background failures are visible, actionable, and understandable.
-- Defaults and overrides remain predictable across app restarts and account
-  changes.
+| Caveat                                                                                   | Issue                                                                 | Board               |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------- |
+| [Settings and workspaces](../CAVEATS.md#settings-and-workspaces)                         | [#496](https://github.com/mikepadiernos/plasma-impresario/issues/496) | ![Backlog][backlog] |
+| [New mail notifications and activity](../CAVEATS.md#new-mail-notifications-and-activity) | [#492](https://github.com/mikepadiernos/plasma-impresario/issues/492) | ![Backlog][backlog] |
 
 [backlog]: https://img.shields.io/badge/Backlog-6e7781
+[defined]: https://img.shields.io/badge/Defined-57606a
+[merged]: https://img.shields.io/badge/Merged-8250df

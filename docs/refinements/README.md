@@ -1,14 +1,20 @@
 # Refinements
 
-**[Documentation](../README.md)** · **[Roadmap: M13](../ROADMAP.md#m13-refinements)** ·
-**[Menus](menus/README.md)** · **[Toolbars](toolbars/README.md)** ·
+**[Documentation](../README.md)** ·
+**[Roadmap: M13](../ROADMAP.md#m13-refinements)** ·
+**[Menus](menus/README.md)** ·
+**[Toolbars](toolbars/README.md)** ·
 **[Interface design](../philosophy/designs.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
 These plans define the release-quality pass of roadmap milestone
-[M13: Refinements](../ROADMAP.md#m13-refinements), which follows core mail and
-integration work. Each numbered plan covers one M13 subsection; board statuses
-are as of 2026-11-25.
+[M13: Refinements](../ROADMAP.md#m13-refinements), which follows the core mail
+and integration work and comes before
+[M14: Real Plasma session verification](../ROADMAP.md#m14-real-plasma-session-verification)
+and
+[M15: Microsoft accounts and Exchange](../ROADMAP.md#m15-microsoft-accounts-and-exchange).
+Each numbered plan covers one M13 subsection. Board statuses are as of
+2026-11-29.
 
 Legend: ![Backlog][backlog] on the project board, not started ·
 ![Exists][exists] in the current code on `main` · ![Planned][planned] not
@@ -23,24 +29,27 @@ implemented yet
 
 ## Quality areas
 
-File numbers 00–10 map to roadmap subsections M13.01–M13.11. The M13 parent
-issue is [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15); it
+M13 progress: ![0 of 87 done](https://img.shields.io/badge/0%2F87-0%25-6e7781)
+— parent issue
+[#15](https://github.com/mikepadiernos/plasma-impresario/issues/15).
+
+File numbers 00–10 map to roadmap subsections M13.01–M13.11. The parent issue
 and every subsection and feature issue are open and in the board's Backlog
 column.
 
-| File                                                                                 | Roadmap subsection                      | Issue                                                               | Board               | Focus                                              |
-| ------------------------------------------------------------------------------------ | --------------------------------------- | ------------------------------------------------------------------- | ------------------- | -------------------------------------------------- |
-| [00 Cross-product quality](00-cross-product-quality.md)                              | [M13.01](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Backlog][backlog] | Acceptance, benchmarks and regression coverage     |
-| [01 Shell and interaction](01-shell-and-interaction.md)                              | [M13.02](../ROADMAP.md#m13-refinements) | [#21](https://github.com/mikepadiernos/plasma-impresario/issues/21) | ![Backlog][backlog] | Navigation, panes, focus and keyboard flow         |
-| [02 Accounts, sync and storage](02-accounts-sync-and-storage.md)                     | [M13.03](../ROADMAP.md#m13-refinements) | [#22](https://github.com/mikepadiernos/plasma-impresario/issues/22) | ![Backlog][backlog] | Setup, authentication, recovery and cache behavior |
-| [03 Mail organization and triage](03-mail-organization-and-triage.md)                | [M13.04](../ROADMAP.md#m13-refinements) | [#23](https://github.com/mikepadiernos/plasma-impresario/issues/23) | ![Backlog][backlog] | Folders, lists, unread state and bulk actions      |
-| [04 Reading, composition and attachments](04-reading-composition-and-attachments.md) | [M13.05](../ROADMAP.md#m13-refinements) | [#24](https://github.com/mikepadiernos/plasma-impresario/issues/24) | ![Backlog][backlog] | Reader, composer, drafts and attachments           |
-| [05 Search, sorting and automation](05-search-sorting-and-automation.md)             | [M13.06](../ROADMAP.md#m13-refinements) | [#25](https://github.com/mikepadiernos/plasma-impresario/issues/25) | ![Backlog][backlog] | Search, threading, sorting and rules               |
-| [06 Security and privacy](06-security-and-privacy.md)                                | [M13.07](../ROADMAP.md#m13-refinements) | [#26](https://github.com/mikepadiernos/plasma-impresario/issues/26) | ![Backlog][backlog] | Credentials, remote content and attachment safety  |
-| [07 Settings and notifications](07-settings-and-notifications.md)                    | [M13.08](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Backlog][backlog] | Preferences and background feedback                |
-| [08 Desktop, services and assets](08-desktop-services-and-assets.md)                 | [M13.09](../ROADMAP.md#m13-refinements) | [#28](https://github.com/mikepadiernos/plasma-impresario/issues/28) | ![Backlog][backlog] | Plasma, providers and Nextcloud                    |
-| [09 Calendar and contacts](09-calendar-and-contacts.md)                              | [M13.10](../ROADMAP.md#m13-refinements) | [#29](https://github.com/mikepadiernos/plasma-impresario/issues/29) | ![Backlog][backlog] | Scheduling and contact workflows                   |
-| [10 Notes, journal and workspaces](10-notes-journal-and-workspaces.md)               | [M13.11](../ROADMAP.md#m13-refinements) | [#30](https://github.com/mikepadiernos/plasma-impresario/issues/30) | ![Backlog][backlog] | Notes, editor context and workspaces               |
+| File                                                                                  | Subsection                              | Parent                                                              | Board               | Focus                                              |
+| ------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------- | ------------------- | -------------------------------------------------- |
+| [00 Cross-product quality](00-cross-product-quality.md)                               | [M13.01](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Backlog][backlog] | Acceptance, benchmarks and regression coverage     |
+| [01 Shell and interaction](01-shell-and-interaction.md)                               | [M13.02](../ROADMAP.md#m13-refinements) | [#21](https://github.com/mikepadiernos/plasma-impresario/issues/21) | ![Backlog][backlog] | Navigation, panes, focus and keyboard flow         |
+| [02 Accounts, sync, and storage](02-accounts-sync-and-storage.md)                     | [M13.03](../ROADMAP.md#m13-refinements) | [#22](https://github.com/mikepadiernos/plasma-impresario/issues/22) | ![Backlog][backlog] | Setup, authentication, recovery and cache behavior |
+| [03 Mail organization and triage](03-mail-organization-and-triage.md)                 | [M13.04](../ROADMAP.md#m13-refinements) | [#23](https://github.com/mikepadiernos/plasma-impresario/issues/23) | ![Backlog][backlog] | Folders, lists, unread state and bulk actions      |
+| [04 Reading, composition, and attachments](04-reading-composition-and-attachments.md) | [M13.05](../ROADMAP.md#m13-refinements) | [#24](https://github.com/mikepadiernos/plasma-impresario/issues/24) | ![Backlog][backlog] | Reader, composer, drafts and attachments           |
+| [05 Search, sorting, and automation](05-search-sorting-and-automation.md)             | [M13.06](../ROADMAP.md#m13-refinements) | [#25](https://github.com/mikepadiernos/plasma-impresario/issues/25) | ![Backlog][backlog] | Search, threading, sorting and rules               |
+| [06 Security and privacy](06-security-and-privacy.md)                                 | [M13.07](../ROADMAP.md#m13-refinements) | [#26](https://github.com/mikepadiernos/plasma-impresario/issues/26) | ![Backlog][backlog] | Credentials, remote content and attachment safety  |
+| [07 Settings and notifications](07-settings-and-notifications.md)                     | [M13.08](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Backlog][backlog] | Preferences and background feedback                |
+| [08 Desktop, services, and assets](08-desktop-services-and-assets.md)                 | [M13.09](../ROADMAP.md#m13-refinements) | [#28](https://github.com/mikepadiernos/plasma-impresario/issues/28) | ![Backlog][backlog] | Plasma, providers and Nextcloud                    |
+| [09 Calendar and contacts](09-calendar-and-contacts.md)                               | [M13.10](../ROADMAP.md#m13-refinements) | [#29](https://github.com/mikepadiernos/plasma-impresario/issues/29) | ![Backlog][backlog] | Scheduling and contact workflows                   |
+| [10 Notes, journal, and workspaces](10-notes-journal-and-workspaces.md)               | [M13.11](../ROADMAP.md#m13-refinements) | [#30](https://github.com/mikepadiernos/plasma-impresario/issues/30) | ![Backlog][backlog] | Notes, editor context and workspaces               |
 
 > [!TIP]
 >
@@ -49,14 +58,23 @@ column.
 > to that section. Board issue titles carry the "M13:" prefix; match issues by
 > number.
 
-Every numbered plan uses the same layout: a key-facts table, **Current state**,
-**Focus** (each refinement with its feature issue) and **Acceptance criteria**.
+Every numbered plan uses the same layout:
+
+1. a key-facts table with the subsection, parent issue, board status and item
+   count
+2. **Goal**
+3. **Acceptance criteria**, quoted from the roadmap
+4. **Current baseline**, what exists today, checked against `src/`
+5. **Refinements**, each with its feature issue
+6. **Related caveats and issues**
 
 ## Interface specifications
 
-These specifications support the M13.02 shell and interaction work. Each one
-marks which actions ![Exists][exists] in the current code and which are
-![Planned][planned] only. Nothing has been checked in a real Plasma session.
+These specifications support the M13.02 shell and interaction work and, for
+the reader, composer and attachment toolbars, M13.05. Each one marks which
+actions ![Exists][exists] in the current code and which are
+![Planned][planned] only. Nothing has been checked in a real Plasma session;
+that is M14 work.
 
 | Specification                  | Scope                                                         | Status                                                 |
 | ------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------ |

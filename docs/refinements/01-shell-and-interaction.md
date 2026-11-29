@@ -1,37 +1,67 @@
 # Shell and interaction refinement
 
-**[Documentation](../README.md)** · **[Roadmap: M13](../ROADMAP.md#m13-refinements)** ·
+**[Documentation](../README.md)** ·
+**[Roadmap: M13](../ROADMAP.md#m13-refinements)** ·
 **[Refinements](README.md)** ·
 **[Previous: Cross-product quality](00-cross-product-quality.md)** ·
-**[Next: Accounts, sync and storage](02-accounts-sync-and-storage.md)** ·
-**[Menus](menus/README.md)** · **[Toolbars](toolbars/README.md)**
+**[Next: Accounts, sync, and storage](02-accounts-sync-and-storage.md)** ·
+**[Menus](menus/README.md)** ·
+**[Toolbars](toolbars/README.md)**
 
-Refines navigation, panes, layouts, keyboard flow and general interaction
-quality. Board statuses are as of 2026-11-27.
+This page is the source of truth for the M13.02 plan: its goal, acceptance
+criteria and current baseline. The [roadmap](../ROADMAP.md#m13-refinements)
+owns the item list and the
+[project board](https://github.com/users/mikepadiernos/projects/4) owns status;
+statuses are as of 2026-11-29.
 
-Legend: ![Backlog][backlog] on the project board, not started
+Legend: ![Backlog][backlog] on the project board, not started ·
+![Merged][merged] merged into `main`
 
-| Roadmap subsection                                             | Issue                                                               | Board               |
-| -------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------- |
-| [M13.02: Shell and interaction](../ROADMAP.md#m13-refinements) | [#21](https://github.com/mikepadiernos/plasma-impresario/issues/21) | ![Backlog][backlog] |
+| Roadmap subsection                                             | Parent issue                                                        | Board               | Items         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------- | ------------- |
+| [M13.02: Shell and interaction](../ROADMAP.md#m13-refinements) | [#21](https://github.com/mikepadiernos/plasma-impresario/issues/21) | ![Backlog][backlog] | 13, none done |
 
-## Current state
+## Goal
 
-The mail shell, the Compact, Wide and One At a Time layouts, embedded panels
-and <kbd>F6</kbd>/<kbd>Shift</kbd>+<kbd>F6</kbd> focus cycling were built in M02.
-Offscreen tests and live IMAP tests against a synthetic Dovecot cover them; a
-real Plasma session has not been verified. See
-[Current interface](../philosophy/designs.md#current-interface).
+Refine navigation, panes, layouts, toolbars, density and keyboard flow so that
+the shell stays clear, stable and keyboard-friendly in every layout, and stays
+consistent with Plasma Opus where the two apps overlap.
 
-The [menu](menus/README.md) and [toolbar](toolbars/README.md) specifications
-record which actions exist today. The optional **View › Show Header** strip is
-a simple shell header, off by default; it is not the designed header planned in
-[#306](https://github.com/mikepadiernos/plasma-impresario/issues/306).
+## Acceptance criteria
 
-## Focus
+- The app remains understandable in compact, comfortable, and focus modes.
+- Keyboard users can navigate the shell without visual ambiguity.
+- Layout changes remain stable and restore cleanly after restart or reconnect.
+- Menus and toolbar actions remain synchronized with the current account,
+  folder, and selection.
 
-Every feature issue below is in the board's Backlog. A dash marks a refinement
-recorded only in this plan.
+## Current baseline
+
+No M13.02 work has started. The shell it refines:
+
+- **Shell and layouts:** the mail shell, the Compact, Wide and One At a Time
+  layouts, embedded panels and <kbd>F6</kbd>/<kbd>Shift</kbd>+<kbd>F6</kbd>
+  focus cycling were built in M02. See
+  [Current interface](../philosophy/designs.md#current-interface).
+- **Header:** the optional **View › Show Header** strip is a simple shell
+  header, off by default. It is not the designed header planned in
+  [#306](https://github.com/mikepadiernos/plasma-impresario/issues/306).
+- **Menus and toolbars:** the [menu](menus/README.md) and
+  [toolbar](toolbars/README.md) specifications record which actions exist
+  today and which are planned.
+- **Appearance:** the M09 foundations that #486 and #487 refine are merged;
+  see [Recommendations for overlapping items](#recommendations-for-overlapping-items).
+
+Offscreen tests and live IMAP tests against a synthetic Dovecot server cover
+the shell. Nothing has been checked in a real Plasma session; that is
+[M14: Real Plasma session verification](../ROADMAP.md#m14-real-plasma-session-verification)
+([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319),
+![Defined][defined]).
+
+## Refinements
+
+Every issue below is open and in the board's Backlog. A dash marks a
+refinement recorded only in this plan, not on the roadmap.
 
 | Refinement                                                                                                                                                                     | Issue                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
@@ -52,9 +82,24 @@ recorded only in this plan.
 
 ## Recommendations for overlapping items
 
-The two M13.02 refinements build on M09 items that come first. These
-recommendations shape the M09 work so that M13 tunes it instead of redoing it.
-They are proposals, not implemented behavior.
+These recommendations were written on 2026-11-27, before M09 merged, to shape
+the M09 work so that M13 tunes it instead of redoing it. They are kept as a
+dated record. M09 is now ![Merged][merged], and the following exist:
+
+- **Corner markers:** `AppearanceStyle::addMenuMarker` draws the corner. A
+  click runs the default action; a press and hold, a right click or
+  <kbd>Alt</kbd>+<kbd>Down</kbd> opens the menu. It is applied to the compose,
+  reply, move, network-indicator and main-menu buttons on the
+  **Navigation** toolbar and to the reader bar's reply button.
+- **Spacing and appearance:** `SpacingScale` (50 to 200), `CornerRadius` and
+  `AccentColor` settings in `src/UiUtils/Theme.cpp`.
+- **Theme profiles:** `src/UiUtils/ThemeProfiles.cpp` reads the
+  `plasma-impresario-theme` and `plasma-opus-theme` version 1 formats, limited
+  to 512 KiB, 100 profiles and 100-character names. **Follow File…** and
+  **Stop Following** are in the appearance settings (`ThemeGroup`).
+
+The remaining recommendations are proposals for #486 and #487, not implemented
+behavior.
 
 | M09 foundation                                                                                                                                                  | M13.02 refinement                                                     | Shared concern                          |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------- |
@@ -73,7 +118,8 @@ They are proposals, not implemented behavior.
   a press and hold, a right click, <kbd>Alt</kbd>+<kbd>Down</kbd> or the
   <kbd>Menu</kbd> key opens the menu. Buttons without a default action, such as
   the main menu and the network indicator, open the menu on click and still
-  show the corner. This replaces today's split `MenuButtonPopup` arrows.
+  show the corner. This replaces the split `MenuButtonPopup` arrows used before
+  M09.
 - **Use one convention across the app.** Apply the corner to every icon-only
   menu button, including the reader bar's reply, the attachment icon and the
   composer's buttons, not only the side toolbar. #486 then covers the side
@@ -94,7 +140,8 @@ They are proposals, not implemented behavior.
   from 50 to 200, Plasma Opus's range, with named presets as shortcuts (for
   example Compact 75, Normal 100, Comfortable 125). #487 then copies a single
   value.
-- **Keep row density separate.** The M02 message-list density ([#75](https://github.com/mikepadiernos/plasma-impresario/issues/75))
+- **Keep row density separate.** The M02 message-list density
+  ([#75](https://github.com/mikepadiernos/plasma-impresario/issues/75))
   stays its own choice, as Plasma Opus keeps item density apart from its
   spacing scale.
 - **Scale the same metrics as Plasma Opus.** Scale the layout margins and
@@ -135,12 +182,16 @@ They are proposals, not implemented behavior.
   in the tests, along with a newer-version and an oversized file, so that a
   change on either side fails a test instead of the theme.
 
-## Acceptance criteria
+## Related caveats and issues
 
-- The app remains understandable in compact, comfortable, and focus modes.
-- Keyboard users can navigate the shell without visual ambiguity.
-- Layout changes remain stable and restore cleanly after restart or reconnect.
-- Menus and toolbar actions remain synchronized with the current account,
-  folder, and selection.
+| Caveat                                                                         | Issue                                                                 | Board               |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------- | ------------------- |
+| [Mail tabs](../CAVEATS.md#mail-tabs)                                           | [#497](https://github.com/mikepadiernos/plasma-impresario/issues/497) | ![Backlog][backlog] |
+| [Vim mode and shared shortcuts](../CAVEATS.md#vim-mode-and-shared-shortcuts)   | [#498](https://github.com/mikepadiernos/plasma-impresario/issues/498) | ![Backlog][backlog] |
+| [Themes and appearance](../CAVEATS.md#themes-and-appearance)                   | [#502](https://github.com/mikepadiernos/plasma-impresario/issues/502) | ![Backlog][backlog] |
+| [Accessibility and theming](../CAVEATS.md#accessibility-and-theming)           | [#472](https://github.com/mikepadiernos/plasma-impresario/issues/472) | ![Backlog][backlog] |
+| [Window activation for requests](../CAVEATS.md#window-activation-for-requests) | [#467](https://github.com/mikepadiernos/plasma-impresario/issues/467) | ![Backlog][backlog] |
 
 [backlog]: https://img.shields.io/badge/Backlog-6e7781
+[defined]: https://img.shields.io/badge/Defined-57606a
+[merged]: https://img.shields.io/badge/Merged-8250df

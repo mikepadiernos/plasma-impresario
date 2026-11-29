@@ -1,12 +1,17 @@
 # Message list toolbar
 
-**[Documentation](../../README.md)** · **[Roadmap: M13](../../ROADMAP.md#m13-refinements)** ·
-**[Refinements](../README.md)** · **[Toolbars](README.md)** ·
-**[Menus](../menus/README.md)** · **[Interface design](../../philosophy/designs.md)**
+**[Documentation](../../README.md)** ·
+**[Roadmap: M13](../../ROADMAP.md#m13-refinements)** ·
+**[Refinements](../README.md)** ·
+**[Toolbars](README.md)** ·
+**[Menus](../menus/README.md)** ·
+**[Interface design](../../philosophy/designs.md)**
 
-This proposed toolbar appears when the main message list is active and supports
-triage and selection actions. It maps each entry to the message list controls
-that exist today.
+This page specifies the proposed toolbar for the main message list for the
+[M13.02 shell and interaction](../01-shell-and-interaction.md) work. It supports
+triage and selection actions, and each entry is mapped to the message list
+controls that exist today, checked against `src/Gui/MessageListWidget.cpp` and
+`src/Gui/Window.cpp` on 2026-11-29.
 
 Legend: ![Exists][exists] in the current code on `main`, not checked in a real
 Plasma session · ![Planned][planned] not implemented yet
@@ -47,30 +52,31 @@ support fast triage while staying compact and predictable.
 
 The Availability column names where an equivalent action exists today.
 
-| Action                         | Shortcut                      | Availability                                                         | Notes                                                                         |
-| ------------------------------ | ----------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Select all / clear selection   | <kbd>Ctrl</kbd>+<kbd>A</kbd>  | ![Exists][exists] Message list                                       | **Select All** and **Deselect** while the list has focus                      |
-| Mark selected as read          | <kbd>M</kbd>                  | ![Exists][exists] Navigation toolbar, message list context menu      | **Mark as Read** toggle                                                       |
-| Mark selected as unread        | <kbd>Shift</kbd>+<kbd>M</kbd> | ![Exists][exists] **Message** menu, message list context menu        | **Mark as Unread**; clearing the **Mark as Read** toggle also works           |
-| Flag selected                  | <kbd>S</kbd>                  | ![Exists][exists] Navigation toolbar, message list context menu      | **Mark as Flagged** toggle                                                    |
-| Archive selected               | <kbd>A</kbd>                  | ![Exists][exists] Navigation toolbar, message list context menu      |                                                                               |
-| Delete selected                | <kbd>Delete</kbd>             | ![Exists][exists] Navigation toolbar, message list context menu      | **Mark as Deleted**                                                           |
-| Sort by date                   | —                             | ![Exists][exists] Tool row **Sort** button, **Mailbox › Sorting**    | **Date from Message Headers** or **Arrival**                                  |
-| Sort by sender                 | —                             | ![Exists][exists] Tool row **Sort** button, **Mailbox › Sorting**    | **From Address**                                                              |
-| Sort by subject                | —                             | ![Exists][exists] Tool row **Sort** button, **Mailbox › Sorting**    | **Subject**                                                                   |
-| Sort by unread                 | —                             | ![Planned][planned]                                                  | The **Unread** filter and **Hide Read Messages** filter instead of sorting    |
-| Threading toggle               | —                             | ![Exists][exists] Tool row **Sort** button, **Mailbox › Sorting**    | **Show Messages in Threads**                                                  |
-| Filter / saved search selector | <kbd>/</kbd>                  | ![Exists][exists] Tool row filter buttons, quick search options menu | **Unread**, **Flagged**, **With Attachments**; **Saved Searches** per account |
-| Search results count indicator | —                             | ![Exists][exists] Status row                                         | "showing X of Y" while filters are on                                         |
-| Refresh folder                 | —                             | ![Exists][exists] Folder tree context menu                           | **Check for New Messages**                                                    |
-| Folder properties              | —                             | ![Planned][planned]                                                  |                                                                               |
-| Move selected to folder        | <kbd>V</kbd>                  | ![Exists][exists] **Message** menu, navigation toolbar               | **Move to Folder…**; drag and drop onto the folder tree also works            |
-| Bulk actions menu              | —                             | ![Planned][planned]                                                  | The message list context menu acts on the whole selection                     |
+| Action                         | Shortcut                      | Availability                                                                            | Notes                                                                                                 |
+| ------------------------------ | ----------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Select all / clear selection   | <kbd>Ctrl</kbd>+<kbd>A</kbd>  | ![Exists][exists] Message list                                                          | **Select All** and **Deselect** while the list has focus                                              |
+| Mark selected as read          | <kbd>M</kbd>                  | ![Exists][exists] **Navigation** toolbar, message list context menu                     | **Mark as Read** toggle                                                                               |
+| Mark selected as unread        | <kbd>Shift</kbd>+<kbd>M</kbd> | ![Exists][exists] **Message** menu, message list context menu                           | **Mark as Unread**; clearing the **Mark as Read** toggle also works                                   |
+| Flag selected                  | <kbd>S</kbd>                  | ![Exists][exists] **Navigation** toolbar, message list context menu                     | **Mark as Flagged** toggle                                                                            |
+| Archive selected               | <kbd>A</kbd>                  | ![Exists][exists] **Navigation** toolbar, message list context menu                     |                                                                                                       |
+| Delete selected                | <kbd>Delete</kbd>             | ![Exists][exists] **Navigation** toolbar, message list context menu                     | **Mark as Deleted**                                                                                   |
+| Sort by date                   | —                             | ![Exists][exists] Tool row **Sort** button, **Mailbox › Sorting**                       | **Date from Message Headers** or **Arrival**                                                          |
+| Sort by sender                 | —                             | ![Exists][exists] Tool row **Sort** button, **Mailbox › Sorting**                       | **From Address**                                                                                      |
+| Sort by subject                | —                             | ![Exists][exists] Tool row **Sort** button, **Mailbox › Sorting**                       | **Subject**                                                                                           |
+| Sort by unread                 | —                             | ![Planned][planned]                                                                     | The **Unread** filter and **Hide Read Messages** filter instead of sorting                            |
+| Threading toggle               | —                             | ![Exists][exists] Tool row **Sort** button, **Mailbox › Sorting**                       | **Show Messages in Threads**                                                                          |
+| Filter / saved search selector | <kbd>/</kbd>                  | ![Exists][exists] Tool row filter buttons, quick search options menu, **Narrow** button | **Unread**, **Flagged**, **With Attachments**; **Saved Searches** per account; **Narrow** adds facets |
+| Search results count indicator | —                             | ![Exists][exists] Status row                                                            | "showing X of Y" while filters are on                                                                 |
+| Refresh folder                 | —                             | ![Exists][exists] Folder tree context menu                                              | **Check for New Messages**                                                                            |
+| Folder properties              | —                             | ![Planned][planned]                                                                     |                                                                                                       |
+| Move selected to folder        | <kbd>V</kbd>                  | ![Exists][exists] **Message** menu, **Navigation** toolbar                              | **Move to Folder…**; drag and drop onto the folder tree also works                                    |
+| Bulk actions menu              | —                             | ![Planned][planned]                                                                     | The message list context menu acts on the whole selection                                             |
 
 ## Current toolbar
 
-The message list (`src/Gui/MessageListWidget.cpp`) has a tool row above the
-list and a status row below it. The tool row holds:
+The message list has a tool row above the list, a search summary row that
+appears between them while a search or filter is in effect, and a status row
+below the list. The tool row holds:
 
 - the **Quick Search** field. <kbd>/</kbd> focuses it, and the key sequence
   <kbd>:</kbd> <kbd>=</kbd> focuses it with the `:=` prefix for a raw IMAP
@@ -79,17 +85,32 @@ list and a status row below it. The tool row holds:
   **Clear Filters**. The filter state is saved per account.
 - a **Sort** menu button with the same entries as **Mailbox › Sorting**.
 
-The quick search options menu offers:
+The quick search options menu, at the start of the field, offers:
 
-- **Fuzzy Search**
+- **Search Builder…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> from
+  **Mailbox › Search Builder…**) and **Fuzzy Search**
 - **Save Current Search…** and a **Saved Searches** submenu for the active
-  account, where each search offers **Run Search** and **Delete Search…**
+  account, where each search offers **Run Search**, **Edit Search**, **Rename
+  Search…** and **Delete Search…**
+- a **Mailing Lists** submenu with **Pin Shown List as Saved Search**
+- **Remember Searches**, **Suggest While Typing** and **Clear Search History**
 - search fields **Subject**, **Body**, **Senders** and **Recipients**
+- a **Date** submenu (Any Time, Today, Past Week, Past Month, Past Year, Custom
+  Range…) and a **Search In** submenu (Current Folder, Selected Folders…,
+  Current Account, All Accounts)
 - **Allow raw IMAP search**, which reveals the **Complex IMAP query** templates
+
+The search summary row describes the search and filters in effect. Its
+**Narrow** button opens **Narrow Results**, with Account, Folder, Sender, Date,
+Attachments and Tag facets; chosen facets show as removable chips. **Clear
+All** clears the search, its date range and the filters.
 
 The status row shows the scope as "Account › Folder", then the counts joined by
 " · ": "N messages, N unread", "showing X of Y" while filters are on, and "N
-selected" when more than one message is selected.
+selected" when more than one message is selected. While a search runs it can
+also show **Stop** (keep the messages found so far), **Retry** (search the
+places that failed again) and **Search Server** (continue on the server for
+messages that are not indexed locally).
 
 ## Design rules
 

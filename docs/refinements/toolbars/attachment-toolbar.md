@@ -1,11 +1,17 @@
 # Attachment toolbar
 
-**[Documentation](../../README.md)** · **[Roadmap: M13](../../ROADMAP.md#m13-refinements)** ·
-**[Refinements](../README.md)** · **[Toolbars](README.md)** ·
-**[Menus](../menus/README.md)** · **[Interface design](../../philosophy/designs.md)**
+**[Documentation](../../README.md)** ·
+**[Roadmap: M13](../../ROADMAP.md#m13-refinements)** ·
+**[Refinements](../README.md)** ·
+**[Toolbars](README.md)** ·
+**[Menus](../menus/README.md)** ·
+**[Interface design](../../philosophy/designs.md)**
 
-This proposed toolbar appears for attachment actions in the reading pane or
-compose workflow. It maps each entry to the attachment actions that exist today.
+This page specifies the proposed toolbar for attachment actions in the reading
+pane or composer for the
+[M13.05 attachments](../04-reading-composition-and-attachments.md) work. Each
+entry is mapped to the attachment actions that exist today, checked against
+`src/Gui/AttachmentPanel.cpp` and `src/Gui/ComposeWidget.cpp` on 2026-11-29.
 
 Legend: ![Exists][exists] in the current code on `main`, not checked in a real
 Plasma session · ![Planned][planned] not implemented yet
@@ -42,27 +48,29 @@ clarity.
 
 The Availability column names where an equivalent action exists today.
 
-| Action                 | Shortcut | Availability                                            | Notes                                                             |
-| ---------------------- | -------- | ------------------------------------------------------- | ----------------------------------------------------------------- |
-| Open                   | —        | ![Exists][exists] Attachments panel header              | **Open Attachment**                                               |
-| Save as                | —        | ![Exists][exists] Attachments panel header              | **Save Attachment As…**                                           |
-| Preview                | —        | ![Exists][exists] Inline attachment menu                | **Show Preview** for previewable types                            |
-| Download               | —        | ![Exists][exists] Inline attachment menu                | **Download**                                                      |
-| Open with              | —        | ![Planned][planned]                                     |                                                                   |
-| Add attachment         | —        | ![Exists][exists] Composer **Attach…** button           | Files dropped on the message text are attached too                |
-| Remove attachment      | —        | ![Exists][exists] Composer attachment list context menu | **Remove**                                                        |
-| Rename attachment      | —        | ![Exists][exists] Composer attachment list context menu | **Rename…**                                                       |
-| Inspect security state | —        | ![Planned][planned]                                     |                                                                   |
-| Save all attachments   | —        | ![Planned][planned]                                     |                                                                   |
-| Share                  | —        | ![Planned][planned]                                     |                                                                   |
-| Show in file manager   | —        | ![Planned][planned]                                     |                                                                   |
-| Scan with ClamAV       | —        | ![Planned][planned]                                     | **Open** scans when turned on in the settings; no separate action |
+| Action                 | Shortcut | Availability                                                           | Notes                                                                                                   |
+| ---------------------- | -------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Open                   | —        | ![Exists][exists] Attachments panel header                             | **Open Attachment**                                                                                     |
+| Save as                | —        | ![Exists][exists] Attachments panel header                             | **Save Attachment As…**                                                                                 |
+| Preview                | —        | ![Exists][exists] Inline attachment menu                               | **Show Preview** for previewable types                                                                  |
+| Download               | —        | ![Exists][exists] Inline attachment menu                               | **Download**                                                                                            |
+| Open with              | —        | ![Planned][planned]                                                    |                                                                                                         |
+| Add attachment         | —        | ![Exists][exists] Composer **Attach…** and **From Nextcloud…** buttons | Files dropped on the message text are attached too                                                      |
+| Remove attachment      | —        | ![Exists][exists] Composer attachment list context menu                | **Remove**                                                                                              |
+| Rename attachment      | —        | ![Exists][exists] Composer attachment list context menu                | **Rename…**                                                                                             |
+| Inspect security state | —        | ![Planned][planned]                                                    |                                                                                                         |
+| Save all attachments   | —        | ![Planned][planned]                                                    |                                                                                                         |
+| Share                  | —        | ![Planned][planned]                                                    | **Save to Nextcloud…** in the Attachments panel context menu uploads a copy                             |
+| Show in file manager   | —        | ![Planned][planned]                                                    | **Find Saved Copies…** in the Attachments panel context menu searches the file manager for saved copies |
+| Scan with ClamAV       | —        | ![Planned][planned]                                                    | **Open** scans when turned on in the settings; no separate action                                       |
 
 ## Current toolbar
 
 The closest existing toolbar is the header of the Attachments embedded panel
 (`src/Gui/AttachmentPanel.cpp`), which has **Open Attachment** and **Save
-Attachment As…** buttons. Its context menu offers **Open** and **Save As…**. The
+Attachment As…** buttons. Its context menu offers **Open**, **Save As…**, **Find
+Saved Copies…** and **Save to Nextcloud…**, which is disabled without network
+access. The
 panel is enabled by default and, like the other embedded panels, exists only in
 WebEngine builds. There, the reader action bar shows an "N attachments" button
 that opens the panel.
