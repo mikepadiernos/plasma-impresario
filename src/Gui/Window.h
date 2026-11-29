@@ -169,6 +169,7 @@ class ActivityDialog;
 class OutboxDialog;
 class RulesDialog;
 class DesktopIntegration;
+class ShellLayoutCoordinator;
 class SearchAcrossController;
 
 class MainWindow : public QMainWindow {
@@ -943,27 +944,9 @@ private:
   /** Move each embedded panel into the region chosen by its placement
    * preference. */
   void placeEmbeddedPanels();
-  /** Remember the size of each shown shell region, so that it comes back at the
-   * same size. */
-  void rememberShellExtents();
-  /** Show the shell regions which have content, hide the others and keep the
-   * main column's share. */
-  void updateShellRegions(bool rememberCurrent = true, bool force = false);
   bool shellRegionHasContent(const QSplitter *region) const;
-  /** Give shown regions their remembered size and the rest to the main column,
-   * once a splitter is laid out */
-  void applyPendingShellSizes(QSplitter *only = nullptr);
   /** The splitter which holds @p panel at its current placement */
   QSplitter *panelRegion(const EmbeddedPanel *panel) const;
-  /** Remember the size of each shown panel in @p region, for example after a
-   * divider was moved */
-  void rememberPanelExtents(QSplitter *region);
-  /** Give the shown panels of each region their remembered size or their size
-   * hint */
-  void fitPanelRegions();
-  /** Give the shown panels of @p region their remembered size or their size
-   * hint, once it is laid out */
-  void fitPanelRegion(QSplitter *region);
   /** Select a message picked in the related messages panel. */
   void activateRelatedMessage(const QModelIndex &message);
   /** @short Read calendars for My Day only while the panel is on */
@@ -1431,13 +1414,6 @@ private:
   /** All embedded panels, in their canonical order within a region */
   QList<EmbeddedPanel *> m_embeddedPanels;
 
-  /** A collapsible region at the edge of the shell and the size it had when
-   * last shown */
-  struct ShellRegion {
-    QSplitter *widget = nullptr;
-    int extent = -1;
-    bool shown = false;
-  };
   /** The shell: shellRow above the footer */
   QSplitter *m_shellBody = nullptr;
   /** The left column, the main column and the right column */
@@ -1452,19 +1428,6 @@ private:
   /** The header, the shell body and the tab bar when it is in the header or the
    * footer */
   QBoxLayout *m_shellLayout = nullptr;
-  ShellRegion m_shellLeft;
-  ShellRegion m_shellRight;
-  ShellRegion m_shellFooter;
-  bool m_shellRegionsInitialized = false;
-  /** Whether region sizes still have to be applied once the shell has its real
-   * size */
-  bool m_shellRowSizesPending = false;
-  bool m_shellBodySizesPending = false;
-  /** Size of each panel along its region after the user moved a divider; panels
-   * without one use their size hint */
-  QHash<EmbeddedPanel *, int> m_panelExtents;
-  /** Panel regions which still have to be fitted once they are laid out */
-  QSet<QSplitter *> m_panelRegionsPending;
   /** The folder tree grouped by account, in the column chosen for the mailbox
    * sidebar */
   AccountSidebar *m_accountSidebar = nullptr;
@@ -1741,6 +1704,8 @@ private:
   std::unique_ptr<SearchAcrossController> m_searchAcrossController;
   /** Tray icon, task manager count and window activation; a child */
   DesktopIntegration *m_desktop = nullptr;
+  /** Sizes of the shell regions and their panels; a child */
+  ShellLayoutCoordinator *m_shellCoordinator = nullptr;
   /** While the list shows the results of a search in several folders or
    * accounts */
   bool m_searchAcross = false;

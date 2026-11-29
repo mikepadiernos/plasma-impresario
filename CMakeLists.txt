@@ -630,6 +630,7 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/VimMode.cpp
     ${path_DesktopGui}/SettingsOAuthControls.cpp
     ${path_DesktopGui}/ShellHeader.cpp
+    ${path_DesktopGui}/ShellLayoutCoordinator.cpp
     ${path_DesktopGui}/ShortcutOverviewDialog.cpp
     ${path_DesktopGui}/Spinner.cpp
     ${path_DesktopGui}/StateColors.cpp
@@ -1950,6 +1951,10 @@ if(BUILD_TESTING)
         target_link_libraries(test_DesktopIntegration PRIVATE DesktopGui UiUtils KF6::I18n KF6::ConfigCore)
         add_dependencies(test_DesktopIntegration DesktopGui)
         target_include_directories(test_DesktopIntegration PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/DesktopGui_autogen/include ${path_DesktopGui})
+        impresario_test(Gui ShellLayoutCoordinator)
+        target_link_libraries(test_ShellLayoutCoordinator PRIVATE DesktopGui UiUtils KF6::I18n)
+        add_dependencies(test_ShellLayoutCoordinator DesktopGui)
+        target_include_directories(test_ShellLayoutCoordinator PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/DesktopGui_autogen/include ${path_DesktopGui})
         impresario_test(Gui NotificationsDialog)
         target_link_libraries(test_NotificationsDialog PRIVATE DesktopGui UiUtils KF6::I18n)
     endif()

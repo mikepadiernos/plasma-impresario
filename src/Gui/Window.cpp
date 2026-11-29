@@ -241,6 +241,7 @@
 #include "SavedSearchFolders.h"
 #include "SearchAcrossController.h"
 #include "ShellHeader.h"
+#include "ShellLayoutCoordinator.h"
 #include "UiUtils/SearchQuery.h"
 #include <QVBoxLayout>
 
@@ -266,6 +267,7 @@ MainWindow::MainWindow(QSettings *settings)
   setAttribute(Qt::WA_AlwaysShowToolTips);
   m_searchAcrossController = std::make_unique<SearchAcrossController>(this);
   m_desktop = new DesktopIntegration(this);
+  m_shellCoordinator = new ShellLayoutCoordinator(this);
   // A new tray icon follows the current model and shows its count at once
   connect(m_desktop, &DesktopIntegration::trayCreated, this, [this]() {
     connect(imapModel(), &Imap::Mailbox::Model::messageCountPossiblyChanged,
@@ -2915,14 +2917,14 @@ void MainWindow::createWidgets() {
   createShell();
   for (EmbeddedPanel *panel : std::as_const(m_embeddedPanels)) {
     connect(panel, &EmbeddedPanel::relevanceChanged, this,
-            [this]() { updateShellRegions(); });
+            [this]() { m_shellCoordinator->updateRegions(); });
     connect(panel, &EmbeddedPanel::placementChanged, this, [this, panel]() {
       // A panel starts from its size hint in its new region, which may also run
       // the other way
-      m_panelExtents.remove(panel);
-      rememberShellExtents();
+      m_shellCoordinator->forgetPanelExtent(panel);
+      m_shellCoordinator->rememberShellExtents();
       placeEmbeddedPanels();
-      updateShellRegions(false);
+      m_shellCoordinator->updateRegions(false);
     });
   }
   placeEmbeddedPanels();
@@ -3505,19 +3507,6 @@ void MainWindow::changeEvent(QEvent *event) {
 }
 
 bool MainWindow::eventFilter(QObject *o, QEvent *e) {
-  // A hidden splitter receives its pending resize before it becomes visible, so
-  // also look at the show event
-  if ((o == m_shellRow || o == m_shellBody) &&
-      (e->type() == QEvent::Resize || e->type() == QEvent::Show)) {
-    applyPendingShellSizes(static_cast<QSplitter *>(o));
-    return false;
-  }
-  if (auto *region = qobject_cast<QSplitter *>(o);
-      region && m_panelRegionsPending.contains(region) &&
-      (e->type() == QEvent::Resize || e->type() == QEvent::Show)) {
-    fitPanelRegion(region);
-    return false;
-  }
 #ifdef IMPRESARIO_HAVE_WEBENGINE
   if (msgListWidget && o == msgListWidget->tree &&
       m_messageWidget->messageView) {
@@ -4404,7 +4393,7 @@ void MainWindow::applyApplicationSettings() {
           .toBool();
   if (focus != m_focusLayout) {
     m_focusLayout = focus;
-    updateShellRegions(true, true);
+    m_shellCoordinator->updateRegions(true, true);
   }
   msgListWidget->applySearchSettings();
   watchSharedKeymap();
@@ -4893,10 +4882,10 @@ void MainWindow::placeTabBar() {
     wanted = m_mainArea;
     break;
   case Region::Left:
-    wanted = m_shellLeft.widget;
+    wanted = m_shellCoordinator->region(ShellLayoutCoordinator::Region::Left);
     break;
   case Region::Right:
-    wanted = m_shellRight.widget;
+    wanted = m_shellCoordinator->region(ShellLayoutCoordinator::Region::Right);
     break;
   }
   const bool moved = !m_tabsEnabled || m_tabBar->parentWidget() != wanted ||
@@ -4939,7 +4928,7 @@ void MainWindow::placeTabBar() {
     }
     m_tabBar->show();
   }
-  updateShellRegions(true, false);
+  m_shellCoordinator->updateRegions(true, false);
 }
 
 void MainWindow::saveTabs() {
@@ -4987,7 +4976,7 @@ void MainWindow::refreshTabs() {
       action->setEnabled(several);
   }
   if (auto *column = qobject_cast<QSplitter *>(m_tabBar->parentWidget()))
-    fitPanelRegion(column);
+    m_shellCoordinator->fitPanelRegion(column);
   saveTabs();
 }
 
@@ -7313,7 +7302,7 @@ void MainWindow::cycleFocusRegion(int step) {
   // Visit the panes in screen order, whatever the layout and placement: the
   // header, then the columns from the leading side, each from top to bottom,
   // then the footer
-  QWidget *footer = m_shellFooter.widget;
+  QWidget *footer = m_shellCoordinator->region(ShellLayoutCoordinator::Region::Footer);
   const bool rightToLeft = layoutDirection() == Qt::RightToLeft;
   const auto band = [this, footer](const Region &region) {
     if (region.container == m_shellHeader ||
@@ -12048,16 +12037,17 @@ void MainWindow::setMailboxSidebarRight(bool right) {
   m_mailboxSidebarOnRight = right;
   if (!m_shellRow || m_mainStack)
     return;
-  QSplitter *target = right ? m_shellRight.widget : m_shellLeft.widget;
+  QSplitter *target = m_shellCoordinator->region(
+      right ? ShellLayoutCoordinator::Region::Right
+            : ShellLayoutCoordinator::Region::Left);
   if (m_accountSidebar->parentWidget() == target)
     return;
   // The sidebar keeps its width; whatever else is in the columns stays where it
   // is.
-  rememberShellExtents();
-  std::swap(m_shellLeft.extent, m_shellRight.extent);
+  m_shellCoordinator->swapSideExtents();
   placeMailboxSidebar();
   placeEmbeddedPanels();
-  updateShellRegions(false, true);
+  m_shellCoordinator->updateRegions(false, true);
 }
 
 void MainWindow::createShell() {
@@ -12073,12 +12063,12 @@ void MainWindow::createShell() {
   m_mainColumn = new QSplitter(Qt::Vertical);
   m_mainColumn->setObjectName(QStringLiteral("shellMainColumn"));
 
-  m_shellLeft.widget = new QSplitter(Qt::Vertical);
-  m_shellLeft.widget->setObjectName(QStringLiteral("shellLeftColumn"));
-  m_shellRight.widget = new QSplitter(Qt::Vertical);
-  m_shellRight.widget->setObjectName(QStringLiteral("shellRightColumn"));
-  m_shellFooter.widget = new QSplitter(Qt::Horizontal);
-  m_shellFooter.widget->setObjectName(QStringLiteral("shellFooter"));
+  auto *left = new QSplitter(Qt::Vertical);
+  left->setObjectName(QStringLiteral("shellLeftColumn"));
+  auto *right = new QSplitter(Qt::Vertical);
+  right->setObjectName(QStringLiteral("shellRightColumn"));
+  auto *footer = new QSplitter(Qt::Horizontal);
+  footer->setObjectName(QStringLiteral("shellFooter"));
 
   // The tab bar can sit beside the main column, so the column has a wrapper
   m_mainArea = new QWidget;
@@ -12088,45 +12078,41 @@ void MainWindow::createShell() {
   m_mainAreaLayout->setSpacing(0);
   m_mainAreaLayout->addWidget(m_mainColumn, 1);
 
-  m_shellRow->addWidget(m_shellLeft.widget);
+  m_shellRow->addWidget(left);
   m_shellRow->addWidget(m_mainArea);
-  m_shellRow->addWidget(m_shellRight.widget);
+  m_shellRow->addWidget(right);
   m_shellRow->setStretchFactor(0, 0);
   m_shellRow->setStretchFactor(1, 1);
   m_shellRow->setStretchFactor(2, 0);
   m_shellRow->setCollapsible(1, false);
 
   m_shellBody->addWidget(m_shellRow);
-  m_shellBody->addWidget(m_shellFooter.widget);
+  m_shellBody->addWidget(footer);
   m_shellBody->setStretchFactor(0, 1);
   m_shellBody->setStretchFactor(1, 0);
   m_shellBody->setCollapsible(0, false);
 
   for (QSplitter *splitter :
-       {m_shellBody, m_shellRow, m_mainColumn, m_shellLeft.widget,
-        m_shellRight.widget, m_shellFooter.widget})
+       {m_shellBody, m_shellRow, m_mainColumn, left, right, footer})
     saveLater(splitter);
   connect(m_shellRow, &QSplitter::splitterMoved, this,
           &MainWindow::possiblyLoadMessageOnSplittersChanged);
-  for (QSplitter *splitter : {m_shellRow, m_shellBody})
-    connect(splitter, &QSplitter::splitterMoved, this,
-            &MainWindow::rememberShellExtents);
   connect(m_mainColumn, &QSplitter::splitterMoved, this,
           &MainWindow::possiblyLoadMessageOnSplittersChanged);
 
-  // Region sizes can only be applied once the shell has its real size.
-  m_shellRow->installEventFilter(this);
-  m_shellBody->installEventFilter(this);
+  ShellLayoutCoordinator::Splitters splitters;
+  splitters.body = m_shellBody;
+  splitters.row = m_shellRow;
+  splitters.mainArea = m_mainArea;
+  splitters.left = left;
+  splitters.right = right;
+  splitters.footer = footer;
+  splitters.readerColumn = m_readerColumn;
+  m_shellCoordinator->attach(splitters, [this](const QSplitter *region) {
+    return !m_focusLayout && shellRegionHasContent(region);
+  });
 
-  for (QSplitter *region : {m_readerColumn, m_shellLeft.widget,
-                            m_shellRight.widget, m_shellFooter.widget}) {
-    connect(region, &QSplitter::splitterMoved, this,
-            [this, region]() { rememberPanelExtents(region); });
-    region->installEventFilter(this);
-  }
-
-  for (QSplitter *region :
-       {m_shellLeft.widget, m_shellRight.widget, m_shellFooter.widget})
+  for (QSplitter *region : {left, right, footer})
     region->hide();
 
   // The folder tree is grouped by account; the sidebar takes the tree's place
@@ -12196,6 +12182,7 @@ void MainWindow::createShell() {
 
   m_tabBar = new MailTabBar(this);
   m_tabBar->hide();
+  m_shellCoordinator->setTabBar(m_tabBar);
   connect(m_tabBar, &MailTabBar::tabActivated, this, &MainWindow::activateTab);
   connect(m_tabBar, &QTabBar::tabCloseRequested, this, &MainWindow::closeTab);
   connect(m_tabBar, &QTabBar::tabMoved, this, [this](int from, int to) {
@@ -12213,8 +12200,9 @@ void MainWindow::placeMailboxSidebar() {
     return;
   // Called before leaving the one-at-a-time layout too, so that deleting its
   // stack does not delete the tree
-  QSplitter *column =
-      m_mailboxSidebarOnRight ? m_shellRight.widget : m_shellLeft.widget;
+  QSplitter *column = m_shellCoordinator->region(
+      m_mailboxSidebarOnRight ? ShellLayoutCoordinator::Region::Right
+                              : ShellLayoutCoordinator::Region::Left);
   column->insertWidget(0, m_accountSidebar);
   column->setStretchFactor(0, 1);
   m_accountSidebar->show();
@@ -12242,7 +12230,7 @@ void MainWindow::placeEmbeddedPanels() {
     // Moving a widget between splitters hides it
     panel->setVisible(panel->shouldBeShown());
   }
-  fitPanelRegions();
+  m_shellCoordinator->fitPanelRegions();
 }
 
 QSplitter *MainWindow::panelRegion(const EmbeddedPanel *panel) const {
@@ -12250,30 +12238,13 @@ QSplitter *MainWindow::panelRegion(const EmbeddedPanel *panel) const {
   case EmbeddedPanel::Placement::BelowReader:
     return m_readerColumn;
   case EmbeddedPanel::Placement::LeftColumn:
-    return m_shellLeft.widget;
+    return m_shellCoordinator->region(ShellLayoutCoordinator::Region::Left);
   case EmbeddedPanel::Placement::RightColumn:
-    return m_shellRight.widget;
+    return m_shellCoordinator->region(ShellLayoutCoordinator::Region::Right);
   case EmbeddedPanel::Placement::Footer:
-    return m_shellFooter.widget;
+    return m_shellCoordinator->region(ShellLayoutCoordinator::Region::Footer);
   }
   return m_readerColumn;
-}
-
-void MainWindow::rememberPanelExtents(QSplitter *region) {
-  const QList<int> sizes = region->sizes();
-  for (int i = 0; i < region->count(); ++i) {
-    auto *panel = qobject_cast<EmbeddedPanel *>(region->widget(i));
-    if (panel && !panel->isHidden() && sizes.at(i) > 0)
-      m_panelExtents.insert(panel, sizes.at(i));
-  }
-}
-
-void MainWindow::fitPanelRegions() {
-  if (!m_shellRow)
-    return;
-  for (QSplitter *region : {m_readerColumn, m_shellLeft.widget,
-                            m_shellRight.widget, m_shellFooter.widget})
-    fitPanelRegion(region);
 }
 
 bool MainWindow::shellRegionHasContent(const QSplitter *region) const {
@@ -12286,190 +12257,6 @@ bool MainWindow::shellRegionHasContent(const QSplitter *region) const {
       return true;
   }
   return false;
-}
-
-namespace {
-int splitterExtent(const QSplitter *splitter, const QWidget *widget) {
-  return splitter->orientation() == Qt::Horizontal ? widget->width()
-                                                   : widget->height();
-}
-
-int hintExtent(const QSplitter *splitter, const QWidget *widget) {
-  const QSize hint = widget->sizeHint();
-  return splitter->orientation() == Qt::Horizontal ? hint.width()
-                                                   : hint.height();
-}
-
-/** @short Pane sizes from QSplitter::saveState(), whose header has not changed
- * since Qt 4 */
-QList<int> savedSplitterSizes(const QByteArray &state) {
-  constexpr qint32 splitterMagic = 0xff;
-  QDataStream stream(state);
-  stream.setVersion(QDataStream::Qt_5_0);
-  qint32 marker = 0;
-  qint32 version = 0;
-  QList<int> sizes;
-  stream >> marker >> version >> sizes;
-  if (stream.status() != QDataStream::Ok || marker != splitterMagic)
-    return {};
-  return sizes;
-}
-} // namespace
-
-void MainWindow::fitPanelRegion(QSplitter *region) {
-  const int available = splitterExtent(region, region);
-  if (!region->isVisible() || available <= 0) {
-    m_panelRegionsPending.insert(region);
-    return;
-  }
-  m_panelRegionsPending.remove(region);
-
-  int shownPanels = 0;
-  const int tabBarIndex =
-      m_tabBar && !m_tabBar->isHidden() ? region->indexOf(m_tabBar) : -1;
-  for (int i = 0; i < region->count(); ++i) {
-    if (qobject_cast<EmbeddedPanel *>(region->widget(i)) &&
-        !region->widget(i)->isHidden())
-      ++shownPanels;
-  }
-  if (!shownPanels && tabBarIndex < 0)
-    return;
-
-  // The splitter gives a panel shown after the region was laid out only its
-  // minimum size, so size every shown panel explicitly: its remembered size, or
-  // its size hint. Side by side, panels share the width.
-  const bool horizontal = region->orientation() == Qt::Horizontal;
-  QList<int> sizes;
-  int anchorIndex = -1;
-  int shown = 0;
-  int panelTotal = 0;
-  int fixed = 0;
-  for (int i = 0; i < region->count(); ++i) {
-    QWidget *widget = region->widget(i);
-    int size = 0;
-    if (!widget->isHidden()) {
-      ++shown;
-      if (i == tabBarIndex) {
-        // The tab bar keeps the size of its tabs
-        size = hintExtent(region, widget);
-        fixed += size;
-      } else if (auto *panel = qobject_cast<EmbeddedPanel *>(widget)) {
-        size = m_panelExtents.value(panel, 0);
-        if (size <= 0)
-          size = horizontal ? std::max(panel->sizeHint().width(),
-                                       available / shownPanels)
-                            : panel->sizeHint().height();
-        panelTotal += size;
-      } else {
-        anchorIndex = i;
-      }
-    }
-    sizes.append(size);
-  }
-  const int space =
-      available - region->handleWidth() * std::max(0, shown - 1) - fixed;
-  if (space <= 0 || (panelTotal <= 0 && anchorIndex < 0))
-    return;
-  // The mailbox tree or the reader keeps at least a third of its region;
-  // without either, the panels fill it.
-  const int panelSpace =
-      anchorIndex >= 0 ? std::min(panelTotal, space * 2 / 3) : space;
-  for (int i = 0; i < sizes.size(); ++i) {
-    if (i != anchorIndex && i != tabBarIndex && sizes.at(i) > 0 &&
-        panelTotal > 0)
-      sizes[i] =
-          std::max(1, int(qint64(sizes.at(i)) * panelSpace / panelTotal));
-  }
-  if (anchorIndex >= 0)
-    sizes[anchorIndex] = std::max(1, space - panelSpace);
-  region->setSizes(sizes);
-}
-
-void MainWindow::rememberShellExtents() {
-  for (ShellRegion *region : {&m_shellLeft, &m_shellRight, &m_shellFooter}) {
-    if (!region->widget || !region->shown)
-      continue;
-    auto parent = qobject_cast<QSplitter *>(region->widget->parentWidget());
-    const int index = parent->indexOf(region->widget);
-    const auto sizes = parent->sizes();
-    int total = 0;
-    for (int size : sizes)
-      total += size;
-    if (total > 0 && index >= 0 && sizes.at(index) > 0)
-      region->extent = sizes.at(index);
-  }
-}
-
-void MainWindow::updateShellRegions(bool rememberCurrent, bool force) {
-  if (!m_shellRow)
-    return;
-  if (rememberCurrent && m_shellRegionsInitialized)
-    rememberShellExtents();
-
-  bool rowChanged = force || !m_shellRegionsInitialized;
-  bool bodyChanged = rowChanged;
-  for (ShellRegion *region : {&m_shellLeft, &m_shellRight, &m_shellFooter}) {
-    const bool shown = !m_focusLayout && shellRegionHasContent(region->widget);
-    if (shown != region->shown) {
-      (region == &m_shellFooter ? bodyChanged : rowChanged) = true;
-      region->shown = shown;
-    }
-    region->widget->setVisible(shown);
-  }
-  m_shellRegionsInitialized = true;
-  m_shellRowSizesPending = m_shellRowSizesPending || rowChanged;
-  m_shellBodySizesPending = m_shellBodySizesPending || bodyChanged;
-  applyPendingShellSizes();
-  fitPanelRegions();
-}
-
-void MainWindow::applyPendingShellSizes(QSplitter *only) {
-  auto apply = [](QSplitter *splitter, QWidget *main,
-                  const QList<const ShellRegion *> &regions) {
-    int available = splitterExtent(splitter, splitter);
-    QList<int> sizes;
-    int used = 0;
-    int visibleCount = 0;
-    int mainIndex = -1;
-    for (int i = 0; i < splitter->count(); ++i) {
-      QWidget *widget = splitter->widget(i);
-      int size = 0;
-      if (widget == main) {
-        mainIndex = i;
-        ++visibleCount;
-      } else {
-        for (const ShellRegion *region : regions) {
-          if (region->widget != widget || !region->shown)
-            continue;
-          ++visibleCount;
-          size = region->extent > 0 ? region->extent
-                                    : hintExtent(splitter, widget);
-          // A region never takes more than two fifths of the shell
-          size = std::clamp(size, 1, std::max(1, available * 2 / 5));
-        }
-      }
-      used += size;
-      sizes.append(size);
-    }
-    available -= splitter->handleWidth() * std::max(0, visibleCount - 1);
-    if (mainIndex >= 0)
-      sizes[mainIndex] = std::max(1, available - used);
-    splitter->setSizes(sizes);
-  };
-  // Until a splitter is laid out, its size says nothing about the space its
-  // regions will share
-  auto ready = [only](QSplitter *splitter) {
-    return (!only || only == splitter) && splitter->isVisible() &&
-           splitterExtent(splitter, splitter) > 0;
-  };
-  if (m_shellRowSizesPending && ready(m_shellRow)) {
-    m_shellRowSizesPending = false;
-    apply(m_shellRow, m_mainArea, {&m_shellLeft, &m_shellRight});
-  }
-  if (m_shellBodySizesPending && ready(m_shellBody)) {
-    m_shellBodySizesPending = false;
-    apply(m_shellBody, m_shellRow, {&m_shellFooter});
-  }
 }
 
 void MainWindow::slotLayoutCompact() {
@@ -12525,14 +12312,14 @@ void MainWindow::slotLayoutOneAtTime() {
   if (m_mainStack)
     return;
 
-  rememberShellExtents();
+  m_shellCoordinator->rememberShellExtents();
   m_mainStack = new OnePanelAtTimeWidget(this, mboxTree, msgListWidget,
                                          m_readerColumn, m_mainToolbar,
                                          m_oneAtTimeGoBack, m_accountSidebar);
   m_mainColumn->addWidget(m_mainStack);
   m_mainStack->show();
   placeEmbeddedPanels();
-  updateShellRegions(false);
+  m_shellCoordinator->updateRegions(false);
 
   m_layoutMode = LAYOUT_ONE_AT_TIME;
   m_settings->setValue(Common::SettingsNames::guiMainWindowLayout,
@@ -13846,25 +13633,9 @@ void MainWindow::saveSizesAndState() {
   m_settings->setValue(Common::SettingsNames::geometry, saveGeometry());
   m_settings->setValue(Common::SettingsNames::windowState, saveState());
 
-  rememberShellExtents();
-  m_settings->setValue(QStringLiteral("shellLeftColumnWidth"),
-                       m_shellLeft.extent);
-  m_settings->setValue(QStringLiteral("shellRightColumnWidth"),
-                       m_shellRight.extent);
-  m_settings->setValue(QStringLiteral("shellFooterHeight"),
-                       m_shellFooter.extent);
+  m_shellCoordinator->saveExtents(*m_settings, m_embeddedPanels);
   m_settings->setValue(QStringLiteral("shellMainColumnState"),
                        m_mainColumn->saveState());
-  // Only sizes picked by moving a divider are kept; the others follow the
-  // panels' size hints.
-  for (EmbeddedPanel *panel : std::as_const(m_embeddedPanels)) {
-    const QString key =
-        QStringLiteral("embeddedPanel%1Extent").arg(panel->descriptor().id);
-    if (const int extent = m_panelExtents.value(panel, 0); extent > 0)
-      m_settings->setValue(key, extent);
-    else
-      m_settings->remove(key);
-  }
   m_settings->setValue(QStringLiteral("mailboxSidebarOnRight"),
                        m_mailboxSidebarOnRight);
 
@@ -13959,34 +13730,13 @@ void MainWindow::applySizesAndState() {
   restoreState(
       m_settings->value(Common::SettingsNames::windowState).toByteArray());
 
-  m_panelExtents.clear();
-  for (EmbeddedPanel *panel : std::as_const(m_embeddedPanels)) {
-    bool ok = false;
-    const int extent = m_settings
-                           ->value(QStringLiteral("embeddedPanel%1Extent")
-                                       .arg(panel->descriptor().id))
-                           .toInt(&ok);
-    if (ok && extent > 0)
-      m_panelExtents.insert(panel, extent);
-  }
-
   {
     const QList<int> legacyMainSizes = migrateLegacyPaneSizes();
     const bool savedOnRight =
         m_settings->value(QStringLiteral("mailboxSidebarOnRight"), false)
             .toBool();
-    const bool swapSides = savedOnRight != m_mailboxSidebarOnRight;
-    auto readExtent = [this](const QString &key, int &extent) {
-      bool ok = false;
-      const int value = m_settings->value(key).toInt(&ok);
-      if (ok && value > 0)
-        extent = value;
-    };
-    readExtent(QStringLiteral("shellLeftColumnWidth"),
-               swapSides ? m_shellRight.extent : m_shellLeft.extent);
-    readExtent(QStringLiteral("shellRightColumnWidth"),
-               swapSides ? m_shellLeft.extent : m_shellRight.extent);
-    readExtent(QStringLiteral("shellFooterHeight"), m_shellFooter.extent);
+    m_shellCoordinator->restoreExtents(*m_settings, m_embeddedPanels,
+                                       savedOnRight != m_mailboxSidebarOnRight);
     const Qt::Orientation mainOrientation = m_mainColumn->orientation();
     const QByteArray mainState =
         m_settings->value(QStringLiteral("shellMainColumnState")).toByteArray();
@@ -13995,7 +13745,7 @@ void MainWindow::applySizesAndState() {
     else if (!legacyMainSizes.isEmpty())
       m_mainColumn->setSizes(legacyMainSizes);
     m_mainColumn->setOrientation(mainOrientation);
-    updateShellRegions(false, true);
+    m_shellCoordinator->updateRegions(false, true);
   }
 
   QHeaderView *listHeader = msgListWidget->tree->header();
@@ -14172,10 +13922,10 @@ QList<int> MainWindow::migrateLegacyPaneSizes() {
   const QString innerKey = Common::SettingsNames::mainVSplitterState;
   if (!m_settings->contains(outerKey) && !m_settings->contains(innerKey))
     return {};
-  QList<int> outer =
-      savedSplitterSizes(m_settings->value(outerKey).toByteArray());
-  const QList<int> inner =
-      savedSplitterSizes(m_settings->value(innerKey).toByteArray());
+  QList<int> outer = ShellLayoutCoordinator::savedSplitterSizes(
+      m_settings->value(outerKey).toByteArray());
+  const QList<int> inner = ShellLayoutCoordinator::savedSplitterSizes(
+      m_settings->value(innerKey).toByteArray());
   m_settings->remove(outerKey);
   m_settings->remove(innerKey);
   // Sizes the shell saved since then win
