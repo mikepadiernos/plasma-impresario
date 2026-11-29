@@ -15,9 +15,9 @@ statuses are as of 2026-11-29.
 Legend: ![Backlog][backlog] on the project board, not started ·
 ![Merged][merged] merged into `main`
 
-| Roadmap subsection                                                  | Parent issue                                                        | Board               | Items        |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------- | ------------ |
-| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Backlog][backlog] | 9, none done |
+| Roadmap subsection                                                  | Parent issue                                                        | Board               | Items         |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------- | ------------- |
+| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Backlog][backlog] | 13, none done |
 
 ## Goal
 
@@ -62,17 +62,43 @@ Nothing has been checked in a real Plasma session; that is
 
 Every issue below is open and in the board's Backlog.
 
-| Refinement                                                                                                                | Issue                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Refine settings organization, defaults, workspace preferences, notifications, status output, and background-task feedback | [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188) |
-| Make global, account, and folder settings distinguishable and explain inherited defaults                                  | [#189](https://github.com/mikepadiernos/plasma-impresario/issues/189) |
-| Keep settings searchable and validate persistence, reset behavior, and unavailable integration states                     | [#190](https://github.com/mikepadiernos/plasma-impresario/issues/190) |
-| Offer per-account and per-folder notification controls with privacy-conscious message previews                            | [#191](https://github.com/mikepadiernos/plasma-impresario/issues/191) |
-| Surface sync, rule, and background-task failures with actionable details rather than silent status changes                | [#192](https://github.com/mikepadiernos/plasma-impresario/issues/192) |
-| Explain Apply, OK, and Cancel behavior, including live previews and changes committed immediately by external dialogs     | [#193](https://github.com/mikepadiernos/plasma-impresario/issues/193) |
-| Validate settings inline, explain unavailable options, and report save failures or conflicting external changes           | [#194](https://github.com/mikepadiernos/plasma-impresario/issues/194) |
-| Confirm page-specific or global resets and distinguish app-owned settings from shared KDE data and credentials            | [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195) |
-| Keep settings search, keyboard navigation, and unsaved edits responsive while loading larger account or provider lists    | [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196) |
+| Refinement                                                                                                                            | Issue                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Refine settings organization, defaults, workspace preferences, notifications, status output, and background-task feedback             | [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188) |
+| Make global, account, and folder settings distinguishable and explain inherited defaults                                              | [#189](https://github.com/mikepadiernos/plasma-impresario/issues/189) |
+| Keep settings searchable and validate persistence, reset behavior, and unavailable integration states                                 | [#190](https://github.com/mikepadiernos/plasma-impresario/issues/190) |
+| Offer per-account and per-folder notification controls with privacy-conscious message previews                                        | [#191](https://github.com/mikepadiernos/plasma-impresario/issues/191) |
+| Surface sync, rule, and background-task failures with actionable details rather than silent status changes                            | [#192](https://github.com/mikepadiernos/plasma-impresario/issues/192) |
+| Explain Apply, OK, and Cancel behavior, including live previews and changes committed immediately by external dialogs                 | [#193](https://github.com/mikepadiernos/plasma-impresario/issues/193) |
+| Validate settings inline, explain unavailable options, and report save failures or conflicting external changes                       | [#194](https://github.com/mikepadiernos/plasma-impresario/issues/194) |
+| Confirm page-specific or global resets and distinguish app-owned settings from shared KDE data and credentials                        | [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195) |
+| Keep settings search, keyboard navigation, and unsaved edits responsive while loading larger account or provider lists                | [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196) |
+| Record every setting's default, key and scope, apply mode and restart or reconnect requirement in the schema and a settings reference | [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553) |
+| Move durable preferences from the profile `QSettings` to KConfig with an additive, tested migration                                   | [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554) |
+| Document settings that have Plasma Opus equivalents and record intentional differences                                                | [#555](https://github.com/mikepadiernos/plasma-impresario/issues/555) |
+| Show which appearance layer supplies each theme value and reset a value to the layer below                                            | [#556](https://github.com/mikepadiernos/plasma-impresario/issues/556) |
+
+## Shared settings requirements
+
+The shared contract for Plasma Opus and Plasma Impresario sets the rules below
+for settings. This check, made on 2026-11-29 against `main`, records how far
+each rule is met and which issue covers the gap.
+
+Legend: ![Met][met] implemented and tested ·
+![Partial][partial] implemented in part ·
+![Gap][gap] not implemented
+
+| Rule                                                                                     | State               | Current behavior                                                                                                                                                              | Covered by                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group settings by user task with little nesting                                          | ![Partial][partial] | Twelve groups in `SettingsSchema::Group`; not yet compared with the Plasma Opus settings plan                                                                                 | [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188), [#555](https://github.com/mikepadiernos/plasma-impresario/issues/555)                                                            |
+| Keep durable preferences in KConfig and session state in `openStateConfig()`             | ![Partial][partial] | Window, pane and list state use `openStateConfig()`; settings added since M08 use KConfig, but older preferences stay in the profile `QSettings`                              | [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554)                                                                                                                                   |
+| Document each setting's default, key and scope, apply mode and restart or reconnect need | ![Gap][gap]         | The schema records key, scope and default for 23 settings, with no apply mode or restart field; no settings reference exists                                                  | [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553), [#193](https://github.com/mikepadiernos/plasma-impresario/issues/193)                                                            |
+| Keep equivalent settings aligned with Plasma Opus and document differences               | ![Partial][partial] | Theme tokens, aliases and profiles are documented in [the shared design system](../integrations/plasma-opus-design-system.md); other equivalent settings are not              | [#555](https://github.com/mikepadiernos/plasma-impresario/issues/555)                                                                                                                                   |
+| Migrate additively: read old, write new, keep the user's choice                          | ![Partial][partial] | Settings that predate KConfig are read through `legacyKey`, and account migrations exist; preferences have not moved                                                          | [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554)                                                                                                                                   |
+| Respect theme, fonts, scale, color scheme, reduced motion and high contrast              | ![Partial][partial] | Plasma values are the defaults, `AnimationDurationFactor` is read and high contrast suspends effects; unverified in a Plasma session                                          | [#153](https://github.com/mikepadiernos/plasma-impresario/issues/153), [#157](https://github.com/mikepadiernos/plasma-impresario/issues/157), [M14](../ROADMAP.md#m14-real-plasma-session-verification) |
+| Layer appearance: Plasma, profile, workspace override, stylesheet                        | ![Partial][partial] | The layers apply in this order (`test_Theme::layering`, `workspaceAppearance`), but the dialog does not show which layer supplies a value                                     | [#556](https://github.com/mikepadiernos/plasma-impresario/issues/556)                                                                                                                                   |
+| Validate imported profiles and stylesheets strictly                                      | ![Met][met]         | 512 KiB profile and 64 KiB stylesheet limits, no `@`-rules or `qproperty-`, `url()` only for Qt resources, balance checks, aliases and skipped unknown options (`test_Theme`) | [#186](https://github.com/mikepadiernos/plasma-impresario/issues/186)                                                                                                                                   |
+| Test defaults, migrations, round trips, aliases and fallbacks                            | ![Partial][partial] | `test_SettingsSchema`, `test_SettingsStore` and `test_Theme` cover defaults, legacy keys, round trips and invalid profiles; preference migration is untested until it exists  | [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553), [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554)                                                            |
 
 ## Related caveats and issues
 
@@ -84,3 +110,6 @@ Every issue below is open and in the board's Backlog.
 [backlog]: https://img.shields.io/badge/Backlog-6e7781
 [defined]: https://img.shields.io/badge/Defined-57606a
 [merged]: https://img.shields.io/badge/Merged-8250df
+[met]: https://img.shields.io/badge/Met-1a7f37
+[partial]: https://img.shields.io/badge/Partial-9a6700
+[gap]: https://img.shields.io/badge/Gap-cf222e
