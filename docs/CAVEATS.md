@@ -109,7 +109,7 @@ issue comment that holds the current recommendation.
 | ![Limitation][limitation] | Performance        | Removing many messages at once slows down with folder size, and a single `VANISHED` report blocks the window while it is applied; quick filters on very large folders and open large attachments are costly ([details](#performance-and-resource-use))                                                                                                                                                                                                | [#506](https://github.com/mikepadiernos/plasma-impresario/issues/506)                                                                        |
 | ![Limitation][limitation] | Sanitizers         | The suite and live tests run clean under ASan, LSan and UBSan, but ThreadSanitizer has not been run, so data races in work on other threads are not checked ([details](#sanitizers-and-data-races))                                                                                                                                                                                                                                                   | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507)                                                                        |
 | ![Limitation][limitation] | Release gate       | The release gate runs by hand in the dev container, compares builds from one directory only, leaves 763 inherited files outside the formatting check and skips `test_Cryptography_PGP` ([details](#release-gate-scope))                                                                                                                                                                                                                               | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511)                                                                        |
-| ![Limitation][limitation] | Outbox             | Offline and failed sends wait in a persistent outbox and are never submitted twice, but queued replies set no answered flag, no password is asked for, refused drafts lose attachments, only SMTP refusals count as permanent and IMAP SENDMAIL accounts cannot queue ([details](#persistent-outbox))                                                                                                                                                 | [#508](https://github.com/mikepadiernos/plasma-impresario/issues/508)                                                                        |
+| ![Limitation][limitation] | Outbox             | Offline and failed sends wait in a persistent outbox and are never submitted twice; queued replies and forwards try to mark their source messages as answered or forwarded, but no password is asked for, refused drafts lose attachments, only SMTP refusals count as permanent and IMAP SENDMAIL accounts cannot queue ([details](#persistent-outbox))                                                                                              | [#508](https://github.com/mikepadiernos/plasma-impresario/issues/508)                                                                        |
 | ![Limitation][limitation] | File chooser       | Files are chosen through the XDG portal file chooser, falling back to the KDE dialog, but nothing is checked in a Plasma session or with Plasma Opus; save dialogs still use the KDE dialog, and remote locations in the portal depend on kio-fuse ([details](#portal-file-chooser))                                                                                                                                                                  | [#470](https://github.com/mikepadiernos/plasma-impresario/issues/470)                                                                        |
 | ![Limitation][limitation] | Task manager       | The task manager entry shows the unread messages in every account's INBOX, but nothing is checked in a Plasma session; the tray icon counts other folders, and accounts not yet connected add nothing ([details](#unread-count-on-the-task-manager))                                                                                                                                                                                                  | [#471](https://github.com/mikepadiernos/plasma-impresario/issues/471)                                                                        |
 | ![Limitation][limitation] | Accessibility      | Icons, state colors and contrast follow Plasma's theme and the main controls have accessible names, but nothing is checked with a screen reader, a high-contrast scheme or in a Plasma session, and there are no translations yet ([details](#accessibility-and-theming))                                                                                                                                                                             | [#472](https://github.com/mikepadiernos/plasma-impresario/issues/472)                                                                        |
@@ -2267,8 +2267,13 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Resolved][resolved] A message is recorded as sent as soon as the server
   accepts it, so a failure to file the Sent copy only retries filing and never
   submits the message again.
-- ![Limitation][limitation] A message sent from the outbox does not set
-  `\Answered` or `$Forwarded` on the message it replies to or forwards.
+- ![Resolved][resolved] A queued reply or forward records the source
+  message (account, folder, UIDVALIDITY and UID) and, once the server accepts
+  it, asks IMAP to add `\Answered` or `$Forwarded` on that source message.
+- ![Limitation][limitation] The flag update is best-effort: if the source
+  account is gone, the folder is not yet listed, the UIDVALIDITY changed or the
+  message is no longer in the synchronized list, the queued message still sends
+  but the source flag is left unchanged.
 - ![Limitation][limitation] The outbox never asks for a password. Without a
   stored password, or before the IMAP password is known, the attempt fails and
   is retried later.
@@ -2292,7 +2297,8 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 
 - Store the outgoing password in the keyring, or connect the account once,
   before relying on the outbox.
-- Mark the original message as answered by hand after a queued reply is sent.
+- If the source message's folder is not loaded yet or its UIDVALIDITY changed,
+  mark the original message as answered or forwarded by hand after sending.
 - Before working offline, open the messages whose attachments you will forward
   so that they download.
 - For an **Interrupted** message, check the Sent folder or ask a recipient
@@ -2301,8 +2307,8 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 
 **Proposed improvements:**
 
-- Record the replied-to and forwarded message with the outbox entry and set the
-  flags after it is sent.
+- Keep a small queue of follow-up flag updates and retry them when the source
+  mailbox appears later, instead of trying once at send time.
 - Ask for a missing password once, from the outbox.
 - Classify JMAP `EmailSubmission` errors such as `invalidEmail` and
   `forbiddenToSend`, and sendmail's exit codes, as permanent refusals.

@@ -6228,6 +6228,40 @@ void MainWindow::registerOutboxAccount(const QString &accountId) {
                 reply(false, error);
             });
   };
+  transport.delivered = [this,
+                         accountId](const Composer::Outbox::Entry &entry) {
+    if (entry.followUpMailbox.isEmpty() || entry.followUpUid == 0 ||
+        entry.followUpFlag.isEmpty()) {
+      return;
+    }
+    const QString targetAccount =
+        entry.followUpAccountId.isEmpty() ? accountId : entry.followUpAccountId;
+    Imap::ImapAccess *targetAccess = m_accountAccess.value(targetAccount);
+    auto *targetModel =
+        targetAccess
+            ? qobject_cast<Imap::Mailbox::Model *>(targetAccess->imapModel())
+            : nullptr;
+    if (!targetModel)
+      return;
+    const QModelIndex mailbox =
+        targetModel->mailboxIndexByName(entry.followUpMailbox);
+    if (!mailbox.isValid())
+      return;
+    if (entry.followUpUidValidity != 0) {
+      const uint knownUidValidity =
+          mailbox.data(Imap::Mailbox::RoleMailboxUidValidity).toUInt();
+      if (knownUidValidity != 0 &&
+          knownUidValidity != entry.followUpUidValidity)
+        return;
+    }
+    const QModelIndex message = targetModel->messageIndexByUid(
+        entry.followUpMailbox, entry.followUpUid);
+    if (!message.isValid())
+      return;
+    targetModel->setMessageFlags(QModelIndexList() << message,
+                                 QString::fromUtf8(entry.followUpFlag),
+                                 Imap::Mailbox::FLAG_ADD);
+  };
   QPointer<QSettings> account = m_accounts->settings(accountId);
   QPointer<Imap::ImapAccess> accessGuard = access;
   QPointer<Plugins::PluginManager> plugins = pluginManager();
@@ -13050,6 +13084,10 @@ bool MainWindow::showsModel(const Imap::Mailbox::Model *model) const {
     return true;
   return showsUnifiedList() && m_unifiedModel &&
          m_unifiedModel->accountIds().contains(accountOfModel(model));
+}
+
+QString MainWindow::accountIdOfModel(const Imap::Mailbox::Model *model) const {
+  return accountOfModel(model);
 }
 
 QString MainWindow::accountOfModel(const Imap::Mailbox::Model *model) const {

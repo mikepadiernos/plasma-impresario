@@ -94,11 +94,18 @@ std::unique_ptr<Outbox> ComposerOutboxTest::makeOutbox()
 
 void ComposerOutboxTest::testPersistsAcrossRestart()
 {
+    Outbox::Message queued = message();
+    queued.followUpAccountId = QStringLiteral("home");
+    queued.followUpMailbox = QStringLiteral("INBOX");
+    queued.followUpUidValidity = 99;
+    queued.followUpUid = 42;
+    queued.followUpFlag = "\\Answered";
+
     QString id;
     {
         auto outbox = makeOutbox();
         QSignalSpy changed(outbox.get(), &Outbox::changed);
-        id = outbox->enqueue(message());
+        id = outbox->enqueue(queued);
         QVERIFY(!id.isEmpty());
         QCOMPARE(outbox->count(), 1);
         QCOMPARE(outbox->count(QStringLiteral("work")), 1);
@@ -118,8 +125,48 @@ void ComposerOutboxTest::testPersistsAcrossRestart()
     QCOMPARE(entry.timestamp, message().timestamp);
     QVERIFY(entry.hasDraft);
     QVERIFY(entry.queued.isValid());
+    QCOMPARE(entry.followUpAccountId, QStringLiteral("home"));
+    QCOMPARE(entry.followUpMailbox, QStringLiteral("INBOX"));
+    QCOMPARE(entry.followUpUidValidity, 99u);
+    QCOMPARE(entry.followUpUid, 42u);
+    QCOMPARE(entry.followUpFlag, QByteArray("\\Answered"));
     const QFileInfo folder(outbox->folder() + QLatin1Char('/') + id);
     QCOMPARE(folder.permissions() & (QFile::ReadGroup | QFile::ReadOther), QFile::Permissions());
+}
+
+void ComposerOutboxTest::testMarksFollowUpAfterSend()
+{
+    auto outbox = makeOutbox();
+    Outbox::Transport withFollowUp = transport();
+    QList<Outbox::Entry> delivered;
+    withFollowUp.delivered = [&delivered](const Outbox::Entry &entry) {
+        delivered.append(entry);
+    };
+    outbox->setTransport(QStringLiteral("work"), withFollowUp);
+
+    Outbox::Message queued = message(QStringLiteral("Follow up"));
+    queued.followUpAccountId = QStringLiteral("work");
+    queued.followUpMailbox = QStringLiteral("INBOX");
+    queued.followUpUidValidity = 7;
+    queued.followUpUid = 11;
+    queued.followUpFlag = "$Forwarded";
+
+    QSignalSpy requested(m_factory.get(), &MSA::FakeFactory::requestedSending);
+    QSignalSpy sent(outbox.get(), &Outbox::sent);
+    const QString id = outbox->enqueue(queued);
+    QVERIFY(requested.wait(1000));
+
+    m_factory->doEmitSent();
+    QTRY_COMPARE(delivered.size(), 1);
+    QCOMPARE(delivered.first().id, id);
+    QCOMPARE(delivered.first().followUpAccountId, QStringLiteral("work"));
+    QCOMPARE(delivered.first().followUpMailbox, QStringLiteral("INBOX"));
+    QCOMPARE(delivered.first().followUpUidValidity, 7u);
+    QCOMPARE(delivered.first().followUpUid, 11u);
+    QCOMPARE(delivered.first().followUpFlag, QByteArray("$Forwarded"));
+
+    m_filingReplies.takeFirst()(true, QString());
+    QCOMPARE(sent.count(), 1);
 }
 
 void ComposerOutboxTest::testSendsThenFiles()

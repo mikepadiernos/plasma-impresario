@@ -18,6 +18,7 @@ private slots:
     void cleanup();
 
     void testPersistsAcrossRestart();
+    void testMarksFollowUpAfterSend();
     void testSendsThenFiles();
     void testFilingFailureNeverSendsAgain();
     void testRestartWhileFilingOnlyFiles();

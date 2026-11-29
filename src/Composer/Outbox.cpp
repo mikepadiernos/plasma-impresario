@@ -256,6 +256,11 @@ void Outbox::load()
             = QDateTime::fromString(object.value(QLatin1String("nextAttempt")).toString(), Qt::ISODateWithMs);
         entry.lastError = object.value(QLatin1String("lastError")).toString();
         entry.hasDraft = QFile::exists(folder + QLatin1Char('/') + draftFile);
+        entry.followUpAccountId = object.value(QLatin1String("followUpAccount")).toString();
+        entry.followUpMailbox = object.value(QLatin1String("followUpMailbox")).toString();
+        entry.followUpUidValidity = object.value(QLatin1String("followUpUidValidity")).toInt();
+        entry.followUpUid = object.value(QLatin1String("followUpUid")).toInt();
+        entry.followUpFlag = object.value(QLatin1String("followUpFlag")).toString().toUtf8();
         if (entry.state == State::Sending) {
             entry.state = State::Interrupted;
             entry.lastError = tr("The application ended while sending this message, "
@@ -286,6 +291,11 @@ bool Outbox::save(const Entry &entry, QString *error)
         {QLatin1String("attempts"), entry.attempts},
         {QLatin1String("nextAttempt"), dateText(entry.nextAttempt)},
         {QLatin1String("lastError"), entry.lastError},
+        {QLatin1String("followUpAccount"), entry.followUpAccountId},
+        {QLatin1String("followUpMailbox"), entry.followUpMailbox},
+        {QLatin1String("followUpUidValidity"), static_cast<int>(entry.followUpUidValidity)},
+        {QLatin1String("followUpUid"), static_cast<int>(entry.followUpUid)},
+        {QLatin1String("followUpFlag"), QString::fromUtf8(entry.followUpFlag)},
     };
     return writeFile(entryFolder(entry.id) + QLatin1Char('/') + entryFile, QJsonDocument(object).toJson(), error);
 }
@@ -302,6 +312,11 @@ QString Outbox::enqueue(const Message &message, QString *error)
     entry.timestamp = message.timestamp;
     entry.sentFolder = message.sentFolder;
     entry.hasDraft = !message.draft.isEmpty();
+    entry.followUpAccountId = message.followUpAccountId;
+    entry.followUpMailbox = message.followUpMailbox;
+    entry.followUpUidValidity = message.followUpUidValidity;
+    entry.followUpUid = message.followUpUid;
+    entry.followUpFlag = message.followUpFlag;
 
     const QString folder = entryFolder(entry.id);
     QString problem;
@@ -578,6 +593,9 @@ void Outbox::onSent(quint64 serial)
     // Should this fail, the next start finds the message interrupted, which never
     // sends it again unasked
     save(entry);
+    const Transport transport = m_transports.value(entry.accountId);
+    if (transport.delivered)
+        transport.delivered(entry);
     startFiling(entry);
 }
 

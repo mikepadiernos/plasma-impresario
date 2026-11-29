@@ -1977,6 +1977,38 @@ bool ComposeWidget::queueInOutbox(bool fileCopy)
     message.from = m_composer->rawFromAddress();
     message.recipients = m_composer->rawRecipientAddresses();
     message.timestamp = m_composer->timestamp();
+
+    const auto setFollowUpTarget = [this, &message](const QModelIndex &source, const QByteArray &flag) {
+        if (!source.isValid() || flag.isEmpty())
+            return;
+        const QString mailbox = source.data(Imap::Mailbox::RoleMailboxName).toString();
+        const uint uid = source.data(Imap::Mailbox::RoleMessageUid).toUInt();
+        if (mailbox.isEmpty() || uid == 0)
+            return;
+
+        message.followUpMailbox = mailbox;
+        message.followUpUidValidity = source.data(Imap::Mailbox::RoleMailboxUidValidity).toUInt();
+        message.followUpUid = uid;
+        message.followUpFlag = flag;
+
+        QString sourceAccountId = source.data(Imap::Mailbox::RoleMessageAccountId).toString();
+        if (sourceAccountId.isEmpty()) {
+            auto *sourceModel = qobject_cast<const Imap::Mailbox::Model *>(source.model());
+            if (!sourceModel && m_imapAccess)
+                sourceModel = qobject_cast<const Imap::Mailbox::Model *>(m_imapAccess->imapModel());
+            sourceAccountId = m_mainWindow->accountIdOfModel(sourceModel);
+            if (sourceAccountId.isEmpty())
+                sourceAccountId = m_accountId;
+        }
+        message.followUpAccountId = sourceAccountId;
+    };
+
+    if (const QModelIndex replyingTo = m_composer->replyingToMessage(); replyingTo.isValid()) {
+        setFollowUpTarget(replyingTo, QByteArray("\\Answered"));
+    } else if (const QModelIndex forwarding = m_composer->forwardingMessage(); forwarding.isValid()) {
+        setFollowUpTarget(forwarding, QByteArray("$Forwarded"));
+    }
+
     // Should the server refuse the message, the draft comes back to be edited; it stays until it is sent or removed
     if (interactiveComposer())
         message.draft = draftData(true);

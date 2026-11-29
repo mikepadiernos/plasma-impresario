@@ -75,6 +75,16 @@ public:
         QDateTime nextAttempt;
         QString lastError;
         bool hasDraft = false;
+        /** Account of the source message to mark once this message is sent, or empty */
+        QString followUpAccountId;
+        /** Source folder to mark once this message is sent, or empty */
+        QString followUpMailbox;
+        /** UIDVALIDITY of the source folder, or zero when unknown */
+        uint followUpUidValidity = 0;
+        /** UID of the source message to mark, or zero when none */
+        uint followUpUid = 0;
+        /** Keyword to add on the source message, such as "\\Answered" or "$Forwarded" */
+        QByteArray followUpFlag;
     };
 
     struct Message {
@@ -91,6 +101,16 @@ public:
         QDateTime timestamp;
         /** The composer's draft, restored when the server refuses the message */
         QByteArray draft;
+        /** Account of the source message to mark once sent, or empty */
+        QString followUpAccountId;
+        /** Source folder to mark once sent, or empty */
+        QString followUpMailbox;
+        /** UIDVALIDITY of the source folder, or zero when unknown */
+        uint followUpUidValidity = 0;
+        /** UID of the source message to mark, or zero when none */
+        uint followUpUid = 0;
+        /** Keyword to add on the source message, such as "\\Answered" or "$Forwarded" */
+        QByteArray followUpFlag;
     };
 
     using PasswordReply = std::function<void(const QString &password)>;
@@ -104,6 +124,8 @@ public:
         std::function<void(
             const QString &folder, const QByteArray &data, const QDateTime &timestamp, const FilingReply &reply)>
             fileSentCopy;
+        /** Called once the server accepted the message, before the outbox entry is removed */
+        std::function<void(const Entry &entry)> delivered;
         /** Reply with a null string when no password is available without asking the user */
         std::function<void(const QString &user, const QString &host, const PasswordReply &reply)> password;
         /** Whether an untrusted certificate is accepted; nothing is accepted without a function */
