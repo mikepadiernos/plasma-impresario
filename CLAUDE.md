@@ -6,6 +6,19 @@ Apply the shared instructions in `~/Library/Projects/CLAUDE.md` or
 `~/Library/.projects/CLAUDE.md` first. These project instructions supplement
 them and take precedence where they conflict.
 
+## Shared cross-project UI/UX + settings summary
+
+Canonical shared contract: `~/Library/.projects/.personal/CLAUDE.md`.
+
+- Keep shell regions, pane behavior, toolbar customization, and keyboard/focus
+  behavior consistent with Plasma Opus where features overlap.
+- Keep design-system and theme-profile behavior interoperable: Plasma-first
+  defaults, explicit opt-in overrides, strict validation, and safe fallbacks.
+- Keep settings semantics aligned for equivalent options: documented defaults,
+  persistence keys/scopes, apply mode, and migration behavior.
+- Keep integration handoffs explicit and privacy-safe; do not silently read or
+  mutate the companion app's private data or settings.
+
 ## Project documentation
 
 - `docs/ROADMAP.md`: authoritative milestone and architecture plan.
