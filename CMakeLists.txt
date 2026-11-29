@@ -570,6 +570,7 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/ComposerTextEdit.cpp
     ${path_DesktopGui}/DensityDelegate.cpp
     ${path_DesktopGui}/DensityMenu.cpp
+    ${path_DesktopGui}/DesktopIntegration.cpp
     ${path_DesktopGui}/EmbeddedPanel.cpp
     ${path_DesktopGui}/EmbeddedPanelsMenu.cpp
     ${path_DesktopGui}/ExternalElementsWidget.cpp
@@ -1945,6 +1946,10 @@ if(BUILD_TESTING)
         target_link_libraries(test_ComposeSubmissionBridge PRIVATE DesktopGui Plugins UiUtils KF6::I18n)
         add_dependencies(test_ComposeSubmissionBridge DesktopGui)
         target_include_directories(test_ComposeSubmissionBridge PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/DesktopGui_autogen/include ${path_DesktopGui})
+        impresario_test(Gui DesktopIntegration)
+        target_link_libraries(test_DesktopIntegration PRIVATE DesktopGui UiUtils KF6::I18n KF6::ConfigCore)
+        add_dependencies(test_DesktopIntegration DesktopGui)
+        target_include_directories(test_DesktopIntegration PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/DesktopGui_autogen/include ${path_DesktopGui})
         impresario_test(Gui NotificationsDialog)
         target_link_libraries(test_NotificationsDialog PRIVATE DesktopGui UiUtils KF6::I18n)
     endif()

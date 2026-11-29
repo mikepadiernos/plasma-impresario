@@ -188,6 +188,7 @@
 #include "SimplePartWidget.h"
 #endif
 #include "ShortcutHandler/ShortcutHandler.h"
+#include "DesktopIntegration.h"
 #include "StateColors.h"
 #include "Streams/SocketFactory.h"
 #include "TaskProgressIndicator.h"
@@ -261,9 +262,16 @@ MainWindow::MainWindow(QSettings *settings)
       m_delayedStateSaving(nullptr), m_actionSortNone(nullptr),
       m_ignoreStoredPassword(false), m_settings(settings),
       m_pluginManager(nullptr), m_msgActionHandler(this),
-      m_networkErrorMessageBox(nullptr), m_trayIcon(nullptr) {
+      m_networkErrorMessageBox(nullptr) {
   setAttribute(Qt::WA_AlwaysShowToolTips);
   m_searchAcrossController = std::make_unique<SearchAcrossController>(this);
+  m_desktop = new DesktopIntegration(this);
+  // A new tray icon follows the current model and shows its count at once
+  connect(m_desktop, &DesktopIntegration::trayCreated, this, [this]() {
+    connect(imapModel(), &Imap::Mailbox::Model::messageCountPossiblyChanged,
+            this, &MainWindow::handleTrayIconChange, Qt::UniqueConnection);
+    handleTrayIconChange();
+  });
   // m_pluginManager must be created before calling createWidgets
   m_pluginManager = new Plugins::PluginManager(
       this, m_settings, Common::SettingsNames::addressbookPlugin,
@@ -3362,44 +3370,6 @@ void MainWindow::setupModels(bool reconnect) {
   }
 }
 
-void MainWindow::createSysTray() {
-  if (m_trayIcon)
-    return;
-
-  m_trayIcon = new QSystemTrayIcon(this);
-  handleTrayIconChange();
-
-  QAction *showAction = new QAction(
-      i18nc("@action:inmenu", "&Show Plasma Impresario"), m_trayIcon);
-  connect(showAction, &QAction::triggered, this, &MainWindow::showMainWindow);
-  // Quitting ends every background task, also while the window is closed
-  QAction *quitAction =
-      new QAction(i18nc("@action:inmenu", "&Quit"), m_trayIcon);
-  connect(quitAction, &QAction::triggered, qApp, &QApplication::quit);
-
-  QMenu *trayIconMenu = new QMenu(this);
-  trayIconMenu->addAction(showAction);
-  trayIconMenu->addSeparator();
-  trayIconMenu->addAction(quitAction);
-  m_trayIcon->setContextMenu(trayIconMenu);
-
-  // QMenu cannot be a child of QSystemTrayIcon, and we don't want the QMenu in
-  // MainWindow scope.
-  connect(m_trayIcon, &QObject::destroyed, trayIconMenu, &QObject::deleteLater);
-
-  connect(m_trayIcon, &QSystemTrayIcon::activated, this,
-          &MainWindow::slotIconActivated);
-  connect(imapModel(), &Imap::Mailbox::Model::messageCountPossiblyChanged, this,
-          &MainWindow::handleTrayIconChange);
-  m_trayIcon->setVisible(true);
-  m_trayIcon->show();
-}
-
-void MainWindow::removeSysTray() {
-  delete m_trayIcon;
-  m_trayIcon = nullptr;
-}
-
 void MainWindow::keepPrivateFilesTidy() {
   // Caches written before they were kept private are tightened once at startup,
   // away from the GUI thread The paths are looked up here, since looking them
@@ -3434,42 +3404,22 @@ void MainWindow::keepPrivateFilesTidy() {
   timer->start();
 }
 
-bool MainWindow::runsInBackground() const {
-  return UiUtils::BackgroundRunning::runsInBackground(
-      *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")));
-}
-
 void MainWindow::slotToggleSysTray() {
-  bool showSystray =
+  m_desktop->applyTraySetting(
       m_settings->value(Common::SettingsNames::guiShowSystray, QVariant(true))
-          .toBool();
-  if (showSystray && !m_trayIcon && QSystemTrayIcon::isSystemTrayAvailable()) {
-    createSysTray();
-  } else if (!showSystray && m_trayIcon) {
-    removeSysTray();
-  }
-  // Only running in the background keeps the application alive without a
-  // window, not the tray icon alone
-  qApp->setQuitOnLastWindowClosed(!runsInBackground());
+          .toBool());
 }
 
 void MainWindow::handleTrayIconChange() {
-  if (!m_trayIcon)
+  if (!m_desktop->hasTray())
     return;
 
-  const bool isOffline =
-      qobject_cast<Imap::Mailbox::NetworkWatcher *>(
-          m_imapAccess->networkWatcher())
-          ->effectiveNetworkPolicy() == Imap::Mailbox::NETWORK_OFFLINE;
-  auto pixmap = qApp->windowIcon().pixmap(
-      QSize(32, 32), isOffline ? QIcon::Disabled : QIcon::Normal);
-  QString tooltip;
-  auto profileName = Common::Application::profileName();
-  if (profileName.isEmpty()) {
-    tooltip = QStringLiteral("Plasma Impresario");
-  } else {
-    tooltip = QStringLiteral("Plasma Impresario [%1]").arg(profileName);
-  }
+  DesktopIntegration::TrayState state;
+  state.offline = qobject_cast<Imap::Mailbox::NetworkWatcher *>(
+                      m_imapAccess->networkWatcher())
+                      ->effectiveNetworkPolicy() ==
+                  Imap::Mailbox::NETWORK_OFFLINE;
+  state.profileName = Common::Application::profileName();
 
   int unreadCount = 0;
   bool numbersValid = false;
@@ -3513,72 +3463,21 @@ void MainWindow::handleTrayIconChange() {
     }
   }
 
-  if (numbersValid) {
-    QFont f;
-    f.setPixelSize(pixmap.height() * 0.59);
-    f.setWeight(QFont::Bold);
-
-    QString text = QString::number(unreadCount);
-    QFontMetrics fm(f);
-    if (unreadCount > 666) {
-      // You just have too many messages.
-      text = QStringLiteral("🐮");
-      fm = QFontMetrics(f);
-    } else if (fm.horizontalAdvance(text) > pixmap.width()) {
-      f.setPixelSize(f.pixelSize() * pixmap.width() /
-                     fm.horizontalAdvance(text));
-      fm = QFontMetrics(f);
-    }
-
-    QRect boundingRect = fm.tightBoundingRect(text);
-    boundingRect.setWidth(boundingRect.width() + 2);
-    boundingRect.setHeight(boundingRect.height() + 2);
-    boundingRect.moveCenter(QPoint(pixmap.width() / 2, pixmap.height() / 2));
-    boundingRect = boundingRect.intersected(pixmap.rect());
-
-    QPainterPath path;
-    path.addText(boundingRect.bottomLeft(), f, text);
-
-    QPainter painter(&pixmap);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(QColor(255, 255, 255, 180));
-    painter.setBrush(isOffline ? StateColors::text(StateColors::State::Negative)
-                               : QColor(Qt::black));
-    painter.drawPath(path);
-
-    //: This is a tooltip for the tray icon. It will be prefixed by something
-    //: like "Trojita" or "Trojita [work]"
-    //~ singular %n unread message
-    //~ plural %n unread messages
-    tooltip += tr(" - %n unread message(s)", nullptr, unreadCount);
-  } else if (isOffline) {
-    //: A tooltip suffix when offline. The prefix is something like "Trojita" or
-    //: "Trojita [work]"
-    tooltip += tr(" - offline");
-  }
-  m_trayIcon->setToolTip(tooltip);
-  const bool symbolic =
+  state.unread = unreadCount;
+  state.showCount = numbersValid;
+  state.symbolic =
       UiUtils::SettingsStore::value(
           *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
           m_settings, QStringLiteral("Appearance/SymbolicTrayIcon"))
           .toBool();
-  if (symbolic) {
-    // The panel colours a symbolic icon as it does the other tray icons; the
-    // count is in the tooltip
-    m_trayIcon->setIcon(UiUtils::SymbolicIcon::fromTheme(
-        isOffline      ? QStringLiteral("network-offline")
-        : numbersValid ? QStringLiteral("mail-unread-new")
-                       : QStringLiteral("mail-message")));
-  } else {
-    m_trayIcon->setIcon(QIcon(pixmap));
-  }
+  m_desktop->updateTray(state);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {
   flushUiState();
-  if (runsInBackground()) {
+  if (DesktopIntegration::runsInBackground()) {
     const QString reopen =
-        m_trayIcon && m_trayIcon->isVisible()
+        m_desktop->hasVisibleTray()
             ? i18nc("@info",
                     "Plasma Impresario keeps running in the background, "
                     "checking for new mail and showing "
@@ -3669,23 +3568,14 @@ bool MainWindow::eventFilter(QObject *o, QEvent *e) {
   return false;
 }
 
-void MainWindow::slotIconActivated(
-    const QSystemTrayIcon::ActivationReason reason) {
-  if (reason == QSystemTrayIcon::Trigger) {
-    setVisible(!isVisible());
-    if (isVisible())
-      showMainWindow();
-  }
-}
-
 void MainWindow::showMainWindow() { activateForRequest(this); }
 
 void MainWindow::setActivationToken(const QString &token) {
-  m_activationToken.handOver(token, QDateTime::currentDateTimeUtc());
+  m_desktop->handOverToken(token);
 }
 
 bool MainWindow::hasActivationToken() const {
-  return m_activationToken.isPending();
+  return m_desktop->hasPendingToken();
 }
 
 void MainWindow::saveUnsentMessages() {
@@ -3697,27 +3587,7 @@ void MainWindow::saveUnsentMessages() {
 }
 
 void MainWindow::activateForRequest(QWidget *window) {
-  window->setVisible(true);
-  window->raise();
-  window->activateWindow();
-  const QString token = m_activationToken.take(QDateTime::currentDateTimeUtc());
-  QWindow *handle = window->windowHandle();
-  if (!handle)
-    return;
-  if (!token.isEmpty()) {
-    if (KWindowSystem::isPlatformWayland()) {
-      KWindowSystem::setCurrentXdgActivationToken(token);
-    } else if (KWindowSystem::isPlatformX11()) {
-      // KWindowSystem reads the startup ID of a request handled by a running
-      // instance from the environment
-      qputenv("DESKTOP_STARTUP_ID", token.toLatin1());
-      KWindowSystem::updateStartupId(handle);
-      qunsetenv("DESKTOP_STARTUP_ID");
-    }
-  }
-  // Without a token, Plasma may only mark the window as wanting attention
-  // instead of raising it
-  KWindowSystem::activateWindow(handle);
+  m_desktop->activate(window);
 }
 
 void MainWindow::saveMessageSelection(const QModelIndex &index) {
@@ -4189,8 +4059,7 @@ void MainWindow::networkError(const QString &message) {
       m_networkErrorMessageBox->show();
     } else {
       m_networkErrorMessageBox->setProperty(netErrorUnseen, true);
-      if (m_trayIcon && m_trayIcon->isVisible())
-        m_trayIcon->showMessage(title, message, QSystemTrayIcon::Warning, 3333);
+      m_desktop->showTrayMessage(title, message);
     }
   }
 }
@@ -4499,7 +4368,7 @@ void MainWindow::slotShowSettings() {
                         m_senderIdentities, accountIdentitiesModel(),
                         m_favoriteTags, m_settings);
   if (dialog.exec() == QDialog::Accepted) {
-    removeSysTray();
+    m_desktop->removeTray();
     slotToggleSysTray();
     scheduleAccountUnreadRefresh();
     applyApplicationSettings();
@@ -5511,7 +5380,7 @@ void MainWindow::slotShowAccountSettings() {
     connectModelActions();
     // The systray is still connected to the old model -- got to make sure it's
     // getting updated
-    removeSysTray();
+    m_desktop->removeTray();
     slotToggleSysTray();
   }
   QString method =
@@ -6974,8 +6843,7 @@ void MainWindow::notifyBackgroundAccount(const QString &accountId) {
   m_accountNotices->show(accountId, notification);
   notification->sendEvent();
 #else
-  if (m_trayIcon && m_trayIcon->isVisible())
-    m_trayIcon->showMessage(title, text, QSystemTrayIcon::Warning, 3333);
+  m_desktop->showTrayMessage(title, text);
 #endif
 }
 
@@ -7213,22 +7081,11 @@ void MainWindow::refreshAccountUnread() {
 }
 
 void MainWindow::publishUnreadCount(int unread) {
-  namespace DesktopFeedback = UiUtils::DesktopFeedback;
-  // Turning the setting off hides the count instead of leaving the last one on
-  // the task manager entry
-  if (!DesktopFeedback::showsUnreadCount(
-          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"))))
-    unread = 0;
-  if (!m_unreadBadge.update(unread))
-    return;
-  const QString desktopFileName = QGuiApplication::desktopFileName();
-  if (!desktopFileName.isEmpty())
-    QDBusConnection::sessionBus().send(
-        DesktopFeedback::launcherEntryUpdate(desktopFileName, unread));
+  m_desktop->publishUnreadCount(unread);
 }
 
 int MainWindow::unreadCountOnTaskManager() const {
-  return m_unreadBadge.shown();
+  return m_desktop->shownUnreadCount();
 }
 
 void MainWindow::requestStoredPassword(const QString &accountId) {
@@ -7295,7 +7152,7 @@ void MainWindow::switchAccount(const QString &accountId) {
   msgListWidget->setAccountId(m_imapAccess->credentialAccountId());
   setupModels(m_imapAccess->imapModel() == nullptr);
   connectModelActions();
-  removeSysTray();
+  m_desktop->removeTray();
   slotToggleSysTray();
   m_ignoreStoredPassword = false;
   m_connectionError = false;

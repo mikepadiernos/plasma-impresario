@@ -168,6 +168,7 @@ class ActivityButton;
 class ActivityDialog;
 class OutboxDialog;
 class RulesDialog;
+class DesktopIntegration;
 class SearchAcrossController;
 
 class MainWindow : public QMainWindow {
@@ -561,7 +562,6 @@ private slots:
 
   void desktopGeometryChanged();
 
-  void slotIconActivated(const QSystemTrayIcon::ActivationReason reason);
   void slotToggleSysTray();
 
   void slotResetReconnectState();
@@ -1012,11 +1012,8 @@ private:
   QList<int> migrateLegacyPaneSizes();
   QString settingsKeyForLayout(const LayoutMode layout);
 
-  void createSysTray();
-  void removeSysTray();
   /** Whether closing the window keeps the application running, as chosen in the
    * settings */
-  bool runsInBackground() const;
   /** Keep the cache user-only and remove copies of opened attachments after a
    * day */
   void keepPrivateFilesTidy();
@@ -1332,7 +1329,6 @@ private:
   /** Closes the connections before the system sleeps and reconnects after it
    * wakes */
   UiUtils::SleepMonitor *m_sleepMonitor = nullptr;
-  UiUtils::ActivationToken m_activationToken;
   QHash<QString, Imap::ImapAccess *> m_accountAccess;
   /** Checks the servers of the POP3 accounts; each belongs to its account's
    * access */
@@ -1696,7 +1692,6 @@ private:
   QAction *m_goToNextUnreadFolder = nullptr;
   QAction *m_checkMail = nullptr;
   QTimer *m_accountUnreadTimer = nullptr;
-  UiUtils::DesktopFeedback::UnreadBadge m_unreadBadge;
   /** The unread INBOX count of each account last read, negative while not known
    */
   QHash<QString, int> m_inboxUnread;
@@ -1744,6 +1739,8 @@ private:
   /** Search-across orchestration extracted from MainWindow for focused
    * decomposition */
   std::unique_ptr<SearchAcrossController> m_searchAcrossController;
+  /** Tray icon, task manager count and window activation; a child */
+  DesktopIntegration *m_desktop = nullptr;
   /** While the list shows the results of a search in several folders or
    * accounts */
   bool m_searchAcross = false;
@@ -1807,7 +1804,6 @@ private:
   MainWindow(const MainWindow &);            // don't implement
   MainWindow &operator=(const MainWindow &); // don't implement
 
-  QSystemTrayIcon *m_trayIcon;
   QPoint m_headerDragStart;
 };
 
