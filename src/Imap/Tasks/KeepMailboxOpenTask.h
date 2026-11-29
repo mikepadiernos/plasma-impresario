@@ -28,6 +28,7 @@
 #include "ImapTask.h"
 
 class QTimer;
+class ImapKeepMailboxOpenTest;
 class ImapModelIdleTest;
 class LibMailboxSync;
 
@@ -105,6 +106,23 @@ still accepted and will be executed and tasks which aren't dependent on this mai
 waiting task will replace this one.
 - Finally, the KeepMailboxOpenTask can be executing the IDLE command. Nothing else can ever run from this context.
 
+Lifecycle
+
+The task moves through Running::NOT_YET (waiting for its synchronizeConn), Running::RUNNING (perform() has made it
+the active task of its parser) and Running::NOT_ANYMORE (terminate() has handed the parser over). It stops in one of
+three ways:
+
+- terminate() is the regular end. It runs once shouldExit is set and isReadyToTerminate() holds, calls abort(),
+  activates the first waiting replacement and completes once the server has confirmed leaving the mailbox.
+- stopForLogout() is used when the user goes offline. It calls abort(), kills the waiting tasks and sets shouldExit,
+  so that the die() which follows when the connection closes is not reported as a failure.
+- die() is used when the connection is gone (Model::killParser()) or a task we depend on has failed. It finishes the
+  task at once and kills every task which was waiting for this connection.
+
+abort() and die() both stop the NOOP, IDLE and delayed-fetch timers, mark the envelope and part requests which were
+queued but not sent yet as unavailable, and detach the task from its mailbox and parser, so that the Model never routes
+new work to it. The timer slots, activateTasks() and resynchronizeMailbox() check _dead and _aborted as well, because a
+timeout can already be queued when the task stops.
 */
 
 class KeepMailboxOpenTask : public ImapTask
@@ -236,6 +254,9 @@ private:
 
     void detachFromMailbox();
 
+    void stopOwnActivity();
+    void dropRequestedFetches();
+
     bool canRunIdleRightNow() const;
 
     void saveSyncStateNowOrLater(Imap::Mailbox::TreeItemMailbox *mailbox);
@@ -293,6 +314,7 @@ protected:
     friend class UnSelectTask; // needs access to breakPossibleIdle()
     friend class DeleteMailboxTask; // needs access to the closeMailboxDestructively()
     friend class TreeItemMailbox; // wants to know if our index is OK
+    friend class ::ImapKeepMailboxOpenTest;
     friend class ::ImapModelIdleTest;
     friend class ::LibMailboxSync;
 
