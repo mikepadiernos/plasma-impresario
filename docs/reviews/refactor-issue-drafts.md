@@ -34,7 +34,7 @@ board status
 | 2        | [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520) | [refactor] Phase 2: Decompose ComposeWidget into recipient, attachment, and submission coordinators    | ![Merged][merged]           | [Phase 2](refactor-plan.md#phase-2-composewidget-decomposition)               |
 | 3        | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521) | [refactor] Phase 3: Harden IMAP mailbox-open lifecycle and termination paths                           | ![Merged][merged]           | [Phase 3](refactor-plan.md#phase-3-imap-task-lifecycle-hardening)             |
 | 4        | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522) | [refactor] Phase 4: Harden IMAP parser response-code handling and failure paths                        | ![Merged][merged]           | [Phase 4](refactor-plan.md#phase-4-parser-response-code-hardening)            |
-| 5        | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523) | [refactor] Phase 5: Enforce consistency modernization in touched code                                  | ![Defined][defined]         | [Phase 5](refactor-plan.md#phase-5-consistency-modernization-in-touched-code) |
+| 5        | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523) | [refactor] Phase 5: Enforce consistency modernization in touched code                                  | ![Merged][merged]           | [Phase 5](refactor-plan.md#phase-5-consistency-modernization-in-touched-code) |
 | 6        | [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524) | [quality] Phase 6: M14-aligned edge-case verification uplift for desktop and integration paths         | ![Defined][defined]         | [Phase 6](refactor-plan.md#phase-6-edge-case-and-real-session-closure-m14)    |
 
 Phase 0, baseline and guardrails, has no issue of its own; it is tracked on
@@ -43,12 +43,14 @@ merged in
 [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) and
 [PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545),
 Phase 2 in
-[PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538) and
+[PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538),
 Phase 3 in
-[PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547) and
+[PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547),
 Phase 4 in
-[PR #549](https://github.com/mikepadiernos/plasma-impresario/pull/549), all by
-2026-11-29; #519 to #522 are Merged and closed.
+[PR #549](https://github.com/mikepadiernos/plasma-impresario/pull/549) and
+Phase 5 in
+[PR #550](https://github.com/mikepadiernos/plasma-impresario/pull/550), all by
+2026-11-29; #519 to #523 are Merged and closed.
 
 ## Sequencing
 
