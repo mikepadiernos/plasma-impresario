@@ -190,7 +190,8 @@ void Model::responseReceived(const QMap<Parser *,ParserState>::iterator it)
         QSharedPointer<Imap::Responses::AbstractResponse> resp = it->parser->getResponse();
         Q_ASSERT(resp);
         // Always log BAD responses from a central place. They're bad enough to warant an extra treatment.
-        // FIXME: is it worth an UI popup?
+        // A tagged BAD also reaches the task which sent the command, and that task fails with the server's message,
+        // so there is no separate popup here.
         if (Responses::State *stateResponse = dynamic_cast<Responses::State *>(resp.data())) {
             if (stateResponse->kind == Responses::BAD) {
                 QString buf;
@@ -309,7 +310,7 @@ void Model::handleState(Imap::Parser *ptr, const Imap::Responses::State *const r
         }
     } else {
         // untagged response
-        // FIXME: we should probably just eat them and don't bother, as untagged OK/NO could be rather common...
+        // An untagged OK or NO which no task claimed is informational (RFC 3501, section 7.1), so it is only logged.
         switch (resp->kind) {
         case BYE:
             if (accessParser(ptr).logoutCmd.isEmpty()) {
@@ -1104,7 +1105,8 @@ void Model::setNetworkPolicy(const NetworkPolicy policy)
                 it->maintainingTask->stopForLogout();
             }
             // Kill all tasks that are also using this connection
-            Q_FOREACH(ImapTask *task, it->activeTasks) {
+            const auto tasks = it->activeTasks;
+            for (ImapTask *task : tasks) {
                 task->die(tr("Going offline"));
             }
             it->logoutCmd = it->parser->logout();
@@ -1115,7 +1117,8 @@ void Model::setNetworkPolicy(const NetworkPolicy policy)
         emit networkPolicyChanged();
         emit networkPolicyOffline();
 
-        // FIXME: kill the connection
+        // Each connection goes away once the server answers its LOGOUT. Parser::logout() also closes the socket if
+        // that answer has not arrived within a second, and the resulting disconnect kills the parser.
         break;
     case NETWORK_EXPENSIVE:
         m_netPolicy = NETWORK_EXPENSIVE;
@@ -1295,7 +1298,8 @@ ImapTask *Model::copyMoveMessages(const QString &destMailboxName, const QModelIn
 void Model::copyMoveMessages(TreeItemMailbox *sourceMbox, const QString &destMailboxName, Imap::Uids uids, const CopyMoveOperation op)
 {
     if (m_netPolicy == NETWORK_OFFLINE) {
-        // FIXME: error signalling
+        // The only caller, MailboxModel::dropMimeData(), already refuses drops while offline, which tells the view
+        // that nothing was moved. This guard only keeps a late call from queueing a command.
         return;
     }
 
@@ -1731,9 +1735,11 @@ void Model::killParser(Parser *parser, ParserKillingMethod method)
     if (accessParser(parser).connState != CONN_STATE_LOGOUT)
         changeConnectionState(parser, CONN_STATE_LOGOUT);
 
-    Q_FOREACH(ImapTask *task, accessParser(parser).activeTasks) {
-        // FIXME: now this message sucks
-        task->die(tr("The connection is being killed for unspecified reason"));
+    const QString reason = method == PARSER_KILL_HARD ? tr("The connection was closed after an error")
+                                                       : tr("The connection was closed");
+    const auto tasks = accessParser(parser).activeTasks;
+    for (ImapTask *task : tasks) {
+        task->die(reason);
     }
 
     parser->disconnect();
@@ -1820,7 +1826,9 @@ KeepMailboxOpenTask *Model::findTaskResponsibleFor(const QModelIndex &mailbox)
 KeepMailboxOpenTask *Model::findTaskResponsibleFor(TreeItemMailbox *mailboxPtr)
 {
     Q_ASSERT(mailboxPtr);
-    bool canCreateParallelConn = m_parsers.isEmpty(); // FIXME: multiple connections
+    // Each account uses one IMAP connection at a time. Another is only opened when there is none, or when the one in
+    // use is logging out; otherwise a mailbox takes over the existing connection.
+    bool canCreateParallelConn = m_parsers.isEmpty();
 
     if (mailboxPtr->maintainingTask) {
         // The requested mailbox already has the maintaining task associated
