@@ -43,6 +43,26 @@ cmake --build build --target clang-format   # format all C++ sources
 - Isolate tests from the real home folder, mail data, and configuration with
   `QTemporaryDir` and `QStandardPaths::setTestModeEnabled(true)`.
 
+## Consistency and refactoring guardrails
+
+- Treat `src/Gui/Window.cpp`, `src/Gui/ComposeWidget.cpp`, and IMAP task/parser
+  hotspots as decomposition targets. Prefer extracting cohesive controllers or
+  helpers over adding more orchestration logic to those files.
+- Do not introduce new uses of `Q_FOREACH`, `foreach`, or `SIGNAL`/`SLOT`
+  string-based connects. Use range-based loops and typed signal/slot connects in
+  new and touched code.
+- Keep `TODO`/`FIXME` comments bounded and actionable. For new debt markers,
+  include a linked issue reference and a short condition for removal.
+- For changes in areas listed in `docs/CAVEATS.md`, update or add a focused
+  scenario in `docs/EDGE.md` and cover it with an offscreen or live test when
+  practical.
+- When desktop-integration behavior changes (notifications, activation,
+  tray/task manager, portal, KWallet/session-end handling), record how it was
+  verified and whether real Plasma-session validation remains pending in M15.
+- Keep diagnostics and quality checks focused on the active tree; avoid treating
+  `.worktrees/` diagnostics as blockers for the current checkout unless the
+  task explicitly targets those worktrees.
+
 ## Roadmap
 
 - Keep the detailed milestone headings, subheadings and individual feature
