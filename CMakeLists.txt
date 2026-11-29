@@ -562,6 +562,7 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/CapabilityActionGate.cpp
     ${path_DesktopGui}/ContactPanel.cpp
     ${path_DesktopGui}/ColoredItemDelegate.cpp
+    ${path_DesktopGui}/ComposeSubmissionBridge.cpp
     ${path_DesktopGui}/ComposeWidget.cpp
     ${path_DesktopGui}/ComposerAttachmentsList.cpp
     ${path_DesktopGui}/ComposerTextEdit.cpp
@@ -1930,6 +1931,10 @@ if(BUILD_TESTING)
         target_link_libraries(test_ActivityDialog PRIVATE DesktopGui UiUtils KF6::I18n)
         impresario_test(Gui OutboxDialog)
         target_link_libraries(test_OutboxDialog PRIVATE DesktopGui UiUtils KF6::I18n)
+        impresario_test(Gui ComposeSubmissionBridge)
+        target_link_libraries(test_ComposeSubmissionBridge PRIVATE DesktopGui Plugins UiUtils KF6::I18n)
+        add_dependencies(test_ComposeSubmissionBridge DesktopGui)
+        target_include_directories(test_ComposeSubmissionBridge PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/DesktopGui_autogen/include ${path_DesktopGui})
         impresario_test(Gui NotificationsDialog)
         target_link_libraries(test_NotificationsDialog PRIVATE DesktopGui UiUtils KF6::I18n)
     endif()

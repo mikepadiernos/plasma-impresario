@@ -30,8 +30,6 @@
 #include <QPersistentModelIndex>
 #include <QUrl>
 #include <QPointer>
-#include <QSslCertificate>
-#include <QSslError>
 #include <QWidget>
 
 #include "Common/Logging.h"
@@ -58,7 +56,6 @@ class QToolButton;
 
 namespace Composer {
 class SenderIdentitiesModel;
-class Submission;
 }
 
 namespace Imap {
@@ -81,6 +78,7 @@ class InhibitComposerDirtying;
 
 class ComposerSaveState;
 
+class ComposeSubmissionBridge;
 class HeaderInputGuard;
 class InlineNotificationBar;
 class RemoteAttachmentFetcher;
@@ -172,9 +170,6 @@ private slots:
     void onCompletionAvailable(const Plugins::NameEmailList &completion);
     void onCompletionFailed(Plugins::AddressbookJob::Error error);
 
-    void passwordRequested(const QString &user, const QString &host);
-    void passwordError();
-    void certificateCheckRequested(const QList<QSslCertificate> &chain, const QList<QSslError> &errors);
     void toggleReplyMarking();
     void updateReplyMarkingAction();
     void updateReplyMode();
@@ -201,7 +196,6 @@ private:
     bool parseRecipients(QList<QPair<Composer::RecipientKind, Imap::Message::MailAddress> > &results, QString &errorMessage);
     void removeRecipient(int position);
     void fadeIn(QWidget *w);
-    void askPassword(const QString &user, const QString &host);
 
     void createSubmission(Imap::Mailbox::Model *model, const QString &credentialAccountId);
     void populateAccounts();
@@ -306,7 +300,8 @@ private:
     bool m_checkingShareLinks = false;
 
     std::shared_ptr<Composer::AbstractComposer> m_composer;
-    Composer::Submission *m_submission;
+    /** Sends the message from the chosen account and answers the submission's questions */
+    ComposeSubmissionBridge *m_submissionBridge = nullptr;
 
     QMenu *m_completionPopup;
     QLineEdit *m_completionReceiver;

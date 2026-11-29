@@ -43,7 +43,6 @@
 #include <QScreen>
 #include <QSet>
 #include <QSignalBlocker>
-#include <QSslKey>
 #include <QTimer>
 #include <QToolButton>
 #include <QUrlQuery>
@@ -62,9 +61,9 @@
 #include "Common/Paths.h"
 #include "Common/PrivateFiles.h"
 #include "Common/SettingsNames.h"
-#include "Common/TrustedCertificates.h"
 #include "Gui/AppearanceManager.h"
 #include "Gui/CompleteMessageWidget.h"
+#include "Gui/ComposeSubmissionBridge.h"
 #include "Gui/ComposeWidget.h"
 #include "Gui/FileChooser.h"
 #include "Gui/FromAddressProxyModel.h"
@@ -76,10 +75,7 @@
 #include "Gui/NextcloudHub.h"
 #include "Gui/NextcloudTransfers.h"
 #include "Nextcloud/Shares.h"
-#include "Gui/OverlayWidget.h"
-#include "Gui/PasswordDialog.h"
 #include "Gui/RemoteAttachmentFetcher.h"
-#include "Gui/ProgressPopUp.h"
 #include "Gui/StateColors.h"
 #include "Gui/Util.h"
 #include "Gui/Window.h"
@@ -92,7 +88,6 @@
 #include "Plugins/AddressbookPlugin.h"
 #include "Plugins/PluginManager.h"
 #include "ShortcutHandler/ShortcutHandler.h"
-#include "UiUtils/Formatting.h"
 #include "JmapSyncer.h"
 #include "UiUtils/IconLoader.h"
 #include "UiUtils/ServerDiscovery.h"
@@ -198,7 +193,6 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
     , m_accountWarning(nullptr)
     , m_handoffNotice(nullptr)
     , m_composer(messageComposer)
-    , m_submission(nullptr)
     , m_completionPopup(nullptr)
     , m_completionReceiver(nullptr)
 {
@@ -211,6 +205,13 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
 
     Q_ASSERT(m_mainWindow);
     m_mainWindow->registerComposeWindow(this);
+    m_submissionBridge = new ComposeSubmissionBridge(this, m_composer, m_mainWindow->settings(),
+                                                     [mainWindow = m_mainWindow]() {
+                                                         return mainWindow->pluginManager()->password();
+                                                     });
+    connect(m_submissionBridge, &ComposeSubmissionBridge::succeeded, this, &ComposeWidget::sent);
+    connect(m_submissionBridge, &ComposeSubmissionBridge::failed, this, &ComposeWidget::submissionFailed);
+    connect(m_submissionBridge, &ComposeSubmissionBridge::logged, this, &ComposeWidget::logged);
     createSubmission(m_mainWindow->imapModel(), m_mainWindow->imapAccess()->credentialAccountId());
     ui->setupUi(this);
 
@@ -449,22 +450,15 @@ ComposeWidget::~ComposeWidget()
 
 void ComposeWidget::createSubmission(Imap::Mailbox::Model *model, const QString &credentialAccountId)
 {
-    if (m_submission) {
-        m_submission->disconnect(this);
-        m_submission->deleteLater();
-    }
-    m_submission = new Composer::Submission(this, m_composer, model, m_msaFactory.get(), credentialAccountId);
+    ComposeSubmissionBridge::SendingAccount account;
+    account.settings = m_accountSettings;
+    account.imapAccess = m_imapAccess;
+    account.model = model;
+    account.msaFactory = m_msaFactory.get();
+    account.credentialAccountId = credentialAccountId;
     // Replies, forwards and attachments refer to messages of the account the composer opened for
-    m_submission->setForeignSource(model != m_sourceModel);
-    connect(m_submission, &Composer::Submission::succeeded, this, &ComposeWidget::sent);
-    connect(m_submission, &Composer::Submission::failed, this, &ComposeWidget::submissionFailed);
-    connect(m_submission, &Composer::Submission::failed, this, [this](const QString& message) {
-        emit logged(Common::LogKind::LOG_SUBMISSION, QStringLiteral("ComposeWidget"), message);
-    });
-    connect(m_submission, &Composer::Submission::logged, this, &ComposeWidget::logged);
-    connect(m_submission, &Composer::Submission::passwordRequested, this, &ComposeWidget::passwordRequested, Qt::QueuedConnection);
-    connect(m_submission, &Composer::Submission::certificateCheckRequested, this,
-            &ComposeWidget::certificateCheckRequested, Qt::QueuedConnection);
+    account.foreignSource = model != m_sourceModel;
+    m_submissionBridge->setAccount(account);
 }
 
 void ComposeWidget::populateAccounts()
@@ -988,106 +982,6 @@ void ComposeWidget::markReplyModeHandpicked()
     m_replyModeButton->setIcon(m_actionHandPickedRecipients->icon());
 }
 
-void ComposeWidget::passwordRequested(const QString &user, const QString &host)
-{
-    if (!m_accountSettings || !m_imapAccess) {
-        m_submission->cancelPassword();
-        return;
-    }
-    const bool jmap = JmapSyncer::sendsThroughJmap(*m_accountSettings);
-    if (!jmap && m_accountSettings->value(Common::SettingsNames::smtpAuthReuseImapCredsKey, false).toBool()) {
-        auto password = qobject_cast<const Imap::Mailbox::Model*>(m_imapAccess->imapModel())->imapPassword();
-        if (password.isNull()) {
-            // This can happen for example when we've always been offline since the last profile change,
-            // and the IMAP password is therefore not already cached in the IMAP model.
-
-            // FIXME: it would be nice to "just" call out to MainWindow::authenticationRequested() in that case,
-            // but there's no async callback when the password is available. Just some food for thought when
-            // that part gets refactored :), eventually...
-            askPassword(user, host);
-        } else {
-            m_submission->setPassword(password);
-        }
-        return;
-    }
-
-    Plugins::PasswordPlugin *password = m_mainWindow->pluginManager()->password();
-    if (!password) {
-        askPassword(user, host);
-        return;
-    }
-
-    Plugins::PasswordJob *job = password->requestPassword(m_submission->accountId(),
-                                                          jmap ? JmapSyncer::passwordType() : QStringLiteral("smtp"));
-    if (!job) {
-        askPassword(user, host);
-        return;
-    }
-
-    connect(job, &Plugins::PasswordJob::passwordAvailable, m_submission, &Composer::Submission::setPassword);
-    connect(job, &Plugins::PasswordJob::error, this, &ComposeWidget::passwordError);
-
-    job->setAutoDelete(true);
-    job->setProperty("user", user);
-    job->setProperty("host", host);
-    job->start();
-}
-
-void ComposeWidget::passwordError()
-{
-    Plugins::PasswordJob *job = static_cast<Plugins::PasswordJob *>(sender());
-    const QString &user = job->property("user").toString();
-    const QString &host = job->property("host").toString();
-    askPassword(user, host);
-}
-
-void ComposeWidget::certificateCheckRequested(const QList<QSslCertificate> &chain, const QList<QSslError> &errors)
-{
-    // A JMAP account sending through its server has no SMTP host; its key is kept with the trusted certificates only
-    const bool jmap = m_accountSettings && JmapSyncer::sendsThroughJmap(*m_accountSettings);
-    QSettings *pinned = jmap ? nullptr : m_accountSettings.data();
-    const QString host = !m_accountSettings ? QString()
-        : jmap ? Jmap::Settings::fromSettings(*m_accountSettings).host()
-               : m_accountSettings->value(Common::SettingsNames::smtpHostKey).toString();
-    QSettings *profile = m_mainWindow ? m_mainWindow->settings() : nullptr;
-    if (profile && !chain.isEmpty() && Common::TrustedCertificates::isTrusted(*profile, host, chain.first())) {
-        // Another account, or this host's IMAP service, already got the user's approval for this key
-        if (pinned)
-            pinned->setValue(Common::SettingsNames::smtpSslPemPubKey, chain.first().publicKey().toPem());
-        m_submission->setCertificateAccepted(true);
-        return;
-    }
-    const QByteArray oldPubKey = pinned ? pinned->value(Common::SettingsNames::smtpSslPemPubKey).toByteArray()
-                                        : QByteArray();
-    QString title, message;
-    UiUtils::Formatting::IconType icon;
-    UiUtils::Formatting::formatSslState(chain, oldPubKey, errors, &title, &message, &icon,
-                                        jmap ? UiUtils::Formatting::ServerKind::Jmap
-                                             : UiUtils::Formatting::ServerKind::Smtp);
-    QPointer<ComposeWidget> guard(this);
-    const bool accepted = QMessageBox(static_cast<QMessageBox::Icon>(icon), title, message,
-                                      QMessageBox::Yes | QMessageBox::No, this).exec() == QMessageBox::Yes;
-    if (!guard)
-        return;
-    if (accepted && pinned && m_accountSettings && !chain.isEmpty())
-        pinned->setValue(Common::SettingsNames::smtpSslPemPubKey, chain.first().publicKey().toPem());
-    if (accepted && profile && !chain.isEmpty())
-        Common::TrustedCertificates::trust(*profile, host, chain.first());
-    m_submission->setCertificateAccepted(accepted);
-}
-
-void ComposeWidget::askPassword(const QString &user, const QString &host)
-{
-    const bool jmap = m_accountSettings && JmapSyncer::sendsThroughJmap(*m_accountSettings);
-    auto w = Gui::PasswordDialog::getPassword(this, tr("Authentication Required"),
-                                              (jmap ? tr("<p>Please provide the JMAP password for user <b>%1</b> on <b>%2</b>:</p>")
-                                                    : tr("<p>Please provide SMTP password for user <b>%1</b> on <b>%2</b>:</p>")).arg(
-                                                  user.toHtmlEscaped(),
-                                                  host.toHtmlEscaped()));
-    connect(w, &Gui::PasswordDialog::gotPassword, m_submission, &Composer::Submission::setPassword);
-    connect(w, &Gui::PasswordDialog::rejected, m_submission, &Composer::Submission::cancelPassword);
-}
-
 void ComposeWidget::changeEvent(QEvent *e)
 {
     QWidget::changeEvent(e);
@@ -1345,32 +1239,8 @@ void ComposeWidget::send()
         return;
     }
 
-    // Send with the account this composer was opened from, even if another account is active now.
-    QSettings &account = *m_accountSettings;
-    const bool reuseImapCreds = account.value(Common::SettingsNames::smtpAuthReuseImapCredsKey, false).toBool();
-    m_submission->setImapOptions(!sentCopyFolder().isEmpty(),
-        account.value(Common::SettingsNames::composerImapSentKey, QStringLiteral("Sent")).toString(),
-        account.value(Common::SettingsNames::imapHostKey).toString(),
-        account.value(Common::SettingsNames::imapUserKey).toString(),
-        account.value(Common::SettingsNames::msaMethodKey).toString() == Common::SettingsNames::methodImapSendmail);
-    m_submission->setSmtpOptions(account.value(Common::SettingsNames::smtpUseBurlKey, false).toBool(),
-                                 reuseImapCreds ?
-                                     m_imapAccess->username() :
-                                     account.value(Common::SettingsNames::smtpUserKey).toString());
-
-    ProgressPopUp *progress = new ProgressPopUp();
-    OverlayWidget *overlay = new OverlayWidget(progress, this);
-    overlay->show();
     setUiWidgetsEnabled(false);
-
-    connect(m_submission, &Composer::Submission::progressMin, progress, &ProgressPopUp::setMinimum);
-    connect(m_submission, &Composer::Submission::progressMax, progress, &ProgressPopUp::setMaximum);
-    connect(m_submission, &Composer::Submission::progress, progress, &ProgressPopUp::setValue);
-    connect(m_submission, &Composer::Submission::updateStatusMessage, progress, &ProgressPopUp::setLabelText);
-    connect(m_submission, &Composer::Submission::succeeded, overlay, &QObject::deleteLater);
-    connect(m_submission, &Composer::Submission::failed, overlay, &QObject::deleteLater);
-
-    m_submission->send();
+    m_submissionBridge->send(!sentCopyFolder().isEmpty());
 }
 
 void ComposeWidget::setUiWidgetsEnabled(const bool enabled)
@@ -1899,7 +1769,7 @@ void ComposeWidget::gotError(const QString &error)
 void ComposeWidget::submissionFailed(const QString &error)
 {
     // A refused message gets the same answer every time, and without a server of its own the outbox cannot send it
-    if (m_submission->refused() || !m_mainWindow->outbox() || !m_mainWindow->canQueueMessages(m_accountId)) {
+    if (m_submissionBridge->submission()->refused() || !m_mainWindow->outbox() || !m_mainWindow->canQueueMessages(m_accountId)) {
         gotError(error);
         return;
     }
@@ -1913,7 +1783,7 @@ void ComposeWidget::submissionFailed(const QString &error)
     box.setDefaultButton(later);
     box.exec();
     // The copy in Sent is not filed twice
-    if (box.clickedButton() == later && queueInOutbox(!m_submission->sentCopyFiled()))
+    if (box.clickedButton() == later && queueInOutbox(!m_submissionBridge->submission()->sentCopyFiled()))
         return;
     setUiWidgetsEnabled(true);
 }
