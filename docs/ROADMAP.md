@@ -2,20 +2,26 @@
 
 # Plasma Impresario roadmap
 
-**[Documentation](README.md)** · **[Pending tasks](TODO.md)** ·
+**[Documentation hub](README.md)** · **[Pending tasks](TODO.md)** ·
 **[Bugs](BUGS.md)** · **[Caveats](CAVEATS.md)** ·
 **[Scope](philosophy/scope.md)** · **[Design](philosophy/designs.md)** ·
 **[Contributing](../CONTRIBUTING.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
-Plasma Impresario is an in-development IMAP mail client for the KDE Plasma
-desktop only, forked from Trojitá and built with C++20, Qt 6 and KDE
-Frameworks 6. This roadmap is the source of truth for milestone order, scope
-and feature completion. It orders foundational mailbox work before desktop
-integration, productivity features and release-quality refinements. Board
-statuses and checkboxes are as of 2026-11-25.
+This roadmap is the source of truth for the milestone order, scope,
+architecture and feature completion of Plasma Impresario, an IMAP mail client
+for the KDE Plasma desktop only, forked from Trojitá and built with C++20,
+Qt 6 and KDE Frameworks 6. It puts foundational mailbox work before desktop
+integration, productivity features and release-quality refinements.
 
-Legend: ![Backlog][backlog] · ![Defined][defined] ·
+As of 2026-11-29, M01–M12 are merged into `main` and verified headless, with
+offscreen tests and disposable mail and Nextcloud servers. Checks that need a
+real Plasma session are [M14](#m14-real-plasma-session-verification). M13 and
+M15 are in the Backlog, and M15 is
+[blocked](TODO.md#m15-microsoft-milestone) on the Microsoft app registration
+([#396](https://github.com/mikepadiernos/plasma-impresario/issues/396)).
+
+**Legend:** board status ![Backlog][backlog] · ![Defined][defined] ·
 ![Development][development] · ![Review][review] · ![Completed][completed] ·
 ![Merged][merged] into `main`
 
@@ -27,13 +33,6 @@ Legend: ![Backlog][backlog] · ![Defined][defined] ·
 > unverifiable work is recorded in [pending tasks](TODO.md), and limitations of
 > completed features in [caveats](CAVEATS.md), including
 > [security and data protection](CAVEATS.md#security-and-data-protection).
-
-> [!NOTE]
->
-> M01–M06 are merged into `main` and verified with offscreen tests and a
-> synthetic Dovecot server. Nothing has been checked in a real Plasma session
-> yet; those checks are
-> [M14](#m14-real-plasma-session-verification).
 
 ## Contents
 
@@ -59,36 +58,37 @@ Legend: ![Backlog][backlog] · ![Defined][defined] ·
 
 ## Milestones at a glance
 
-**Done** counts roadmap features whose issues are ![Completed][completed] or
-![Merged][merged]. The count is green when all are done, amber once work starts
-and gray before. **Board** is the parent issue's status.
+As of 2026-11-29. **Done** counts roadmap features whose issues are
+![Completed][completed] or ![Merged][merged]; the count is green when all are
+done, amber once work starts and gray before. **Board** is the parent issue's
+status, with the pull request that merged the milestone.
 
-| Milestone                                                 | Focus                                          | Parent issue                                                          | Done                                                                 | Board                                                                                               |
-| --------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [M01](#m01-kde--qt6-compatibility-baseline)               | KDE / Qt 6 compatibility baseline              | [#1](https://github.com/mikepadiernos/plasma-impresario/issues/1)     | ![19 of 19 done](https://img.shields.io/badge/19%2F19-100%25-1a7f37) | ![Merged][merged]                                                                                   |
-| [M02](#m02-shell-accounts-and-core-mailbox-foundation)    | Shell, accounts and core mailbox foundation    | [#4](https://github.com/mikepadiernos/plasma-impresario/issues/4)     | ![14 of 14 done](https://img.shields.io/badge/14%2F14-100%25-1a7f37) | ![Merged][merged]                                                                                   |
-| [M03](#m03-mail-operations-sorting-and-folder-management) | Mail operations, sorting and folder management | [#5](https://github.com/mikepadiernos/plasma-impresario/issues/5)     | ![12 of 12 done](https://img.shields.io/badge/12%2F12-100%25-1a7f37) | ![Merged][merged]                                                                                   |
-| [M04](#m04-reading-and-conversation-flow)                 | Reading and conversation flow                  | [#6](https://github.com/mikepadiernos/plasma-impresario/issues/6)     | ![15 of 15 done](https://img.shields.io/badge/15%2F15-100%25-1a7f37) | ![Merged][merged]                                                                                   |
-| [M05](#m05-search-and-indexing)                           | Search and indexing                            | [#324](https://github.com/mikepadiernos/plasma-impresario/issues/324) | ![24 of 24 done](https://img.shields.io/badge/24%2F24-100%25-1a7f37) | ![Merged][merged]: merged in [PR #455](https://github.com/mikepadiernos/plasma-impresario/pull/455) |
-| [M06](#m06-desktop-integration-and-provider-support)      | Desktop integration and provider support       | [#7](https://github.com/mikepadiernos/plasma-impresario/issues/7)     | ![26 of 26 done](https://img.shields.io/badge/26%2F26-100%25-1a7f37) | ![Merged][merged]: merged in [PR #489](https://github.com/mikepadiernos/plasma-impresario/pull/489) |
-| [M07](#m07-output-notifications-and-rules-automation)     | Output, notifications and rules automation     | [#8](https://github.com/mikepadiernos/plasma-impresario/issues/8)     | ![11 of 11 done](https://img.shields.io/badge/11%2F11-100%25-1a7f37) | ![Merged][merged]: merged in [PR #493](https://github.com/mikepadiernos/plasma-impresario/pull/493) |
-| [M08](#m08-settings-and-workspace-configuration)          | Settings and workspace configuration           | [#9](https://github.com/mikepadiernos/plasma-impresario/issues/9)     | ![15 of 15 done](https://img.shields.io/badge/15%2F15-100%25-1a7f37) | ![Merged][merged]: merged in [PR #500](https://github.com/mikepadiernos/plasma-impresario/pull/500) |
-| [M09](#m09-themes-and-branding-foundation)                | Themes and branding foundation                 | [#10](https://github.com/mikepadiernos/plasma-impresario/issues/10)   | ![32 of 32 done](https://img.shields.io/badge/32%2F32-100%25-1a7f37) | ![Merged][merged]: merged in [PR #504](https://github.com/mikepadiernos/plasma-impresario/pull/504) |
-| [M10](#m10-reliability-sync-and-notification-quality)     | Reliability, sync and notification quality     | [#11](https://github.com/mikepadiernos/plasma-impresario/issues/11)   | ![12 of 12 done](https://img.shields.io/badge/12%2F12-100%25-1a7f37) | ![Merged][merged]: merged in [PR #510](https://github.com/mikepadiernos/plasma-impresario/pull/510) |
-| [M11](#m11-release-readiness-and-polish)                  | Release readiness and polish                   | [#12](https://github.com/mikepadiernos/plasma-impresario/issues/12)   | ![10 of 10 done](https://img.shields.io/badge/10%2F10-100%25-1a7f37) | ![Merged][merged]: merged in [PR #513](https://github.com/mikepadiernos/plasma-impresario/pull/513) |
-| [M12](#m12-nextcloud-and-digital-asset-management)        | Nextcloud and digital asset management         | [#31](https://github.com/mikepadiernos/plasma-impresario/issues/31)   | ![7 of 7 done](https://img.shields.io/badge/7%2F7-100%25-1a7f37)     | ![Merged][merged]                                                                                   |
-| [M13](#m13-refinements)                                   | Refinements                                    | [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)   | ![0 of 87 done](https://img.shields.io/badge/0%2F87-0%25-6e7781)     | ![Backlog][backlog]                                                                                 |
-| [M14](#m14-real-plasma-session-verification)              | Real Plasma session verification               | [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319) | ![0 of 5 done](https://img.shields.io/badge/0%2F5-0%25-6e7781)       | ![Defined][defined]                                                                                 |
-| [M15](#m15-microsoft-accounts-and-exchange)               | Microsoft accounts and Exchange                | [#388](https://github.com/mikepadiernos/plasma-impresario/issues/388) | ![0 of 24 done](https://img.shields.io/badge/0%2F24-0%25-6e7781)     | ![Backlog][backlog]                                                                                 |
+| Milestone                                                 | Focus                                          | Parent issue                                                          | Done                                                                 | Board                                                                                                                                              |
+| --------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [M01](#m01-kde--qt6-compatibility-baseline)               | KDE / Qt 6 compatibility baseline              | [#1](https://github.com/mikepadiernos/plasma-impresario/issues/1)     | ![19 of 19 done](https://img.shields.io/badge/19%2F19-100%25-1a7f37) | ![Merged][merged]                                                                                                                                  |
+| [M02](#m02-shell-accounts-and-core-mailbox-foundation)    | Shell, accounts and core mailbox foundation    | [#4](https://github.com/mikepadiernos/plasma-impresario/issues/4)     | ![14 of 14 done](https://img.shields.io/badge/14%2F14-100%25-1a7f37) | ![Merged][merged]                                                                                                                                  |
+| [M03](#m03-mail-operations-sorting-and-folder-management) | Mail operations, sorting and folder management | [#5](https://github.com/mikepadiernos/plasma-impresario/issues/5)     | ![12 of 12 done](https://img.shields.io/badge/12%2F12-100%25-1a7f37) | ![Merged][merged]: merged in [PR #440](https://github.com/mikepadiernos/plasma-impresario/pull/440)                                                |
+| [M04](#m04-reading-and-conversation-flow)                 | Reading and conversation flow                  | [#6](https://github.com/mikepadiernos/plasma-impresario/issues/6)     | ![15 of 15 done](https://img.shields.io/badge/15%2F15-100%25-1a7f37) | ![Merged][merged]: merged in [PR #451](https://github.com/mikepadiernos/plasma-impresario/pull/451)                                                |
+| [M05](#m05-search-and-indexing)                           | Search and indexing                            | [#324](https://github.com/mikepadiernos/plasma-impresario/issues/324) | ![24 of 24 done](https://img.shields.io/badge/24%2F24-100%25-1a7f37) | ![Merged][merged]: merged in [PR #455](https://github.com/mikepadiernos/plasma-impresario/pull/455)                                                |
+| [M06](#m06-desktop-integration-and-provider-support)      | Desktop integration and provider support       | [#7](https://github.com/mikepadiernos/plasma-impresario/issues/7)     | ![26 of 26 done](https://img.shields.io/badge/26%2F26-100%25-1a7f37) | ![Merged][merged]: merged in [PR #489](https://github.com/mikepadiernos/plasma-impresario/pull/489)                                                |
+| [M07](#m07-output-notifications-and-rules-automation)     | Output, notifications and rules automation     | [#8](https://github.com/mikepadiernos/plasma-impresario/issues/8)     | ![11 of 11 done](https://img.shields.io/badge/11%2F11-100%25-1a7f37) | ![Merged][merged]: merged in [PR #493](https://github.com/mikepadiernos/plasma-impresario/pull/493)                                                |
+| [M08](#m08-settings-and-workspace-configuration)          | Settings and workspace configuration           | [#9](https://github.com/mikepadiernos/plasma-impresario/issues/9)     | ![15 of 15 done](https://img.shields.io/badge/15%2F15-100%25-1a7f37) | ![Merged][merged]: merged in [PR #500](https://github.com/mikepadiernos/plasma-impresario/pull/500)                                                |
+| [M09](#m09-themes-and-branding-foundation)                | Themes and branding foundation                 | [#10](https://github.com/mikepadiernos/plasma-impresario/issues/10)   | ![32 of 32 done](https://img.shields.io/badge/32%2F32-100%25-1a7f37) | ![Merged][merged]: merged in [PR #504](https://github.com/mikepadiernos/plasma-impresario/pull/504)                                                |
+| [M10](#m10-reliability-sync-and-notification-quality)     | Reliability, sync and notification quality     | [#11](https://github.com/mikepadiernos/plasma-impresario/issues/11)   | ![12 of 12 done](https://img.shields.io/badge/12%2F12-100%25-1a7f37) | ![Merged][merged]: merged in [PR #510](https://github.com/mikepadiernos/plasma-impresario/pull/510)                                                |
+| [M11](#m11-release-readiness-and-polish)                  | Release readiness and polish                   | [#12](https://github.com/mikepadiernos/plasma-impresario/issues/12)   | ![10 of 10 done](https://img.shields.io/badge/10%2F10-100%25-1a7f37) | ![Merged][merged]: merged in [PR #513](https://github.com/mikepadiernos/plasma-impresario/pull/513)                                                |
+| [M12](#m12-nextcloud-and-digital-asset-management)        | Nextcloud and digital asset management         | [#31](https://github.com/mikepadiernos/plasma-impresario/issues/31)   | ![7 of 7 done](https://img.shields.io/badge/7%2F7-100%25-1a7f37)     | ![Merged][merged]: merged in [PR #516](https://github.com/mikepadiernos/plasma-impresario/pull/516)                                                |
+| [M13](#m13-refinements)                                   | Refinements                                    | [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)   | ![0 of 87 done](https://img.shields.io/badge/0%2F87-0%25-6e7781)     | ![Backlog][backlog]                                                                                                                                |
+| [M14](#m14-real-plasma-session-verification)              | Real Plasma session verification               | [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319) | ![0 of 5 done](https://img.shields.io/badge/0%2F5-0%25-6e7781)       | ![Defined][defined]                                                                                                                                |
+| [M15](#m15-microsoft-accounts-and-exchange)               | Microsoft accounts and Exchange                | [#388](https://github.com/mikepadiernos/plasma-impresario/issues/388) | ![0 of 24 done](https://img.shields.io/badge/0%2F24-0%25-6e7781)     | ![Backlog][backlog]: blocked on [#396](https://github.com/mikepadiernos/plasma-impresario/issues/396), see [TODO](TODO.md#m15-microsoft-milestone) |
 
 ## Recommended priority
 
-| Priority | Focus                            | Recommended next work                                                                                                                                                                                 | Where it stands (2026-11-28)                                                                                                                                                                                                                                                                                                                                                                                        |
-| -------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **P0**   | Reproducible, safe baseline      | Confirm product identity and supported build matrix; establish verified TLS and safe credential defaults; document cache and logging behavior; add focused connection/security and launch smoke tests | Build matrix, installer and launch smoke tests merged with M01 ([#1](https://github.com/mikepadiernos/plasma-impresario/issues/1)); the product rename [#221](https://github.com/mikepadiernos/plasma-impresario/issues/221) is merged. Other distribution families and protected prefixes are [pending](TODO.md#m01-release-gate-and-integration)                                                                  |
-| **P1**   | Rendering and account boundaries | Verify live reader workflows; design stable per-account settings, cache and credentials before adding simultaneous accounts                                                                           | Per-account settings, cache and credentials merged with M02 ([#4](https://github.com/mikepadiernos/plasma-impresario/issues/4)), together with simultaneous accounts ([#222](https://github.com/mikepadiernos/plasma-impresario/issues/222)); live reader workflows verified against synthetic Dovecot in M04 ([#93](https://github.com/mikepadiernos/plasma-impresario/issues/93)). Real-session checks are in M14 |
-| **P2**   | Shell and reliability            | Prototype the Plasma Impresario layout over existing mailbox/list/reader behavior; validate accessibility, keyboard use, responsive layouts and partial-failure recovery                              | Shell merged with M02 ([#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)); recovery merged with M10 ([#11](https://github.com/mikepadiernos/plasma-impresario/issues/11)); accessibility and responsive layouts continue in M11 and M13                                                                                                                                                           |
-| **P3**   | Optional productivity features   | Add provider APIs, rules, Nextcloud, calendar/contacts and workspace features only after core reliability, permissions and privacy behavior are defined                                               | M05 through M08, settings and workspaces, are merged; planned in M12 and M15, whose parent issues are in the Backlog                                                                                                                                                                                                                                                                                                |
+| Priority | Focus                            | Recommended next work                                                                                                                                                                                 | Where it stands (2026-11-29)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P0**   | Reproducible, safe baseline      | Confirm product identity and supported build matrix; establish verified TLS and safe credential defaults; document cache and logging behavior; add focused connection/security and launch smoke tests | Build matrix, installer and launch smoke tests merged with M01 ([#1](https://github.com/mikepadiernos/plasma-impresario/issues/1)); the product rename [#221](https://github.com/mikepadiernos/plasma-impresario/issues/221) is merged, and installer hardening followed in [PR #529](https://github.com/mikepadiernos/plasma-impresario/pull/529) and [PR #530](https://github.com/mikepadiernos/plasma-impresario/pull/530). Other distribution families and protected prefixes are [pending](TODO.md#m01-release-gate-and-integration) |
+| **P1**   | Rendering and account boundaries | Verify live reader workflows; design stable per-account settings, cache and credentials before adding simultaneous accounts                                                                           | Per-account settings, cache and credentials merged with M02 ([#4](https://github.com/mikepadiernos/plasma-impresario/issues/4)), together with simultaneous accounts ([#222](https://github.com/mikepadiernos/plasma-impresario/issues/222)); live reader workflows verified against synthetic Dovecot in M04 ([#93](https://github.com/mikepadiernos/plasma-impresario/issues/93)). Real-session checks are in [M14](#m14-real-plasma-session-verification)                                                                              |
+| **P2**   | Shell and reliability            | Prototype the Plasma Impresario layout over existing mailbox/list/reader behavior; validate accessibility, keyboard use, responsive layouts and partial-failure recovery                              | Shell merged with M02 ([#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)); recovery merged with M10 ([#11](https://github.com/mikepadiernos/plasma-impresario/issues/11)); the accessibility audit merged with M11 ([#53](https://github.com/mikepadiernos/plasma-impresario/issues/53)); polish continues in M13 and real-session checks in [M14](#m14-real-plasma-session-verification)                                                                                                                               |
+| **P3**   | Optional productivity features   | Add provider APIs, rules, Nextcloud, calendar/contacts and workspace features only after core reliability, permissions and privacy behavior are defined                                               | Providers (M06), rules (M07), settings and workspaces (M08) and Nextcloud (M12) are merged; calendar and contacts criteria (M13) and Microsoft accounts (M15) are in the Backlog, and M15 is blocked on the Microsoft app registration ([#396](https://github.com/mikepadiernos/plasma-impresario/issues/396))                                                                                                                                                                                                                            |
 
 These are sequencing priorities, not issue statuses or completion markers.
 Follow the [board workflow](../CONTRIBUTING.md#board-statuses) before updating
@@ -96,10 +96,10 @@ milestone completion.
 
 ## Milestones
 
-Milestones are ordered by product dependency. Compare each one with the current
-baseline in the [backend](parity/backend.md) and [UI](parity/ui.md) parity
-guides before treating foundational mailbox functionality as entirely new. The
-issue synchronization handoff is tracked in
+Milestones are ordered by product dependency. Before treating foundational
+mailbox behavior as new, compare it with the current baseline in the
+[backend](parity/backend.md) and [UI](parity/ui.md) parity guides. Issue
+synchronization:
 [pending tasks](TODO.md#milestone-feature-issue-synchronization).
 
 ### M01: KDE / Qt6 compatibility baseline
@@ -114,13 +114,12 @@ issue synchronization handoff is tracked in
 launch, and use to read mail. Establish the compatibility and smoke-test gate
 for later milestones.
 
-**Verification handoff:** The renderer and M01.04 release-gate issues are
-merged. The deferred live account and message-reading checks were since
-completed against a disposable Dovecot server in M02
-([#479](https://github.com/mikepadiernos/plasma-impresario/issues/479)) and M04
-([#480](https://github.com/mikepadiernos/plasma-impresario/issues/480)).
-Plasma-session checks remain deferred to M14. See
-[TODO](TODO.md#m01-release-gate-and-integration).
+**Verification:** the renderer and M01.04 release-gate issues are merged,
+and the deferred live account and reading checks passed against a disposable
+Dovecot server in M02 ([#479](https://github.com/mikepadiernos/plasma-impresario/issues/479)) and M04
+([#480](https://github.com/mikepadiernos/plasma-impresario/issues/480)). Real-session checks are in
+[M14](#m14-real-plasma-session-verification). Pending:
+[M01 handoff](TODO.md#m01-release-gate-and-integration).
 
 Work through the supported environment, renderer, installer, and verification
 in that order. Installer improvements can proceed in parallel, but a complete
@@ -258,13 +257,9 @@ installation depends on the working renderer.
   - [x] Support account grouping, collapsible folder navigation, and keyboard focus across the shell [#80](https://github.com/mikepadiernos/plasma-impresario/issues/80)
   - [x] Preserve pane layout, selection, and density preferences across sessions [#81](https://github.com/mikepadiernos/plasma-impresario/issues/81)
 
-Later milestone parent issues are blocked by
-[#4](https://github.com/mikepadiernos/plasma-impresario/issues/4). Apply the
-same gate when starting their feature issues.
-
+Later milestone parent issues depend on [#4](https://github.com/mikepadiernos/plasma-impresario/issues/4).
 Checks that need a real Plasma session moved to
 [M14](#m14-real-plasma-session-verification) so they do not block M02.
-
 Pending: [M02 handoff](TODO.md#m02-shell-and-account-foundation).
 
 **Caveats:**
@@ -280,7 +275,8 @@ Pending: [M02 handoff](TODO.md#m02-shell-and-account-foundation).
 
 **Status:** ![Merged][merged]
 ![12 of 12 done](https://img.shields.io/badge/12%2F12-100%25-1a7f37) ·
-**Parent issue:** [#5](https://github.com/mikepadiernos/plasma-impresario/issues/5)
+**Parent issue:** [#5](https://github.com/mikepadiernos/plasma-impresario/issues/5) ·
+merged in [PR #440](https://github.com/mikepadiernos/plasma-impresario/pull/440)
 
 **Project:** M03 milestone [#5](https://github.com/mikepadiernos/plasma-impresario/issues/5) ·
 Folders and views [#37](https://github.com/mikepadiernos/plasma-impresario/issues/37) ·
@@ -300,9 +296,8 @@ Sorting and triage [#38](https://github.com/mikepadiernos/plasma-impresario/issu
 - [x] Support account and folder scoped views and preserve selection and sort state during message updates [#90](https://github.com/mikepadiernos/plasma-impresario/issues/90)
 
 The parent issues of M04, M05, M06, M07, M10, M12 and M15, whose features
-read, search or act on real mailboxes, are blocked by
-[#5](https://github.com/mikepadiernos/plasma-impresario/issues/5). Apply the
-same gate when starting their feature issues.
+read, search or act on real mailboxes, depend on
+[#5](https://github.com/mikepadiernos/plasma-impresario/issues/5).
 
 **Caveats:**
 
@@ -314,9 +309,8 @@ same gate when starting their feature issues.
 
 **Status:** ![Merged][merged]
 ![15 of 15 done](https://img.shields.io/badge/15%2F15-100%25-1a7f37) ·
-**Parent issue:** [#6](https://github.com/mikepadiernos/plasma-impresario/issues/6),
-merged in pull request
-[#451](https://github.com/mikepadiernos/plasma-impresario/pull/451)
+**Parent issue:** [#6](https://github.com/mikepadiernos/plasma-impresario/issues/6) ·
+merged in [PR #451](https://github.com/mikepadiernos/plasma-impresario/pull/451)
 
 **Project:** M04 milestone [#6](https://github.com/mikepadiernos/plasma-impresario/issues/6) ·
 Reading [#39](https://github.com/mikepadiernos/plasma-impresario/issues/39) ·
@@ -377,7 +371,8 @@ Checks in a real Plasma session are in
 
 **Status:** ![Merged][merged]
 ![24 of 24 done](https://img.shields.io/badge/24%2F24-100%25-1a7f37) ·
-**Parent issue:** [#324](https://github.com/mikepadiernos/plasma-impresario/issues/324)
+**Parent issue:** [#324](https://github.com/mikepadiernos/plasma-impresario/issues/324) ·
+merged in [PR #455](https://github.com/mikepadiernos/plasma-impresario/pull/455)
 
 **Project:** M05 milestone [#324](https://github.com/mikepadiernos/plasma-impresario/issues/324)
 
@@ -515,7 +510,8 @@ Recommendations for other milestones are in M04, M06.01, M07, M08 and M10.
 
 **Status:** ![Merged][merged]
 ![26 of 26 done](https://img.shields.io/badge/26%2F26-100%25-1a7f37) ·
-**Parent issue:** [#7](https://github.com/mikepadiernos/plasma-impresario/issues/7)
+**Parent issue:** [#7](https://github.com/mikepadiernos/plasma-impresario/issues/7) ·
+merged in [PR #489](https://github.com/mikepadiernos/plasma-impresario/pull/489)
 
 **Project:** M06 milestone [#7](https://github.com/mikepadiernos/plasma-impresario/issues/7)
 
@@ -699,7 +695,8 @@ Recommendations for other milestones are in M04, M06.01, M07, M08 and M10.
 
 **Status:** ![Merged][merged]
 ![11 of 11 done](https://img.shields.io/badge/11%2F11-100%25-1a7f37) ·
-**Parent issue:** [#8](https://github.com/mikepadiernos/plasma-impresario/issues/8)
+**Parent issue:** [#8](https://github.com/mikepadiernos/plasma-impresario/issues/8) ·
+merged in [PR #493](https://github.com/mikepadiernos/plasma-impresario/pull/493)
 
 **Project:** M07 milestone [#8](https://github.com/mikepadiernos/plasma-impresario/issues/8) ·
 Output and notifications [#45](https://github.com/mikepadiernos/plasma-impresario/issues/45) ·
@@ -736,7 +733,8 @@ Rule execution [#46](https://github.com/mikepadiernos/plasma-impresario/issues/4
 
 **Status:** ![Merged][merged]
 ![15 of 15 done](https://img.shields.io/badge/15%2F15-100%25-1a7f37) ·
-**Parent issue:** [#9](https://github.com/mikepadiernos/plasma-impresario/issues/9)
+**Parent issue:** [#9](https://github.com/mikepadiernos/plasma-impresario/issues/9) ·
+merged in [PR #500](https://github.com/mikepadiernos/plasma-impresario/pull/500)
 
 **Project:** M08 milestone [#9](https://github.com/mikepadiernos/plasma-impresario/issues/9) ·
 Mail settings [#47](https://github.com/mikepadiernos/plasma-impresario/issues/47) ·
@@ -1091,7 +1089,8 @@ Mailbox performance [#52](https://github.com/mikepadiernos/plasma-impresario/iss
 
 **Status:** ![Merged][merged]
 ![10 of 10 done](https://img.shields.io/badge/10%2F10-100%25-1a7f37) ·
-**Parent issue:** [#12](https://github.com/mikepadiernos/plasma-impresario/issues/12)
+**Parent issue:** [#12](https://github.com/mikepadiernos/plasma-impresario/issues/12) ·
+merged in [PR #513](https://github.com/mikepadiernos/plasma-impresario/pull/513)
 
 **Project:** M11 milestone [#12](https://github.com/mikepadiernos/plasma-impresario/issues/12) ·
 Accessible workflows [#53](https://github.com/mikepadiernos/plasma-impresario/issues/53) ·
@@ -1123,7 +1122,8 @@ Release guidance and triage [#54](https://github.com/mikepadiernos/plasma-impres
 
 **Status:** ![Merged][merged]
 ![7 of 7 done](https://img.shields.io/badge/7%2F7-100%25-1a7f37) ·
-**Parent issue:** [#31](https://github.com/mikepadiernos/plasma-impresario/issues/31)
+**Parent issue:** [#31](https://github.com/mikepadiernos/plasma-impresario/issues/31) ·
+merged in [PR #516](https://github.com/mikepadiernos/plasma-impresario/pull/516)
 
 **Project:** M12 milestone [#31](https://github.com/mikepadiernos/plasma-impresario/issues/31) ·
 Nextcloud assets [#55](https://github.com/mikepadiernos/plasma-impresario/issues/55) ·
@@ -1145,9 +1145,16 @@ Permissions and transfers [#56](https://github.com/mikepadiernos/plasma-impresar
 
 **Project:** M13 milestone [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)
 
-Adapt the menu, layout, interaction, settings, performance, and testing principles
-from [Plasma Opus refinements](https://github.com/mikepadiernos/plasma-opus/blob/main/docs/ROADMAP.md#m32-refinements)
-to mail workflows without blocking this milestone on unavailable features.
+Refine the implemented features and document criteria for potential future
+work. This milestone follows the core app and Nextcloud integration, and
+adapts the menu, layout, interaction, settings, performance and testing
+principles of the
+[Plasma Opus refinements](https://github.com/mikepadiernos/plasma-opus/blob/main/docs/ROADMAP.md#m32-refinements)
+to mail workflows without blocking on unavailable features. The
+[refinement plans](refinements/README.md),
+[menu specifications](refinements/menus/README.md) and
+[toolbar specifications](refinements/toolbars/README.md) hold the detailed
+criteria.
 
 - **M13.01: Cross-product quality**
 
@@ -1260,7 +1267,7 @@ to mail workflows without blocking this milestone on unavailable features.
 
   **Project:** Search, sorting, and automation [#25](https://github.com/mikepadiernos/plasma-impresario/issues/25)
 
-  Refines [M05 search and indexing](#m05-search-and-indexing) once it ships.
+  Refines [M05 search and indexing](#m05-search-and-indexing), which is merged.
 
   - [ ] Refine search, saved filters, sorting, threading, and existing rules; define refinement criteria for potential tagging and advanced automation [#176](https://github.com/mikepadiernos/plasma-impresario/issues/176)
   - [ ] Make account and folder search scope, active filters, and unsupported search capabilities explicit [#177](https://github.com/mikepadiernos/plasma-impresario/issues/177)
@@ -1332,9 +1339,6 @@ to mail workflows without blocking this milestone on unavailable features.
   - [ ] Specify potential workspace context switching, account boundaries, and state restoration across apps [#212](https://github.com/mikepadiernos/plasma-impresario/issues/212)
   - [ ] Define compatibility and failure expectations for sharing editor or workspace context with Plasma Opus [#213](https://github.com/mikepadiernos/plasma-impresario/issues/213)
 
-This milestone follows the core app and Nextcloud integration. Refine
-implemented features here and document criteria for potential future work.
-
 ### M14: Real Plasma session verification
 
 **Status:** ![Defined][defined]
@@ -1344,9 +1348,10 @@ implemented features here and document criteria for potential future work.
 **Project:** M14 milestone [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)
 
 Checks that need a real KDE Plasma session, KWallet, a real provider
-account or an Ubuntu system, and cannot be completed in the headless environment. They moved here
-from M02 so the headless M02 foundation can be completed and merged; each
-verifies a feature that is already implemented and tested headless.
+account or an Ubuntu system, and cannot be completed in the headless
+environment. Each verifies a feature that is already implemented and tested
+headless; they moved here from M02, M06.01 and M11 so those milestones could
+be completed and merged.
 
 - [ ] Verify the mail shell, embedded panels, and F6 focus cycling in a real
       Plasma session with the active Plasma style, color scheme, and icon theme.
@@ -1363,8 +1368,8 @@ verifies a feature that is already implemented and tested headless.
       the installer's AppArmor profile (moved from M11).
       [#512](https://github.com/mikepadiernos/plasma-impresario/issues/512)
 
-This milestone is blocked by M02 but does not block later milestones. Pending
-checks: [M14 handoff](TODO.md#m14-real-plasma-session-verification).
+This milestone does not block later milestones. Pending checks:
+[M14 handoff](TODO.md#m14-real-plasma-session-verification).
 
 ### M15: Microsoft accounts and Exchange
 
@@ -1535,10 +1540,11 @@ see the [Microsoft guide](integrations/microsoft.md) and its
         troubleshooting by error
         [#417](https://github.com/mikepadiernos/plasma-impresario/issues/417)
 
-This milestone is blocked by M02 and builds on OAuth sign-in
+This milestone builds on OAuth sign-in
 ([#218](https://github.com/mikepadiernos/plasma-impresario/issues/218)), the
-M06.04 agenda and contacts panels and M06.05 account discovery. Pending tasks:
-[M15 handoff](TODO.md#m15-microsoft-milestone).
+M06.04 agenda and contacts panels and M06.05 account discovery. It is blocked
+on the Microsoft app registration ([#396](https://github.com/mikepadiernos/plasma-impresario/issues/396)).
+Pending tasks: [M15 handoff](TODO.md#m15-microsoft-milestone).
 
 ## Keeping the roadmap current
 
@@ -1564,8 +1570,12 @@ flowchart TD
 - Keep each milestone's **Status** line and its row in
   [Milestones at a glance](#milestones-at-a-glance) in step with the
   checkboxes and the parent issue's board status.
-- Record blocked work and handoffs in [pending tasks](TODO.md) and link them
-  briefly from the affected milestone.
+- Update the "as of" dates in the introduction,
+  [Milestones at a glance](#milestones-at-a-glance) and
+  [Recommended priority](#recommended-priority) whenever you re-verify
+  statuses.
+- Record blocked work and handoffs only in [pending tasks](TODO.md), and link
+  the relevant section from the affected milestone in one line.
 - Record limitations of completed features in [caveats](CAVEATS.md) and
   reference them at the end of the milestone.
 
