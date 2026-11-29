@@ -62,7 +62,6 @@
 #include <QTimer>
 #include <QUrlQuery>
 #include <QWebEnginePage>
-#include <algorithm>
 #include <memory>
 
 namespace {
@@ -95,21 +94,6 @@ int storedMessages(const QString &folder)
     const QDir maildir(qEnvironmentVariable("PLASMA_TEST_MAILDIR") + QLatin1Char('/') + folder);
     return int(QDir(maildir.filePath(QStringLiteral("cur"))).entryList(QDir::Files).size()
                + QDir(maildir.filePath(QStringLiteral("new"))).entryList(QDir::Files).size());
-}
-
-/** The newest message which the server stores in a Maildir folder */
-QByteArray newestStoredMessage(const QString &folder)
-{
-    const QDir maildir(qEnvironmentVariable("PLASMA_TEST_MAILDIR") + QLatin1Char('/') + folder);
-    QFileInfoList files = QDir(maildir.filePath(QStringLiteral("cur"))).entryInfoList(QDir::Files)
-                          + QDir(maildir.filePath(QStringLiteral("new"))).entryInfoList(QDir::Files);
-    if (files.isEmpty())
-        return {};
-    std::sort(files.begin(), files.end(), [](const QFileInfo &a, const QFileInfo &b) {
-        return a.lastModified() == b.lastModified() ? a.fileName() < b.fileName() : a.lastModified() < b.lastModified();
-    });
-    QFile file(files.last().filePath());
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
 /** The Maildir flags, such as "FS", of the stored message whose file name starts with @p base, or a null string */
@@ -358,6 +342,26 @@ QString headerLine(const QByteArray &message, const QByteArray &name)
             field = trimmed;
     }
     return QString::fromUtf8(field);
+}
+
+/** The message stored in a Maildir folder, such as ".Sent", whose unfolded Message-ID header line is @p messageIdLine,
+ * such as "Message-ID: <a@example.test>", or an empty array. Matching by Message-ID rather than by modification time
+ * keeps messages stored within the same second apart. */
+QByteArray storedMessageWithId(const QString &folder, const QString &messageIdLine)
+{
+    const QDir maildir(qEnvironmentVariable("PLASMA_TEST_MAILDIR") + QLatin1Char('/') + folder);
+    for (const QString &part : {QStringLiteral("cur"), QStringLiteral("new")}) {
+        const QFileInfoList files = QDir(maildir.filePath(part)).entryInfoList(QDir::Files);
+        for (const QFileInfo &info : files) {
+            QFile file(info.filePath());
+            if (!file.open(QIODevice::ReadOnly))
+                continue;
+            const QByteArray message = file.readAll();
+            if (headerLine(message, "Message-ID") == messageIdLine)
+                return message;
+        }
+    }
+    return {};
 }
 
 /** A mailto: URL built the way KIO's KEMailClientLauncherJob hands files from a file manager to a mail client */
@@ -827,13 +831,13 @@ private slots:
         QVERIFY2(!arguments.contains(QLatin1String("eve@example.test")), qPrintable(arguments.join(QLatin1Char(' '))));
 
         // The Sent copy lists it, and both copies share a Message-ID in the sender's domain
-        QTRY_COMPARE_WITH_TIMEOUT(storedMessages(QStringLiteral(".Sent")), sentBefore + 1, 10000);
-        const QByteArray stored = newestStoredMessage(QStringLiteral(".Sent"));
-        QVERIFY2(headerLine(stored, "Bcc").contains(QLatin1String("dave@example.test")), stored.constData());
-        QCOMPARE(headerLine(stored, "Subject"), QStringLiteral("Subject: ") + subject);
         const QString messageId = headerLine(sent, "Message-ID");
         QVERIFY2(messageId.endsWith(QLatin1String("@example.test>")), qPrintable(messageId));
-        QCOMPARE(headerLine(stored, "Message-ID"), messageId);
+        QTRY_COMPARE_WITH_TIMEOUT(storedMessages(QStringLiteral(".Sent")), sentBefore + 1, 10000);
+        const QByteArray stored = storedMessageWithId(QStringLiteral(".Sent"), messageId);
+        QVERIFY2(!stored.isEmpty(), qPrintable(messageId));
+        QVERIFY2(headerLine(stored, "Bcc").contains(QLatin1String("dave@example.test")), stored.constData());
+        QCOMPARE(headerLine(stored, "Subject"), QStringLiteral("Subject: ") + subject);
         QCOMPARE(dialogs.passwordPrompts, 0);
     }
 
@@ -1354,7 +1358,8 @@ private slots:
 
         // The rules acted on the server: the invoice is archived, Alice's message flagged, the receipt left alone
         QTRY_COMPARE_WITH_TIMEOUT(storedMessages(QStringLiteral(".Archive")), archivedBefore + 1, 20000);
-        QVERIFY(newestStoredMessage(QStringLiteral(".Archive")).contains("Subject: Invoice 42"));
+        QVERIFY(storedMessageWithId(QStringLiteral(".Archive"), QStringLiteral("Message-ID: <new-invoice@example.test>"))
+                    .contains("Subject: Invoice 42"));
         QTRY_VERIFY_WITH_TIMEOUT(
             storedFlags(QStringLiteral("."), QStringLiteral("new-picnic")).contains(QLatin1Char('F')), 15000);
         QTRY_VERIFY_WITH_TIMEOUT(!findMessage(messages, QStringLiteral("Invoice 42")).isValid(), 15000);
