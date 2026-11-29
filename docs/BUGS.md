@@ -10,7 +10,10 @@ issues, both open and fixed. Each entry links its `[bug]` issue on the
 [project board](https://github.com/users/mikepadiernos/projects/4).
 
 As of 2026-11-29, every status below matches its issue state and board
-status. No bug is open.
+status. Four bugs are open,
+[#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
+[#542](https://github.com/mikepadiernos/plasma-impresario/issues/542); all were
+found as test failures on 2026-11-29 and are in ![Backlog][backlog].
 
 **Legend:** status ![Open][open] · ![Fix in progress][fix-in-progress] ·
 ![Needs verification][needs-verification] fixed, not yet verified ·
@@ -25,18 +28,22 @@ status. No bug is open.
 
 ## Status
 
-| Status          | Issue                                                                 | Bug                                                                   | Board             |
-| --------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------- |
-| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations | ![Merged][merged] |
-| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                     | ![Merged][merged] |
-| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response        | ![Merged][merged] |
-| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                     | ![Merged][merged] |
-| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                     | ![Merged][merged] |
-| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity      | ![Merged][merged] |
-| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                      | ![Merged][merged] |
-| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                          | ![Merged][merged] |
-| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon        | ![Merged][merged] |
-| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                    | ![Merged][merged] |
+| Status          | Issue                                                                 | Bug                                                                        | Board               |
+| --------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------- |
+| ![Open][open]   | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill  | ![Backlog][backlog] |
+| ![Open][open]   | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder | ![Backlog][backlog] |
+| ![Open][open]   | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one       | ![Backlog][backlog] |
+| ![Open][open]   | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Backlog][backlog] |
+| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations      | ![Merged][merged]   |
+| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                          | ![Merged][merged]   |
+| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response             | ![Merged][merged]   |
+| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                          | ![Merged][merged]   |
+| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                          | ![Merged][merged]   |
+| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity           | ![Merged][merged]   |
+| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                           | ![Merged][merged]   |
+| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                               | ![Merged][merged]   |
+| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon             | ![Merged][merged]   |
+| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                         | ![Merged][merged]   |
 
 Limitations of implemented features are tracked in [caveats](CAVEATS.md), and
 unconfirmed scenarios in [edge cases](EDGE.md).
@@ -46,6 +53,52 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 > To report a new bug, add it here with the template below and create a matching
 > issue titled `[bug] …` with the `bug` label on the project board. Link the
 > issue from the entry.
+
+## Open issues
+
+### [bug] Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill
+
+| Field            | Details                                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Issue**        | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539)                                                                                                    |
+| **Status**       | ![Backlog][backlog]                                                                                                                                                      |
+| **Reproduction** | Run `test_Imap_HeaderBackfill` in the dev container (Fedora 44, Qt 6.11.2).                                                                                              |
+| **Expected**     | Header backfill fetches the expected UID batches, waits for the user and stops at its limit.                                                                             |
+| **Actual**       | Four cases fail: the UID ranges differ from the expected ones (for example `8:10` instead of `5:6,8`), and `testWaitsForTheUser` sends a fetch when nothing is expected. |
+| **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Whether the implementation or the expectations drifted is not decided yet.                       |
+
+### [bug] Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder
+
+| Field            | Details                                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540)                                                                           |
+| **Status**       | ![Backlog][backlog]                                                                                                                             |
+| **Reproduction** | Run `test_MainWindowAccounts_focusFollowsScreenOrder` offscreen in the dev container.                                                           |
+| **Expected**     | With two seeded accounts the account switcher is visible and focus follows screen order.                                                        |
+| **Actual**       | `switcher->isVisible()` is false at `tests/Gui/test_MainWindowAccounts.cpp:863`. `accounts-glib` cannot reach D-Bus and reports `DB is locked`. |
+| **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Other cases in the same test pass.                                      |
+
+### [bug] Icon install creates icon-theme.cache in a staged prefix without one
+
+| Field            | Details                                                                                                                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541)                                                                                                                    |
+| **Status**       | ![Backlog][backlog]                                                                                                                                                                      |
+| **Reproduction** | Run `test_ApplicationIconInstall`, which installs the `ApplicationIcon` component with `DESTDIR` into a prefix that has no hicolor cache.                                                |
+| **Expected**     | The SVG is installed and no `icon-theme.cache` is created.                                                                                                                               |
+| **Actual**       | `tests/test_icon_install.py:50` finds an `icon-theme.cache` in the staged theme directory.                                                                                               |
+| **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Related to [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241), which added the cache refresh. |
+
+### [bug] Live compose check can inspect the wrong stored message
+
+| Field            | Details                                                                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542)                                                                                                                                   |
+| **Status**       | ![Backlog][backlog]                                                                                                                                                                                     |
+| **Reproduction** | Run `live-imap-compose.sh` several times; `bccAndHeaderSafety` failed once in three runs.                                                                                                               |
+| **Expected**     | The check reads the stored Sent copy of its own message, which keeps `Bcc: dave@example.test`.                                                                                                          |
+| **Actual**       | `newestStoredMessage()` in `tests/Gui/test_LiveImapCompose.cpp` sorts Maildir files by modification time, which has one-second resolution, so it can pick an earlier message stored in the same second. |
+| **Notes**        | A test bug, not a composer bug; found 2026-11-29. Suggested fix: find the stored message by its `Message-ID` header.                                                                                    |
 
 ## Fixed issues
 
@@ -180,6 +233,7 @@ add its reference definition at the end of this file if it is missing.
 | **Notes**        | Environment, logs, issue link and follow-up status                    |
 ```
 
+[backlog]: https://img.shields.io/badge/Backlog-6e7781
 [completed]: https://img.shields.io/badge/Completed-2da44e
 [fix-in-progress]: https://img.shields.io/badge/Fix_in_progress-9a6700
 [fixed]: https://img.shields.io/badge/Fixed-1a7f37

@@ -78,11 +78,11 @@ here only while it has open caveats or verification handoffs.
 
 ### Active work
 
-| Work                                                                                                                                                                                                                                             | Board                       | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Refactor tracking ([#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) and phases [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)–[#524](https://github.com/mikepadiernos/plasma-impresario/issues/524) | ![Development][development] | ![In progress][in-progress] Phase 1 work merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527); #518 and #519 are in ![Development][development] since 2026-11-28. Phase 2 is in [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538) and #520 is in ![Review][review]. Builds run in the dev container; see [test failures and pitfalls](#refactor-test-failures-and-pitfalls). Plan: [refactor plan](reviews/refactor-plan.md) |
-| Design-system profile interop with Plasma Opus ([#531](https://github.com/mikepadiernos/plasma-impresario/issues/531))                                                                                                                           | ![Defined][defined]         | ![Planned][planned] Not started; contract in [the shared design system](integrations/plasma-opus-design-system.md)                                                                                                                                                                                                                                                                                                                                                            |
-| Documentation                                                                                                                                                                                                                                    | —                           | ![In progress][in-progress] Keep the roadmap and these documents synchronized with project-board decisions; see [issue synchronization](#milestone-feature-issue-synchronization)                                                                                                                                                                                                                                                                                             |
+| Work                                                                                                                                                                                                                                             | Board                       | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Refactor tracking ([#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) and phases [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)–[#524](https://github.com/mikepadiernos/plasma-impresario/issues/524) | ![Development][development] | ![In progress][in-progress] Phase 1 work merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527); #518 and #519 are in ![Development][development] since 2026-11-28. Phase 2 merged in [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538) and #520 is ![Merged][merged]. Builds run in the dev container; see [test failures and pitfalls](#refactor-test-failures-and-pitfalls). Plan: [refactor plan](reviews/refactor-plan.md) |
+| Design-system profile interop with Plasma Opus ([#531](https://github.com/mikepadiernos/plasma-impresario/issues/531))                                                                                                                           | ![Defined][defined]         | ![Planned][planned] Not started; contract in [the shared design system](integrations/plasma-opus-design-system.md)                                                                                                                                                                                                                                                                                                                                                             |
+| Documentation                                                                                                                                                                                                                                    | —                           | ![In progress][in-progress] Keep the roadmap and these documents synchronized with project-board decisions; see [issue synchronization](#milestone-feature-issue-synchronization)                                                                                                                                                                                                                                                                                              |
 
 ### Caveats in review
 
@@ -123,9 +123,15 @@ recommendations are in [caveats](CAVEATS.md).
 None as of 2026-11-29. That day
 [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520) moved
 to ![Development][development] with a Start date of 2026-11-29, then to
-![Review][review] with a Target date of 2026-11-29 and was checked in
-[#518](https://github.com/mikepadiernos/plasma-impresario/issues/518). An
-earlier batch that day:
+![Review][review] with a Target date of 2026-11-29, was checked in
+[#518](https://github.com/mikepadiernos/plasma-impresario/issues/518), and
+after
+[PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538)
+merged moved to ![Completed][completed] and
+![Merged][merged] and was closed as completed. Bugs
+[#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
+[#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) were
+added in ![Backlog][backlog]. An earlier batch that day:
 [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518),
 [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) and
 [#509](https://github.com/mikepadiernos/plasma-impresario/issues/509) moved to
@@ -539,19 +545,14 @@ section keeps only what blocks them.
 
 > [!WARNING]
 >
-> Three offscreen tests fail on `main` as well as on the Phase 2 branch, and
-> one live check is intermittent. They are outside the refactor's scope and
-> have no `[bug]` issues yet.
+> Expect three offscreen failures and an intermittent live check until bugs
+> [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
+> [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) are
+> fixed; details are in [bugs](BUGS.md#open-issues).
 
-- ![Planned][planned] **Observed, 2026-11-29**, in the dev container on
-  `feature/refactor-phase2-compose` and on `main`:
-  - `test_MainWindowAccounts` fails in `focusFollowsScreenOrder`.
-  - `test_ApplicationIconInstall` fails.
-  - `test_Imap_HeaderBackfill` fails.
-  - `LiveImapComposeTest::bccAndHeaderSafety` failed once in three runs. Its
-    `newestStoredMessage` helper in `tests/Gui/test_LiveImapCompose.cpp`
-    picks the newest Maildir file by modification time, which has one-second
-    resolution, so two messages stored in the same second can be confused.
+- ![Done][done] **Filed, 2026-11-29:** the failures seen on `main` and on the
+  Phase 2 branch became `[bug]` issues #539 to #542, on the board in
+  ![Backlog][backlog].
 - ![Planned][planned] **Build and test pitfalls** in the dev container:
   - Build with `-j3` or less; more parallel jobs ran out of memory and
     killed `cc1plus`.
@@ -560,13 +561,9 @@ section keeps only what blocks them.
   - A git worktree's `.git` file points at the main checkout, so also mount
     the main checkout's `.git` directory read-only at its own absolute path,
     or the version step cannot run `git`.
-- ![Planned][planned] **How to resume:**
-  1. Ask the maintainer whether to open `[bug]` issues for the three
-     failures and the live-check race, and add them to
-     [bugs](BUGS.md) and the board.
-  2. Fix the race by matching the stored message by its `Message-ID` header
-     instead of by modification time.
-  3. Remove each entry here once its issue exists or it is fixed.
+- ![Planned][planned] **How to resume:** remove the warning once #539 to #542
+  are fixed. Keep the pitfalls while they still apply, or move them to
+  [building outside Plasma](../CONTRIBUTING.md#building-outside-plasma).
 
 ### Refactor issue creation and board setup
 
@@ -585,13 +582,14 @@ section keeps only what blocks them.
 - ![Done][done] **Moved, 2026-11-29:** Phase 1
   ([#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)) and the
   tracking issue are in Development with a Start date of 2026-11-28.
-- ![Done][done] **Moved, 2026-11-29:** Phase 2
+- ![Done][done] **Merged, 2026-11-29:** Phase 2
   ([#520](https://github.com/mikepadiernos/plasma-impresario/issues/520))
-  moved to Development when its work began, then to Review when
-  [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538) opened.
-- ![Planned][planned] **Next step:** move #520 to Completed when the next
-  refactor phase enters Review, and to Merged when PR #538 merges. Keep later
-  phases in Defined until they start.
+  moved to Development when its work began, to Review when
+  [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538)
+  opened, and to Completed and Merged when it
+  merged; it is closed as completed.
+- ![Planned][planned] **Next step:** keep the later phases in Defined until
+  they start.
 
 ## Board and issue handoffs
 
