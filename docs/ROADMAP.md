@@ -77,7 +77,7 @@ and gray before. **Board** is the parent issue's status.
 | [M10](#m10-reliability-sync-and-notification-quality)     | Reliability, sync and notification quality     | [#11](https://github.com/mikepadiernos/plasma-impresario/issues/11)   | ![12 of 12 done](https://img.shields.io/badge/12%2F12-100%25-1a7f37) | ![Merged][merged]: merged in [PR #510](https://github.com/mikepadiernos/plasma-impresario/pull/510) |
 | [M11](#m11-release-readiness-and-polish)                  | Release readiness and polish                   | [#12](https://github.com/mikepadiernos/plasma-impresario/issues/12)   | ![10 of 10 done](https://img.shields.io/badge/10%2F10-100%25-1a7f37) | ![Merged][merged]: merged in [PR #513](https://github.com/mikepadiernos/plasma-impresario/pull/513) |
 | [M12](#m12-nextcloud-and-digital-asset-management)        | Nextcloud and digital asset management         | [#31](https://github.com/mikepadiernos/plasma-impresario/issues/31)   | ![7 of 7 done](https://img.shields.io/badge/7%2F7-100%25-1a7f37)     | ![Merged][merged]                                                                                   |
-| [M13](#m13-refinements)                                   | Refinements                                    | [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)   | ![0 of 86 done](https://img.shields.io/badge/0%2F86-0%25-6e7781)     | ![Backlog][backlog]                                                                                 |
+| [M13](#m13-refinements)                                   | Refinements                                    | [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)   | ![0 of 87 done](https://img.shields.io/badge/0%2F87-0%25-6e7781)     | ![Backlog][backlog]                                                                                 |
 | [M14](#m14-real-plasma-session-verification)              | Real Plasma session verification               | [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319) | ![0 of 5 done](https://img.shields.io/badge/0%2F5-0%25-6e7781)       | ![Defined][defined]                                                                                 |
 | [M15](#m15-microsoft-accounts-and-exchange)               | Microsoft accounts and Exchange                | [#388](https://github.com/mikepadiernos/plasma-impresario/issues/388) | ![0 of 24 done](https://img.shields.io/badge/0%2F24-0%25-6e7781)     | ![Backlog][backlog]                                                                                 |
 
@@ -1140,7 +1140,7 @@ Permissions and transfers [#56](https://github.com/mikepadiernos/plasma-impresar
 ### M13: Refinements
 
 **Status:** ![Backlog][backlog]
-![0 of 86 done](https://img.shields.io/badge/0%2F86-0%25-6e7781) ·
+![0 of 87 done](https://img.shields.io/badge/0%2F87-0%25-6e7781) ·
 **Parent issue:** [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)
 
 **Project:** M13 milestone [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)
@@ -1274,6 +1274,12 @@ to mail workflows without blocking this milestone on unavailable features.
 
   - [ ] Refine credential handling, remote-content controls, attachment safety, ClamAV and spam feedback, and privacy settings [#181](https://github.com/mikepadiernos/plasma-impresario/issues/181)
   - [ ] Use secure credential storage and explain authentication, certificate, and account-access errors [#182](https://github.com/mikepadiernos/plasma-impresario/issues/182)
+  - [ ] Offer [pass](https://www.passwordstore.org/) (password-store) as an
+        optional password plugin alongside QtKeychain, keeping account
+        passwords, OAuth grants and Nextcloud app passwords as GPG-encrypted
+        entries; QtKeychain with KWallet stays the default. See
+        [password store](integrations/kde-plasma.md#password-store).
+        [#533](https://github.com/mikepadiernos/plasma-impresario/issues/533)
   - [ ] Keep remote content blocked or user-controlled and make external-link destinations visible before opening [#183](https://github.com/mikepadiernos/plasma-impresario/issues/183)
   - [ ] Distinguish clean, suspicious, unscanned, and failed scan states without treating unavailable scanning as success [#184](https://github.com/mikepadiernos/plasma-impresario/issues/184)
   - [ ] Provide understandable spam controls and recovery from misclassification without exposing mail content unnecessarily [#185](https://github.com/mikepadiernos/plasma-impresario/issues/185)
