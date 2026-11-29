@@ -11,6 +11,7 @@
 #include <QObject>
 #include <QPersistentModelIndex>
 #include <QPointer>
+#include <QSet>
 #include <QTimer>
 
 #include "Imap/Model/MailboxTreeFwd.h"
@@ -36,7 +37,7 @@ never waits behind it. Headers which the offline cache has are taken from there 
 Only the folder which the user opened is filled, as the account shares one connection between its folders. The work
 pauses while the network is expensive, stops when the account goes offline and starts again when the folder is
 synchronized again. At most messageLimit() headers are asked for each time, so that a huge folder does not fill the
-memory with headers nobody looks at.
+memory with headers nobody looks at. If a metadata fetch returns no data for a message, it is asked once more.
 */
 class HeaderBackfill : public QObject
 {
@@ -119,6 +120,8 @@ private:
     /** Row of the message list to look at next, walking toward the oldest message */
     int m_cursor = -1;
     int m_requested = 0;
+    /** Messages asked again once after a fetch returned no metadata */
+    QSet<uint> m_retried;
     QElapsedTimer m_clock;
 };
 

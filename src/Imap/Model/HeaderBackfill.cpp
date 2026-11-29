@@ -36,6 +36,12 @@ bool needsHeader(const TreeItemMessage *message)
     return message && message->uid() && !message->fetched() && !message->loading() && !message->isUnavailable();
 }
 
+bool canRetryHeaderOnce(const TreeItemMessage *message, const QSet<uint> &retried)
+{
+    return message && message->uid() && !message->fetched() && (message->loading() || message->isUnavailable())
+        && !retried.contains(message->uid());
+}
+
 }
 
 HeaderBackfill::HeaderBackfill(Model *model, QObject *parent)
@@ -129,6 +135,7 @@ void HeaderBackfill::stop()
     stopTask();
     m_phase = Phase::Idle;
     m_recent.clear();
+    m_retried.clear();
 }
 
 void HeaderBackfill::onSyncingProgress(const QModelIndex &mailbox, int state)
@@ -149,6 +156,7 @@ void HeaderBackfill::start(const QModelIndex &mailbox)
     m_recentCount = 0;
     m_requested = 0;
     m_cursor = -1;
+    m_retried.clear();
     m_phase = Phase::Waiting;
     m_clock.start();
     m_poll.start();
@@ -259,7 +267,7 @@ void HeaderBackfill::loadOlder()
         --m_cursor;
         ++looked;
         auto *message = dynamic_cast<TreeItemMessage *>(static_cast<TreeItem *>(index.internalPointer()));
-        if (needsHeader(message))
+        if (needsHeader(message) || canRetryHeaderOnce(message, m_retried))
             batch << message;
     }
     request(batch);
@@ -273,13 +281,16 @@ int HeaderBackfill::request(const QList<TreeItemMessage *> &messages)
     for (TreeItemMessage *message : messages) {
         if (limitReached())
             break;
-        if (!needsHeader(message))
+        const bool retrying = canRetryHeaderOnce(message, m_retried);
+        if (!needsHeader(message) && !retrying)
             continue;
         m_model->askForMsgMetadata(message, Model::PRELOAD_DISABLED);
         // Cached headers are loaded synchronously and do not consume the
         // server-fetch budget.
         if (!message->loading())
             continue;
+        if (retrying)
+            m_retried.insert(message->uid());
         ++m_requested;
         ++asked;
     }

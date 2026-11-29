@@ -222,6 +222,28 @@ void ImapHeaderBackfillTest::testStopsAtTheLimit()
     cEmpty();
 }
 
+/** @short A message left out of a metadata answer is asked for once more */
+void ImapHeaderBackfillTest::testRetriesMissingMetadataOnce()
+{
+    backfill->setBatchSizes(1, 1);
+    QSignalSpy finished(backfill, &HeaderBackfill::finished);
+    open(1);
+    cClient(t.mk(searchRecent));
+    cServer("* SEARCH 1\r\n" + t.last("OK searched\r\n"));
+
+    cClient(t.mk(fetchCommand("1").constData()));
+    cServer(t.last("OK fetched\r\n"));
+
+    cClient(t.mk(fetchCommand("1").constData()));
+    QCOMPARE(backfill->requestedCount(), 2);
+    QCOMPARE(finished.size(), 1);
+    cServer(t.last("OK fetched\r\n"));
+
+    // No third ask for the same missing metadata in this synchronization
+    cEmpty();
+    QCOMPARE(backfill->requestedCount(), 2);
+}
+
 /** @short Without an answer to the search, the headers still load from the newest message down */
 void ImapHeaderBackfillTest::testFailedSearchLoadsNewestFirst()
 {

@@ -2342,9 +2342,12 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Limitation][limitation] "Recent" follows the server's `SINCE` search,
   which uses the date the server received a message, not its `Date` header,
   so messages imported or moved recently count as recent.
-- ![Limitation][limitation] A message that the server leaves out of its answer
-  stays shown as loading until the folder is synchronized again, as for any
-  header fetch.
+- ![Resolved][resolved] If the server leaves a message out of a metadata
+  answer, background loading asks for it once more during the same folder
+  synchronization.
+- ![Limitation][limitation] If that second ask still returns no metadata, the
+  message stays unavailable until the folder is synchronized again or the user
+  asks for it explicitly.
 - ![Limitation][limitation] There is no setting to turn it off or change the
   limit, and no progress is shown.
 
@@ -2353,11 +2356,10 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - Scroll through a folder once to load headers past the limit.
 - On a metered connection, set network access to online briefly so that the
   recent headers load, then back to expensive.
-- Reload a folder whose messages stay shown as loading.
+- Reload a folder whose messages stay shown as loading or unavailable.
 
 **Proposed improvements:**
 
-- Ask once more for headers the server left out of its answer.
 - Add an account setting to turn background loading off and choose the limit.
 - Fill the other cached folders too, one at a time, while nothing else is open.
 - Show progress in the account's status.

@@ -26,6 +26,7 @@ private slots:
     void testWaitsForTheUser();
     void testWaitsForOtherWork();
     void testStopsAtTheLimit();
+    void testRetriesMissingMetadataOnce();
     void testFailedSearchLoadsNewestFirst();
     void testSearchKeepsNoContext();
     void testPausesOnExpensiveNetwork();
