@@ -65,6 +65,12 @@ public:
   /** Whether the active account's folders are shown */
   bool foldersExpanded() const { return m_expanded; }
 
+  /** Whether the Unified Inbox row is selected */
+  bool unifiedInboxActive() const;
+
+  /** Show whether the Unified Inbox row is selected */
+  void setUnifiedInboxActive(bool active);
+
   /** Show @arg footer below the accounts and their folders, such as the saved
    * searches of every account; the sidebar takes it over */
   void setFooter(QWidget *footer);
@@ -75,6 +81,8 @@ public:
 signals:
   /** The user activated the header of another account */
   void accountActivated(const QString &accountId);
+  /** The user asked to show or hide the Unified Inbox row */
+  void unifiedInboxActivated(bool enabled);
   /** The user asked for the context menu of an account's header, at
    * @arg globalPos */
   void accountMenuRequested(const QString &accountId, const QPoint &globalPos);
@@ -87,8 +95,11 @@ private:
   void setFoldersExpanded(bool expanded);
   void updateHeaderStates();
   void updateHeaderText(QToolButton *header);
+  QList<QToolButton *> focusButtons() const;
 
+  QToolButton *m_unifiedInbox;
   QWidget *m_folders;
+
   QWidget *m_footer = nullptr;
   QVBoxLayout *m_layout;
   /** Where the stretch which keeps the headers together sits in the layout,

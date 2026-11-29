@@ -8,6 +8,8 @@
 #include <QFont>
 #include <QIcon>
 #include <QKeyEvent>
+#include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -31,10 +33,28 @@ QString headerAccount(const QToolButton *header) {
 namespace Gui {
 
 AccountSidebar::AccountSidebar(QWidget *folders, QWidget *parent)
-    : QWidget(parent), m_folders(folders), m_layout(new QVBoxLayout(this)) {
+    : QWidget(parent), m_unifiedInbox(new QToolButton(this)),
+      m_folders(folders), m_layout(new QVBoxLayout(this)) {
   setObjectName(QStringLiteral("accountSidebar"));
   m_layout->setContentsMargins(0, 0, 0, 0);
   m_layout->setSpacing(0);
+
+  m_unifiedInbox->setObjectName(QStringLiteral("unifiedInboxHeader"));
+  m_unifiedInbox->setAutoRaise(true);
+  m_unifiedInbox->setCheckable(true);
+  m_unifiedInbox->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  m_unifiedInbox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+  m_unifiedInbox->setFocusPolicy(Qt::StrongFocus);
+  m_unifiedInbox->setText(i18nc("@action:button", "Unified Inbox"));
+  m_unifiedInbox->setAccessibleName(
+      i18nc("@label:accessibility", "Unified Inbox"));
+  m_unifiedInbox->setToolTip(
+      i18nc("@info:tooltip", "Show the INBOX of all accounts in one list"));
+  m_unifiedInbox->installEventFilter(this);
+  connect(m_unifiedInbox, &QToolButton::clicked, this,
+          &AccountSidebar::unifiedInboxActivated);
+  setUnifiedInboxActive(false);
+
   m_layout->addWidget(m_folders, 1);
   // Focus entering the sidebar goes to the folders, as it did before the
   // sidebar wrapped them
@@ -48,6 +68,21 @@ QList<QToolButton *> AccountSidebar::headers() const {
       shown.append(header);
   }
   return shown;
+}
+
+bool AccountSidebar::unifiedInboxActive() const {
+  return m_unifiedInbox->isChecked();
+}
+
+void AccountSidebar::setUnifiedInboxActive(bool active) {
+  const QSignalBlocker blocker(m_unifiedInbox);
+  m_unifiedInbox->setChecked(active);
+  QFont font = m_unifiedInbox->font();
+  font.setBold(active);
+  m_unifiedInbox->setFont(font);
+  m_unifiedInbox->setAccessibleDescription(
+      active ? i18nc("@info:accessibility Unified Inbox state", "Shown")
+             : i18nc("@info:accessibility Unified Inbox state", "Hidden"));
 }
 
 void AccountSidebar::refresh(const Common::AccountRegistry &accounts,
@@ -78,6 +113,8 @@ void AccountSidebar::refresh(const Common::AccountRegistry &accounts,
       header->setProperty(accountIdProperty, id);
       header->setAutoRaise(true);
       header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+      header->setLayoutDirection(Qt::RightToLeft);
+      header->setStyleSheet(QStringLiteral("text-align:left"));
       header->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
       header->setFocusPolicy(Qt::StrongFocus);
       header->installEventFilter(this);
@@ -116,6 +153,10 @@ void AccountSidebar::refresh(const Common::AccountRegistry &accounts,
   while (QLayoutItem *item = m_layout->takeAt(0))
     delete item;
   const bool grouped = m_headers.size() > 1;
+  m_unifiedInbox->setVisible(grouped);
+  if (grouped)
+    m_layout->addWidget(m_unifiedInbox);
+
   bool afterActive = false;
   for (QToolButton *header : std::as_const(m_headers)) {
     header->setVisible(grouped);
@@ -174,9 +215,9 @@ void AccountSidebar::updateHeaderText(QToolButton *header) {
     header->setAccessibleName(
         i18ncp("@info:accessibility account name and its unread count",
                "%2, %1 unread", "%2, %1 unread", unread, name));
-    tip += QLatin1Char('\n') +
-           i18ncp("@info:tooltip", "%1 unread message in Inbox",
-                  "%1 unread messages in Inbox", unread);
+    tip += QLatin1Char('\n') + i18ncp("@info:tooltip",
+                                      "%1 unread message in Inbox",
+                                      "%1 unread messages in Inbox", unread);
   } else {
     header->setText(name);
     header->setAccessibleName(name);
@@ -219,17 +260,29 @@ void AccountSidebar::updateHeaderStates() {
   }
 }
 
+QList<QToolButton *> AccountSidebar::focusButtons() const {
+  QList<QToolButton *> buttons;
+  if (m_unifiedInbox->isVisible())
+    buttons.append(m_unifiedInbox);
+  buttons.append(headers());
+  return buttons;
+}
+
 bool AccountSidebar::eventFilter(QObject *watched, QEvent *event) {
   auto *header = qobject_cast<QToolButton *>(watched);
-  if (header && m_headers.contains(header) &&
-      event->type() == QEvent::KeyPress) {
+  const bool knownHeader =
+      header && (m_headers.contains(header) || header == m_unifiedInbox);
+  if (knownHeader && event->type() == QEvent::KeyPress) {
     const int key = static_cast<QKeyEvent *>(event)->key();
     if (key == Qt::Key_Return || key == Qt::Key_Enter) {
-      activateHeader(header);
+      if (header == m_unifiedInbox)
+        m_unifiedInbox->click();
+      else
+        activateHeader(header);
       return true;
     }
     if (key == Qt::Key_Up || key == Qt::Key_Down) {
-      const QList<QToolButton *> shown = headers();
+      const QList<QToolButton *> shown = focusButtons();
       const int index = shown.indexOf(header) + (key == Qt::Key_Up ? -1 : 1);
       if (index >= 0 && index < shown.size())
         shown.at(index)->setFocus(Qt::OtherFocusReason);

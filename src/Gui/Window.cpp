@@ -2105,14 +2105,14 @@ void MainWindow::createActions() {
 #endif
 
   m_accountSwitcher = new QComboBox(this);
+  m_accountSwitcher->setObjectName(QStringLiteral("accountSwitcher"));
   m_accountSwitcher->setToolTip(i18n("Account"));
   m_accountSwitcher->setAccessibleName(i18n("Account"));
   connect(m_accountSwitcher, &QComboBox::activated, this, [this](int index) {
     switchAccount(m_accountSwitcher->itemData(index).toString());
   });
   refreshAccountSwitcher();
-  m_mainToolbar->addWidget(m_accountSwitcher);
-  m_mainToolbar->addSeparator();
+  m_accountSwitcher->hide();
   m_mainToolbar->addWidget(m_composeButton);
   m_mainToolbar->addWidget(m_replyButton);
   m_mainToolbar->addAction(m_forwardAsAttachment);
@@ -6877,6 +6877,7 @@ void MainWindow::refreshAccountSwitcher() {
   m_capabilityGate->apply(
       Imap::AccountCapabilities::forAccount(*accountSettings()));
   m_accountSidebar->refresh(*m_accounts, *m_accountStatus);
+  m_accountSidebar->setUnifiedInboxActive(m_unifiedInbox);
   refreshAccountUnread();
   m_shellHeader->setAccount(*m_accounts, *m_accountStatus);
   updateBackgroundAlerts();
@@ -7440,7 +7441,7 @@ void MainWindow::cycleFocusRegion(int step) {
   };
   QList<Region> regions;
   regions.append(Region{m_shellHeader, m_shellHeader->focusTarget()});
-  if (m_accountSwitcher)
+  if (m_accountSwitcher && m_accountSwitcher->isVisible())
     regions.append(Region{m_accountSwitcher, m_accountSwitcher});
   regions.append(Region{m_accountSidebar, mboxTree});
   regions.append(Region{msgListWidget, msgListWidget->tree});
@@ -12262,6 +12263,8 @@ void MainWindow::createShell() {
   m_accountSidebar = new AccountSidebar(mboxTree);
   connect(m_accountSidebar, &AccountSidebar::accountActivated, this,
           &MainWindow::switchAccount);
+  connect(m_accountSidebar, &AccountSidebar::unifiedInboxActivated, this,
+          [this](bool enabled) { setUnifiedInbox(enabled); });
   connect(m_accountSidebar, &AccountSidebar::accountMenuRequested, this,
           &MainWindow::showAccountMenu);
   m_savedSearchFolders = new SavedSearchFolders;
@@ -13390,6 +13393,8 @@ void MainWindow::setUnifiedInbox(bool enabled, bool returnToFolder) {
       const QSignalBlocker blocker(m_actionUnifiedInbox);
       m_actionUnifiedInbox->setChecked(m_unifiedInbox);
     }
+    if (m_accountSidebar)
+      m_accountSidebar->setUnifiedInboxActive(m_unifiedInbox);
     return;
   }
   // A search of the list from before would look like it applies to the other
@@ -13424,6 +13429,8 @@ void MainWindow::setUnifiedInbox(bool enabled, bool returnToFolder) {
     const QSignalBlocker blocker(m_actionUnifiedInbox);
     m_actionUnifiedInbox->setChecked(m_unifiedInbox);
   }
+  if (m_accountSidebar)
+    m_accountSidebar->setUnifiedInboxActive(m_unifiedInbox);
   updateMessageListScope();
   updateMessageFlags();
   scheduleMessageListStatus();
