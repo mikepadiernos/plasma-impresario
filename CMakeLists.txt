@@ -586,6 +586,7 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/RulesDialog.cpp
     ${path_DesktopGui}/SearchBuilderDialog.cpp
     ${path_DesktopGui}/SavedSearchFolders.cpp
+    ${path_DesktopGui}/SearchAcrossController.cpp
     ${path_DesktopGui}/SearchFoldersDialog.cpp
     ${path_DesktopGui}/SavedFilesSearchDialog.cpp
     ${path_DesktopGui}/StartAfterLogin.cpp
