@@ -136,6 +136,25 @@ void ImapHeaderBackfillTest::testCachedHeadersSkipTheServer()
     cEmpty();
 }
 
+/** @short Cached headers do not consume the limit of server fetches */
+void ImapHeaderBackfillTest::testCachedHeadersDoNotUseTheLimit()
+{
+    backfill->setMessageLimit(1);
+    QSignalSpy finished(backfill, &HeaderBackfill::finished);
+    open(4);
+    cClient(t.mk(searchRecent));
+    model->cache()->setMessageMetadata(QStringLiteral("a"), 3, cachedMessage(3, QStringLiteral("cached three")));
+    model->cache()->setMessageMetadata(QStringLiteral("a"), 4, cachedMessage(4, QStringLiteral("cached four")));
+    cServer("* SEARCH 3 4\r\n" + t.last("OK searched\r\n"));
+
+    // After loading the cached recent headers, one server fetch still fits.
+    cClient(t.mk(fetchCommand("2").constData()));
+    QCOMPARE(backfill->requestedCount(), 1);
+    QCOMPARE(finished.size(), 1);
+    cServer(helperCreateTrivialEnvelope(2, 2, QStringLiteral("two")) + t.last("OK fetched\r\n"));
+    cEmpty();
+}
+
 /** @short A flag change of the user goes first; the next batch waits until the server answered it */
 void ImapHeaderBackfillTest::testWaitsForTheUser()
 {

@@ -276,6 +276,10 @@ int HeaderBackfill::request(const QList<TreeItemMessage *> &messages)
         if (!needsHeader(message))
             continue;
         m_model->askForMsgMetadata(message, Model::PRELOAD_DISABLED);
+        // Cached headers are loaded synchronously and do not consume the
+        // server-fetch budget.
+        if (!message->loading())
+            continue;
         ++m_requested;
         ++asked;
     }
