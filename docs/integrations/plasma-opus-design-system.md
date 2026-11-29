@@ -251,7 +251,7 @@ For both Plasma Impresario and Plasma Opus:
 
 ## Recommended next step
 
-Mirror this updated file into the Plasma Opus repository (same path under
-`docs/integrations/`) and track contract revisions by date in both projects so
-specs stay synchronized. Add cross-repo tests for profile round-trip, alias
-mapping and fallback behavior.
+Keep this file synchronized with the Plasma Opus copy at
+`docs/integrations/plasma-opus-design-system.md` and track contract revisions by
+date in both projects. Add and maintain cross-repo tests for profile
+round-trip, alias mapping and fallback behavior.
