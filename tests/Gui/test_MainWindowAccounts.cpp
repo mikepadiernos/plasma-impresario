@@ -73,6 +73,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QShortcut>
+#include <QSplitter>
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
@@ -835,6 +836,93 @@ private slots:
         previous->trigger();
         QVERIFY(window.focusWidget() != mailboxes && window.focusWidget() != messages);
         QVERIFY(window.focusWidget() != switcher);
+    }
+
+    void focusSkipsHiddenAndCollapsedPanes()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+
+        Gui::MainWindow window(&settings);
+        window.resize(1000, 700);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.activateWindow();
+        auto *next = window.findChild<QAction *>(QStringLiteral("action_focus_next_region"));
+        auto *previous = window.findChild<QAction *>(QStringLiteral("action_focus_previous_region"));
+        auto *toList = window.findChild<QAction *>(QStringLiteral("action_focus_msg_list"));
+        auto *mailboxes = window.findChild<Gui::MailBoxTreeView *>();
+        auto *messages = window.findChild<Gui::MsgListView *>(QStringLiteral("messageListView"));
+        auto *row = window.findChild<QSplitter *>(QStringLiteral("shellRow"));
+        QVERIFY(next && previous && toList && mailboxes && messages && row);
+
+        // The stops F6 makes from the list, until it comes back to the list
+        // within one round
+        const auto stops = [&](QAction *step) {
+            QList<QWidget *> visited;
+            toList->trigger();
+            for (int i = 0; i < 12; ++i) {
+                step->trigger();
+                QWidget *focus = window.focusWidget();
+                if (focus == messages)
+                    return visited;
+                visited << focus;
+            }
+            return QList<QWidget *>{nullptr};
+        };
+        const auto onScreen = [](const QList<QWidget *> &widgets) {
+            for (QWidget *widget : widgets) {
+                if (!widget || !widget->isVisible() || widget->visibleRegion().isEmpty())
+                    return false;
+            }
+            return true;
+        };
+        QVERIFY(stops(next).contains(mailboxes));
+
+        // Dragging the folders' column to the window edge collapses it
+        int column = -1;
+        for (int i = 0; i < row->count(); ++i) {
+            if (row->widget(i)->isAncestorOf(mailboxes))
+                column = i;
+        }
+        QVERIFY(column >= 0);
+        QVERIFY(row->isCollapsible(column));
+        const QList<int> expanded = row->sizes();
+        QList<int> collapsed = expanded;
+        // The main area in the middle is not collapsible and takes the room
+        collapsed[1] += collapsed[column];
+        collapsed[column] = 0;
+        row->setSizes(collapsed);
+        QTRY_VERIFY(mailboxes->visibleRegion().isEmpty());
+        for (QAction *step : {next, previous}) {
+            const QList<QWidget *> visited = stops(step);
+            QVERIFY2(!visited.contains(mailboxes), qPrintable(step->objectName()));
+            QVERIFY2(onScreen(visited), qPrintable(step->objectName()));
+        }
+        // Opening the column again brings the folders back into the cycle
+        row->setSizes(expanded);
+        QTRY_VERIFY(!mailboxes->visibleRegion().isEmpty());
+        QVERIFY(stops(next).contains(mailboxes));
+
+        // The one-at-a-time layout shows one pane; F6 skips the hidden ones
+        QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutOneAtTime"));
+        mailboxes->setFocus();
+        QVERIFY(mailboxes->hasFocus());
+        for (QAction *step : {next, previous}) {
+            for (int i = 0; i < 8; ++i) {
+                step->trigger();
+                QWidget *focus = window.focusWidget();
+                QVERIFY(focus);
+                QVERIFY2(focus->isVisible() && !focus->visibleRegion().isEmpty(),
+                         qPrintable(QStringLiteral("%1 step %2: %3")
+                                            .arg(step->objectName())
+                                            .arg(i)
+                                            .arg(QString::fromLatin1(focus->metaObject()->className()))));
+            }
+        }
+        QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutCompact"));
     }
 
 #ifdef IMPRESARIO_HAVE_WEBENGINE
