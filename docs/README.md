@@ -83,11 +83,11 @@ flowchart TD
 
 ## Reviews and refactoring
 
-| Document                                                                | What it covers                                                                                                                                                                                                                                                                              |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Milestone review (M01–M12)](reviews/m01-m12-review.md)                 | Dated delivery review of M01–M12 and prioritized recommendations                                                                                                                                                                                                                            |
-| [Refactor plan](reviews/refactor-plan.md)                               | Phased plan for complexity reduction and edge-case hardening                                                                                                                                                                                                                                |
-| ![Defined][defined] [Refactor issues](reviews/refactor-issue-drafts.md) | Refactor issues: the tracking issue ([#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) and its phases ([#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)–[#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)), with board status |
+| Document                                                                        | What it covers                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Milestone review (M01–M12)](reviews/m01-m12-review.md)                         | Dated delivery review of M01–M12 and prioritized recommendations                                                                                                                                                                                                                            |
+| [Refactor plan](reviews/refactor-plan.md)                                       | Phased plan for complexity reduction and edge-case hardening                                                                                                                                                                                                                                |
+| ![Development][development] [Refactor issues](reviews/refactor-issue-drafts.md) | Refactor issues: the tracking issue ([#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) and its phases ([#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)–[#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)), with board status |
 
 > [!NOTE]
 >
@@ -209,6 +209,7 @@ present behavior.
 [backlog]: https://img.shields.io/badge/Backlog-6e7781
 [completed]: https://img.shields.io/badge/Completed-2da44e
 [defined]: https://img.shields.io/badge/Defined-57606a
+[development]: https://img.shields.io/badge/Development-9a6700
 [limitation]: https://img.shields.io/badge/Limitation-bc4c00
 [merged]: https://img.shields.io/badge/Merged-8250df
 [needs-verification]: https://img.shields.io/badge/Needs_verification-0969da
