@@ -156,6 +156,43 @@ The shared design system applies to these component classes across both apps:
 At icon sizes of 24 px and below, use symbolic icons where supported to preserve
 cross-theme readability.
 
+## Interface-structure alignment (from `docs/philosophy/designs.md`)
+
+To keep visual parity aligned with current/target Plasma Opus interface design,
+shared appearance behavior should remain consistent across:
+
+- Header, left column, middle workspace column, right column and footer
+- File panes, sidebar panes and embedded panes
+- Sliding and floating panes where they reuse shared controls or surfaces
+
+Design-system tokens should remain layout-agnostic: they style shared surfaces
+and interaction treatments without forcing a fixed panel arrangement.
+
+For workspace-aware appearance:
+
+- Workspace overrides can apply selected appearance options while preserving
+  global defaults for unselected options.
+- Activity-linked behavior should keep appearance changes explicit and
+  reversible per workspace policy.
+
+## Integration boundaries (from `docs/integrations/plasma-impresario.md`)
+
+The shared appearance contract must follow the same cross-app boundaries used by
+Plasma Opus and Plasma Impresario integrations:
+
+- Neither app writes the other's private configuration directly.
+- Profile exchange is through explicit import/export or documented shared
+  locations only.
+- Applying shared appearance remains opt-in, previewable and reversible.
+- Unknown/shared-future tokens must not break local settings.
+
+Related cross-app boundary rules:
+
+- Keep using standard desktop/system interfaces where possible instead of
+  private app-only protocols.
+- Use Plasma Activities as shared context where needed, not private workspace
+  APIs.
+
 ## Theme profile contract
 
 ### Format
@@ -248,6 +285,8 @@ For both Plasma Impresario and Plasma Opus:
 - [ ] Document app-specific tokens as non-shared.
 - [ ] Verify stylesheet safety constraints in both apps.
 - [ ] Verify alias mappings (`MessageListFont`/`FileListFont`, `StripeRows`/`StripeDetailsRows`).
+- [ ] Keep profile exchange explicit (import/export or documented shared location), without writing the other app's private config.
+- [ ] Verify workspace/activity interactions preserve explicit, reversible appearance application.
 
 ## Recommended next step
 
