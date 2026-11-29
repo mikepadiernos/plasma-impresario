@@ -32,7 +32,7 @@ board status
 | Tracking | [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518) | [refactor] Cross-cutting complexity and consistency hardening (Window, Compose, IMAP lifecycle/parser) | ![Development][development] | [Phases at a glance](refactor-plan.md#phases-at-a-glance)                     |
 | 1        | [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) | [refactor] Phase 1: Decompose MainWindow orchestration into focused controllers                        | ![Merged][merged]           | [Phase 1](refactor-plan.md#phase-1-mainwindow-decomposition)                  |
 | 2        | [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520) | [refactor] Phase 2: Decompose ComposeWidget into recipient, attachment, and submission coordinators    | ![Merged][merged]           | [Phase 2](refactor-plan.md#phase-2-composewidget-decomposition)               |
-| 3        | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521) | [refactor] Phase 3: Harden IMAP mailbox-open lifecycle and termination paths                           | ![Defined][defined]         | [Phase 3](refactor-plan.md#phase-3-imap-task-lifecycle-hardening)             |
+| 3        | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521) | [refactor] Phase 3: Harden IMAP mailbox-open lifecycle and termination paths                           | ![Merged][merged]           | [Phase 3](refactor-plan.md#phase-3-imap-task-lifecycle-hardening)             |
 | 4        | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522) | [refactor] Phase 4: Harden IMAP parser response-code handling and failure paths                        | ![Defined][defined]         | [Phase 4](refactor-plan.md#phase-4-parser-response-code-hardening)            |
 | 5        | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523) | [refactor] Phase 5: Enforce consistency modernization in touched code                                  | ![Defined][defined]         | [Phase 5](refactor-plan.md#phase-5-consistency-modernization-in-touched-code) |
 | 6        | [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524) | [quality] Phase 6: M14-aligned edge-case verification uplift for desktop and integration paths         | ![Defined][defined]         | [Phase 6](refactor-plan.md#phase-6-edge-case-and-real-session-closure-m14)    |
@@ -41,10 +41,12 @@ Phase 0, baseline and guardrails, has no issue of its own; it is tracked on
 [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518). Phase 1
 merged in
 [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) and
-[PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545), and
+[PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545),
 Phase 2 in
-[PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538), all by
-2026-11-29; #519 and #520 are Merged and closed.
+[PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538) and
+Phase 3 in
+[PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547), all by
+2026-11-29; #519 to #521 are Merged and closed.
 
 ## Sequencing
 
