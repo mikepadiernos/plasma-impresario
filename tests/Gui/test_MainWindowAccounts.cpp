@@ -106,7 +106,7 @@ void seedTwoAccounts(const QTemporaryDir &directory, QSettings &settings)
     second.sync();
 }
 
-/** @short Let the offline first account know the folders INBOX and Archive with five messages each */
+/** @short Let the offline first account know INBOX, Archive, and Junk folders */
 bool seedFirstAccountCache()
 {
     // The first account is the migrated one, whose cache has no account directory of its own
@@ -118,14 +118,18 @@ bool seedFirstAccountCache()
         return false;
     const QString separator = QStringLiteral(".");
     cache.setChildMailboxes(QString(), {Imap::Mailbox::MailboxMetadata(QStringLiteral("Archive"), separator, {}),
-                                        Imap::Mailbox::MailboxMetadata(QStringLiteral("INBOX"), separator, {})});
-    const QList<std::pair<QString, uint>> folders{{QStringLiteral("INBOX"), 7}, {QStringLiteral("Archive"), 8}};
+                                        Imap::Mailbox::MailboxMetadata(QStringLiteral("INBOX"), separator, {}),
+                                        Imap::Mailbox::MailboxMetadata(QStringLiteral("Junk"), separator,
+                                                                       {QStringLiteral("\\Junk")})});
+    const QList<std::pair<QString, uint>> folders{{QStringLiteral("INBOX"), 7},
+                                                  {QStringLiteral("Archive"), 8},
+                                                  {QStringLiteral("Junk"), 9}};
     for (const auto &[mailbox, validity] : folders) {
         Imap::Mailbox::SyncState sync;
         sync.setExists(5);
         sync.setUidValidity(validity);
         sync.setUidNext(6);
-        sync.setUnSeenCount(5);
+        sync.setUnSeenCount(mailbox == QLatin1String("Junk") ? 0 : 5);
         sync.setRecent(0);
         cache.setMailboxSyncState(mailbox, sync);
         cache.setUidMapping(mailbox, Imap::Uids{1, 2, 3, 4, 5});
@@ -2347,6 +2351,10 @@ private slots:
             QVERIFY(unified->isCheckable());
             QVERIFY(!unified->isChecked());
             QCOMPARE(unified->shortcut(), QKeySequence(QStringLiteral("Ctrl+Shift+I")));
+            auto *unifiedSpam = action(QStringLiteral("action_unified_spam"));
+            QVERIFY(unifiedSpam);
+            QVERIFY(unifiedSpam->isCheckable());
+            QVERIFY(!unifiedSpam->isChecked());
             int uses = 0;
             for (QAction *candidate : window.findChildren<QAction *>()) {
                 if (candidate->shortcuts().contains(unified->shortcut()))
@@ -2358,6 +2366,7 @@ private slots:
             bool inViewMenu = false;
             for (QAction *menu : window.menuBar()->actions()) {
                 if (menu->menu() && menu->menu()->actions().contains(unified) &&
+                    menu->menu()->actions().contains(unifiedSpam) &&
                     menu->menu()->actions().contains(accountsMenu->menuAction()))
                     inViewMenu = true;
             }
@@ -2417,9 +2426,24 @@ private slots:
             QVERIFY(offeredFolders().isEmpty());
             const bool threadingWasEnabled = threading->isEnabled();
 
-            // The INBOX of every account in one list, even of an account which is not the active one
+            // The Junk/Spam folder of every account in one list
+            unifiedSpam->trigger();
+            QVERIFY(unifiedSpam->isChecked());
+            QVERIFY(!unified->isChecked());
+            QVERIFY(unifiedState());
+            QCOMPARE(tree->model()->objectName(), QStringLiteral("prettyUnifiedMsgListModel"));
+            QTRY_COMPARE(tree->model()->rowCount(), 5);
+            QCOMPARE(scope->text(), QStringLiteral("Unified Spam"));
+            QVERIFY(!scope->isHidden());
+            QVERIFY(scope->toolTip().contains(QStringLiteral("Work")));
+            QVERIFY(scope->toolTip().contains(QStringLiteral("Home")));
+
+            // Switching back keeps the unified list active
             unified->trigger();
             QVERIFY(unified->isChecked());
+            QVERIFY(!unifiedSpam->isChecked());
+
+            // The INBOX of every account in one list, even of an account which is not the active one
             QVERIFY(unifiedState());
             QCOMPARE(tree->model()->objectName(), QStringLiteral("prettyUnifiedMsgListModel"));
             QTRY_COMPARE(tree->model()->rowCount(), 5);
@@ -2560,6 +2584,7 @@ private slots:
         {
             KConfigGroup state(KSharedConfig::openStateConfig(), QStringLiteral("UnifiedInbox"));
             state.writeEntry("Enabled", true);
+            state.writeEntry("Folder", QStringLiteral("Inbox"));
             QVERIFY(state.sync());
         }
         Gui::MainWindow window(&settings);
@@ -2573,6 +2598,40 @@ private slots:
         // Leaving it shows the list of the active account again
         unified->trigger();
         QVERIFY(!unified->isChecked());
+        QCOMPARE(tree->model()->objectName(), QStringLiteral("prettyMsgListModel"));
+    }
+
+    void unifiedSpamIsRestored()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        {
+            QSettings second(directory.filePath(QStringLiteral("main-account-2.conf")), QSettings::IniFormat);
+            second.setValue(Common::SettingsNames::cacheOfflineKey, Common::SettingsNames::cacheOfflineNone);
+        }
+        QVERIFY(seedFirstAccountCache());
+        {
+            KConfigGroup state(KSharedConfig::openStateConfig(), QStringLiteral("UnifiedInbox"));
+            state.writeEntry("Enabled", true);
+            state.writeEntry("Folder", QStringLiteral("Junk"));
+            QVERIFY(state.sync());
+        }
+        Gui::MainWindow window(&settings);
+        auto *unifiedInbox = window.findChild<QAction *>(QStringLiteral("action_unified_inbox"));
+        auto *unifiedSpam = window.findChild<QAction *>(QStringLiteral("action_unified_spam"));
+        QVERIFY(unifiedInbox);
+        QVERIFY(unifiedSpam);
+        QVERIFY(!unifiedInbox->isChecked());
+        QVERIFY(unifiedSpam->isChecked());
+        auto *tree = window.findChild<Gui::MessageListWidget *>()->tree;
+        QCOMPARE(tree->model()->objectName(), QStringLiteral("prettyUnifiedMsgListModel"));
+        QTRY_COMPARE(tree->model()->rowCount(), 5);
+        QCOMPARE(window.findChild<QLabel *>(QStringLiteral("messageListScope"))->text(), QStringLiteral("Unified Spam"));
+        // Leaving it shows the list of the active account again
+        unifiedSpam->trigger();
+        QVERIFY(!unifiedSpam->isChecked());
         QCOMPARE(tree->model()->objectName(), QStringLiteral("prettyMsgListModel"));
     }
 
