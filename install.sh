@@ -57,6 +57,41 @@ require_root_or_sudo() {
   return 1
 }
 
+nearest_existing_parent() {
+  local path="$1"
+  while [[ ! -e "${path}" ]]; do
+    path="$(dirname "${path}")"
+  done
+  printf '%s\n' "${path}"
+}
+
+parent_is_writable() {
+  local path="$1"
+  local parent
+  parent="$(dirname "${path}")"
+  parent="$(nearest_existing_parent "${parent}")"
+  [[ -w "${parent}" ]]
+}
+
+read_os_release_value() {
+  local key="$1"
+  local line value
+
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    [[ "${line}" == "${key}="* ]] || continue
+    value="${line#${key}=}"
+    if [[ "${value}" == \"*\" && "${value}" == *\" ]]; then
+      value="${value:1:${#value}-2}"
+    elif [[ "${value}" == \'*\' && "${value}" == *\' ]]; then
+      value="${value:1:${#value}-2}"
+    fi
+    printf '%s\n' "${value}"
+    return 0
+  done < "${OS_RELEASE_FILE}"
+
+  return 1
+}
+
 detect_package_manager() {
   local ID="" ID_LIKE="" distro candidate
   local -a candidates=() distros=()
@@ -65,8 +100,11 @@ detect_package_manager() {
     echo "[${APP_NAME}] Cannot identify the distribution: ${OS_RELEASE_FILE} is not readable. Use --no-deps after installing dependencies manually." >&2
     return 1
   fi
-  # os-release is specified as shell-compatible variable assignments.
-  if ! source "${OS_RELEASE_FILE}"; then
+
+  ID="$(read_os_release_value ID || true)"
+  ID_LIKE="$(read_os_release_value ID_LIKE || true)"
+
+  if [[ -z "${ID}" && -z "${ID_LIKE}" ]]; then
     echo "[${APP_NAME}] Could not read distribution information from ${OS_RELEASE_FILE}." >&2
     return 1
   fi
@@ -84,7 +122,7 @@ detect_package_manager() {
   done
 
   if [[ ${#candidates[@]} -eq 0 ]]; then
-    echo "[${APP_NAME}] Unsupported distribution '${ID}'. Use --no-deps after installing dependencies manually." >&2
+    echo "[${APP_NAME}] Unsupported distribution '${ID:-unknown}'. Use --no-deps after installing dependencies manually." >&2
     return 1
   fi
   for candidate in "${candidates[@]}"; do
@@ -94,7 +132,7 @@ detect_package_manager() {
     fi
   done
 
-  echo "[${APP_NAME}] No supported package manager found for '${ID}' (expected: ${candidates[*]}). Use --no-deps after installing dependencies manually." >&2
+  echo "[${APP_NAME}] No supported package manager found for '${ID:-unknown}' (expected: ${candidates[*]}). Use --no-deps after installing dependencies manually." >&2
   return 1
 }
 
@@ -226,6 +264,10 @@ install_dependencies() {
     pacman)
       local pkg
       local -a available_optional=()
+      local -a packages=(
+        base-devel cmake ninja pkgconf extra-cmake-modules qt6-base
+        qt6-declarative qt6-svg qt6-tools qt6-5compat kitemmodels kconfig ki18n kio
+      )
       local -a optional_packages=(mimetic gpgme gpgmepp qgpgme qtkeychain-qt6 kdoctools sonnet knotifications akonadi akonadi-contacts)
       for pkg in "${optional_packages[@]}"; do
         if package_installed "${pkg}" || pacman -Si "${pkg}" >/dev/null 2>&1; then
@@ -234,111 +276,130 @@ install_dependencies() {
           echo "[${APP_NAME}] Optional package '${pkg}' is not installed and could not be found in configured repositories; check repository metadata or install it manually if needed." >&2
         fi
       done
-      install_missing_packages \
-        base-devel cmake ninja pkgconf extra-cmake-modules qt6-base \
-        qt6-declarative qt6-svg qt6-tools qt6-5compat kitemmodels kconfig ki18n kio \
-        "${webengine_packages[@]}" "${available_optional[@]}"
+      if [[ ${#webengine_packages[@]} -gt 0 ]]; then
+        packages+=("${webengine_packages[@]}")
+      fi
+      if [[ ${#available_optional[@]} -gt 0 ]]; then
+        packages+=("${available_optional[@]}")
+      fi
+      install_missing_packages "${packages[@]}"
       return 0
       ;;
     paru|yay|pamac)
-      install_missing_packages \
-        base-devel \
-        cmake \
-        ninja \
-        pkgconf \
-        extra-cmake-modules \
-        qt6-base \
-        qt6-declarative \
-        qt6-svg \
-        qt6-tools \
-        qt6-5compat \
-        kitemmodels \
-        kconfig \
-        ki18n \
-        kio \
-        "${webengine_packages[@]}" \
-        mimetic \
-        gpgme \
-        gpgmepp \
-        qgpgme \
-        qtkeychain-qt6 \
-        kdoctools \
-        sonnet \
-        knotifications \
-        akonadi \
+      local -a packages=(
+        base-devel
+        cmake
+        ninja
+        pkgconf
+        extra-cmake-modules
+        qt6-base
+        qt6-declarative
+        qt6-svg
+        qt6-tools
+        qt6-5compat
+        kitemmodels
+        kconfig
+        ki18n
+        kio
+        mimetic
+        gpgme
+        gpgmepp
+        qgpgme
+        qtkeychain-qt6
+        kdoctools
+        sonnet
+        knotifications
+        akonadi
         akonadi-contacts
+      )
+      if [[ ${#webengine_packages[@]} -gt 0 ]]; then
+        packages+=("${webengine_packages[@]}")
+      fi
+      install_missing_packages "${packages[@]}"
       return 0
       ;;
     apt-get)
-      install_missing_packages \
-        build-essential \
-        cmake \
-        ninja-build \
-        pkg-config \
-        extra-cmake-modules \
-        qt6-base-dev \
-        qt6-declarative-dev \
-        qt6-base-private-dev \
-        qt6-tools-dev \
-        qt6-tools-dev-tools \
-        qt6-svg-dev \
-        qt6-5compat-dev \
-        "${webengine_packages[@]}" \
-        libqt6sql6-dev \
-        libqt6dbus6-dev \
-        libkf6itemmodels-dev \
-        libkf6config-dev \
-        libkf6i18n-dev \
-        libkf6kio-dev \
-        libkf6sonnet-dev \
-        libkf6notifications-dev \
-        libkf6akonadicore-dev \
+      local -a packages=(
+        build-essential
+        cmake
+        ninja-build
+        pkg-config
+        extra-cmake-modules
+        qt6-base-dev
+        qt6-declarative-dev
+        qt6-base-private-dev
+        qt6-tools-dev
+        qt6-tools-dev-tools
+        qt6-svg-dev
+        qt6-5compat-dev
+        libqt6sql6-dev
+        libqt6dbus6-dev
+        libkf6itemmodels-dev
+        libkf6config-dev
+        libkf6i18n-dev
+        libkf6kio-dev
+        libkf6sonnet-dev
+        libkf6notifications-dev
+        libkf6akonadicore-dev
         libkf6akonadimime-dev
+      )
+      if [[ ${#webengine_packages[@]} -gt 0 ]]; then
+        packages+=("${webengine_packages[@]}")
+      fi
+      install_missing_packages "${packages[@]}"
       return 0
       ;;
     dnf)
-      install_missing_packages \
-        gcc-c++ \
-        cmake \
-        ninja-build \
-        make \
-        pkgconf-pkg-config \
-        extra-cmake-modules \
-        qt6-qtbase-devel \
-        qt6-qtdeclarative-devel \
-        qt6-qtsvg-devel \
-        "${webengine_packages[@]}" \
-        qt6-qttools-devel \
-        qt6-qt5compat-devel \
-        kf6-kitemmodels-devel \
-        kf6-kconfig-devel \
-        kf6-ki18n-devel \
-        kf6-kio-devel \
-        kf6-sonnet-devel \
-        kf6-knotifications-devel \
+      local -a packages=(
+        gcc-c++
+        cmake
+        ninja-build
+        make
+        pkgconf-pkg-config
+        extra-cmake-modules
+        qt6-qtbase-devel
+        qt6-qtdeclarative-devel
+        qt6-qtsvg-devel
+        qt6-qttools-devel
+        qt6-qt5compat-devel
+        kf6-kitemmodels-devel
+        kf6-kconfig-devel
+        kf6-ki18n-devel
+        kf6-kio-devel
+        kf6-sonnet-devel
+        kf6-knotifications-devel
         kf6-akonadi-devel
+      )
+      if [[ ${#webengine_packages[@]} -gt 0 ]]; then
+        packages+=("${webengine_packages[@]}")
+      fi
+      install_missing_packages "${packages[@]}"
       return 0
       ;;
     zypper)
-      install_missing_packages \
-        gcc-c++ \
-        cmake \
-        ninja \
-        pkg-config \
-        extra-cmake-modules \
-        libqt6-qtbase-common-devel \
-        libqt6-qtdeclarative-devel \
-        libQt6Svg6-devel \
-        "${webengine_packages[@]}" \
-        qt6-tools-devel \
-        libqt6-qt5compat-devel \
-        kitemmodels-devel \
-        kf6-kconfig-devel \
-        kf6-ki18n-devel \
-        kf6-kio-devel \
-        sonnet-devel \
-        kf6-knotifications-devel \
+      local -a packages=(
+        gcc-c++
+        cmake
+        ninja
+        pkg-config
+        extra-cmake-modules
+        libqt6-qtbase-common-devel
+        libqt6-qtdeclarative-devel
+        libQt6Svg6-devel
+        qt6-tools-devel
+        libqt6-qt5compat-devel
+        kitemmodels-devel
+        kf6-kconfig-devel
+        kf6-ki18n-devel
+        kf6-kio-devel
+        sonnet-devel
+        kf6-knotifications-devel
         akonadi-devel
+      )
+      if [[ ${#webengine_packages[@]} -gt 0 ]]; then
+        packages+=("${webengine_packages[@]}")
+      fi
+      install_missing_packages "${packages[@]}"
       return 0
       ;;
   esac
@@ -381,10 +442,8 @@ configure_and_build() {
   fi
 
   echo "[${APP_NAME}] Installing project..."
-  local install_parent="${PREFIX}"
-  while [[ ! -e "${install_parent}" ]]; do
-    install_parent="$(dirname "${install_parent}")"
-  done
+  local install_parent
+  install_parent="$(nearest_existing_parent "${PREFIX}")"
   if [[ -w "${install_parent}" || "${EUID}" -eq 0 ]]; then
     cmake --install "${BUILD_DIR}"
   else
@@ -398,7 +457,7 @@ configure_and_build() {
 # sandbox cannot start without a profile that allows them. Install a minimal one for the binary
 # instead of turning the sandbox off.
 install_apparmor_profile() {
-  local restricted="" binary profile tmp_profile template
+  local restricted="" binary profile tmp_profile template template_path
   [[ -r "${USERNS_RESTRICTION_FILE}" ]] && restricted="$(< "${USERNS_RESTRICTION_FILE}")"
   [[ "${restricted}" == "1" ]] || return 0
 
@@ -419,13 +478,22 @@ install_apparmor_profile() {
     return 0
   fi
 
+  template_path="${ROOT_DIR}/packaging/apparmor/plasma-impresario.in"
+  if [[ ! -r "${template_path}" ]]; then
+    echo "[${APP_NAME}] Warning: could not read AppArmor template ${template_path}; message viewing may fail. See the troubleshooting section of docs/INSTALL.md." >&2
+    return 0
+  fi
+
   echo "[${APP_NAME}] Unprivileged user namespaces are restricted; installing an AppArmor profile for the message renderer's sandbox."
   tmp_profile="$(mktemp)"
-  template="$(< "${ROOT_DIR}/packaging/apparmor/plasma-impresario.in")"
-  printf '%s\n' "${template//@BINARY@/"${binary}"}" > "${tmp_profile}"
-  local -a targets=("${profile}")
-  if run_with_access targets install -m 0644 -- "${tmp_profile}" "${profile}" \
-    && run_with_access targets apparmor_parser -r -- "${profile}"; then
+  if ! template="$(< "${template_path}")"; then
+    rm -f -- "${tmp_profile}"
+    echo "[${APP_NAME}] Warning: could not read AppArmor template ${template_path}; message viewing may fail. See the troubleshooting section of docs/INSTALL.md." >&2
+    return 0
+  fi
+  printf '%s\n' "${template//@BINARY@/${binary}}" > "${tmp_profile}"
+  if run_with_access "${profile}" -- install -m 0644 -- "${tmp_profile}" "${profile}" \
+    && run_with_access "${profile}" -- apparmor_parser -r -- "${profile}"; then
     echo "[${APP_NAME}] AppArmor profile installed: ${profile}"
   else
     echo "[${APP_NAME}] Warning: could not install or load the AppArmor profile ${profile}; message viewing may fail. See the troubleshooting section of docs/INSTALL.md." >&2
@@ -444,13 +512,22 @@ canonical_path() {
   fi
 }
 
-# Run a command, using sudo when any of the given files' directories is not writable.
+# Run a command, using sudo when any listed path's parent directory is not writable.
+# Usage: run_with_access <path> [<path> ...] -- <command> [args ...]
 run_with_access() {
-  local -n files_ref="$1"
-  shift
+  local -a paths=()
+  while [[ $# -gt 0 ]]; do
+    if [[ "$1" == "--" ]]; then
+      shift
+      break
+    fi
+    paths+=("$1")
+    shift
+  done
+
   local file
-  for file in "${files_ref[@]}"; do
-    if [[ "${EUID}" -ne 0 && ! -w "$(dirname "${file}")" ]]; then
+  for file in "${paths[@]:-}"; do
+    if [[ "${EUID}" -ne 0 ]] && ! parent_is_writable "${file}"; then
       if ! require_root_or_sudo; then
         return 1
       fi
@@ -493,9 +570,9 @@ legacy_install_files() {
 
 refresh_desktop_database() {
   local applications="$1"
-  local -a cache=("${applications}/mimeinfo.cache")
+  local cache="${applications}/mimeinfo.cache"
   if [[ -d "${applications}" ]] && command -v update-desktop-database >/dev/null 2>&1; then
-    run_with_access cache update-desktop-database -q "${applications}" 2>/dev/null || true
+    run_with_access "${cache}" -- update-desktop-database -q "${applications}" 2>/dev/null || true
   fi
 }
 
@@ -508,17 +585,32 @@ convert_legacy_prefix() {
   local -a files=()
   local -a targets=()
 
-  mapfile -t files < <(legacy_install_files "${prefix}")
-  targets=("${files[@]}" "${prefix}/bin/trojita")
-  echo "[${APP_NAME}] Converting the Trojita installation in ${prefix} to ${APP_NAME}..."
-  if ! run_with_access targets sh -c 'rm -rf -- "$@" && ln -sfn -- "$0" "$1"' \
-    "${binary}" "${prefix}/bin/trojita" "${files[@]}"; then
-    echo "[${APP_NAME}] Warning: could not convert ${prefix}; remove its Trojita files manually." >&2
-    return 0
+  while IFS= read -r file; do
+    files+=("${file}")
+  done < <(legacy_install_files "${prefix}")
+  targets=("${prefix}/bin/trojita")
+  if [[ ${#files[@]} -gt 0 ]]; then
+    targets=("${files[@]}" "${prefix}/bin/trojita")
   fi
-  for file in "${files[@]}"; do
-    echo "[${APP_NAME}]   removed ${file}"
-  done
+  echo "[${APP_NAME}] Converting the Trojita installation in ${prefix} to ${APP_NAME}..."
+  if [[ ${#files[@]} -gt 0 ]]; then
+    if ! run_with_access "${targets[@]}" -- sh -c 'rm -rf -- "$@" && ln -sfn -- "$0" "$1"' \
+      "${binary}" "${prefix}/bin/trojita" "${files[@]}"; then
+      echo "[${APP_NAME}] Warning: could not convert ${prefix}; remove its Trojita files manually." >&2
+      return 0
+    fi
+  else
+    if ! run_with_access "${targets[@]}" -- sh -c 'rm -rf -- "$@" && ln -sfn -- "$0" "$1"' \
+      "${binary}" "${prefix}/bin/trojita"; then
+      echo "[${APP_NAME}] Warning: could not convert ${prefix}; remove its Trojita files manually." >&2
+      return 0
+    fi
+  fi
+  if [[ ${#files[@]} -gt 0 ]]; then
+    for file in "${files[@]}"; do
+      echo "[${APP_NAME}]   removed ${file}"
+    done
+  fi
   echo "[${APP_NAME}]   ${prefix}/bin/trojita now starts ${binary}"
   refresh_desktop_database "${prefix}/share/applications"
 }
@@ -532,14 +624,21 @@ convert_legacy_installations() {
   # The rename made this metadata obsolete; an in-place upgrade does not remove it.
   if [[ -e "${PREFIX}/share/metainfo/${LEGACY_DESKTOP_ID}.appdata.xml" ]]; then
     obsolete=("${PREFIX}/share/metainfo/${LEGACY_DESKTOP_ID}.appdata.xml")
-    if run_with_access obsolete rm -f -- "${obsolete[@]}"; then
+    if run_with_access "${obsolete[@]}" -- rm -f -- "${obsolete[@]}"; then
       echo "[${APP_NAME}] Removed obsolete Trojita metadata ${obsolete[0]}"
     fi
   fi
 
-  IFS=':' read -r -a prefixes <<< "${LEGACY_PREFIXES}"
-  for entry in "${prefixes[@]}"; do
-    [[ -n "${entry}" && -d "${entry}" ]] || continue
+  if [[ -n "${LEGACY_PREFIXES}" ]]; then
+    IFS=':' read -r -a prefixes <<< "${LEGACY_PREFIXES}"
+  fi
+  for entry in "${prefixes[@]:-}"; do
+    [[ -n "${entry}" ]] || continue
+    if [[ "${entry}" != /* ]]; then
+      echo "[${APP_NAME}] Skipping legacy prefix '${entry}': only absolute paths are supported." >&2
+      continue
+    fi
+    [[ -d "${entry}" ]] || continue
     prefix="$(canonical_path "${entry}")"
     case "${prefix}" in
       /|/usr)
@@ -552,7 +651,7 @@ convert_legacy_installations() {
       continue
     fi
     if [[ -f "${prefix}/bin/trojita" && ! -L "${prefix}/bin/trojita" ]]; then
-      convert_legacy_prefix "${prefix}"
+      convert_legacy_prefix "${entry}"
     fi
   done
 }
