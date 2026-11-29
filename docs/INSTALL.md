@@ -90,7 +90,7 @@ The installer also reads these environment variables:
 | `INSTALL_DEPS`                                                      | Any value other than `true` skips dependency handling, like `--no-deps`.                                                                                |
 | `CMAKE_BUILD_PARALLEL_LEVEL`                                        | Number of parallel build jobs; defaults to `nproc`.                                                                                                     |
 | `CONVERT_LEGACY`                                                    | Any value other than `true` skips legacy conversion, like `--keep-legacy`.                                                                              |
-| `LEGACY_PREFIXES`                                                   | Colon-separated prefixes searched for older installations; defaults to `/usr/local:$HOME/.local`.                                                       |
+| `LEGACY_PREFIXES`                                                   | Colon-separated absolute prefixes searched for older installations; defaults to `/usr/local:$HOME/.local`. Relative entries are skipped.                |
 | `PLASMA_IMPRESARIO_OS_RELEASE`                                      | Alternate os-release file. The older `PLASMA_MAIL_OS_RELEASE` name is also supported.                                                                   |
 | `INSTALL_APPARMOR`                                                  | Any value other than `true` skips the AppArmor profile, like `--no-apparmor`.                                                                           |
 | `PLASMA_IMPRESARIO_USERNS_SYSCTL`, `PLASMA_IMPRESARIO_APPARMOR_DIR` | Alternate restriction setting and profile directory, for tests; default `/proc/sys/kernel/apparmor_restrict_unprivileged_userns` and `/etc/apparmor.d`. |
@@ -214,21 +214,21 @@ is used.
 
 Paths are relative to the prefix.
 
-| File                                                                    | Purpose                                                                   |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `bin/plasma-impresario`                                                 | The application                                                           |
-| `bin/trojita`                                                           | Compatibility alias (a symbolic link on Linux)                            |
-| `share/applications/io.github.mikepadiernos.plasma_impresario.desktop`  | Application-menu launcher, pointing at the installed binary               |
-| `share/applications/org.kde.trojita.desktop`                            | Hidden compatibility launcher                                             |
-| `share/metainfo/io.github.mikepadiernos.plasma_impresario.metainfo.xml` | AppStream metadata                                                        |
-| `share/icons/hicolor/…`                                                 | Application icons; an existing icon cache is refreshed after installation |
-| `lib*/libtrojita_plugins.so`                                            | Shared plugin library for password storage, address books and spelling    |
-| `bin/be.contacts`                                                       | Address book editor of the built-in address book plugin                   |
-| `share/knotifications6/plasma-impresario.notifyrc`                      | Notification events, when built with KNotifications                       |
-| `share/krunner/dbusplugins/plasma-runner-plasma-impresario.desktop`     | Plasma Search provider, when built with D-Bus                             |
-| `share/plasma/plasmoids/io.github.mikepadiernos.plasma_impresario.*`    | Status and ticker Plasma widgets, with their QML module                   |
-| `share/locale/…`                                                        | Translations                                                              |
-| `share/man/man1/trojita.1` and the KDE handbook                         | Historical Trojitá documentation from [`docs/old`](old/README.md)         |
+| File                                                                    | Purpose                                                                                                                            |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `bin/plasma-impresario`                                                 | The application                                                                                                                    |
+| `bin/trojita`                                                           | Compatibility alias (a symbolic link on Linux)                                                                                     |
+| `share/applications/io.github.mikepadiernos.plasma_impresario.desktop`  | Application-menu launcher, pointing at the installed binary                                                                        |
+| `share/applications/org.kde.trojita.desktop`                            | Hidden compatibility launcher                                                                                                      |
+| `share/metainfo/io.github.mikepadiernos.plasma_impresario.metainfo.xml` | AppStream metadata                                                                                                                 |
+| `share/icons/hicolor/…`                                                 | Application icons; the hicolor icon cache is refreshed (or generated) after installation when `gtk-update-icon-cache` is available |
+| `lib*/libtrojita_plugins.so`                                            | Shared plugin library for password storage, address books and spelling                                                             |
+| `bin/be.contacts`                                                       | Address book editor of the built-in address book plugin                                                                            |
+| `share/knotifications6/plasma-impresario.notifyrc`                      | Notification events, when built with KNotifications                                                                                |
+| `share/krunner/dbusplugins/plasma-runner-plasma-impresario.desktop`     | Plasma Search provider, when built with D-Bus                                                                                      |
+| `share/plasma/plasmoids/io.github.mikepadiernos.plasma_impresario.*`    | Status and ticker Plasma widgets, with their QML module                                                                            |
+| `share/locale/…`                                                        | Translations                                                                                                                       |
+| `share/man/man1/trojita.1` and the KDE handbook                         | Historical Trojitá documentation from [`docs/old`](old/README.md)                                                                  |
 
 Optional files appear only when their dependency was found at configure time;
 the CMake feature summary lists which. The handbook is installed only when KF6
