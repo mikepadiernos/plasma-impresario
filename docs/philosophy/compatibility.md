@@ -1,22 +1,36 @@
-# M01 compatibility baseline
+# Compatibility baseline
 
 **[Documentation](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
 **[Pending tasks](../TODO.md)** · **[Caveats](../CAVEATS.md)** ·
 **[Installation](../INSTALL.md)** · **[Scope](scope.md)**
 
-This page records the supported build target and the evidence for it, as of
-2026-11-26. It is not a claim of full reader or desktop-session support. The
-[M01 release gate](../ROADMAP.md#m01-kde--qt6-compatibility-baseline) is merged
-into `main`, as are M02 through M06. Live account, reading and composing checks
-have run only against a synthetic Dovecot server; desktop-session checks are
-deferred, as recorded in
+This page is the source of truth for the supported build target: the
+requirements `CMakeLists.txt` declares today and the evidence recorded for them.
+It is not a claim of full reader or desktop-session support.
+
+- [Current CMake requirements](#current-cmake-requirements) were re-verified
+  against `CMakeLists.txt` as of 2026-11-29.
+- [Initial target and observed environment](#initial-target-and-observed-environment)
+  and the [package audit](#cmake-and-cachyos-package-audit) are a dated record
+  from the completion of the
+  [M01 release gate](../ROADMAP.md#m01-kde--qt6-compatibility-baseline). The
+  observed versions were not measured again.
+
+M01–M12 are merged into `main`. Live account, reading and composing checks have
+run only against synthetic servers; real Plasma-session checks are in
+[M14](../ROADMAP.md#m14-real-plasma-session-verification), as recorded in
 [pending tasks](../TODO.md#m01-release-gate-and-integration).
 
-Legend: ![Verified][verified] · ![Needs verification][needs-verification] ·
-![Planned][planned] · ![Limitation][limitation]
+| Badge                                     | Meaning                                                    |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| ![Verified][verified]                     | Observed to work on the recorded host                      |
+| ![Needs verification][needs-verification] | Implemented or declared, but not observed on a target host |
+| ![Planned][planned]                       | Scheduled check that has not run                           |
+| ![Limitation][limitation]                 | Known restriction of the current target                    |
 
 ## Contents
 
+- [Current CMake requirements](#current-cmake-requirements)
 - [Initial target and observed environment](#initial-target-and-observed-environment)
   - [Installer package managers](#installer-package-managers)
 - [Dependencies and limitations](#dependencies-and-limitations)
@@ -24,48 +38,98 @@ Legend: ![Verified][verified] · ![Needs verification][needs-verification] ·
   - [Runtime limitations](#runtime-limitations)
 - [Reproducing the current component checks](#reproducing-the-current-component-checks)
 
+## Current CMake requirements
+
+`CMakeLists.txt` sets `QT_REQUIRED_VERSION` to 6.7.0 and `KF_MIN_VERSION` to
+6.26.0. The KDE minimum applies to ECM and to every KF6 component, matching the
+Qt 6.7+ and KF6 6.26+ badges in the [README](../../README.md).
+
+| Dependency                                                                     | Minimum | Required when                                                              |
+| ------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------- |
+| CMake                                                                          | 3.16    | Always                                                                     |
+| C++20 compiler                                                                 | C++20   | Always                                                                     |
+| Qt Core, Core5Compat, DBus, Network, Sql, Svg, Test and Widgets                | 6.7.0   | Always, including Test and DBus when `BUILD_TESTING` or `WITH_DBUS` is off |
+| Qt WebEngineWidgets                                                            | 6.7.0   | `WITH_WEBENGINE=ON`, the default                                           |
+| ECM                                                                            | 6.26.0  | Always                                                                     |
+| KF6 ItemModels                                                                 | 6.26.0  | Always                                                                     |
+| KF6 ColorScheme, Config, CoreAddons, I18n, KIO, WidgetsAddons and WindowSystem | 6.26.0  | `WITH_DESKTOP=ON`, the default                                             |
+
+Optional features are enabled when their dependencies are found, unless their
+option is turned off:
+
+| Feature                                             | Dependency and minimum                                 | Option                                                                        |
+| --------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Client-side MIME parsing                            | Mimetic                                                | `WITH_MIMETIC`                                                                |
+| OpenPGP messages                                    | Gpgmepp and QGpgmeQt6, each 1.24.0 or newer            | `WITH_GPGMEPP`; encrypted messages also need Mimetic (`WITH_CRYPTO_MESSAGES`) |
+| Secure credential plugin                            | Qt6Keychain                                            | `WITH_QTKEYCHAIN_PLUGIN`                                                      |
+| Spell checking                                      | KF6Sonnet 6.21.0 or newer                              | `WITH_SONNET_PLUGIN`                                                          |
+| Handbook generation                                 | KF6DocTools 6.26.0 or newer                            | Built when found                                                              |
+| Desktop notifications for background account errors | KF6Notifications                                       | `WITH_KNOTIFICATIONS`                                                         |
+| Attachment text in the local search index           | KF6FileMetaData                                        | `WITH_KFILEMETADATA`                                                          |
+| KDE PIM events and tasks in My Day                  | KPim6AkonadiCalendar                                   | `WITH_AKONADI_CALENDAR`                                                       |
+| Nextcloud accounts from KDE Online Accounts         | KAccounts6                                             | `WITH_KACCOUNTS`                                                              |
+| Plasma widgets                                      | Qt6Quick and KF6Service; Qt6QuickTest for their tests  | `WITH_PLASMA_WIDGETS`, which also needs `WITH_DESKTOP` and `WITH_DBUS`        |
+| Akonadi address book                                | KPim6AkonadiContactCore and KPim6AkonadiContactWidgets | `WITH_AKONADIADDRESSBOOK_PLUGIN`                                              |
+| Ragel and zlib support                              | Ragel and zlib                                         | `WITH_RAGEL`, `WITH_ZLIB`                                                     |
+
+> [!NOTE]
+>
+> On `pacman`, `install.sh` installs the required KF6 desktop components
+> (`kcolorscheme`, `kconfig`, `kcoreaddons`, `ki18n`, `kio`, `kwidgetsaddons`
+> and `kwindowsystem`) and offers `knotifications` among its optional packages.
+> KFileMetaData, Akonadi Calendar and KAccounts are not in its package lists;
+> install them manually to enable those features.
+
 ## Initial target and observed environment
 
-| Area                                  | Target                                  | Status                                    | Evidence and limits                                                                                                                                                                                                                                                                           |
-| ------------------------------------- | --------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Distribution and architecture         | CachyOS on x86_64 with `pacman`         | ![Verified][verified]                     | Renderer-free and WebEngine builds, user-prefix and temporary-prefix installs, and installer checks passed. Other Arch derivatives and architectures are not verified.                                                                                                                        |
-| Desktop and session                   | KDE Plasma 6, Wayland                   | ![Needs verification][needs-verification] | Plasma Workspace 6.8.3 and a KDE Wayland session were present on the observed host. Account setup and message reading in the session have not been verified.                                                                                                                                  |
-| X11 session                           | None                                    | ![Limitation][limitation]                 | Not a release target.                                                                                                                                                                                                                                                                         |
-| Compiler                              | GCC with C++20 support                  | ![Verified][verified]                     | GCC 16.2.1. No older GCC minimum or any Clang version has been validated.                                                                                                                                                                                                                     |
-| Qt                                    | Qt 6.7.0 or newer, as required by CMake | ![Verified][verified]                     | Qt 6.12.0. This does not validate every version from 6.7 onward.                                                                                                                                                                                                                              |
-| KDE Frameworks                        | KF6 and ECM 6.26.0 or newer             | ![Verified][verified]                     | ECM and KF6 6.32.0. CMake requires KDE Frameworks and ECM 6.26.0 or newer; the [release gate](../release-gate.md) checks the versions found against that minimum. Versions between 6.26 and 6.32 have not been built.                                                                         |
-| Build tools                           | CMake and Ninja                         | ![Verified][verified]                     | CMake 4.5.1 and Ninja 1.13.2. CMake declares 3.16 as its minimum, which has not been tested with the required ECM and Qt toolchain.                                                                                                                                                           |
-| WebEngine reader                      | Qt6 WebEngineWidgets, on by default     | ![Verified][verified]                     | Renderer-enabled build with the `qt6-webengine` 6.140.0 package passed all 35 CTest cases at M01 completion; live-session reading remains unverified.                                                                                                                                         |
-| Live account setup                    | Isolated test account                   | ![Needs verification][needs-verification] | Merged in M02 ([#78](https://github.com/mikepadiernos/plasma-impresario/issues/78)); exercised only against a disposable Dovecot container in `tools/dev-container/`. A real provider and KWallet are checked in M14 ([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)). |
-| Live reading, replies and attachments | Isolated test mail                      | ![Needs verification][needs-verification] | Merged in M04 ([#93](https://github.com/mikepadiernos/plasma-impresario/issues/93)); exercised against the same synthetic server, with sending through a local sendmail script rather than SMTP.                                                                                              |
-| Plasma-session startup and recovery   | Real Plasma session                     | ![Planned][planned]                       | Deferred to M06.01 ([#101](https://github.com/mikepadiernos/plasma-impresario/issues/101)); shell checks in a real session are in M14 ([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)).                                                                                |
-| System-prefix installs                | Renderer-free and WebEngine             | ![Planned][planned]                       | Pending; only user and temporary prefixes have been verified.                                                                                                                                                                                                                                 |
+This table records the M01 audit. The Plasma-session row has been updated to
+point at the milestone that now owns the check.
+
+| Area                                  | Target                                  | Status                                    | Evidence and limits                                                                                                                                                                                                                                                                                              |
+| ------------------------------------- | --------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Distribution and architecture         | CachyOS on x86_64 with `pacman`         | ![Verified][verified]                     | Renderer-free and WebEngine builds, user-prefix and temporary-prefix installs, and installer checks passed. Other Arch derivatives and architectures are not verified.                                                                                                                                           |
+| Desktop and session                   | KDE Plasma 6, Wayland                   | ![Needs verification][needs-verification] | Plasma Workspace 6.8.3 and a KDE Wayland session were present on the observed host. Account setup and message reading in the session have not been verified.                                                                                                                                                     |
+| X11 session                           | None                                    | ![Limitation][limitation]                 | Not a release target.                                                                                                                                                                                                                                                                                            |
+| Compiler                              | GCC with C++20 support                  | ![Verified][verified]                     | GCC 16.2.1. No older GCC minimum or any Clang version has been validated.                                                                                                                                                                                                                                        |
+| Qt                                    | Qt 6.7.0 or newer, as required by CMake | ![Verified][verified]                     | Qt 6.12.0. This does not validate every version from 6.7 onward.                                                                                                                                                                                                                                                 |
+| KDE Frameworks                        | KF6 and ECM 6.26.0 or newer             | ![Verified][verified]                     | ECM and KF6 6.32.0. CMake requires KDE Frameworks and ECM 6.26.0 or newer; the [release gate](../release-gate.md) checks the versions found against that minimum. Versions between 6.26 and 6.32 have not been built.                                                                                            |
+| Build tools                           | CMake and Ninja                         | ![Verified][verified]                     | CMake 4.5.1 and Ninja 1.13.2. CMake declares 3.16 as its minimum, which has not been tested with the required ECM and Qt toolchain.                                                                                                                                                                              |
+| WebEngine reader                      | Qt6 WebEngineWidgets, on by default     | ![Verified][verified]                     | Renderer-enabled build with the `qt6-webengine` 6.140.0 package passed all 35 CTest cases at M01 completion; live-session reading remains unverified.                                                                                                                                                            |
+| Live account setup                    | Isolated test account                   | ![Needs verification][needs-verification] | Merged in M02 ([#78](https://github.com/mikepadiernos/plasma-impresario/issues/78)); exercised only against a disposable Dovecot container in `tools/dev-container/`. A real provider and KWallet are checked in M14 ([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)).                    |
+| Live reading, replies and attachments | Isolated test mail                      | ![Needs verification][needs-verification] | Merged in M04 ([#93](https://github.com/mikepadiernos/plasma-impresario/issues/93)); exercised against the same synthetic server, with sending through a local sendmail script rather than SMTP.                                                                                                                 |
+| Plasma-session startup and recovery   | Real Plasma session                     | ![Planned][planned]                       | The session-lifecycle work of M06.01 ([#101](https://github.com/mikepadiernos/plasma-impresario/issues/101)) is merged; its check in a real session is in M14 ([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)). See [pending tasks](../TODO.md#m0601-desktop-session-check-moved-to-m14). |
+| System-prefix installs                | Renderer-free and WebEngine             | ![Planned][planned]                       | Pending; only user and temporary prefixes have been verified.                                                                                                                                                                                                                                                    |
 
 ### Installer package managers
 
-`install.sh` selects a package manager from `/etc/os-release` and fails rather
-than choosing an unrelated one. Package names and repository availability vary
-between releases. On unsupported distributions, install dependencies manually
-and run `./install.sh --no-deps`; see [installation](../INSTALL.md).
+`install.sh` selects a package manager from `ID` and `ID_LIKE` in
+`/etc/os-release` and fails rather than choosing an unrelated one. Package names
+and repository availability vary between releases. On unsupported distributions,
+install dependencies manually and run `./install.sh --no-deps`; `--check-deps`
+checks dependency packages without installing or building. See
+[installation](../INSTALL.md).
 
-| Distribution family    | Package manager          | Status                                    | Notes                                             |
-| ---------------------- | ------------------------ | ----------------------------------------- | ------------------------------------------------- |
-| CachyOS                | `pacman`                 | ![Verified][verified]                     | The only verified target                          |
-| Arch, CachyOS, Manjaro | `paru`, `yay` or `pamac` | ![Needs verification][needs-verification] | Installer branch exists; unverified               |
-| Arch and Manjaro       | `pacman`                 | ![Needs verification][needs-verification] | Same package list as CachyOS; unverified          |
-| Debian and Ubuntu      | `apt-get`                | ![Needs verification][needs-verification] | Installer branch exists; package list not audited |
-| Fedora and RHEL family | `dnf`                    | ![Needs verification][needs-verification] | Installer branch exists; package list not audited |
-| openSUSE and SLES      | `zypper`                 | ![Needs verification][needs-verification] | Installer branch exists; package list not audited |
+| Distribution family                       | Package manager          | Status                                    | Notes                                             |
+| ----------------------------------------- | ------------------------ | ----------------------------------------- | ------------------------------------------------- |
+| CachyOS                                   | `pacman`                 | ![Verified][verified]                     | The only verified target                          |
+| Arch, CachyOS, Manjaro                    | `paru`, `yay` or `pamac` | ![Needs verification][needs-verification] | Installer branch exists; unverified               |
+| Arch and Manjaro                          | `pacman`                 | ![Needs verification][needs-verification] | Same package list as CachyOS; unverified          |
+| Debian and Ubuntu                         | `apt-get`                | ![Needs verification][needs-verification] | Installer branch exists; package list not audited |
+| Fedora, RHEL, CentOS, Rocky and AlmaLinux | `dnf`                    | ![Needs verification][needs-verification] | Installer branch exists; package list not audited |
+| openSUSE, SUSE and SLES                   | `zypper`                 | ![Needs verification][needs-verification] | Installer branch exists; package list not audited |
 
 ## Dependencies and limitations
 
 ### CMake and CachyOS package audit
 
-`CMakeLists.txt` declares CMake 3.16, C++20 and Qt 6.7.0 as minimums. ECM and
-the KF6 ItemModels, Config and I18n components are required without
-project-level minimum versions; Config and I18n are required by the default
-`WITH_DESKTOP=ON`. Qt Test and DBus are required unconditionally, even when
-`BUILD_TESTING` or `WITH_DBUS` is disabled.
+At M01 completion, `CMakeLists.txt` declared CMake 3.16, C++20 and Qt 6.7.0 as
+minimums and required ECM and the KF6 ItemModels, Config and I18n components.
+Today ECM and every KF6 component require 6.26.0, and the default desktop build
+also requires KF6 ColorScheme, CoreAddons, KIO, WidgetsAddons and
+WindowSystem; see [current CMake requirements](#current-cmake-requirements).
+Their CachyOS versions were not recorded in the M01 audit. Qt Test and DBus
+are required unconditionally, even when `BUILD_TESTING` or `WITH_DBUS` is
+disabled.
 
 | Required build dependency                                        | CachyOS package       | Observed version |
 | ---------------------------------------------------------------- | --------------------- | ---------------- |
@@ -90,7 +154,8 @@ project-level minimum versions; Config and I18n are required by the default
 
 The installer also installs `pkgconf` 3.0.11, `qt6-tools` 6.12.0 and
 `qt6-declarative` 6.12.0. These are not direct components of the root CMake Qt
-requirement; `qt6-declarative` belongs to the WebEngine dependency chain.
+requirement; `qt6-declarative` belongs to the WebEngine dependency chain and
+now also provides Qt Quick for the optional Plasma widgets.
 
 > [!NOTE]
 >
@@ -163,11 +228,13 @@ cases, so current counts differ.
 > [!NOTE]
 >
 > Neither configuration exercises a real account. The opt-in live tests in
-> `tools/dev-container/` (`live-imap-accounts.sh`, `live-imap-panels.sh` and
-> `live-imap-compose.sh`) cover multiple accounts, the embedded panels,
+> `tools/dev-container/` cover multiple accounts, the embedded panels,
 > reading, replies, attachments and failed sends against a disposable Dovecot
-> server. Real providers, SMTP submission and Plasma-session behavior remain
-> unverified. On hosts without Plasma, use the dev container described in
+> server (`live-imap-accounts.sh`, `live-imap-panels.sh`,
+> `live-imap-compose.sh` and others), plus POP3, JMAP and Nextcloud
+> (`live-pop3.sh`, `live-jmap.sh`, `live-nextcloud.sh`). Real providers, SMTP
+> submission and Plasma-session behavior remain unverified. On hosts without
+> Plasma, use the dev container described in
 > [building outside Plasma](../../CONTRIBUTING.md#building-outside-plasma).
 
 [limitation]: https://img.shields.io/badge/Limitation-bc4c00

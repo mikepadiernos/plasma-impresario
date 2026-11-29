@@ -4,18 +4,32 @@
 **[Caveats](../CAVEATS.md)** · **[Designs](designs.md)** ·
 **[Inspirations](inspirations.md)** · **[Compatibility](compatibility.md)**
 
-This page decides what Plasma Impresario is for, what it covers and which
-principles settle trade-offs. Statuses are as of 2026-11-25; milestones and
-their order live in the [roadmap](../ROADMAP.md).
+This page is the source of truth for what Plasma Impresario is for, what it
+covers and which principles settle trade-offs. Statuses were re-verified
+against `main` and the project board as of 2026-11-29; milestones and their
+order live in the [roadmap](../ROADMAP.md).
 
 Plasma Impresario is a KDE Plasma-only IMAP desktop mail client, forked from
 Trojitá, for users who need reliable account management, fast triage and
 readable conversations. Other desktop environments are outside the supported
 product scope.
 
-Legend: ![Decided][decided] · ![Done][done] ·
-![Needs verification][needs-verification] · ![In progress][in-progress] ·
-![Planned][planned]
+| Badge                                     | Meaning                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| ![Exists][exists]                         | Implemented in `main`, covered by offscreen or synthetic-server tests |
+| ![Needs verification][needs-verification] | Implemented, not yet confirmed against a real provider or session     |
+| ![Planned][planned]                       | Scheduled in a roadmap milestone, not started                         |
+| ![Blocked][blocked]                       | Cannot start until a recorded blocker is resolved                     |
+| ![Decided][decided]                       | Settled product decision                                              |
+
+## Contents
+
+- [Current baseline](#current-baseline)
+- [Target experience](#target-experience)
+- [Scope boundaries](#scope-boundaries)
+- [Product principles](#product-principles)
+- [Reference model](#reference-model)
+- [Configuration model](#configuration-model)
 
 > [!IMPORTANT]
 >
@@ -25,43 +39,55 @@ Legend: ![Decided][decided] · ![Done][done] ·
 
 ```mermaid
 flowchart TD
-    F["Foundations: compatibility, shell and accounts, mail operations, reading (M01–M04, merged)"]
-    X["Expansion: search, desktop and providers (M05–M06, merged), rules, settings, themes, reliability, release, Nextcloud, refinements (M05–M13), Microsoft (M15)"]
-    V["Real Plasma session checks (M14, runs alongside)"]
+    F["Foundations M01–M04, merged: compatibility, shell and accounts, mail operations, reading"]
+    X["Expansion M05–M12, merged: search, desktop and providers, rules and notifications, settings, themes, reliability, release, Nextcloud"]
+    R["Refinements M13, Backlog"]
+    MS["Microsoft accounts M15, Backlog and blocked"]
+    V["Real Plasma session checks M14, runs alongside"]
     F --> X
-    F --> V
+    X --> R
+    X --> MS
+    X --> V
 ```
 
 ## Current baseline
 
-The client is built with C++20, Qt 6 and KDE Frameworks 6. IMAP mailboxes stay
-on the server; the application synchronizes metadata and fetches message parts
-on demand, with an optional local cache. The
-[backend parity guide](../parity/backend.md) describes the inherited
-implementation, [designs](designs.md#current-interface) describes the current
-interface, and [caveats](../CAVEATS.md) records security and platform
-limitations.
+The client is built with C++20, Qt 6.7 or later and KDE Frameworks 6.26 or
+later; see [compatibility](compatibility.md#current-cmake-requirements). IMAP
+mailboxes stay on the server; the application synchronizes metadata and fetches
+message parts on demand, with an optional local cache. The
+[backend parity guide](../parity/backend.md) describes the backend,
+[designs](designs.md#current-interface) describes the current interface, and
+[caveats](../CAVEATS.md) records security and platform limitations.
 
-M01 through M06 are merged into `main`. Live checks so far run against a
-synthetic Dovecot server in `tools/dev-container/`; nothing has been checked in
-a real Plasma session, which M14
+M01–M12 are merged into `main`. Live checks so far run against synthetic
+servers in `tools/dev-container/`; nothing has been checked in a real Plasma
+session, which
+[M14](../ROADMAP.md#m14-real-plasma-session-verification)
 ([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)) tracks.
 
-| Capability                                                    | Status                                    | Notes                                                                                                                                                                                                                                                                                           |
-| ------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| KDE / Qt 6 baseline (M01)                                     | ![Done][done]                             | Merged into `main`; see [compatibility](compatibility.md).                                                                                                                                                                                                                                      |
-| IMAP reading with on-demand fetching and local cache          | ![Needs verification][needs-verification] | Inherited from Trojitá. M04 ([#93](https://github.com/mikepadiernos/plasma-impresario/issues/93)) exercised the reading flow against the synthetic Dovecot server; not checked with a real provider or in a Plasma session.                                                                     |
-| SMTP and other submission paths                               | ![Needs verification][needs-verification] | Inherited from Trojitá. M04 ([#41](https://github.com/mikepadiernos/plasma-impresario/issues/41)) exercised composing, sending and failed-send recovery through a local sendmail script, not an SMTP server; see [caveats](../CAVEATS.md#composing-and-sending).                                |
-| Multiple simultaneous IMAP accounts                           | ![Done][done]                             | Merged in M02 ([#222](https://github.com/mikepadiernos/plasma-impresario/issues/222)).                                                                                                                                                                                                          |
-| Mail shell and embedded panels                                | ![Needs verification][needs-verification] | Merged in M02 ([#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)); Plasma check in [#315](https://github.com/mikepadiernos/plasma-impresario/issues/315); see [designs](designs.md#shell-status).                                                                             |
-| Mail operations, sorting and the unified inbox                | ![Done][done]                             | Merged in M03, including the unified inbox ([#223](https://github.com/mikepadiernos/plasma-impresario/issues/223)); see [mail operations](designs.md#mail-operations).                                                                                                                          |
-| Reading, conversations and account-aware replies              | ![Done][done]                             | Merged in M04 ([#39](https://github.com/mikepadiernos/plasma-impresario/issues/39), [#40](https://github.com/mikepadiernos/plasma-impresario/issues/40), [#224](https://github.com/mikepadiernos/plasma-impresario/issues/224)); see [reading and triage](designs.md#reading-and-triage).       |
-| OAuth account authentication                                  | ![Needs verification][needs-verification] | Merged in M02 ([#218](https://github.com/mikepadiernos/plasma-impresario/issues/218)); live sign-in in [#317](https://github.com/mikepadiernos/plasma-impresario/issues/317) and limitations in [caveats](../CAVEATS.md#oauth-sign-in).                                                         |
-| Search across folders and accounts with an opt-in local index | ![Done][done]                             | Merged in M05 ([#324](https://github.com/mikepadiernos/plasma-impresario/issues/324)); server search stays the default and the index covers downloaded mail only; see [caveats](../CAVEATS.md#search).                                                                                          |
-| POP3 retrieval with SMTP submission                           | ![Done][done]                             | Merged in M06.05 ([#216](https://github.com/mikepadiernos/plasma-impresario/issues/216)). Mail is downloaded into a store on this computer and shown as a single inbox, with no server folder synchronization; see [caveats](../CAVEATS.md#pop3-accounts).                                      |
-| JMAP accounts                                                 | ![Done][done]                             | Merged in M06.05 ([#217](https://github.com/mikepadiernos/plasma-impresario/issues/217)). Mail is kept in a store on this computer and synchronized both ways; sending goes through the JMAP server or SMTP. There is no push yet; see [caveats](../CAVEATS.md#jmap-accounts).                  |
-| Themes and branding                                           | ![Done][done]                             | M09 ([#10](https://github.com/mikepadiernos/plasma-impresario/issues/10)) is merged in [PR #504](https://github.com/mikepadiernos/plasma-impresario/pull/504): app-local themes and theme profiles, exchange with Plasma Opus, workspace appearance and Plasma Impresario names in project code |
-| Consumer Outlook, Exchange Online and Exchange Server         | ![Planned][planned]                       | M15; see the [Microsoft guide](../integrations/microsoft.md). Exchange Online and on-premises Exchange Server differ in interfaces, authentication options and administrator policies.                                                                                                          |
+| Capability                                                    | Status                                    | Notes                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| KDE / Qt 6 baseline (M01)                                     | ![Exists][exists]                         | Merged into `main`; see [compatibility](compatibility.md).                                                                                                                                                                                                                                                                                                                |
+| IMAP reading with on-demand fetching and local cache          | ![Needs verification][needs-verification] | Inherited from Trojitá. M04 ([#93](https://github.com/mikepadiernos/plasma-impresario/issues/93)) exercised the reading flow against the synthetic Dovecot server; not checked with a real provider or in a Plasma session.                                                                                                                                               |
+| SMTP and other submission paths                               | ![Needs verification][needs-verification] | Inherited from Trojitá. M04 ([#41](https://github.com/mikepadiernos/plasma-impresario/issues/41)) exercised composing, sending and failed-send recovery through a local sendmail script, not an SMTP server; see [caveats](../CAVEATS.md#composing-and-sending).                                                                                                          |
+| Multiple simultaneous accounts, switched from the sidebar     | ![Exists][exists]                         | Merged in M02 ([#222](https://github.com/mikepadiernos/plasma-impresario/issues/222)); see [account sidebar](designs.md#account-sidebar-and-header).                                                                                                                                                                                                                      |
+| Mail shell and embedded panels                                | ![Needs verification][needs-verification] | Merged in M02 ([#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)); Plasma check in [#315](https://github.com/mikepadiernos/plasma-impresario/issues/315); see [designs](designs.md#shell-status).                                                                                                                                                       |
+| Mail operations, sorting and the unified inbox                | ![Exists][exists]                         | Merged in M03, including the unified inbox ([#223](https://github.com/mikepadiernos/plasma-impresario/issues/223)), whose Group By was fixed in [PR #535](https://github.com/mikepadiernos/plasma-impresario/pull/535); see [mail operations](designs.md#mail-operations).                                                                                                |
+| Reading, conversations and account-aware replies              | ![Exists][exists]                         | Merged in M04 ([#39](https://github.com/mikepadiernos/plasma-impresario/issues/39), [#40](https://github.com/mikepadiernos/plasma-impresario/issues/40), [#224](https://github.com/mikepadiernos/plasma-impresario/issues/224)); see [reading and triage](designs.md#reading-and-triage).                                                                                 |
+| OAuth account authentication                                  | ![Needs verification][needs-verification] | Merged in M02 ([#218](https://github.com/mikepadiernos/plasma-impresario/issues/218)); live sign-in in [#317](https://github.com/mikepadiernos/plasma-impresario/issues/317) and limitations in [caveats](../CAVEATS.md#oauth-sign-in).                                                                                                                                   |
+| Search across folders and accounts with an opt-in local index | ![Exists][exists]                         | Merged in M05 ([#324](https://github.com/mikepadiernos/plasma-impresario/issues/324)); server search stays the default and the index covers downloaded mail only; see [caveats](../CAVEATS.md#search).                                                                                                                                                                    |
+| Plasma desktop integration and mail providers                 | ![Needs verification][needs-verification] | Merged in M06 ([#7](https://github.com/mikepadiernos/plasma-impresario/issues/7)): session lifecycle, KRunner search, Plasma widgets, file-manager handoff, My Day and provider discovery. The real-session check is in [M14](../ROADMAP.md#m14-real-plasma-session-verification).                                                                                        |
+| POP3 retrieval with SMTP submission                           | ![Exists][exists]                         | Merged in M06.05 ([#216](https://github.com/mikepadiernos/plasma-impresario/issues/216)). Mail is downloaded into a store on this computer and shown as a single inbox, with no server folder synchronization; see [caveats](../CAVEATS.md#pop3-accounts).                                                                                                                |
+| JMAP accounts                                                 | ![Exists][exists]                         | Merged in M06.05 ([#217](https://github.com/mikepadiernos/plasma-impresario/issues/217)). Mail is kept in a store on this computer and synchronized both ways; sending goes through the JMAP server or SMTP. There is no push yet; see [caveats](../CAVEATS.md#jmap-accounts).                                                                                            |
+| Rules and notifications                                       | ![Exists][exists]                         | M07 ([#8](https://github.com/mikepadiernos/plasma-impresario/issues/8)) is merged in [PR #493](https://github.com/mikepadiernos/plasma-impresario/pull/493): mail rules with match preview, an activity view and new-mail notifications combined per account.                                                                                                             |
+| Settings, tabs, workspaces and Vim mode                       | ![Exists][exists]                         | M08 ([#9](https://github.com/mikepadiernos/plasma-impresario/issues/9)) is merged in [PR #500](https://github.com/mikepadiernos/plasma-impresario/pull/500): grouped settings, layout presets, optional mail tabs, workspaces and an optional Vim mode.                                                                                                                   |
+| Themes and branding                                           | ![Exists][exists]                         | M09 ([#10](https://github.com/mikepadiernos/plasma-impresario/issues/10)) is merged in [PR #504](https://github.com/mikepadiernos/plasma-impresario/pull/504): app-local themes and theme profiles, exchange with Plasma Opus, workspace appearance and Plasma Impresario names in project code.                                                                          |
+| Outbox and background sync                                    | ![Exists][exists]                         | M10 ([#11](https://github.com/mikepadiernos/plasma-impresario/issues/11)) is merged in [PR #510](https://github.com/mikepadiernos/plasma-impresario/pull/510): a persistent outbox and older headers synchronized in the background.                                                                                                                                      |
+| Release readiness                                             | ![Exists][exists]                         | M11 ([#12](https://github.com/mikepadiernos/plasma-impresario/issues/12)) is merged; see the [release gate](../release-gate.md).                                                                                                                                                                                                                                          |
+| Nextcloud files and links                                     | ![Exists][exists]                         | M12 ([#31](https://github.com/mikepadiernos/plasma-impresario/issues/31)) is merged; see the [roadmap](../ROADMAP.md#m12-nextcloud-and-digital-asset-management).                                                                                                                                                                                                         |
+| Refinements                                                   | ![Planned][planned]                       | [M13](../ROADMAP.md#m13-refinements) ([#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)) is in the Backlog: toolbar customization, the designed header, sync progress, undo, spam handling and more.                                                                                                                                                    |
+| Consumer Outlook, Exchange Online and Exchange Server         | ![Blocked][blocked]                       | [M15](../ROADMAP.md#m15-microsoft-accounts-and-exchange) ([#388](https://github.com/mikepadiernos/plasma-impresario/issues/388)); see the [Microsoft guide](../integrations/microsoft.md) and the [blocker](../TODO.md#m15-microsoft-milestone). Exchange Online and on-premises Exchange Server differ in interfaces, authentication options and administrator policies. |
 
 ## Target experience
 
@@ -88,6 +114,7 @@ the validation in the right-hand column before it is claimed for a release.
 | OAuth sign-in; planned Microsoft and Exchange accounts (M15) | Provider consent, supported interfaces and administrator policies          |
 | Local cache and optional Maildir organization                | Cache retention, storage limits and migration behavior                     |
 | Plasma and KDE desktop services                              | Session, notification and service availability                             |
+| Nextcloud file and link handoffs                             | Permissions, shared-link visibility and server availability                |
 | Accessibility, localization and keyboard workflows           | Screen-reader and scaled-display coverage                                  |
 
 ## Product principles
@@ -114,11 +141,11 @@ contributes.
 > [!NOTE]
 >
 > The YAML below is an illustrative product concept, not a supported
-> configuration file. Today the client stores profile and account settings
-> through `QSettings`, appearance and embedded-panel preferences in the
-> `Appearance` group of `plasma-impresariorc` (see
-> [designs](designs.md#current-embedded-panels)), and session selection in
-> KConfig state.
+> configuration file. Today the client uses both `QSettings` and KConfig:
+> profile and account settings go through `QSettings`; appearance, theme and
+> embedded-panel preferences go in `plasma-impresariorc` through KConfig (see
+> [designs](designs.md#current-embedded-panels)); session state such as the
+> selected folder and message goes in KConfig state.
 
 <details>
 <summary>Illustrative configuration concept</summary>
@@ -155,8 +182,8 @@ productivity:
 
 </details>
 
+[blocked]: https://img.shields.io/badge/Blocked-cf222e
 [decided]: https://img.shields.io/badge/Decided-1a7f37
-[done]: https://img.shields.io/badge/Done-1a7f37
-[in-progress]: https://img.shields.io/badge/In_progress-9a6700
+[exists]: https://img.shields.io/badge/Exists-1a7f37
 [needs-verification]: https://img.shields.io/badge/Needs_verification-0969da
 [planned]: https://img.shields.io/badge/Planned-6e7781
