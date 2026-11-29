@@ -277,7 +277,7 @@ void Model::responseReceived(const QMap<Parser *,ParserState>::iterator it)
         // Return to the event loop every 100 messages to handle GUI events
         ++counter;
         if (counter == 100) {
-            QTimer::singleShot(0, this, SLOT(responseReceived()));
+            QTimer::singleShot(0, this, qOverload<>(&Model::responseReceived));
             break;
         }
     }
@@ -1220,7 +1220,7 @@ void Model::updateCapabilities(Parser *parser, const QStringList capabilities)
 {
     Q_ASSERT(parser);
     QStringList uppercaseCaps;
-    Q_FOREACH(const QString& str, capabilities) {
+    for (const QString& str : std::as_const(capabilities)) {
         QString cap = str.toUpper();
         if (m_capabilitiesBlacklist.contains(cap)) {
             logTrace(parser->parserId(), Common::LOG_OTHER, QStringLiteral("Model"), QStringLiteral("Ignoring capability \"%1\"").arg(cap));
@@ -1309,7 +1309,8 @@ void Model::copyMoveMessages(TreeItemMailbox *sourceMbox, const QString &destMai
 
     QModelIndexList messages;
     Sequence seq;
-    Q_FOREACH(TreeItemMessage* m, findMessagesByUids(sourceMbox, uids)) {
+    const QList<TreeItemMessage *> found = findMessagesByUids(sourceMbox, uids);
+    for (TreeItemMessage *m : found) {
         messages << m->toIndex(this);
         seq.add(m->uid());
     }
@@ -1394,7 +1395,7 @@ QList<TreeItemMessage *> Model::findMessagesByUids(const TreeItemMailbox *const 
     QList<TreeItemMessage *> res;
     auto it = list->m_children.constBegin();
     uint lastUid = 0;
-    Q_FOREACH(const uint uid, uids) {
+    for (const uint uid : std::as_const(uids)) {
         if (lastUid == uid) {
             // we have to filter out duplicates
             continue;
@@ -1724,7 +1725,7 @@ void Model::killParser(Parser *parser, ParserKillingMethod method)
 {
     if (method == PARSER_JUST_DELETE_LATER) {
         Q_ASSERT(accessParser(parser).parser == nullptr);
-        Q_FOREACH(ImapTask *task, accessParser(parser).activeTasks) {
+        for (ImapTask *task : std::as_const(accessParser(parser).activeTasks)) {
             task->deleteLater();
         }
         parser->deleteLater();
@@ -1866,7 +1867,7 @@ void Model::genericHandleFetch(TreeItemMailbox *mailbox, const Imap::Responses::
     TreeItemMessage *changedMessage = nullptr;
     mailbox->handleFetchResponse(this, *resp, changedParts, changedMessage, false);
     if (! changedParts.isEmpty()) {
-        Q_FOREACH(TreeItemPart* part, changedParts) {
+        for (TreeItemPart* part : std::as_const(changedParts)) {
             QModelIndex index = part->toIndex(this);
             emit dataChanged(index, index);
         }
@@ -1881,7 +1882,7 @@ void Model::genericHandleFetch(TreeItemMailbox *mailbox, const Imap::Responses::
 QModelIndex Model::findMailboxForItems(const QModelIndexList &items)
 {
     TreeItemMailbox *mailbox = nullptr;
-    Q_FOREACH(const QModelIndex& index, items) {
+    for (const QModelIndex& index : std::as_const(items)) {
         TreeItemMailbox *currentMailbox = nullptr;
         Q_ASSERT(index.model() == this);
 
@@ -1973,7 +1974,8 @@ void Model::releaseMessageData(const QModelIndex &message)
     }
     delete msg->m_data;
     msg->m_data = nullptr;
-    Q_FOREACH(TreeItem *item, msg->m_children) {
+    const TreeItemChildrenList children = msg->m_children;
+    for (TreeItem *item : children) {
         TreeItemPart *part = dynamic_cast<TreeItemPart *>(item);
         Q_ASSERT(part);
         part->silentlyReleaseMemoryRecursive();
@@ -2138,8 +2140,9 @@ void Model::setImapAuthError(const QString &error)
 /** @short Tell all tasks which want to know about the availability of a password */
 void Model::informTasksAboutNewPassword()
 {
-    Q_FOREACH(const ParserState &p, m_parsers) {
-        Q_FOREACH(ImapTask *task, p.activeTasks) {
+    const auto parsers = m_parsers;
+    for (const ParserState &p : parsers) {
+        for (ImapTask *task : p.activeTasks) {
             OpenConnectionTask *openTask = dynamic_cast<OpenConnectionTask *>(task);
             if (!openTask)
                 continue;
@@ -2155,8 +2158,9 @@ void Model::setSslPolicy(const QList<QSslCertificate> &sslChain, const QList<QSs
         // Only remember positive values; there is no point in blocking any further connections until settings reload
         m_sslErrorPolicy.prepend(qMakePair(qMakePair(sslChain, sslErrors), proceed));
     }
-    Q_FOREACH(const ParserState &p, m_parsers) {
-        Q_FOREACH(ImapTask *task, p.activeTasks) {
+    const auto parsers = m_parsers;
+    for (const ParserState &p : parsers) {
+        for (ImapTask *task : p.activeTasks) {
             OpenConnectionTask *openTask = dynamic_cast<OpenConnectionTask *>(task);
             if (!openTask)
                 continue;
@@ -2312,11 +2316,11 @@ void Model::checkTaskTreeConsistency()
     for (QMap<Parser *,ParserState>::const_iterator parserIt = m_parsers.constBegin(); parserIt != m_parsers.constEnd(); ++parserIt) {
 #ifdef IMPRESARIO_DEBUG_TASK_TREE_VERBOSE
         qDebug() << "\nParser" << parserIt.key() << "; all active tasks:";
-        Q_FOREACH(ImapTask *activeTask, parserIt.value().activeTasks) {
+        for (ImapTask *activeTask : std::as_const(parserIt.value().activeTasks)) {
             qDebug() << ' ' << activeTask << activeTask->debugIdentification() << activeTask->parser;
         }
 #endif
-        Q_FOREACH(ImapTask *activeTask, parserIt.value().activeTasks) {
+        for (ImapTask *activeTask : std::as_const(parserIt.value().activeTasks)) {
 #ifdef IMPRESARIO_DEBUG_TASK_TREE_VERBOSE
             qDebug() << "Active task" << activeTask << activeTask->debugIdentification() << activeTask->parser;
 #endif
@@ -2328,7 +2332,7 @@ void Model::checkTaskTreeConsistency()
         // Make sure that no task is present twice in here
         QList<ImapTask*> taskQueue = parserIt.value().activeTasks;
         for (int i = 0; i < taskQueue.size(); ++i) {
-            Q_FOREACH(ImapTask *yetAnotherTask, taskQueue[i]->dependentTasks) {
+            for (ImapTask *yetAnotherTask : std::as_const(taskQueue[i]->dependentTasks)) {
                 Q_ASSERT(!taskQueue.contains(yetAnotherTask));
                 taskQueue.push_back(yetAnotherTask);
             }
@@ -2358,7 +2362,7 @@ void Model::checkDependentTasksConsistency(Parser *parser, ImapTask *task, ImapT
         Q_ASSERT(accessParser(parser).activeTasks.contains(task));
     }
 
-    Q_FOREACH(ImapTask *childTask, task->dependentTasks) {
+    for (ImapTask *childTask : std::as_const(task->dependentTasks)) {
         checkDependentTasksConsistency(parser, childTask, task, depth + 1);
     }
 }

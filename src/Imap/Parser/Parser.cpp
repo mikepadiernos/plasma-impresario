@@ -168,7 +168,7 @@ CommandHandle Parser::select(const QString &mailbox, const QList<QByteArray> &pa
     Commands::Command cmd = Commands::Command("SELECT") << encodeImapFolderName(mailbox);
     if (!params.isEmpty()) {
         cmd << Commands::PartOfCommand(Commands::ATOM_NO_SPACE_AROUND, " (");
-        Q_FOREACH(const QByteArray &param, params) {
+        for (const QByteArray &param : std::as_const(params)) {
             cmd << Commands::PartOfCommand(Commands::ATOM, param);
         }
         cmd << Commands::PartOfCommand(Commands::ATOM_NO_SPACE_AROUND, ")");
@@ -204,7 +204,7 @@ CommandHandle Parser::examine(const QString &mailbox, const QList<QByteArray> &p
     Commands::Command cmd = Commands::Command("EXAMINE") << encodeImapFolderName(mailbox);
     if (!params.isEmpty()) {
         cmd << Commands::PartOfCommand(Commands::ATOM_NO_SPACE_AROUND, " (");
-        Q_FOREACH(const QByteArray &param, params) {
+        for (const QByteArray &param : std::as_const(params)) {
             cmd << Commands::PartOfCommand(Commands::ATOM, param);
         }
         cmd << Commands::PartOfCommand(Commands::ATOM_NO_SPACE_AROUND, ")");
@@ -245,7 +245,7 @@ CommandHandle Parser::list(const QString &reference, const QString &mailbox, con
     cmd << reference.toUtf8() << encodeImapFolderName(mailbox);
     if (!returnOptions.isEmpty()) {
         cmd << Commands::PartOfCommand(Commands::ATOM_NO_SPACE_AROUND, " RETURN (");
-        Q_FOREACH(const QString &option, returnOptions) {
+        for (const QString &option : std::as_const(returnOptions)) {
             cmd << Commands::PartOfCommand(Commands::ATOM, option.toUtf8());
         }
         cmd << Commands::PartOfCommand(Commands::ATOM_NO_SPACE_AROUND, ")");
@@ -288,7 +288,7 @@ CommandHandle Parser::appendCatenate(const QString &mailbox, const QList<Imap::M
     if (timestamp.isValid())
         command << Commands::PartOfCommand(Imap::dateTimeToInternalDate(timestamp).toUtf8());
     command << Commands::PartOfCommand(Commands::ATOM_NO_SPACE_AROUND, " CATENATE (");
-    Q_FOREACH(const Imap::Mailbox::CatenatePair &item, data) {
+    for (const Imap::Mailbox::CatenatePair &item : std::as_const(data)) {
         switch (item.first) {
         case Imap::Mailbox::CATENATE_TEXT:
             command << Commands::PartOfCommand(Commands::ATOM, "TEXT");
@@ -506,7 +506,7 @@ CommandHandle Parser::copy(const Sequence &seq, const QString &mailbox)
 CommandHandle Parser::uidFetch(const Sequence &seq, const QList<QByteArray> &items)
 {
     QByteArray buf;
-    Q_FOREACH(const QByteArray &item, items) {
+    for (const QByteArray &item : std::as_const(items)) {
         buf += ' ' + item;
     }
     buf += ')';
@@ -566,7 +566,7 @@ void Parser::idleDone()
     Commands::Command cmd;
     cmd << Commands::PartOfCommand(Commands::IDLE_DONE, "DONE");
     cmdQueue.push_back(cmd);
-    QTimer::singleShot(0, this, SLOT(executeCommands()));
+    QTimer::singleShot(0, this, &Parser::executeCommands);
 }
 
 void Parser::idleContinuationWontCome()
@@ -574,7 +574,7 @@ void Parser::idleContinuationWontCome()
     Q_ASSERT(waitForInitialIdle);
     waitForInitialIdle = false;
     idling = false;
-    QTimer::singleShot(0, this, SLOT(executeCommands()));
+    QTimer::singleShot(0, this, &Parser::executeCommands);
 }
 
 void Parser::idleMagicallyTerminatedByServer()
@@ -608,7 +608,7 @@ CommandHandle Parser::idCommand(const QMap<QByteArray,QByteArray> &args)
 CommandHandle Parser::enable(const QList<QByteArray> &extensions)
 {
     Commands::Command cmd("ENABLE");
-    Q_FOREACH(const QByteArray &item, extensions) {
+    for (const QByteArray &item : std::as_const(extensions)) {
         cmd << Commands::PartOfCommand(Commands::ATOM, item);
     }
     return queueCommand(cmd);
@@ -635,12 +635,15 @@ CommandHandle Parser::uidSendmail(const uint uid, const Mailbox::UidSubmitOption
                 cmd << Commands::PartOfCommand(it->second.toByteArray());
                 break;
             case QMetaType::QVariantList:
+            {
                 cmd << Commands::PartOfCommand(Commands::ATOM_NO_SPACE_AROUND, " (");
-                Q_FOREACH(const QVariant &item, it->second.toList()) {
+                const QVariantList list = it->second.toList();
+                for (const QVariant &item : list) {
                     cmd << Commands::PartOfCommand(Commands::ATOM, item.toByteArray());
                 }
                 cmd << Commands::PartOfCommand(Commands::ATOM_NO_SPACE_AROUND, ")");
                 break;
+            }
             case QMetaType::UnknownType:
                 cmd << Commands::PartOfCommand(Commands::ATOM, "NIL");
                 break;
@@ -658,7 +661,7 @@ CommandHandle Parser::queueCommand(Commands::Command command)
     CommandHandle tag = generateTag();
     command.addTag(tag);
     cmdQueue.push_back(command);
-    QTimer::singleShot(0, this, SLOT(executeCommands()));
+    QTimer::singleShot(0, this, &Parser::executeCommands);
     return tag;
 }
 
@@ -676,7 +679,7 @@ void Parser::queueResponse(const QSharedPointer<Responses::AbstractResponse> &re
             // The SASL exchange is over, regardless of its result
             m_saslTag.clear();
             m_saslAwaitingResult = false;
-            QTimer::singleShot(0, this, SLOT(executeCommands()));
+            QTimer::singleShot(0, this, &Parser::executeCommands);
         }
     }
 
@@ -688,7 +691,7 @@ void Parser::queueResponse(const QSharedPointer<Responses::AbstractResponse> &re
             literalCommandTag.clear();
             waitingForContinuation = false;
             cmdQueue.pop_front();
-            QTimer::singleShot(0, this, SLOT(executeCommands()));
+            QTimer::singleShot(0, this, &Parser::executeCommands);
             if (stateResponse->kind != Responses::NO && stateResponse->kind != Responses::BAD) {
                 // FIXME: use parserWarning when it's adapted throughout the code
                 qDebug() << "Synchronized literal rejected but response is neither NO nor BAD";
@@ -770,7 +773,7 @@ void Parser::reallyReadLine()
                 startTlsReply = currentLine;
                 currentLine.clear();
                 oldLiteralPosition = 0;
-                QTimer::singleShot(0, this, SLOT(finishStartTls()));
+                QTimer::singleShot(0, this, &Parser::finishStartTls);
                 return;
             }
             processLine(currentLine);
@@ -1031,7 +1034,7 @@ void Parser::processLine(QByteArray line)
             // The server is ready for the initial response
             waitingForContinuation = false;
             literalCommandTag.clear();
-            QTimer::singleShot(0, this, SLOT(executeCommands()));
+            QTimer::singleShot(0, this, &Parser::executeCommands);
         } else {
             // OAuth mechanisms only challenge after the response to report an error, RFC 7628 section 3.2.2
             m_lastSaslChallenge = line.mid(1).trimmed();
@@ -1043,10 +1046,10 @@ void Parser::processLine(QByteArray line)
         if (waitingForContinuation) {
             waitingForContinuation = false;
             literalCommandTag.clear();
-            QTimer::singleShot(0, this, SLOT(executeCommands()));
+            QTimer::singleShot(0, this, &Parser::executeCommands);
         } else if (waitForInitialIdle) {
             waitForInitialIdle = false;
-            QTimer::singleShot(0, this, SLOT(executeCommands()));
+            QTimer::singleShot(0, this, &Parser::executeCommands);
         } else {
             throw ContinuationRequest(line.constData());
         }
@@ -1218,7 +1221,7 @@ QSharedPointer<Responses::AbstractResponse> Parser::parseTagged(const QByteArray
         }
         compressDeflateInProgress = false;
         compressDeflateCommand.clear();
-        QTimer::singleShot(0, this, SLOT(handleCompressionPossibleActivated()));
+        QTimer::singleShot(0, this, &Parser::handleCompressionPossibleActivated);
     }
 
     return QSharedPointer<Responses::AbstractResponse>(
@@ -1261,7 +1264,7 @@ void Parser::slotSocketStateChanged(const Imap::ConnectionState connState, const
 #endif
         emit lineReceived(this, "*** Connection established");
         waitingForConnection = false;
-        QTimer::singleShot(0, this, SLOT(executeCommands()));
+        QTimer::singleShot(0, this, &Parser::executeCommands);
     } else if (connState == CONN_STATE_AUTHENTICATED) {
         // unit tests: don't wait for the initial untagged response greetings
         m_expectsInitialGreeting = false;
