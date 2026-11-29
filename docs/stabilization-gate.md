@@ -1,19 +1,21 @@
 # Stabilization gate
 
-**[Documentation](README.md)** · **[Roadmap](ROADMAP.md)** ·
+**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
 **[Pending tasks](TODO.md)** · **[Bugs](BUGS.md)** ·
 **[Caveats](CAVEATS.md)** · **[Edge cases](EDGE.md)** ·
+**[Release gate](release-gate.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
-[M10](ROADMAP.md#m10-reliability-sync-and-notification-quality) is the
-stabilization gate before broader product expansion
-([#128](https://github.com/mikepadiernos/plasma-impresario/issues/128)): the
-milestones after it build on the mail core, so its reliability work has to be
-finished and its checks have to pass first. This page lists what the gate asks
-for, how to run it, and the result recorded on 2026-11-28.
+This page is the source of truth for the
+[M10](ROADMAP.md#m10-reliability-sync-and-notification-quality) stabilization
+gate ([#128](https://github.com/mikepadiernos/plasma-impresario/issues/128)):
+what it asks for, how to run it, and the result recorded on 2026-11-28. The
+milestones after M10 build on the mail core, so its reliability work had to be
+finished and its checks had to pass first.
 
 Legend: ![Pass][pass] passes · ![Excluded][excluded] left out, with the
-reason · ![Not covered][not-covered] outside the gate, see the notes
+reason · ![Fixed][fixed] found and fixed · ![Not covered][not-covered] outside
+the gate, see the notes
 
 > [!NOTE]
 >
@@ -52,21 +54,24 @@ Every M10 feature is finished, and each one's evidence is part of the gate.
 
 `tools/dev-container/stabilization-gate.sh` runs the checks below in order,
 keeps going after a failure, and ends with a summary of each check. It exits
-non-zero if any check failed.
+with status 1 if any check failed and 0 otherwise.
 
 ```bash
 tools/dev-container/run.sh sh tools/dev-container/stabilization-gate.sh build -E Cryptography_PGP
 PLASMA_GATE_SANITIZERS=1 tools/dev-container/run.sh sh tools/dev-container/stabilization-gate.sh build -E Cryptography_PGP
 ```
 
-| Check               | What it runs                                                                              | Fails when                                                |
-| ------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Build               | Configures a Debug build with tests and builds it                                         | The build fails                                           |
-| Test suite          | `ctest` with the given arguments                                                          | Any test fails                                            |
-| Workload budgets    | `test_Imap_Workloads` and `test_SearchIndex` with `IMPRESARIO_WORKLOAD_BUDGETS=1`         | A workload runs over its [budget](performance.md#budgets) |
-| Roadmap issue links | `tools/roadmap-issue-links.py --check`                                                    | The roadmap still links a board item instead of its issue |
-| Live servers        | The live account, operations, panels, search, compose, POP3 and workload scripts          | Any live test fails against its disposable server         |
-| Sanitizers          | `tools/dev-container/sanitizers.sh` in `build-asan`, only with `PLASMA_GATE_SANITIZERS=1` | Any test or live test fails, or a sanitizer reports       |
+| Check               | What it runs                                                                                                                                                                                 | Fails when                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Build               | Configures a Debug build with tests and builds it                                                                                                                                            | The build fails                                           |
+| Test suite          | `ctest` with the given arguments                                                                                                                                                             | Any test fails                                            |
+| Workload budgets    | `test_Imap_Workloads` and `test_SearchIndex` with `IMPRESARIO_WORKLOAD_BUDGETS=1`                                                                                                            | A workload runs over its [budget](performance.md#budgets) |
+| Roadmap issue links | `tools/roadmap-issue-links.py --check`                                                                                                                                                       | The roadmap still links a board item instead of its issue |
+| Live servers        | The seven scripts `live-imap-accounts`, `live-imap-operations`, `live-imap-panels`, `live-imap-search`, `live-imap-compose`, `live-pop3` and `live-imap-workloads` in `tools/dev-container/` | Any live test fails against its disposable server         |
+| Sanitizers          | `tools/dev-container/sanitizers.sh` in `build-asan`, only with `PLASMA_GATE_SANITIZERS=1`                                                                                                    | Any test or live test fails, or a sanitizer reports       |
+
+The JMAP, Nextcloud and `clamd` live tests are not part of the gate; see
+[end-to-end coverage](e2e-coverage.md#how-to-run).
 
 | Argument or variable            | Effect                                                 |
 | ------------------------------- | ------------------------------------------------------ |
@@ -83,20 +88,20 @@ Recorded on 2026-11-28 on `feature/m10-reliability`, in the dev container on
 an Apple M5 Pro under colima (Fedora 44, aarch64, Qt 6.11.2, GCC 16.2.1,
 Dovecot 2.4.5).
 
-| Check                   | Result                                                                                                                                        | Status                      |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| Build                   | Debug build with tests                                                                                                                        | ![Pass][pass]               |
-| Test suite              | 235 of 235                                                                                                                                    | ![Pass][pass]               |
-| Workload budgets        | `test_Imap_Workloads` 11 of 11, `test_SearchIndex` 83 of 83                                                                                   | ![Pass][pass]               |
-| Roadmap issue links     | No board item links                                                                                                                           | ![Pass][pass]               |
-| Live servers            | All seven scripts                                                                                                                             | ![Pass][pass]               |
-| Sanitizers              | AddressSanitizer and UndefinedBehaviorSanitizer: 235 of 235 and all seven live scripts, with no report                                        | ![Pass][pass]               |
-| `test_Cryptography_PGP` | Two decryption rows fail in this container with and without sanitizers, because GpgME reports decryption as failed ([details](sanitizers.md)) | ![Excluded][excluded]       |
-| ThreadSanitizer         | Not run ([#507](https://github.com/mikepadiernos/plasma-impresario/issues/507))                                                               | ![Not covered][not-covered] |
+| Check                   | Result                                                                                                                                                | Status                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Build                   | Debug build with tests                                                                                                                                | ![Pass][pass]               |
+| Test suite              | 235 of 235                                                                                                                                            | ![Pass][pass]               |
+| Workload budgets        | `test_Imap_Workloads` 11 of 11, `test_SearchIndex` 83 of 83                                                                                           | ![Pass][pass]               |
+| Roadmap issue links     | No board item links                                                                                                                                   | ![Pass][pass]               |
+| Live servers            | All seven scripts                                                                                                                                     | ![Pass][pass]               |
+| Sanitizers              | AddressSanitizer and UndefinedBehaviorSanitizer: 235 of 235 and all seven live scripts, with no report                                                | ![Pass][pass]               |
+| `test_Cryptography_PGP` | Two decryption rows fail in this container with and without sanitizers, because GpgME reports decryption as failed ([details](sanitizers.md#results)) | ![Excluded][excluded]       |
+| ThreadSanitizer         | Not run ([#507](https://github.com/mikepadiernos/plasma-impresario/issues/507))                                                                       | ![Not covered][not-covered] |
 
 ## Found while running the gate
 
-- ![Pass][pass] **Renaming the open folder could end the session.** Dovecot
+- ![Fixed][fixed] **Renaming the open folder could end the session.** Dovecot
   closes the connection with "IMAP session state is inconsistent" when the
   selected mailbox is renamed while another command on it is still running.
   Background header loading made this likely: the live operations test failed
@@ -119,13 +124,15 @@ workaround and proposed improvements in [caveats](CAVEATS.md).
 
 ## What the gate does not cover
 
-| Area                                               | Status                      | Where it is planned or tracked                                           |
-| -------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------ |
-| A Plasma session, Breeze and real desktop services | ![Not covered][not-covered] | [M11](ROADMAP.md#m11-release-readiness-and-polish) end-to-end validation |
-| Real providers, remote servers and network latency | ![Not covered][not-covered] | [Edge cases](EDGE.md), [performance](performance.md#not-measured-yet)    |
-| A Release build                                    | ![Not covered][not-covered] | [Performance](performance.md#not-measured-yet)                           |
-| Data races                                         | ![Not covered][not-covered] | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507)    |
+| Area                                               | Status                      | Where it is planned or tracked                                                          |
+| -------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------- |
+| A Plasma session, Breeze and real desktop services | ![Not covered][not-covered] | [M14 real Plasma session verification](ROADMAP.md#m14-real-plasma-session-verification) |
+| Real providers, remote servers and network latency | ![Not covered][not-covered] | [Edge cases](EDGE.md), [performance](performance.md#not-measured-yet)                   |
+| A Release build                                    | ![Not covered][not-covered] | [Performance](performance.md#not-measured-yet)                                          |
+| JMAP, Nextcloud and `clamd` live tests             | ![Not covered][not-covered] | Run separately; see [end-to-end coverage](e2e-coverage.md#how-to-run)                   |
+| Data races                                         | ![Not covered][not-covered] | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507)                   |
 
 [excluded]: https://img.shields.io/badge/Excluded-6e7781
-[not-covered]: https://img.shields.io/badge/Not_covered-bc4c00
+[fixed]: https://img.shields.io/badge/Fixed-1a7f37
+[not-covered]: https://img.shields.io/badge/Not_covered-6e7781
 [pass]: https://img.shields.io/badge/Pass-1a7f37

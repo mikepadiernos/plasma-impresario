@@ -6,16 +6,16 @@
 **[Integrations](README.md)** · **[KDE Plasma](kde-plasma.md)** ·
 **[Mail providers](providers.md)**
 
-This guide defines what Plasma Impresario may send out of the application,
-where it goes, and which user action comes first. It covers the network, other
-programs on the computer and desktop services. The rules were defined in
-**M06.06**
-([#106](https://github.com/mikepadiernos/plasma-impresario/issues/106)), and
-the register below lists every source file that sends something out, as of
-2026-11-27.
+This guide is the source of truth for what Plasma Impresario may send out of
+the application, where it goes, and which user action comes first. It covers
+the network, other programs on the computer and desktop services. The rules
+were defined in **M06.06**
+([#106](https://github.com/mikepadiernos/plasma-impresario/issues/106),
+merged), and the register below lists every source file that sends something
+out, as of 2026-11-29.
 
-Legend: ![Tested][tested] · ![Needs verification][needs-verification] ·
-![Limitation][limitation]
+Legend: ![Offscreen tests][offscreen] ·
+![Needs verification][needs-verification] · ![Limitation][limitation]
 
 > [!IMPORTANT]
 >
@@ -34,15 +34,15 @@ Legend: ![Tested][tested] · ![Needs verification][needs-verification] ·
 
 ## Status
 
-| Area                   | Status                                    | Today                                                                                                                                                                                                       |
-| ---------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rules                  | ![Tested][tested]                         | Defined below; `test_ExternalExposure` fails when a source file sends something out without a register entry, or a register entry no longer does                                                            |
-| Remote content         | ![Tested][tested]                         | Remote images load only after **Load Remote Content** for that message; scripts, stylesheets, frames, redirects and other requests never load                                                               |
-| Links and list actions | ![Tested][tested]                         | Open only when clicked; deceptive links and mailing list actions ask first and name their target                                                                                                            |
-| Attachments            | ![Tested][tested]                         | Handed to local programs only after **Open** or **Save**; attachments of junk mail ask first, and the optional ClamAV scan uses only the local `clamd` ([caveat](../CAVEATS.md#junk-and-attachment-safety)) |
-| Account setup          | ![Tested][tested]                         | **Find Settings** sends the address's domain, and the full address only to the domain's own autoconfig server                                                                                               |
-| Version details        | ![Limitation][limitation]                 | The IMAP `ID` command and the `User-Agent` header include the version and operating system unless turned off; the application name is always sent                                                           |
-| Desktop services       | ![Needs verification][needs-verification] | Notifications, the task manager, Plasma Search, portals and the file manager receive only what the register lists; not checked in a real Plasma session                                                     |
+| Area                   | Status                                    | Current behavior                                                                                                                                                                                            | Roadmap                                                   |
+| ---------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Rules                  | ![Offscreen tests][offscreen]             | Defined below; `test_ExternalExposure` fails when a source file sends something out without a register entry, or a register entry no longer does                                                            | M06.06                                                    |
+| Remote content         | ![Offscreen tests][offscreen]             | Remote images load only after **Load Remote Content** for that message; scripts, stylesheets, frames, redirects and other requests never load                                                               | M06.06                                                    |
+| Links and list actions | ![Offscreen tests][offscreen]             | Open only when clicked; deceptive links and mailing list actions ask first and name their target                                                                                                            | M06.06                                                    |
+| Attachments            | ![Offscreen tests][offscreen]             | Handed to local programs only after **Open** or **Save**; attachments of junk mail ask first, and the optional ClamAV scan uses only the local `clamd` ([caveat](../CAVEATS.md#junk-and-attachment-safety)) | M06.06                                                    |
+| Account setup          | ![Offscreen tests][offscreen]             | **Find Settings** sends the address's domain, and the full address only to the domain's own autoconfig server                                                                                               | M06.05, M06.06                                            |
+| Version details        | ![Limitation][limitation]                 | The IMAP `ID` command and the `User-Agent` header include the version and operating system unless turned off; the application name is always sent                                                           | M06.06                                                    |
+| Desktop services       | ![Needs verification][needs-verification] | Notifications, the task manager, Plasma Search, portals and the file manager receive only what the register lists; not checked in a real Plasma session                                                     | [M14](../ROADMAP.md#m14-real-plasma-session-verification) |
 
 ## Rules
 
@@ -70,10 +70,12 @@ Legend: ![Tested][tested] · ![Needs verification][needs-verification] ·
    the local `clamd` socket; a threat blocks opening, and a scanner that cannot
    be reached or cannot decide asks first.
 6. **Desktop services receive the minimum.** The task manager receives a
-   count. Notifications name the account and its error, never a message.
-   Plasma Search sees subjects and senders only when the user turns it on. The
-   file manager receives a folder path, and the calendar application is only
-   started. None of these sends anything off the computer by itself.
+   count. Error notifications name the account and its error. New-mail
+   notifications name the account and folder, and also show senders and
+   subjects unless **Show senders and subjects**, on by default, is turned
+   off. Plasma Search sees subjects and senders only when the user turns it
+   on. The file manager receives a folder path, and the calendar application
+   is only started. None of these sends anything off the computer by itself.
 7. **Version details are optional.** The application name is always sent in
    the IMAP `ID` command and the `User-Agent` header. Its version and the
    operating system are sent unless **Reveal Plasma Impresario's version and
@@ -129,21 +131,22 @@ files from this section.
 
 ## Verification
 
-- ![Tested][tested] `test_ExternalExposure` scans every `.cpp` file under
-  `src/` for network requests and connections, local sockets, DNS lookups, URLs and files
-  handed to other programs, started processes, D-Bus calls and exported
-  objects, and notifications, and compares them with the register. Fixture
-  tests confirm that it accepts a matching register, ignores comments, and
-  names missing and stale entries.
-- ![Tested][tested] `test_WebEngineMessageProfile` checks that scripts,
-  stylesheets, frames, redirects and non-image requests stay blocked even
-  after consent, and that remote images need it.
-- ![Tested][tested] `test_LinkSafety`, `test_LinkTarget` and
+- ![Offscreen tests][offscreen] `test_ExternalExposure` scans every `.cpp`
+  file under `src/` for network requests and connections, local sockets, DNS
+  lookups, URLs and files handed to other programs, started processes, D-Bus
+  calls and exported objects, and notifications, and compares them with the
+  register. Fixture tests confirm that it accepts a matching register,
+  ignores comments, and names missing and stale entries.
+- ![Offscreen tests][offscreen] `test_WebEngineMessageProfile` checks that
+  scripts, stylesheets, frames, redirects and non-image requests stay blocked
+  even after consent, and that remote images need it.
+- ![Offscreen tests][offscreen] `test_LinkSafety`, `test_LinkTarget` and
   `test_EnvelopeView` cover the link and list action questions;
   `test_MailSafety` and `test_AttachmentPanel` cover opening attachments of
   junk mail.
-- ![Tested][tested] `test_ServerDiscovery` checks that Thunderbird's ISPDB
-  receives only the domain, and `test_OAuth` checks the sign-in request.
+- ![Offscreen tests][offscreen] `test_ServerDiscovery` checks that
+  Thunderbird's ISPDB receives only the domain, and `test_OAuth` checks the
+  sign-in request.
 - ![Needs verification][needs-verification] What notifications, Plasma
   Search and the portals show in a real Plasma session belongs to
   [M14](../ROADMAP.md#m14-real-plasma-session-verification).
@@ -153,4 +156,4 @@ files from this section.
 
 [limitation]: https://img.shields.io/badge/Limitation-bc4c00
 [needs-verification]: https://img.shields.io/badge/Needs_verification-0969da
-[tested]: https://img.shields.io/badge/Tested-1a7f37
+[offscreen]: https://img.shields.io/badge/Offscreen_tests-0969da

@@ -8,9 +8,18 @@ This page decides which products Plasma Impresario learns from and what each one
 contributes. These products inform workflow, layout and implementation
 decisions. They are references, not feature-cloning specifications or claims
 about Plasma Impresario's current features; the [designs](designs.md) record
-what is implemented and what is planned. Statuses are as of 2026-11-25.
+what is implemented and what is planned.
 
-Legend: ![Decided][decided] · ![Done][done] · ![Planned][planned]
+This page is the source of truth for which products Plasma Impresario learns
+from and why. The [roadmap](../ROADMAP.md) and the project board are the source
+of truth for whether an adopted pattern is done. Statuses were re-verified on
+2026-11-29.
+
+| Badge               | Meaning                                                          |
+| ------------------- | ---------------------------------------------------------------- |
+| ![Decided][decided] | A settled project decision that the reference informed           |
+| ![Done][done]       | Adopted; the linked roadmap item is checked and its issue closed |
+| ![Planned][planned] | Adopted as a roadmap target that is not implemented yet          |
 
 ## Contents
 
@@ -285,20 +294,24 @@ passwords and offline cache. E-Mail's search patterns are listed under
 ## Search patterns
 
 Search in [M05](../ROADMAP.md#m05-search-and-indexing) starts from Trojitá's
-per-mailbox IMAP quick search and adds the patterns below. Plasma Opus
+per-mailbox IMAP quick search and adds the patterns below. M05 is merged
+([#324](https://github.com/mikepadiernos/plasma-impresario/issues/324)), and
+rules created from searches shipped in M07
+([#355](https://github.com/mikepadiernos/plasma-impresario/issues/355)), so every
+pattern here is ![Done][done]. Plasma Opus
 contributes its query syntax and indexing conventions; see [Plasma Opus search
 and indexing](../integrations/plasma-opus.md#search-and-indexing).
 
-| Reference         | Pattern                                                                                                                                                                               | Roadmap                 |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| Trojitá           | Server-side quick search per mailbox with field toggles, raw IMAP queries and fuzzy matching                                                                                          | Baseline kept in M05.01 |
-| Thunderbird       | Global search with facets, saved searches as virtual folders, a match-all or match-any search builder and quick filters                                                               | M05.02, M05.03, M05.05  |
-| Vivaldi Mail      | A full-text index across accounts, cross-account results and mailing-list views                                                                                                       | M05.01, M05.03, M05.04  |
-| Aqua Mail         | Local results first with optional server search, and search history                                                                                                                   | M05.02, M05.04          |
-| The Bat!          | Detailed search conditions and rules created from searches                                                                                                                            | M05.02, M07             |
-| KMail and Kontact | Search folders over an index and desktop search integration                                                                                                                           | M05.03, M05.04, M06.01  |
-| Javelin Mail      | Asynchronous search that keeps the interface responsive                                                                                                                               | M05.01                  |
-| E-Mail            | Local full-text results first, server search only for folders not fully stored, merged without duplicates; user input quoted so it is never read as query syntax; highlighted matches | M05.01, M05.02          |
+| Reference         | Pattern                                                                                                                                                                               | Status        | Roadmap                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------- |
+| Trojitá           | Server-side quick search per mailbox with field toggles, raw IMAP queries and fuzzy matching                                                                                          | ![Done][done] | Baseline kept in M05.01 |
+| Thunderbird       | Global search with facets, saved searches as virtual folders, a match-all or match-any search builder and quick filters                                                               | ![Done][done] | M05.02, M05.03, M05.05  |
+| Vivaldi Mail      | A full-text index across accounts, cross-account results and mailing-list views                                                                                                       | ![Done][done] | M05.01, M05.03, M05.04  |
+| Aqua Mail         | Local results first with optional server search, and search history                                                                                                                   | ![Done][done] | M05.02, M05.04          |
+| The Bat!          | Detailed search conditions and rules created from searches                                                                                                                            | ![Done][done] | M05.02, M07             |
+| KMail and Kontact | Search folders over an index and desktop search integration                                                                                                                           | ![Done][done] | M05.03, M05.04, M06.01  |
+| Javelin Mail      | Asynchronous search that keeps the interface responsive                                                                                                                               | ![Done][done] | M05.01                  |
+| E-Mail            | Local full-text results first, server search only for folders not fully stored, merged without duplicates; user input quoted so it is never read as query syntax; highlighted matches | ![Done][done] | M05.01, M05.02          |
 
 ## Design synthesis
 

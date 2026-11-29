@@ -1,11 +1,16 @@
 # System tray context menu
 
-**[Documentation](../../README.md)** · **[Roadmap: M13](../../ROADMAP.md#m13-refinements)** ·
-**[Refinements](../README.md)** · **[Menus](README.md)** ·
-**[Toolbars](../toolbars/README.md)** · **[Interface design](../../philosophy/designs.md)**
+**[Documentation](../../README.md)** ·
+**[Roadmap: M13](../../ROADMAP.md#m13-refinements)** ·
+**[Refinements](../README.md)** ·
+**[Menus](README.md)** ·
+**[Toolbars](../toolbars/README.md)** ·
+**[Interface design](../../philosophy/designs.md)**
 
-This proposed menu appears when the user opens the context menu of the Plasma
-system tray icon. It maps each entry to the tray actions that exist today.
+This page specifies the proposed context menu of the Plasma system tray icon
+for the [M13.02 shell and interaction](../01-shell-and-interaction.md) work,
+and maps each entry to what exists today. The current menu was checked against
+`src/Gui/Window.cpp` on 2026-11-29.
 
 Legend: ![Exists][exists] in the current code on `main`, not checked in a real
 Plasma session · ![Planned][planned] not implemented yet
@@ -28,28 +33,33 @@ is hidden. It should stay short and never show private message details.
 
 ## Actions
 
-| Action                  | Shortcut | Availability                | Notes                                             |
-| ----------------------- | -------- | --------------------------- | ------------------------------------------------- |
-| Show / hide main window | —        | ![Planned][planned]         | Clicking the tray icon already toggles the window |
-| New message             | —        | ![Planned][planned]         |                                                   |
-| Check mail              | —        | ![Planned][planned]         |                                                   |
-| Settings                | —        | ![Planned][planned]         |                                                   |
-| Quit                    | —        | ![Exists][exists] Tray menu | **Quit**                                          |
+| Action                  | Shortcut | Availability                | Notes                                                                          |
+| ----------------------- | -------- | --------------------------- | ------------------------------------------------------------------------------ |
+| Show / hide main window | —        | ![Exists][exists] Tray menu | **Show Plasma Impresario** shows the window; clicking the tray icon toggles it |
+| New message             | —        | ![Planned][planned]         |                                                                                |
+| Check mail              | —        | ![Planned][planned]         |                                                                                |
+| Settings                | —        | ![Planned][planned]         |                                                                                |
+| Quit                    | —        | ![Exists][exists] Tray menu | **Quit** ends the application and its background tasks                         |
 
 ## Current menu
 
 The tray icon is created in `MainWindow::createSysTray()` in
-`src/Gui/Window.cpp` when the tray setting is enabled. Its context menu contains
-only **Quit**. Clicking the icon shows or hides the main window.
+`src/Gui/Window.cpp` when the tray setting is on. Its context menu contains
+**Show Plasma Impresario**, a separator and **Quit**. Clicking the icon shows
+or hides the main window. When the app is set to run in the background,
+closing the window keeps it running; only **Quit** ends it.
 
 The icon itself reports two kinds of state, updated in
 `MainWindow::handleTrayIconChange()`:
 
-- **Unread count:** drawn on the icon for all or subscribed watched folders, or
-  for the Inbox only, depending on the watched-folders setting. The tooltip
-  reads "Plasma Impresario - N unread message(s)".
+- **Unread count:** counted for all or subscribed watched folders, or for the
+  Inbox only, depending on the watched-folders setting. It is drawn on the
+  icon, and the tooltip reads "Plasma Impresario - N unread message(s)".
 - **Offline state:** the icon is drawn disabled and the count turns red. With
   no unread count, the tooltip ends in "- offline".
+- **Symbolic icon:** with the `Appearance/SymbolicTrayIcon` setting on, the
+  tray shows a symbolic icon that the panel colors like its other icons, and
+  the unread count appears only in the tooltip.
 
 > [!NOTE]
 >

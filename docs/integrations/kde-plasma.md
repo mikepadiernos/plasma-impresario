@@ -1,21 +1,23 @@
 # KDE Plasma integrations
 
-**[Documentation](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
-**[Caveats](../CAVEATS.md)** · **[Integrations](README.md)** ·
-**[Plasma Opus](plasma-opus.md)** · **[UI parity](../parity/ui.md)** ·
-**[External services](external-services.md)**
+**[Documentation](../README.md)** · **[Integrations](README.md)** ·
+**[Roadmap](../ROADMAP.md)** · **[Caveats](../CAVEATS.md)** ·
+**[Plasma Opus](plasma-opus.md)** · **[External services](external-services.md)**
+· **[UI parity](../parity/ui.md)**
 
-Plasma Impresario targets KDE Plasma only. This guide lists the intended desktop
-integration, suggested approaches and decisions to validate; the status table
-records what the client does today, as of 2026-11-27.
+Plasma Impresario targets KDE Plasma only. This guide is the source of truth
+for how the client uses Plasma and freedesktop services: windows and sessions,
+notifications, desktop feedback, widgets, files, search, credentials,
+appearance and the boundary between the mail core and desktop code. Statuses
+are as of 2026-11-29.
 
-Legend: ![Tested][tested] · ![Needs verification][needs-verification] ·
-![Planned][planned] · ![Limitation][limitation]
+Legend: ![Offscreen tests][offscreen] · ![Needs verification][needs-verification]
+· ![Limitation][limitation] · ![Planned][planned]
 
 > [!IMPORTANT]
 >
-> Verify service availability, privacy and recovery in a real Plasma session. No
-> integration below has been verified in one yet; those checks belong to
+> No integration below has been verified in a real Plasma session yet. Those
+> checks, including service availability, privacy and recovery, belong to
 > [M14](../ROADMAP.md#m14-real-plasma-session-verification)
 > ([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)).
 
@@ -30,6 +32,7 @@ Legend: ![Tested][tested] · ![Needs verification][needs-verification] ·
 - [Files and attachments](#files-and-attachments)
 - [Search and indexing](#search-and-indexing)
 - [Settings and credentials](#settings-and-credentials)
+  - [Password store](#password-store)
 - [Appearance and accessibility](#appearance-and-accessibility)
 - [Desktop actions and availability](#desktop-actions-and-availability)
 - [Service boundaries](#service-boundaries)
@@ -42,11 +45,13 @@ Most of this work was done in
 merged: **M06.01** KDE and Plasma services
 ([#42](https://github.com/mikepadiernos/plasma-impresario/issues/42)),
 **M06.02** Plasma widgets and desktop feedback, and **M06.03** file manager
-handoff. Baloo search is part of [M05](../ROADMAP.md#m05-search-and-indexing).
-New-mail notifications and their controls are part of
-[M07](../ROADMAP.md#m07-output-notifications-and-rules-automation), and app
-themes are part of [M09](../ROADMAP.md#m09-themes-and-branding-foundation),
-whose branding work is in Development.
+handoff. Baloo search is part of [M05](../ROADMAP.md#m05-search-and-indexing),
+new-mail notifications of
+[M07](../ROADMAP.md#m07-output-notifications-and-rules-automation) and app
+themes of [M09](../ROADMAP.md#m09-themes-and-branding-foundation), all merged.
+The planned `pass` plugin is part of
+[M13](../ROADMAP.md#m13-refinements), and checks in a real Plasma session are
+part of [M14](../ROADMAP.md#m14-real-plasma-session-verification).
 
 | Area                                                                  | Status                                    | Current behavior                                                                                                                                                                                                                                                                      | Roadmap        |
 | --------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -57,11 +62,12 @@ whose branding work is in Development.
 | [Plasma widgets](#plasma-widgets)                                     | ![Needs verification][needs-verification] | Optional Mail Status and Mail Ticker widgets follow the running application over D-Bus; counts and account states are shared by default, senders and subjects of indexed unread mail only when chosen                                                                                 | M06.02         |
 | [Files and attachments](#files-and-attachments)                       | ![Limitation][limitation]                 | The XDG portal file chooser for open, falling back to the KDE dialog; `QFileDialog` for save; attachments open through desktop file associations; the composer attaches dropped local files and fetches remote ones through KIO. KIO opens Plasma's file search for saved files       | M06.01, M06.03 |
 | [Search and indexing](#search-and-indexing)                           | ![Limitation][limitation]                 | Search runs on the IMAP server or in an opt-in index in the app's cache; saved files are found with Baloo or a live search in the file manager. Plasma Search (KRunner) can show indexed mail by subject or sender, off by default                                                    | M05, M06.01    |
-| [Settings and credentials](#settings-and-credentials)                 | ![Limitation][limitation]                 | Account settings use `QSettings`; app preferences use KConfig; passwords use the QtKeychain or cleartext plugin ([details](../CAVEATS.md#security-and-data-protection)); a `pass` plugin is planned                                                                                   | M06.01, M13    |
+| [Settings and credentials](#settings-and-credentials)                 | ![Limitation][limitation]                 | Account settings use `QSettings`; app preferences use KConfig; passwords use the QtKeychain or cleartext plugin ([details](../CAVEATS.md#security-and-data-protection))                                                                                                               | M06.01         |
+| [Password store](#password-store)                                     | ![Planned][planned]                       | Not implemented; an optional `pass` plugin is planned ([#533](https://github.com/mikepadiernos/plasma-impresario/issues/533))                                                                                                                                                         | M13.07         |
 | [Appearance and accessibility](#appearance-and-accessibility)         | ![Needs verification][needs-verification] | Theme icons with symbolic variants at small sizes, color-scheme state colors, contrast checks, keyboard access and accessible names; no screen-reader, high-contrast or translation checks yet                                                                                        | M06.02, M09    |
 | [Desktop actions and availability](#desktop-actions-and-availability) | ![Needs verification][needs-verification] | The desktop entry registers the `mailto:` and `mid:` scheme handlers and a Composer action                                                                                                                                                                                            | M06.01         |
+| [Service boundaries](#service-boundaries)                             | ![Offscreen tests][offscreen]             | The mail core links no KDE desktop service; helpers that use KConfig or Akonadi are built into `DesktopServices`, and `test_ArchitectureBoundaries` checks the boundary                                                                                                               | M06.01         |
 | [KDE services in use](#kde-services-in-use)                           | ![Needs verification][needs-verification] | Session end, sleep, notifications, file handoff, KIO, KConfig and credential plugins, as listed below; files are opened through the XDG portal file chooser                                                                                                                           | M06.01         |
-| [Service boundaries](#service-boundaries)                             | ![Tested][tested]                         | The mail core links no KDE desktop service; helpers that use KConfig or Akonadi are built into `DesktopServices`, and `test_ArchitectureBoundaries` checks the boundary                                                                                                               | M06.01         |
 
 ## Windows and session lifecycle
 
@@ -71,26 +77,27 @@ whose branding work is in Development.
   preferences with KConfig and session-specific state with
   `KSharedConfig::openStateConfig()`. Restore windows and navigation only after
   their account context is available.
-- **Recommendations:** Keep window state separate from account credentials. Make
-  unfinished sends and background tasks visible before exit; do not imply that
-  an interrupted operation succeeded.
+- **Recommendations:** Keep window state separate from account credentials.
+  Make unfinished sends and background tasks visible before exit; do not imply
+  that an interrupted operation succeeded.
 - **Today:** **Run in the background** and **Start after login**, both off by
   default in **Settings › General**, keep mail checked while the window is
   closed and start the application hidden after login, through an XDG
   autostart entry or, in a sandbox, the XDG Background portal. Without them,
   closing the window quits, also while the tray icon is shown
-  ([#371](https://github.com/mikepadiernos/plasma-impresario/issues/371); [caveats](../CAVEATS.md#desktop-integration)).
-  When the session ends, through the X11 session manager's request to save or
-  a `SIGTERM`, open composers save their unsent messages as drafts without
-  asking, and the next start reopens them
-  ([#100](https://github.com/mikepadiernos/plasma-impresario/issues/100);
-  [caveat #468](../CAVEATS.md#saving-unsent-messages-at-session-end)). Windows
-  are not restored through Plasma's session restore. When logind announces
-  that the system is going to sleep, every account goes offline and closes its
-  connection; on wake, each account returns to the network policy the user
-  chose, and one set to **Offline** stays offline
-  ([#42](https://github.com/mikepadiernos/plasma-impresario/issues/42);
-  [caveat #476](../CAVEATS.md#system-sleep-and-account-notifications)).
+  ([#371](https://github.com/mikepadiernos/plasma-impresario/issues/371);
+  [caveats](../CAVEATS.md#desktop-integration)).
+  - When the session ends, through the X11 session manager's request to save
+    or a `SIGTERM`, open composers save their unsent messages as drafts
+    without asking, and the next start reopens them
+    ([#100](https://github.com/mikepadiernos/plasma-impresario/issues/100);
+    [caveat #468](../CAVEATS.md#saving-unsent-messages-at-session-end)).
+    Windows are not restored through Plasma's session restore.
+  - When logind announces that the system is going to sleep, every account
+    goes offline and closes its connection. On wake, each account returns to
+    the network policy the user chose, and one set to **Offline** stays
+    offline ([#42](https://github.com/mikepadiernos/plasma-impresario/issues/42);
+    [caveat #476](../CAVEATS.md#system-sleep-and-account-notifications)).
 - **Verify:** Restart and restore multiple windows, unavailable accounts and
   interrupted drafts in a Plasma session; log out with an edited composer on
   Wayland and X11; log in with the autostart entry in place.
@@ -114,8 +121,9 @@ Defined in **M06.01**
     and exits.
   - The window a request is about comes to the front: the main window for a
     plain launch, a `mid:` link, a Plasma Search match or a notification's
-    **Open Account**; the composer for a `mailto:` link, a file manager's request to send
-    files, or **New Message**. Other windows stay where they are.
+    **Open Account**; the composer for a `mailto:` link, a file manager's
+    request to send files, or **New Message**. Other windows stay where they
+    are.
   - A token is spent on the first window shown for its request, and is
     dropped after 20 seconds if no window used it. Without a token, Plasma may
     mark the window as wanting attention instead of raising it.
@@ -144,27 +152,33 @@ Defined in **M06.01**
   repeated events, expose useful actions when available, and keep persistent
   errors visible in the application.
 - **Recommendations:** Offer privacy-conscious previews, honor notification
-  settings and do-not-disturb behavior, and avoid placing credentials or message
-  bodies in diagnostic output. Do not rely on a notification as the only record
-  of a failure.
-- **Today:** Errors from background accounts appear in the account selector, on
-  the account's header in the folder sidebar and on a footer button. Each
-  failure also raises one `accountNeedsAttention` desktop notification with an
-  **Open Account** action (and **Sign In** for OAuth sign-in failures) when the
-  build has KNotifications; otherwise it becomes a tray message while the tray
-  icon is visible. Each account has at most one notification: a later failure
-  replaces it, and it closes when the account connects again, is opened or is
-  removed. See [multiple accounts](../CAVEATS.md#multiple-accounts) and
-  [system sleep and account notifications](../CAVEATS.md#system-sleep-and-account-notifications).
-  New mail in each IMAP account is announced in one notification, updated as
-  mail arrives, with **Open**, **Mark as Read** and, for a single message,
-  **Delete**; **Configure Notifications…** sets each account to every
-  message, a summary or nothing, and chooses the folders announced besides
-  the INBOX. The **Activity** window lists connections, downloads, scans,
-  rules and announcements with actions to resolve them. See
-  [new-mail notifications and activity](../CAVEATS.md#new-mail-notifications-and-activity).
+  settings and Do Not Disturb, and keep credentials and message bodies out of
+  diagnostic output. Do not rely on a notification as the only record of a
+  failure.
+- **Today:**
+  - **Account errors.** Errors from background accounts appear on the
+    account's row in the sidebar and on a footer button that switches to the
+    first account needing attention. Each failure also raises one
+    `accountNeedsAttention` desktop notification with an **Open Account**
+    action (and **Sign In** for OAuth sign-in failures) when the build has
+    KNotifications; otherwise it becomes a tray message while the tray icon is
+    visible. Each account has at most one notification: a later failure
+    replaces it, and it closes when the account connects again, is opened or
+    is removed. See [multiple accounts](../CAVEATS.md#multiple-accounts) and
+    [system sleep and account notifications](../CAVEATS.md#system-sleep-and-account-notifications).
+  - **New mail.** New mail in each IMAP account is announced in one
+    notification, updated as mail arrives, with **Open**, **Mark as Read** and,
+    for a single message, **Delete**. **Configure Notifications…** sets each
+    account to every message, a summary or nothing, and chooses the folders
+    announced besides the INBOX
+    ([#377](https://github.com/mikepadiernos/plasma-impresario/issues/377)).
+  - **Activity.** The **Activity** window lists connections, downloads, scans,
+    rules and announcements with actions to resolve them. See
+    [new-mail notifications and activity](../CAVEATS.md#new-mail-notifications-and-activity).
+
   The rules for every surface outside the window are in
   [Desktop feedback](#desktop-feedback).
+
 - **Verify:** Exercise notification suppression, grouped new mail, unavailable
   notification services and retry after a sync failure.
 
@@ -175,14 +189,14 @@ Defined in **M06.02**
 rules apply to every surface outside the main window, so that the desktop
 reflects mail without interrupting reading.
 
-| Surface                | Shows                                                                                                                                                                   | Interrupts                                                                                                                     | Status                                                                                                                                                |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task manager entry     | The unread messages in every account's INBOX; only the number                                                                                                           | Never                                                                                                                          | ![Tested][tested] On by default ([caveat](../CAVEATS.md#unread-count-on-the-task-manager))                                                            |
-| Tray icon              | The unread count of the current account's watched folders, and whether it is offline                                                                                    | Never                                                                                                                          | ![Tested][tested] Optional                                                                                                                            |
-| Account notifications  | One notification per background account with a failure, with **Open Account**; replaced by later failures and closed when the account recovers, is opened or is removed | A Plasma popup, which never takes the focus                                                                                    | ![Tested][tested] [#262](https://github.com/mikepadiernos/plasma-impresario/issues/262)                                                               |
-| Plasma Search          | The subject, sender and date of indexed mail                                                                                                                            | Only when searched                                                                                                             | ![Tested][tested] Off by default ([#354](https://github.com/mikepadiernos/plasma-impresario/issues/354))                                              |
-| New-mail notifications | One notification per IMAP account, updated as mail arrives, listing the newest senders and subjects unless **Show senders and subjects** is off                         | A Plasma popup per account, or a summary at most every 15 minutes by default; held back while the window is in use when chosen | ![Tested][tested] [#377](https://github.com/mikepadiernos/plasma-impresario/issues/377) ([caveat](../CAVEATS.md#new-mail-notifications-and-activity)) |
-| Plasma widgets         | Unread counts and account states; the senders and subjects of indexed unread mail only when **Plasma widgets may show** allows them                                     | Never                                                                                                                          | ![Tested][tested] Optional ([caveat](../CAVEATS.md#plasma-widgets))                                                                                   |
+| Surface                | Shows                                                                                                                                                                   | Interrupts                                                                                                                     | Status                                                                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task manager entry     | The unread messages in every account's INBOX; only the number                                                                                                           | Never                                                                                                                          | ![Offscreen tests][offscreen] On by default ([caveat](../CAVEATS.md#unread-count-on-the-task-manager))                                                            |
+| Tray icon              | The unread count of the current account's watched folders, and whether it is offline                                                                                    | Never                                                                                                                          | ![Offscreen tests][offscreen] Optional                                                                                                                            |
+| Account notifications  | One notification per background account with a failure, with **Open Account**; replaced by later failures and closed when the account recovers, is opened or is removed | A Plasma popup, which never takes the focus                                                                                    | ![Offscreen tests][offscreen] [#262](https://github.com/mikepadiernos/plasma-impresario/issues/262)                                                               |
+| Plasma Search          | The subject, sender and date of indexed mail                                                                                                                            | Only when searched                                                                                                             | ![Offscreen tests][offscreen] Off by default ([#354](https://github.com/mikepadiernos/plasma-impresario/issues/354))                                              |
+| New-mail notifications | One notification per IMAP account, updated as mail arrives, listing the newest senders and subjects unless **Show senders and subjects** is off                         | A Plasma popup per account, or a summary at most every 15 minutes by default; held back while the window is in use when chosen | ![Offscreen tests][offscreen] [#377](https://github.com/mikepadiernos/plasma-impresario/issues/377) ([caveat](../CAVEATS.md#new-mail-notifications-and-activity)) |
+| Plasma widgets         | Unread counts and account states; the senders and subjects of indexed unread mail only when **Plasma widgets may show** allows them                                     | Never                                                                                                                          | ![Offscreen tests][offscreen] Optional ([caveat](../CAVEATS.md#plasma-widgets))                                                                                   |
 
 1. **Never take the focus.** Feedback does not raise, activate or focus a
    window and does not open a dialog. Only the user's action, such as a
@@ -190,8 +204,8 @@ reflects mail without interrupting reading.
    a Plasma Search match, brings a window forward, with Plasma's activation
    token ([Workspaces and window activation](#workspaces-and-window-activation)).
 2. **Show it in the application first.** Every state shown on the desktop is
-   also in the window: the account selector, the sidebar header or the footer.
-   A notification is never the only record of a failure.
+   also in the window: the sidebar's account rows, the folder list or the
+   footer. A notification is never the only record of a failure.
 3. **Numbers before content.** Passive surfaces show counts and states, not
    senders, subjects or message text. Subjects and senders leave the
    application only through surfaces the user turns on, such as Plasma Search
@@ -206,9 +220,9 @@ reflects mail without interrupting reading.
 6. **Degrade quietly.** Without a tray, a task manager or a notification
    service, nothing is shown and no error appears; the state stays in the
    window.
-7. **Leave the reader alone.** Feedback about the folder being read in the
-   active window stays in the window; new-mail notifications (M07) are to skip
-   it.
+7. **Leave the reader alone.** Feedback about the conversation being read
+   stays in the window: new-mail notifications skip replies in it and, when
+   chosen, wait while the window is active.
 
 - **Verify:** In a Plasma 6 session, check that no surface takes the focus
   while typing in the composer or reading, that the task manager count matches
@@ -240,13 +254,14 @@ Part of **M06.02** (Plasma widgets and desktop feedback,
     shows it in the window.
   - **Mail Ticker** scrolls through the newest unread messages, or pages
     through them when animations are off in Plasma or the line has the
-    keyboard focus. It pauses under the pointer, Left and Right step through
-    the entries, and Enter or a click opens the message. Its settings choose
-    accounts, folders (INBOX by default), the sender, subject, account, folder
-    and date, and the scrolling speed or paging interval. Messages come from
-    accounts with an offline search index; when there are none to show, the
-    line gives each account's unread count instead.
-  - **Plasma widgets may show** in Settings, General decides what the
+    keyboard focus. It pauses under the pointer, <kbd>Left</kbd> and
+    <kbd>Right</kbd> step through the entries, and <kbd>Enter</kbd> or a click
+    opens the message. Its settings choose accounts, folders (INBOX by
+    default), the sender, subject, account, folder and date, and the scrolling
+    speed or paging interval. Messages come from accounts with an offline
+    search index; when there are none to show, the line gives each account's
+    unread count instead.
+  - **Plasma widgets may show** in **Settings › General** decides what the
     application shares: **Nothing**, **Unread counts and account status** (the
     default), **Also the senders of unread mail**, or **Also the senders and
     subjects of unread mail**. Message text is never shared.
@@ -280,26 +295,26 @@ dropped remote files
 showing saved attachments in the file manager
 ([#266](https://github.com/mikepadiernos/plasma-impresario/issues/266)) are
 part of **M06.03** (see
-[Plasma Opus integrations](plasma-opus.md#plasma-opus-features-to-use)). Today,
-files to attach, drafts to edit and folders for saved-file search are chosen
-through the XDG desktop portal's file chooser, with the app window as its
-parent, so whichever program serves the portal shows its dialog. When no portal
-answers, `QFileDialog` shows the KDE dialog
-([caveat #470](../CAVEATS.md#portal-file-chooser)). Save dialogs use
-`QFileDialog`, and files are opened with `QDesktopServices`. Saved
-attachments and messages are found through KIO, and the save dialogs remember
-the last folder
-([#350](https://github.com/mikepadiernos/plasma-impresario/issues/350)).
+[Plasma Opus integrations](plasma-opus.md#plasma-opus-features-to-use)).
 
-- **What:** Save, open, preview and share attachments using familiar Plasma file
-  workflows.
+- **What:** Save, open, preview and share attachments using familiar Plasma
+  file workflows.
 - **How:** Prefer KDE file dialogs, KIO and desktop file associations where
   appropriate. Support drag-and-drop and Open With while preserving download
   progress, cancellation and error reporting.
-- **Recommendations:** Treat message content and filenames as untrusted. Confirm
-  risky actions, avoid exposing incomplete files as completed downloads, and
-  clean up temporary files at the appropriate lifecycle point. Use user-selected
-  destinations rather than silently overwriting files.
+- **Recommendations:** Treat message content and filenames as untrusted.
+  Confirm risky actions, avoid exposing incomplete files as completed
+  downloads, and clean up temporary files at the appropriate lifecycle point.
+  Use user-selected destinations rather than silently overwriting files.
+- **Today:** Files to attach, drafts to edit and folders for saved-file search
+  are chosen through the XDG desktop portal's file chooser, with the app
+  window as its parent, so whichever program serves the portal shows its
+  dialog. When no portal answers, `QFileDialog` shows the KDE dialog
+  ([caveat #470](../CAVEATS.md#portal-file-chooser)). Save dialogs use
+  `QFileDialog`, and files are opened with `QDesktopServices`. Saved
+  attachments and messages are found through KIO, and the save dialogs
+  remember the last folder
+  ([#350](https://github.com/mikepadiernos/plasma-impresario/issues/350)).
 - **Verify:** Test local and KIO destinations, unavailable or read-only
   locations, interrupted downloads, duplicate filenames and missing file
   associations with isolated attachments.
@@ -311,55 +326,67 @@ Mail search and the optional local index are part of
 ([#350](https://github.com/mikepadiernos/plasma-impresario/issues/350)); the
 opt-in KRunner provider is part of **M06.01**
 ([#354](https://github.com/mikepadiernos/plasma-impresario/issues/354); see
-[Plasma Opus search and indexing](plasma-opus.md#search-and-indexing)). Today, **Find Saved Files…**
-opens a `baloosearch:` or `filenamesearch:` URL in the default file manager and
-explains, from File Search's settings, whether it is set to index the chosen
-folder or a folder inside it. With **Show indexed mail in Plasma Search** on,
-the running app answers KRunner from the offline index with the subject,
-sender and date of matching messages
-([caveat](../CAVEATS.md#plasma-search-mail)).
+[Plasma Opus search and indexing](plasma-opus.md#search-and-indexing)).
 
 - **What:** Find saved attachments and exported messages with Plasma's file
   search, and optionally find mail from KRunner (Plasma Search).
-- **How:** Open KIO `baloosearch:` URLs in the default file manager for files on
-  disk. Keep the mail index in the app's SQLite cache, and serve a KRunner
+- **How:** Open KIO `baloosearch:` URLs in the default file manager for files
+  on disk. Keep the mail index in the app's SQLite cache, and serve a KRunner
   provider from it only when the user enables it.
-- **Recommendations:** Never send message content to Baloo. Show only subject,
-  sender and date in KRunner and return nothing when the index is off. Explain
-  when Baloo file indexing is disabled or excludes the save location, and offer
-  a live search instead.
-- **Verify:** Test with Baloo indexing on, off and excluding the save location,
-  and with the KRunner provider enabled and disabled, using isolated files and
-  synthetic messages.
-- **Rejected:**
-  - **Indexing mail in Baloo.** Baloo is the desktop-wide file index, so
-    message content there, including decrypted encrypted mail, would be open to
-    KRunner, file managers and any other app that queries it. It also cannot
-    follow IMAP state such as deletions, CONDSTORE and QRESYNC changes or a
-    new UIDVALIDITY. KDE PIM likewise indexes mail in its own Akonadi search
-    store rather than Baloo. The FTS5 index in each account's cache keeps mail
-    private to the app and in step with the server.
-  - **A GraphQL layer over Baloo or the mail index.** Baloo has no GraphQL
-    interface; it is queried in-process through `Baloo::Query` or through KIO
-    `baloosearch:` URLs. A GraphQL server or schema in front of local queries
-    would add a dependency, a translation layer and an attack surface without
-    making searches faster or more complete; speed and coverage come from FTS5,
-    IMAP `SEARCH` and merging their results. Microsoft Graph in
-    [M15](../ROADMAP.md#m15-microsoft-accounts-and-exchange) is an unrelated
-    REST API for Microsoft accounts.
+- **Recommendations:** Never send message content to Baloo. Show only
+  subject, sender and date in KRunner and return nothing when the index is
+  off. Explain when Baloo file indexing is disabled or excludes the save
+  location, and offer a live search instead.
+- **Today:** **Find Saved Files…** opens a `baloosearch:` or
+  `filenamesearch:` URL in the default file manager and explains, from File
+  Search's settings, whether it is set to index the chosen folder or a folder
+  inside it. With **Show indexed mail in Plasma Search** on, the running app
+  answers KRunner from the offline index with the subject, sender and date of
+  matching messages ([caveat](../CAVEATS.md#plasma-search-mail)).
+- **Verify:** Test with Baloo indexing on, off and excluding the save
+  location, and with the KRunner provider enabled and disabled, using isolated
+  files and synthetic messages.
+
+<details>
+<summary>Rejected approaches</summary>
+
+- **Indexing mail in Baloo.** Baloo is the desktop-wide file index, so
+  message content there, including decrypted encrypted mail, would be open to
+  KRunner, file managers and any other app that queries it. It also cannot
+  follow IMAP state such as deletions, CONDSTORE and QRESYNC changes or a new
+  UIDVALIDITY. KDE PIM likewise indexes mail in its own Akonadi search store
+  rather than Baloo. The FTS5 index in each account's cache keeps mail private
+  to the app and in step with the server.
+- **A GraphQL layer over Baloo or the mail index.** Baloo has no GraphQL
+  interface; it is queried in-process through `Baloo::Query` or through KIO
+  `baloosearch:` URLs. A GraphQL server or schema in front of local queries
+  would add a dependency, a translation layer and an attack surface without
+  making searches faster or more complete; speed and coverage come from FTS5,
+  IMAP `SEARCH` and merging their results. Microsoft Graph in
+  [M15](../ROADMAP.md#m15-microsoft-accounts-and-exchange) is an unrelated
+  REST API for Microsoft accounts.
+
+</details>
 
 ## Settings and credentials
 
-- **What:** Integrate account preferences and credentials with KDE settings and
-  credential storage while keeping accounts isolated.
+- **What:** Integrate account preferences and credentials with KDE settings
+  and credential storage while keeping accounts isolated.
 - **How:** Use KConfig for preferences and a KWallet-compatible credential
-  provider where available. Migrate existing settings and secrets explicitly; do
-  not treat an optional plugin as a guaranteed secure store.
+  provider where available. Migrate existing settings and secrets explicitly;
+  do not treat an optional plugin as a guaranteed secure store.
 - **Recommendations:** Prefer secure credential storage, explain when a wallet
-  is locked or unavailable, and require explicit consent for cleartext storage.
-  Never silently retry authentication over plaintext after TLS fails.
+  is locked or unavailable, and require explicit consent for cleartext
+  storage. Never silently retry authentication over plaintext after TLS fails.
+- **Today:** Account settings are kept in `QSettings` and app preferences in
+  KConfig. Passwords go through the QtKeychain plugin, which uses KWallet or
+  the Secret Service, or the cleartext plugin. See
+  [KDE services in use](#kde-services-in-use).
 - **Verify:** Test wallet unavailable, locked and unlocked states; account
   removal; migration; and restart without exposing credentials in logs.
+  Checking KWallet in a real Plasma session belongs to
+  [M14](../ROADMAP.md#m14-real-plasma-session-verification)
+  ([#316](https://github.com/mikepadiernos/plasma-impresario/issues/316)).
 
 > [!WARNING]
 >
@@ -369,7 +396,9 @@ sender and date of matching messages
 
 ### Password store
 
-![Planned][planned] [M13.07](../ROADMAP.md#m13-refinements), [#533](https://github.com/mikepadiernos/plasma-impresario/issues/533)
+![Planned][planned] [M13.07](../ROADMAP.md#m13-refinements),
+[#533](https://github.com/mikepadiernos/plasma-impresario/issues/533)
+(Backlog). Nothing below is implemented yet.
 
 - **What:** An optional password plugin that keeps account passwords, OAuth
   grants and Nextcloud app passwords in [pass](https://www.passwordstore.org/),
@@ -396,28 +425,32 @@ sender and date of matching messages
 
 ## Appearance and accessibility
 
-- **What:** Follow the active Plasma color scheme, accent, icon theme and light
-  or dark appearance, including high-contrast and scaled displays.
+Done in **M06.02**
+([#103](https://github.com/mikepadiernos/plasma-impresario/issues/103)), with
+app-local themes from
+[M09](../ROADMAP.md#m09-themes-and-branding-foundation); see the
+[caveat](../CAVEATS.md#accessibility-and-theming).
+
+- **What:** Follow the active Plasma color scheme, accent, icon theme and
+  light or dark appearance, including high-contrast and scaled displays.
 - **How:** Use theme-provided colors and icons, prefer symbolic icons at small
   sizes, and react to appearance changes. Keep menu and status semantics
   available to keyboard and assistive technologies.
 - **Recommendations:** Do not rely on color alone for focus, selection or
   status. Keep layout density and optional symbolic tray icons configurable;
   preserve meaningful tree disclosure indicators.
-- **Status:** Done in **M06.02**
-  ([#103](https://github.com/mikepadiernos/plasma-impresario/issues/103)), with
-  the [caveat](../CAVEATS.md#accessibility-and-theming):
+- **Today:**
 
-  | Area | Behavior | Status |
-  | --- | --- | --- |
-  | Icons | The active icon theme always wins; the few bundled icons only fill gaps. `UiUtils::SymbolicIcon::fromTheme` picks a theme's `-symbolic` variant for action icons of 24 pixels or less | ![Tested][tested] |
-  | State colors | `Gui::StateColors` takes positive, neutral and negative field and text colors from `KColorScheme`, for invalid addresses, find results, sorting errors, warnings and the offline tray badge | ![Tested][tested] |
-  | Contrast | `UiUtils::Color` measures contrast and keeps avatar initials, selected tag text and the protocol log at 4.5:1 or more against their background | ![Tested][tested] |
-  | Keyboard and focus | The address expander is a focusable button with Return and Enter and a focus rectangle; address links take the keyboard | ![Tested][tested] |
-  | Accessible names | The main window's visible focusable controls are named, including the message list, quick search, folder tree, network access and main menu; an invalid address is described | ![Tested][tested] |
-  | Localization | New strings use `i18nc`, and `Messages.sh` extracts every source file; no translations exist yet | ![Limitation][limitation] |
-  | App-local appearance | M09's **Theme** settings follow the Plasma scheme, accent and fonts by default and add app-local schemes, accents, tints, effects and theme profiles without changing the desktop ([caveat](../CAVEATS.md#themes-and-appearance)) | ![Tested][tested] |
-  | High contrast and scaling | A high-contrast scheme can suspend blur, translucency, tints, radii and the stylesheet; layouts stay readable with 16 pt text and at 200% scale | ![Tested][tested] |
+  | Area                      | Behavior                                                                                                                                                                                                                                                                                                    | Status                        |
+  | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+  | Icons                     | The active icon theme always wins; the few bundled icons only fill gaps. `UiUtils::SymbolicIcon::fromTheme` picks a theme's `-symbolic` variant for action icons of 24 pixels or less                                                                                                                       | ![Offscreen tests][offscreen] |
+  | State colors              | `Gui::StateColors` takes positive, neutral and negative field and text colors from `KColorScheme`, for invalid addresses, find results, sorting errors, warnings and the offline tray badge                                                                                                                 | ![Offscreen tests][offscreen] |
+  | Contrast                  | `UiUtils::Color` measures contrast and keeps avatar initials, selected tag text and the protocol log at 4.5:1 or more against their background                                                                                                                                                              | ![Offscreen tests][offscreen] |
+  | Keyboard and focus        | The address expander is a focusable button with <kbd>Return</kbd> and <kbd>Enter</kbd> and a focus rectangle; address links take the keyboard                                                                                                                                                               | ![Offscreen tests][offscreen] |
+  | Accessible names          | The main window's visible focusable controls are named, including the message list, quick search, folder tree, network access and main menu; an invalid address is described                                                                                                                                | ![Offscreen tests][offscreen] |
+  | Localization              | New strings use `i18nc`, and `Messages.sh` extracts every source file; no translations exist yet                                                                                                                                                                                                            | ![Limitation][limitation]     |
+  | App-local appearance      | M09's **Theme** settings follow the Plasma scheme, accent and fonts by default and add app-local schemes, accents, tints, effects and theme profiles without changing the desktop ([caveat](../CAVEATS.md#themes-and-appearance)); profiles follow the [shared design system](plasma-opus-design-system.md) | ![Offscreen tests][offscreen] |
+  | High contrast and scaling | A high-contrast scheme can suspend blur, translucency, tints, radii and the stylesheet; layouts stay readable with 16 pt text and at 200% scale                                                                                                                                                             | ![Offscreen tests][offscreen] |
 
 - **Verify:** Check keyboard focus, screen-reader names, localized labels,
   scaling and light, dark and high-contrast themes in a Plasma 6 session
@@ -432,11 +465,13 @@ sender and date of matching messages
 - **How:** Install desktop metadata for the chosen prefix and use desktop
   services for external links and file associations. Check whether optional
   services are available before offering dependent actions.
-- **Recommendations:** Surface failed launches and invalid destinations; do not
-  silently discard requests. Keep core mail usable when a desktop service is
-  unavailable.
-- **Verify:** Test menu discovery, custom-prefix discovery, `mailto:` and `mid:`
-  launch and missing-handler errors on the supported Plasma session.
+- **Recommendations:** Surface failed launches and invalid destinations; do
+  not silently discard requests. Keep core mail usable when a desktop service
+  is unavailable.
+- **Today:** The desktop entry registers the `mailto:` and `mid:` scheme
+  handlers and a **Composer** action.
+- **Verify:** Test menu discovery, custom-prefix discovery, `mailto:` and
+  `mid:` launch and missing-handler errors on the supported Plasma session.
 
 ## Service boundaries
 
@@ -472,9 +507,9 @@ Defined in **M06.01**
   service into `DesktopServices`, `IPC` or `DesktopGui`, behind an interface
   the core can use without the service; add a plugin when the service is
   optional or has alternatives. Keep `i18n` out of the core.
-- **Today:** As defined above. The `DesktopServices` helpers keep the `UiUtils`
-  namespace and their files in `src/UiUtils`; the check exempts exactly those
-  files.
+- **Today:** As defined above. The `DesktopServices` helpers keep the
+  `UiUtils` namespace and their files in `src/UiUtils`; the check exempts
+  exactly those files.
 - **Verify:** Run `ctest -R ArchitectureBoundaries` after changing a core
   library's sources or links.
 - **Outbound calls:** What each service may receive is defined in
@@ -499,7 +534,7 @@ credentials, the session and notifications, and what it does without them.
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Session end       | Qt's X11 session manager request and `SIGTERM`, watched with `KSignalHandler`, save unsent messages as drafts                                 | Drafts saved every 30 seconds are still recovered                                                  |
 | Background start  | An XDG autostart entry, or the XDG Background portal in a sandbox                                                                             | Starting after login is unavailable                                                                |
-| Notifications     | KNotifications for account errors, with actions                                                                                               | A tray message while the tray icon is shown                                                        |
+| Notifications     | KNotifications for account errors and new mail, with actions                                                                                  | A tray message while the tray icon is shown                                                        |
 | File dialogs      | The XDG portal file chooser for opening files; `QFileDialog`, which Plasma's platform theme shows as the KDE dialog, for saving               | The KDE dialog for opening files too                                                               |
 | Files and links   | KIO for remote attachments and saved-file search; desktop file associations open attachments                                                  | Local files only                                                                                   |
 | Settings          | KConfig for app preferences and `KSharedConfig::openStateConfig()` for session state; account settings stay in `QSettings`                    | Not optional                                                                                       |
@@ -511,5 +546,5 @@ credentials, the session and notifications, and what it does without them.
 
 [limitation]: https://img.shields.io/badge/Limitation-bc4c00
 [needs-verification]: https://img.shields.io/badge/Needs_verification-0969da
+[offscreen]: https://img.shields.io/badge/Offscreen_tests-0969da
 [planned]: https://img.shields.io/badge/Planned-6e7781
-[tested]: https://img.shields.io/badge/Tested-1a7f37

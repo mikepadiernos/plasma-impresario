@@ -6,17 +6,20 @@
 **[Integrations](README.md)** · **[Microsoft](microsoft.md)** ·
 **[KDE Plasma](kde-plasma.md)**
 
-This guide explains how to set up Gmail, Outlook.com, Microsoft 365 and any
-other IMAP and SMTP account in Plasma Impresario: how each provider signs in,
-which server features the client uses, and what does not work yet. It describes
-the current build, as of 2026-11-27. Planned provider work is tracked in
+This guide is the source of truth for setting up Gmail, Outlook.com,
+Microsoft 365 and any other IMAP, SMTP, POP3 or JMAP account in Plasma
+Impresario: how each provider signs in, which server features the client uses,
+and what does not work yet. It describes the current build as of 2026-11-29.
+Provider support was built in
 [M06.05](../ROADMAP.md#m06-desktop-integration-and-provider-support)
-([#43](https://github.com/mikepadiernos/plasma-impresario/issues/43)), and
-Microsoft accounts beyond IMAP and SMTP in
+([#43](https://github.com/mikepadiernos/plasma-impresario/issues/43), merged);
+checks against real provider accounts belong to
+[M14](../ROADMAP.md#m14-real-plasma-session-verification), and Microsoft
+accounts beyond IMAP and SMTP to
 [M15](../ROADMAP.md#m15-microsoft-accounts-and-exchange).
 
 Legend: ![Done][done] · ![Needs verification][needs-verification] ·
-![Limitation][limitation] · ![Planned][planned]
+![Limitation][limitation]
 
 ## Contents
 
@@ -39,16 +42,16 @@ Legend: ![Done][done] · ![Needs verification][needs-verification] ·
 
 ## Status
 
-| Area                           | Status                                    | Today                                                                                                                                                                                                                                                       | Roadmap                                                                      |
-| ------------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Finding server settings        | ![Needs verification][needs-verification] | **Find Settings** in **Add Account** looks up the servers from the email address ([#372](https://github.com/mikepadiernos/plasma-impresario/issues/372)); not tried against real providers                                                                  | M06.05                                                                       |
-| Passwords and app passwords    | ![Done][done]                             | IMAP and SMTP sign in with the account or app password, kept by the password plugin                                                                                                                                                                         | —                                                                            |
-| OAuth for Google and Microsoft | ![Needs verification][needs-verification] | Browser sign-in with PKCE; XOAUTH2 or OAUTHBEARER for IMAP and SMTP ([#218](https://github.com/mikepadiernos/plasma-impresario/issues/218)); no client ID is built in                                                                                       | M15.01                                                                       |
-| Gmail                          | ![Needs verification][needs-verification] | Works over IMAP and SMTP; Gmail search keys are offered. Labels show as chips on the open message, **Archive** uses **All Mail**, and sent messages are not uploaded twice. Not tried against real Gmail ([caveat](../CAVEATS.md#provider-setup-and-gmail)) | M06.05 [#43](https://github.com/mikepadiernos/plasma-impresario/issues/43)   |
-| Outlook.com and Microsoft 365  | ![Needs verification][needs-verification] | IMAP and SMTP with OAuth only; see the [Microsoft guide](microsoft.md)                                                                                                                                                                                      | [M15](../ROADMAP.md#m15-microsoft-accounts-and-exchange)                     |
-| Generic IMAP and SMTP          | ![Done][done]                             | Any server with IMAP4rev1 and SMTP submission; optional extensions are used when offered                                                                                                                                                                    | —                                                                            |
-| POP3                           | ![Needs verification][needs-verification] | Downloads into a store on this computer over TLS or STLS, with a chosen server retention; sends through SMTP. Tried against Dovecot only ([caveat](../CAVEATS.md#pop3-accounts))                                                                            | M06.05 [#216](https://github.com/mikepadiernos/plasma-impresario/issues/216) |
-| JMAP                           | ![Needs verification][needs-verification] | Keeps a copy of the server's folders and messages on this computer, synchronized both ways; sends through the JMAP server or SMTP. Tried against Stalwart only ([caveat](../CAVEATS.md#jmap-accounts))                                                      | M06.05 [#217](https://github.com/mikepadiernos/plasma-impresario/issues/217) |
+| Area                           | Status                                    | Current behavior                                                                                                                                                                                                                                                                      | Roadmap                                                                      |
+| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Finding server settings        | ![Needs verification][needs-verification] | **Find Settings** in **Add Account** looks up the servers from the email address ([#372](https://github.com/mikepadiernos/plasma-impresario/issues/372)); not tried against real providers                                                                                            | M06.05                                                                       |
+| Passwords and app passwords    | ![Done][done]                             | IMAP and SMTP sign in with the account or app password, kept by the password plugin                                                                                                                                                                                                   | —                                                                            |
+| OAuth for Google and Microsoft | ![Needs verification][needs-verification] | Browser sign-in with PKCE; XOAUTH2 or OAUTHBEARER for IMAP and SMTP ([#218](https://github.com/mikepadiernos/plasma-impresario/issues/218)); no client ID is built in; not tried with real providers ([#317](https://github.com/mikepadiernos/plasma-impresario/issues/317), Defined) | M14, M15.01                                                                  |
+| Gmail                          | ![Needs verification][needs-verification] | Works over IMAP and SMTP; Gmail search keys are offered. Labels show as chips on the open message, **Archive** uses **All Mail**, and sent messages are not uploaded twice. Not tried against real Gmail ([caveat](../CAVEATS.md#provider-setup-and-gmail))                           | M06.05 [#43](https://github.com/mikepadiernos/plasma-impresario/issues/43)   |
+| Outlook.com and Microsoft 365  | ![Needs verification][needs-verification] | IMAP and SMTP with OAuth only; see the [Microsoft guide](microsoft.md)                                                                                                                                                                                                                | [M15](../ROADMAP.md#m15-microsoft-accounts-and-exchange)                     |
+| Generic IMAP and SMTP          | ![Done][done]                             | Any server with IMAP4rev1 and SMTP submission; optional extensions are used when offered                                                                                                                                                                                              | —                                                                            |
+| POP3                           | ![Needs verification][needs-verification] | Downloads into a store on this computer over TLS or STLS, with a chosen server retention; sends through SMTP. Tried against Dovecot only ([caveat](../CAVEATS.md#pop3-accounts))                                                                                                      | M06.05 [#216](https://github.com/mikepadiernos/plasma-impresario/issues/216) |
+| JMAP                           | ![Needs verification][needs-verification] | Keeps a copy of the server's folders and messages on this computer, synchronized both ways; sends through the JMAP server or SMTP. Tried against Stalwart only ([caveat](../CAVEATS.md#jmap-accounts))                                                                                | M06.05 [#217](https://github.com/mikepadiernos/plasma-impresario/issues/217) |
 
 ## Adding an account
 
@@ -130,7 +133,8 @@ which take the part before `@`. **Find Settings** fills it in either way.
 - **Requirements:** OAuth is refused with the cleartext password plugin.
 - **Signing out:** Signing out or removing the account revokes the grant at
   Google. Microsoft has no revocation endpoint for these clients, so remove
-  the access at [account.live.com/consent/Manage](https://account.live.com/consent/Manage).
+  the access at
+  [account.live.com/consent/Manage](https://account.live.com/consent/Manage).
 
 The limitations are in [OAuth sign-in](../CAVEATS.md#oauth-sign-in).
 
@@ -261,9 +265,8 @@ ways.
 4. Choose how often to check for new mail, and whether to send through the
    JMAP server or the SMTP server on the **SMTP** page.
 
-| Part | Behavior |
-| ---- | -------- |
-
+| Part                 | Behavior                                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Finding the server   | A bare host name becomes `https://<host>/.well-known/jmap`; a full session URL is used as given. Redirects are followed, at most five times  |
 | Protection           | Only HTTPS, or HTTP to this computer for testing. The sign-in is not sent to another host or port after a redirect                           |
 | Sign-in              | A password (Basic) or an access token (Bearer). Untrusted certificates are asked about, as for IMAP                                          |
@@ -314,10 +317,10 @@ synchronization stay on this computer. See
   account, removal and a wrong password.
 - **Not yet tried:** real Gmail, Outlook.com, Microsoft 365, Yahoo, iCloud,
   AOL, GMX, WEB.DE and Posteo accounts, and OAuth against the real providers.
-  That is [M14](../ROADMAP.md#m14-real-plasma-session-verification) and the
-  [provider caveat](../CAVEATS.md#provider-setup-and-gmail).
+  That is [M14](../ROADMAP.md#m14-real-plasma-session-verification)
+  ([#317](https://github.com/mikepadiernos/plasma-impresario/issues/317) for
+  OAuth) and the [provider caveat](../CAVEATS.md#provider-setup-and-gmail).
 
 [done]: https://img.shields.io/badge/Done-1a7f37
 [limitation]: https://img.shields.io/badge/Limitation-bc4c00
 [needs-verification]: https://img.shields.io/badge/Needs_verification-0969da
-[planned]: https://img.shields.io/badge/Planned-6e7781

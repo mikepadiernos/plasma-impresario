@@ -1,12 +1,18 @@
 # Compose context menu
 
-**[Documentation](../../README.md)** · **[Roadmap: M13](../../ROADMAP.md#m13-refinements)** ·
-**[Refinements](../README.md)** · **[Menus](README.md)** ·
-**[Toolbars](../toolbars/README.md)** · **[Interface design](../../philosophy/designs.md)**
+**[Documentation](../../README.md)** ·
+**[Roadmap: M13](../../ROADMAP.md#m13-refinements)** ·
+**[Refinements](../README.md)** ·
+**[Menus](README.md)** ·
+**[Toolbars](../toolbars/README.md)** ·
+**[Interface design](../../philosophy/designs.md)**
 
-This proposed menu appears when the user right-clicks in the composer editor,
-recipient field, attachment list, or signature area. It maps each entry to the
-composer actions that exist today.
+This page specifies the proposed context menu for the composer's editor,
+recipient fields, attachment list and signature area for the
+[M13.02 shell and interaction](../01-shell-and-interaction.md) and
+[M13.05 composition](../04-reading-composition-and-attachments.md) work, and
+maps each entry to what exists today. The current menus were checked against
+`src/Gui/` on 2026-11-29.
 
 Legend: ![Exists][exists] in the current code on `main`, not checked in a real
 Plasma session · ![Planned][planned] not implemented yet
@@ -83,20 +89,22 @@ mail-specific correctness.
 
 ### Attachment actions
 
-| Action               | Shortcut | Availability                                   | Notes               |
-| -------------------- | -------- | ---------------------------------------------- | ------------------- |
-| Add attachment       | —        | ![Exists][exists] Composer **Attach…** button  | Opens a file dialog |
-| Remove attachment    | —        | ![Exists][exists] Attachment list context menu | **Remove**          |
-| Save attachment list | —        | ![Planned][planned]                            |                     |
-| Open attachment      | —        | ![Planned][planned]                            |                     |
-| Inspect attachment   | —        | ![Planned][planned]                            |                     |
+| Action               | Shortcut | Availability                                                           | Notes                                                                                      |
+| -------------------- | -------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Add attachment       | —        | ![Exists][exists] Composer **Attach…** and **From Nextcloud…** buttons | **Attach…** opens a file dialog; **From Nextcloud…** attaches files or inserts share links |
+| Remove attachment    | —        | ![Exists][exists] Attachment list context menu                         | **Remove**                                                                                 |
+| Save attachment list | —        | ![Planned][planned]                                                    |                                                                                            |
+| Open attachment      | —        | ![Planned][planned]                                                    |                                                                                            |
+| Inspect attachment   | —        | ![Planned][planned]                                                    |                                                                                            |
 
 ## Current menu
 
 - The editor (`src/Gui/ComposerTextEdit.cpp`) uses Qt's standard text context
   menu and adds **Paste as Quoted Text**.
 - The attachment list (`src/Gui/ComposerAttachmentsList.cpp`) offers **Send
-  Inline**, **Rename…** and **Remove**.
+  Inline**, **Rename…** and **Remove**. Files are added with the **Attach…**
+  and **From Nextcloud…** buttons; see the
+  [compose toolbar](../toolbars/compose-toolbar.md).
 - Drafts are saved automatically every 30 seconds. Closing an unsent message
   asks **Save Draft?** and warns that attachments are not saved with the draft.
 

@@ -5,19 +5,26 @@
 **[Inspirations](inspirations.md)** · **[Compatibility](compatibility.md)** ·
 **[UI parity](../parity/ui.md)**
 
-This guide is the single source for Plasma Impresario's interface and layout:
-what the shell looks like today and where it is headed. Statuses are as of
-2026-11-26.
+This guide is the source of truth for Plasma Impresario's interface and
+layout: what the shell looks like today and where it is headed. Statuses were
+re-verified against `src/Gui/` and the project board as of 2026-11-29.
 
 - [Current interface](#current-interface) describes what the code implements
-  after M01 through M06, all merged into `main`.
+  after M01–M12, all merged into `main`. Everything in it exists today.
 - [Proposed Plasma Impresario shell](#proposed-plasma-impresario-shell) and the
-  sections after it describe design intent, not implemented behavior, except
-  where a badge says otherwise.
+  sections after it describe design intent. There, an ![Exists][exists] badge
+  marks the part of a design that is already built; the rest is decided,
+  planned or recommended.
 
-Legend: ![Done][done] · ![Needs verification][needs-verification] ·
-![In progress][in-progress] · ![Planned][planned] · ![Decided][decided] ·
-![Recommended][recommended] · ![Limitation][limitation]
+| Badge                                     | Meaning                                                         |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| ![Exists][exists]                         | Implemented in `main`, with offscreen or synthetic-server tests |
+| ![Decided][decided]                       | Agreed design that new work follows                             |
+| ![Planned][planned]                       | Scheduled in a roadmap milestone, not started                   |
+| ![In progress][in-progress]               | Partly done; the remaining step is named                        |
+| ![Recommended][recommended]               | Proposal without a milestone                                    |
+| ![Needs verification][needs-verification] | Implemented, not yet confirmed against a real service           |
+| ![Done][done]                             | A completed implementation step                                 |
 
 ## Contents
 
@@ -56,8 +63,8 @@ Legend: ![Done][done] · ![Needs verification][needs-verification] ·
 
 > [!IMPORTANT]
 >
-> The shell described in this section was built in M02 and extended in M03 and
-> M04. Offscreen tests and opt-in live IMAP tests against a synthetic Dovecot
+> The shell described in this section was built in M02 and extended through
+> M12. Offscreen tests and opt-in live IMAP tests against a synthetic Dovecot
 > server in `tools/dev-container/` cover it; it has not been verified in a real
 > Plasma session, which M14
 > ([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319))
@@ -90,51 +97,61 @@ Status bar
 
 ### Shell status
 
-![Done][done] marks issues that are Completed or Merged on the [project
-board](https://github.com/users/mikepadiernos/projects/4),
-![In progress][in-progress] marks work in Development and ![Planned][planned]
-marks work that has not started. Every item marked done is
-covered by offscreen or synthetic-server tests only; the real Plasma session
-check is [#315](https://github.com/mikepadiernos/plasma-impresario/issues/315).
+![Exists][exists] marks features whose issues are Merged on the
+[project board](https://github.com/users/mikepadiernos/projects/4) and whose
+code is in `main`; ![Planned][planned] marks roadmap work that has not started.
+Every existing feature is covered by offscreen or synthetic-server tests only;
+the real Plasma session check is
+[#315](https://github.com/mikepadiernos/plasma-impresario/issues/315) in
+[M14](../ROADMAP.md#m14-real-plasma-session-verification).
 
-| Feature                                                                                                    | Status                      | Milestone | Issue                                                                                                                                                                                                           |
-| ---------------------------------------------------------------------------------------------------------- | --------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shell regions: toolbar, left, main and right columns, footer                                               | ![Done][done]               | M02       | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                             |
-| Mailbox sidebar in either side column                                                                      | ![Done][done]               | M02       | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                             |
-| Compact, wide and one-at-a-time layouts with sizes saved per layout                                        | ![Done][done]               | M02       | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                             |
-| Attachments panel, shown by default                                                                        | ![Done][done]               | M02       | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                             |
-| Message Details, Contacts and Related Messages panels, off by default                                      | ![Done][done]               | M02       | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35), caveat [#264](https://github.com/mikepadiernos/plasma-impresario/issues/264)                                                               |
-| <kbd>F6</kbd> / <kbd>Shift</kbd>+<kbd>F6</kbd> focus cycling                                               | ![Done][done]               | M02       | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                             |
-| Multiple accounts with a toolbar selector                                                                  | ![Done][done]               | M02       | [#222](https://github.com/mikepadiernos/plasma-impresario/issues/222), caveat [#262](https://github.com/mikepadiernos/plasma-impresario/issues/262)                                                             |
-| Connection, authentication and offline status                                                              | ![Done][done]               | M02       | [#79](https://github.com/mikepadiernos/plasma-impresario/issues/79)                                                                                                                                             |
-| Folder counts and per-account saved searches                                                               | ![Done][done]               | M02       | [#76](https://github.com/mikepadiernos/plasma-impresario/issues/76)                                                                                                                                             |
-| Compact and comfortable row density                                                                        | ![Done][done]               | M02       | [#75](https://github.com/mikepadiernos/plasma-impresario/issues/75)                                                                                                                                             |
-| Restore layout, sizes, density and selected message across sessions                                        | ![Done][done]               | M02       | [#81](https://github.com/mikepadiernos/plasma-impresario/issues/81)                                                                                                                                             |
-| Account groups in the folder sidebar                                                                       | ![Done][done]               | M02       | [#80](https://github.com/mikepadiernos/plasma-impresario/issues/80)                                                                                                                                             |
-| Optional header with the account, folder and status                                                        | ![Done][done]               | M02       | [#74](https://github.com/mikepadiernos/plasma-impresario/issues/74)                                                                                                                                             |
-| Actions hidden when the account protocol cannot perform them                                               | ![Done][done]               | M02       | [#215](https://github.com/mikepadiernos/plasma-impresario/issues/215)                                                                                                                                           |
-| [Special folders, Go to Folder and folder management](#special-folders-and-navigation)                     | ![Done][done]               | M03       | [#37](https://github.com/mikepadiernos/plasma-impresario/issues/37)                                                                                                                                             |
-| [Quick actions](#quick-actions), recent destinations and confirmations                                     | ![Done][done]               | M03       | [#83](https://github.com/mikepadiernos/plasma-impresario/issues/83), [#89](https://github.com/mikepadiernos/plasma-impresario/issues/89)                                                                        |
-| [Quick filters](#message-list-toolbar-and-quick-filters), grouping, relevance sorting and per-folder views | ![Done][done]               | M03       | [#38](https://github.com/mikepadiernos/plasma-impresario/issues/38), [#85](https://github.com/mikepadiernos/plasma-impresario/issues/85), [#90](https://github.com/mikepadiernos/plasma-impresario/issues/90)   |
-| Multi-selection, batch feedback, [Select Similar and dense layout](#fast-triage)                           | ![Done][done]               | M03       | [#84](https://github.com/mikepadiernos/plasma-impresario/issues/84), [#88](https://github.com/mikepadiernos/plasma-impresario/issues/88)                                                                        |
-| Two-line and column [message rows](#message-list-presentation)                                             | ![Done][done]               | M03       | [#87](https://github.com/mikepadiernos/plasma-impresario/issues/87)                                                                                                                                             |
-| [Unified Inbox](#unified-inbox)                                                                            | ![Done][done]               | M03       | [#223](https://github.com/mikepadiernos/plasma-impresario/issues/223)                                                                                                                                           |
-| [Reader action bar](#reader-actions)                                                                       | ![Done][done]               | M04       | [#39](https://github.com/mikepadiernos/plasma-impresario/issues/39)                                                                                                                                             |
-| [Reading layout and triage keys](#reading-and-triage)                                                      | ![Done][done]               | M04       | [#91](https://github.com/mikepadiernos/plasma-impresario/issues/91), [#92](https://github.com/mikepadiernos/plasma-impresario/issues/92)                                                                        |
-| [Conversation navigation and subject threading](#conversations-and-their-subjects)                         | ![Done][done]               | M04       | [#40](https://github.com/mikepadiernos/plasma-impresario/issues/40), [#96](https://github.com/mikepadiernos/plasma-impresario/issues/96), [#369](https://github.com/mikepadiernos/plasma-impresario/issues/369) |
-| [Reader colors](#reader-colors) in dark color schemes                                                      | ![Done][done]               | M04       | [#370](https://github.com/mikepadiernos/plasma-impresario/issues/370)                                                                                                                                           |
-| [Accounts in reading and composing](#accounts-in-reading-and-composing)                                    | ![Done][done]               | M04       | [#224](https://github.com/mikepadiernos/plasma-impresario/issues/224), [#41](https://github.com/mikepadiernos/plasma-impresario/issues/41)                                                                      |
-| Verified signature and decryption results in Message Details                                               | ![Done][done]               | M04       | [#303](https://github.com/mikepadiernos/plasma-impresario/issues/303), caveat [#442](https://github.com/mikepadiernos/plasma-impresario/issues/442)                                                             |
-| Related messages from the server and other folders                                                         | ![Done][done]               | M05.01    | [#302](https://github.com/mikepadiernos/plasma-impresario/issues/302)                                                                                                                                           |
-| Search across folders and accounts, saved searches as virtual folders                                      | ![Done][done]               | M05       | [Roadmap](../ROADMAP.md#m05-search-and-indexing)                                                                                                                                                                |
-| Search Results panel                                                                                       | ![Done][done]               | M05.05    | [#348](https://github.com/mikepadiernos/plasma-impresario/issues/348)                                                                                                                                           |
-| My Day / Agenda panel                                                                                      | ![Done][done]               | M06.04    | [#304](https://github.com/mikepadiernos/plasma-impresario/issues/304)                                                                                                                                           |
-| Address-book names, photos and organizations in Contacts                                                   | ![Done][done]               | M06.04    | [#305](https://github.com/mikepadiernos/plasma-impresario/issues/305)                                                                                                                                           |
-| Optional mail workspace tabs                                                                               | ![Done][done]               | M08       | [#246](https://github.com/mikepadiernos/plasma-impresario/issues/246)                                                                                                                                           |
-| Themes and appearance                                                                                      | ![In progress][in-progress] | M09       | [#10](https://github.com/mikepadiernos/plasma-impresario/issues/10); [roadmap](../ROADMAP.md#m09-themes-and-branding-foundation)                                                                                |
-| Designed header with search, compose, account switcher and status                                          | ![Planned][planned]         | M13.02    | [#306](https://github.com/mikepadiernos/plasma-impresario/issues/306)                                                                                                                                           |
-| Sliding and floating panels; rearranging panels in customization mode                                      | ![Planned][planned]         | M13.02    | [#307](https://github.com/mikepadiernos/plasma-impresario/issues/307)                                                                                                                                           |
-| Toolbar customization and the navigation icon toolbar                                                      | ![Planned][planned]         | M13.02    | [#151](https://github.com/mikepadiernos/plasma-impresario/issues/151)                                                                                                                                           |
+| Feature                                                                                                    | Status              | Milestone                               | Issue                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shell regions: toolbar, left, main and right columns, footer                                               | ![Exists][exists]   | M02                                     | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                                                     |
+| Mailbox sidebar in either side column                                                                      | ![Exists][exists]   | M02                                     | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                                                     |
+| Compact, wide and one-at-a-time layouts with sizes saved per layout                                        | ![Exists][exists]   | M02                                     | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                                                     |
+| Attachments panel, shown by default                                                                        | ![Exists][exists]   | M02                                     | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                                                     |
+| Message Details, Contacts and Related Messages panels, off by default                                      | ![Exists][exists]   | M02                                     | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35), caveat [#264](https://github.com/mikepadiernos/plasma-impresario/issues/264)                                                                                       |
+| <kbd>F6</kbd> / <kbd>Shift</kbd>+<kbd>F6</kbd> focus cycling                                               | ![Exists][exists]   | M02                                     | [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                                                     |
+| [Multiple accounts, switched from the sidebar](#account-sidebar-and-header)                                | ![Exists][exists]   | M02                                     | [#222](https://github.com/mikepadiernos/plasma-impresario/issues/222); sidebar switching in commit `44d78c4a`                                                                                                                           |
+| Connection, authentication and offline status                                                              | ![Exists][exists]   | M02                                     | [#79](https://github.com/mikepadiernos/plasma-impresario/issues/79)                                                                                                                                                                     |
+| Folder counts and per-account saved searches                                                               | ![Exists][exists]   | M02                                     | [#76](https://github.com/mikepadiernos/plasma-impresario/issues/76)                                                                                                                                                                     |
+| Compact and comfortable row density                                                                        | ![Exists][exists]   | M02                                     | [#75](https://github.com/mikepadiernos/plasma-impresario/issues/75)                                                                                                                                                                     |
+| Restore layout, sizes, density and selected message across sessions                                        | ![Exists][exists]   | M02                                     | [#81](https://github.com/mikepadiernos/plasma-impresario/issues/81)                                                                                                                                                                     |
+| Account groups in the folder sidebar                                                                       | ![Exists][exists]   | M02                                     | [#80](https://github.com/mikepadiernos/plasma-impresario/issues/80)                                                                                                                                                                     |
+| Optional header with the account, folder and status                                                        | ![Exists][exists]   | M02                                     | [#74](https://github.com/mikepadiernos/plasma-impresario/issues/74)                                                                                                                                                                     |
+| Actions hidden when the account protocol cannot perform them                                               | ![Exists][exists]   | M02                                     | [#215](https://github.com/mikepadiernos/plasma-impresario/issues/215)                                                                                                                                                                   |
+| [Special folders, Go to Folder and folder management](#special-folders-and-navigation)                     | ![Exists][exists]   | M03                                     | [#37](https://github.com/mikepadiernos/plasma-impresario/issues/37)                                                                                                                                                                     |
+| [Quick actions](#quick-actions), recent destinations and confirmations                                     | ![Exists][exists]   | M03                                     | [#83](https://github.com/mikepadiernos/plasma-impresario/issues/83), [#89](https://github.com/mikepadiernos/plasma-impresario/issues/89)                                                                                                |
+| [Quick filters](#message-list-toolbar-and-quick-filters), grouping, relevance sorting and per-folder views | ![Exists][exists]   | M03                                     | [#38](https://github.com/mikepadiernos/plasma-impresario/issues/38), [#85](https://github.com/mikepadiernos/plasma-impresario/issues/85), [#90](https://github.com/mikepadiernos/plasma-impresario/issues/90)                           |
+| Multi-selection, batch feedback, [Select Similar and dense layout](#fast-triage)                           | ![Exists][exists]   | M03                                     | [#84](https://github.com/mikepadiernos/plasma-impresario/issues/84), [#88](https://github.com/mikepadiernos/plasma-impresario/issues/88)                                                                                                |
+| Two-line, card and column [message rows](#message-list-presentation)                                       | ![Exists][exists]   | M03, M09                                | [#87](https://github.com/mikepadiernos/plasma-impresario/issues/87), [#285](https://github.com/mikepadiernos/plasma-impresario/issues/285)                                                                                              |
+| [Unified Inbox](#unified-inbox), including Group By                                                        | ![Exists][exists]   | M03                                     | [#223](https://github.com/mikepadiernos/plasma-impresario/issues/223); Group By fixed in [PR #535](https://github.com/mikepadiernos/plasma-impresario/pull/535) ([#532](https://github.com/mikepadiernos/plasma-impresario/issues/532)) |
+| [Reader action bar](#reader-actions)                                                                       | ![Exists][exists]   | M04                                     | [#39](https://github.com/mikepadiernos/plasma-impresario/issues/39)                                                                                                                                                                     |
+| [Reading layout and triage keys](#reading-and-triage)                                                      | ![Exists][exists]   | M04                                     | [#91](https://github.com/mikepadiernos/plasma-impresario/issues/91), [#92](https://github.com/mikepadiernos/plasma-impresario/issues/92)                                                                                                |
+| [Conversation navigation and subject threading](#conversations-and-their-subjects)                         | ![Exists][exists]   | M04                                     | [#40](https://github.com/mikepadiernos/plasma-impresario/issues/40), [#96](https://github.com/mikepadiernos/plasma-impresario/issues/96), [#369](https://github.com/mikepadiernos/plasma-impresario/issues/369)                         |
+| [Reader colors](#reader-colors) in dark color schemes                                                      | ![Exists][exists]   | M04                                     | [#370](https://github.com/mikepadiernos/plasma-impresario/issues/370)                                                                                                                                                                   |
+| [Accounts in reading and composing](#accounts-in-reading-and-composing)                                    | ![Exists][exists]   | M04                                     | [#224](https://github.com/mikepadiernos/plasma-impresario/issues/224), [#41](https://github.com/mikepadiernos/plasma-impresario/issues/41)                                                                                              |
+| Verified signature and decryption results in Message Details                                               | ![Exists][exists]   | M04                                     | [#303](https://github.com/mikepadiernos/plasma-impresario/issues/303), caveat [#442](https://github.com/mikepadiernos/plasma-impresario/issues/442)                                                                                     |
+| Related messages from the server and other folders                                                         | ![Exists][exists]   | M05.01                                  | [#302](https://github.com/mikepadiernos/plasma-impresario/issues/302)                                                                                                                                                                   |
+| Search across folders and accounts, saved searches as virtual folders                                      | ![Exists][exists]   | M05                                     | [#324](https://github.com/mikepadiernos/plasma-impresario/issues/324); [roadmap](../ROADMAP.md#m05-search-and-indexing)                                                                                                                 |
+| Search Results panel                                                                                       | ![Exists][exists]   | M05.05                                  | [#348](https://github.com/mikepadiernos/plasma-impresario/issues/348)                                                                                                                                                                   |
+| My Day panel                                                                                               | ![Exists][exists]   | M06.04                                  | [#304](https://github.com/mikepadiernos/plasma-impresario/issues/304)                                                                                                                                                                   |
+| Address-book names, photos and organizations in Contacts                                                   | ![Exists][exists]   | M06.04                                  | [#305](https://github.com/mikepadiernos/plasma-impresario/issues/305)                                                                                                                                                                   |
+| New-mail notifications combined per account                                                                | ![Exists][exists]   | M07                                     | [#377](https://github.com/mikepadiernos/plasma-impresario/issues/377)                                                                                                                                                                   |
+| Mail rules with match preview and failure reports                                                          | ![Exists][exists]   | M07                                     | [#46](https://github.com/mikepadiernos/plasma-impresario/issues/46), [#112](https://github.com/mikepadiernos/plasma-impresario/issues/112)                                                                                              |
+| Activity window for background sync, scanning and rules                                                    | ![Exists][exists]   | M07                                     | [#113](https://github.com/mikepadiernos/plasma-impresario/issues/113)                                                                                                                                                                   |
+| Grouped settings; Compact, Comfortable and Focus layout presets                                            | ![Exists][exists]   | M08                                     | [#114](https://github.com/mikepadiernos/plasma-impresario/issues/114), [#118](https://github.com/mikepadiernos/plasma-impresario/issues/118)                                                                                            |
+| Optional mail workspace tabs                                                                               | ![Exists][exists]   | M08                                     | [#246](https://github.com/mikepadiernos/plasma-impresario/issues/246)                                                                                                                                                                   |
+| Workspaces and optional productivity integrations                                                          | ![Exists][exists]   | M08                                     | [#48](https://github.com/mikepadiernos/plasma-impresario/issues/48)                                                                                                                                                                     |
+| Optional Vim mode                                                                                          | ![Exists][exists]   | M08                                     | [#437](https://github.com/mikepadiernos/plasma-impresario/issues/437)                                                                                                                                                                   |
+| [Themes and appearance](#themes-and-appearance)                                                            | ![Exists][exists]   | M09                                     | [#10](https://github.com/mikepadiernos/plasma-impresario/issues/10); [roadmap](../ROADMAP.md#m09-themes-and-branding-foundation)                                                                                                        |
+| Persistent outbox and background header sync                                                               | ![Exists][exists]   | M10                                     | [#378](https://github.com/mikepadiernos/plasma-impresario/issues/378), [#379](https://github.com/mikepadiernos/plasma-impresario/issues/379)                                                                                            |
+| Nextcloud attachments, links and saved files                                                               | ![Exists][exists]   | M12                                     | [#31](https://github.com/mikepadiernos/plasma-impresario/issues/31)                                                                                                                                                                     |
+| Designed header with search, compose, account switcher and status                                          | ![Planned][planned] | [M13.02](../ROADMAP.md#m13-refinements) | [#306](https://github.com/mikepadiernos/plasma-impresario/issues/306)                                                                                                                                                                   |
+| Sliding and floating panels; rearranging panels in customization mode                                      | ![Planned][planned] | [M13.02](../ROADMAP.md#m13-refinements) | [#307](https://github.com/mikepadiernos/plasma-impresario/issues/307)                                                                                                                                                                   |
+| Toolbar customization and the navigation icon toolbar                                                      | ![Planned][planned] | [M13.02](../ROADMAP.md#m13-refinements) | [#151](https://github.com/mikepadiernos/plasma-impresario/issues/151)                                                                                                                                                                   |
+| Per-account sync progress and last successful sync                                                         | ![Planned][planned] | [M13.03](../ROADMAP.md#m13-refinements) | [#160](https://github.com/mikepadiernos/plasma-impresario/issues/160)                                                                                                                                                                   |
 
 ### Layouts and regions
 
@@ -166,15 +183,30 @@ Region sizes follow these rules:
 
 ### Account sidebar and header
 
-With two or more accounts, the folder sidebar shows a header for each account
-and the folder tree under the active one; with one account it shows the tree
-alone. Each header shows the account's name and flags an account that needs
-attention. Clicking another account's header switches to that account, like the
-toolbar's account selector; clicking the active account's header collapses or
-expands its folders. The headers take keyboard focus and announce whether the
-folders are shown. Once an account's INBOX count is known, its header shows the
-unread count in bold, for example _Work (3)_, and screen readers announce
-_Work, 3 unread_; background accounts are included.
+With one account, the folder sidebar shows the folder tree alone. With two or
+more accounts
+([#222](https://github.com/mikepadiernos/plasma-impresario/issues/222)),
+accounts are switched in the sidebar; the toolbar has no account selector since
+commit `44d78c4a`:
+
+- A checkable **Unified Inbox** row at the top opens the
+  [Unified Inbox](#unified-inbox) and is bold while it is active. Its tooltip
+  reads _Show the INBOX of all accounts in one list_.
+- Below it, each account has a header, with the folder tree under the active
+  account. Clicking another account's header switches to that account;
+  clicking the active account's header collapses or expands its folders.
+- A header's trailing icon is `dialog-warning` while the account needs
+  attention, and otherwise an arrow showing whether its folders are expanded.
+  The tooltip gives the account's status and unread count.
+- Once an account's INBOX count is known, its header shows the unread count in
+  bold, for example _Work (3)_, and screen readers announce _Work, 3 unread_;
+  background accounts are included.
+- The row and the headers take keyboard focus and announce whether the folders
+  are shown. <kbd>Up</kbd> and <kbd>Down</kbd> move between them and
+  <kbd>Enter</kbd> activates one.
+- <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>PgDown</kbd> and
+  <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>PgUp</kbd> switch to the next or previous
+  account without reconnecting.
 
 **View › Show Header** adds a header region above the columns with the active
 account, the current folder and the account's status when it needs attention.
@@ -198,20 +230,22 @@ the mailbox's UIDVALIDITY before selecting a saved UID.
 
 ### Current embedded panels
 
-Four embedded panels are available. Only Attachments is shown by default, so the
+Six embedded panels are available. Only Attachments is shown by default, so the
 default look matches the classic layout.
 
-| Panel            | Default             | Content                                                                                                                                                                                       | Actions                                                                                  |
-| ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Attachments      | Shown, below reader | The current message's attachments with type icons, names and sizes. Attachments that arrive late, such as after decryption, are added as they appear.                                         | Open, Save As, context menu, drag into the composer                                      |
-| Message Details  | Off, right column   | Subject, From, To, Cc, date, size, folder, read/flagged/replied/forwarded state and the reader's signature and decryption result. Rows without a value are hidden.                            | None                                                                                     |
-| Contacts         | Off, right column   | The From, Reply-To, To and Cc addresses, each listed once with all its roles. Reply-To is listed only when it names other addresses than From.                                                | Write Email, Copy Address, Open in Address Book (only when an address-book plugin loads) |
-| Related Messages | Off, right column   | Messages of the current folder in the same conversation (see [Conversations](#conversations-and-their-subjects)) and other messages from the same sender, newest first, at most 25 per group. | Activating a message selects it in the message list                                      |
+| Panel            | Default             | Content                                                                                                                                                                                                               | Actions                                                                                  |
+| ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Attachments      | Shown, below reader | The current message's attachments with type icons, names and sizes. Attachments that arrive late, such as after decryption, are added as they appear.                                                                 | Open, Save As, context menu, drag into the composer                                      |
+| Message Details  | Off, right column   | Subject, From, To, Cc, date, size, folder, read/flagged/replied/forwarded state and the reader's signature and decryption result. Rows without a value are hidden.                                                    | None                                                                                     |
+| Contacts         | Off, right column   | The From, Reply-To, To and Cc addresses, each listed once with all its roles. Reply-To is listed only when it names other addresses than From.                                                                        | Write Email, Copy Address, Open in Address Book (only when an address-book plugin loads) |
+| Related Messages | Off, right column   | Messages of the current folder in the same conversation (see [Conversations](#conversations-and-their-subjects)) and other messages from the same sender, newest first, at most 25 per group.                         | Activating a message selects it in the message list                                      |
+| Search Results   | Off, right column   | The results of the quick search, so that the message list keeps showing the chosen folder. Sorted by relevance while searching for text, otherwise newest first. See [M05.05](../ROADMAP.md#m05-search-and-indexing). | Opening a result shows it in the reader without leaving the folder                       |
+| My Day           | Off, right column   | Today's events, open tasks and flagged or `$TODO` messages; see [Embedded panels](#embedded-panels). In the footer it shrinks to one line with the next event and the counts of due items.                            | In the footer, the summary opens the whole list as a menu                                |
 
 Each panel has a submenu in **View › Embedded Panels**. Preferences are saved in
 the `Appearance` group of `plasma-impresariorc`, where `<Panel>` is
-`AttachmentPanel`, `MessageDetailsPanel`, `ContactPanel` or
-`RelatedMessagesPanel`:
+`AttachmentPanel`, `MessageDetailsPanel`, `ContactPanel`,
+`RelatedMessagesPanel`, `SearchResultsPanel` or `AgendaPanel`:
 
 | Menu item                                                       | Key                | Default                                                   |
 | --------------------------------------------------------------- | ------------------ | --------------------------------------------------------- |
@@ -220,12 +254,12 @@ the `Appearance` group of `plasma-impresariorc`, where `<Panel>` is
 | **Position:** Below Reader, Left Column, Right Column or Footer | `<Panel>Placement` | Below Reader for Attachments, Right Column for the others |
 
 Panels in one region keep a fixed order (attachments, details, contacts, related
-messages) after the mailbox tree or reader. They follow the message in the
-reader and update when its envelope, flags or structure arrive later. While a
-message is loading they say so; with **Hide When Empty** they stay hidden until
-there is something to show. Without **Hide When Empty**, the Attachments panel
-keeps a stable position and shows _No message selected_, _Loading message…_ or
-_This message has no attachments_.
+messages, search results, My Day) after the mailbox tree or reader. They follow
+the message in the reader and update when its envelope, flags or structure
+arrive later. While a message is loading they say so; with **Hide When Empty**
+they stay hidden until there is something to show. Without **Hide When Empty**,
+the Attachments panel keeps a stable position and shows _No message selected_,
+_Loading message…_ or _This message has no attachments_.
 
 The Attachments panel lists files differently from the message-list paperclip:
 
@@ -252,10 +286,10 @@ the row's tooltip adds the reader's summary, the signing date and details.
 | Result                             | Text                                                                                | Icon               |
 | ---------------------------------- | ----------------------------------------------------------------------------------- | ------------------ |
 | Verification in progress           | _Signed, verifying the signature…_                                                  | `clock`            |
-| Valid, trusted signature           | _Valid signature from <signer>_                                                     | `security-high`    |
-| Valid, untrusted signature         | _Valid signature from <signer>, but the signer is not trusted or is not the sender_ | `security-medium`  |
+| Valid, trusted signature           | _Valid signature from {signer}_                                                     | `security-high`    |
+| Valid, untrusted signature         | _Valid signature from {signer}, but the signer is not trusted or is not the sender_ | `security-medium`  |
 | Signer's key not available         | _Signed with an unknown key, not verified_                                          | `security-medium`  |
-| Bad signature                      | _Invalid signature from <signer>_                                                   | `security-low`     |
+| Bad signature                      | _Invalid signature from {signer}_                                                   | `security-low`     |
 | Verification could not run         | _Signed, but the signature could not be verified_                                   | `dialog-warning`   |
 | No reader result (MIME level only) | _Signed, not verified_                                                              | `document-sign`    |
 | Decryption in progress             | _Encrypted, decrypting…_                                                            | `clock`            |
@@ -266,7 +300,8 @@ the row's tooltip adds the reader's summary, the signing date and details.
 </details>
 
 A message that is both encrypted and signed shows one line for each; the icon
-reflects the signature. Without a signer name, the signer is left out.
+reflects the signature. `{signer}` is the signer's name; without one, it is
+left out.
 
 Inline PGP armor in loaded text is labelled as such but is never verified or
 decrypted, because the reader does not process inline PGP
@@ -312,9 +347,15 @@ that are offline or unavailable while their cached messages stay listed.
 Reading, flagging, moving, deleting, replying, forwarding and notifications use
 the account of each message, so a selection spanning accounts is split per
 account; moving or copying such a selection is refused because folders belong to
-one account. Threads, Group By, quick search and Show Related stay with single
-folders and are disabled meanwhile. Choosing a folder or another account leaves
-the Unified Inbox, and its state is restored at startup
+one account. **View › Group By** works as in a folder: Date, Sender, Subject,
+Tag, Read State and Mailing List group the combined list, and Conversation gives
+a flat list because server threads belong to one folder
+([#532](https://github.com/mikepadiernos/plasma-impresario/issues/532), fixed in
+[PR #535](https://github.com/mikepadiernos/plasma-impresario/pull/535)).
+Threads, quick search, Show Related, Relevance, **Use This View for All
+Folders** and **Reset View for This Folder** stay with single folders and are
+disabled meanwhile. Choosing a folder or another account leaves the Unified
+Inbox, and its state is restored at startup
 ([#223](https://github.com/mikepadiernos/plasma-impresario/issues/223),
 [caveats](../CAVEATS.md#mail-operations)).
 
@@ -380,7 +421,9 @@ selection:
   (<kbd>Shift</kbd>+<kbd>M</kbd>) always marks the selection unread.
 
 Toolbar-sized icons use the theme's `-symbolic` variants when available.
-Per-message hover actions in the list are planned separately.
+In two-line and card rows, the flag and the read-state dot can be clicked to
+toggle them; a read message shows its dot on hover. Other per-row hover actions
+are a [design candidate](#proposed-interface-widgets).
 
 #### Confirmations and the notification bar
 
@@ -757,10 +800,23 @@ See [caveats](../CAVEATS.md#multiple-accounts).
 
 ### Status bar
 
-The status bar below the footer reports IMAP connection activity, offline state,
-network errors and connection or authentication failures. The toolbar's account
-selector flags accounts that need attention, including background accounts.
-Richer per-account and background-task status remains planned.
+The status bar below the footer holds these permanent widgets, each shown
+while it applies:
+
+- a connection label for IMAP activity, offline state, network errors and
+  connection or authentication failures ([#79](https://github.com/mikepadiernos/plasma-impresario/issues/79));
+- an alerts button for background accounts that need attention, which switches
+  to that account; the [sidebar headers](#account-sidebar-and-header) flag
+  them too;
+- an **Activity** button for background sync, scanning and rule activity, also
+  available as **Activity…** ([#113](https://github.com/mikepadiernos/plasma-impresario/issues/113));
+- an **Outbox** button for queued outgoing mail ([#378](https://github.com/mikepadiernos/plasma-impresario/issues/378));
+- a **Sign In…** button when an OAuth account must sign in again;
+- the pending keys of a multi-key command while [Vim mode](../ROADMAP.md#m08-settings-and-workspace-configuration)
+  is on ([#437](https://github.com/mikepadiernos/plasma-impresario/issues/437)).
+
+Per-account sync progress and the last successful sync are
+![Planned][planned] for [M13.03](../ROADMAP.md#m13-refinements) ([#160](https://github.com/mikepadiernos/plasma-impresario/issues/160)).
 
 ## Proposed Plasma Impresario shell
 
@@ -788,14 +844,14 @@ of supporting panels.
 
 ### Panes and placement
 
-| Area                 | Design                                                                                                                                                                                 | Status                                                                                                                                                                                                                                           |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Sidebar panels       | Account groups, folder navigation, saved views and similar navigation panels in either side column.                                                                                    | ![Done][done] folder sidebar ([#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)) and account groups ([#80](https://github.com/mikepadiernos/plasma-impresario/issues/80))                                                      |
-| Main content panes   | Message list and reading pane in the main column, side by side or stacked, preserving account, folder and message context when the arrangement changes.                                | ![Done][done] [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                                                |
-| Embedded panels      | Message metadata, attachments, contacts and similar tools in a side column, below the reader or in the footer. Panels in main-column space preserve the message-list and reader state. | ![Done][done] [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                                                |
-| Sliding and floating | Additional configurable placements outside the five fixed regions, following the Plasma Opus design, with panels rearranged in the customization mode.                                 | ![Planned][planned] M13.02 [#307](https://github.com/mikepadiernos/plasma-impresario/issues/307)                                                                                                                                                 |
-| Header               | Global actions, search, compose, account switcher and connection context.                                                                                                              | ![Done][done] account, folder and status ([#74](https://github.com/mikepadiernos/plasma-impresario/issues/74)); ![Planned][planned] search, compose and switcher in M13.02 [#306](https://github.com/mikepadiernos/plasma-impresario/issues/306) |
-| Footer and status    | Sync progress, errors and background-work status.                                                                                                                                      | ![Done][done] connection status ([#79](https://github.com/mikepadiernos/plasma-impresario/issues/79)); ![Planned][planned] sync and task status                                                                                                  |
+| Area                 | Design                                                                                                                                                                                 | Status                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sidebar panels       | Account groups, folder navigation, saved views and similar navigation panels in either side column.                                                                                    | ![Exists][exists] folder sidebar ([#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)) and account groups ([#80](https://github.com/mikepadiernos/plasma-impresario/issues/80))                                                                                                                                                                                                                                                |
+| Main content panes   | Message list and reading pane in the main column, side by side or stacked, preserving account, folder and message context when the arrangement changes.                                | ![Exists][exists] [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                                                                                                                                                                                                                                          |
+| Embedded panels      | Message metadata, attachments, contacts and similar tools in a side column, below the reader or in the footer. Panels in main-column space preserve the message-list and reader state. | ![Exists][exists] [#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)                                                                                                                                                                                                                                                                                                                                                          |
+| Sliding and floating | Additional configurable placements outside the five fixed regions, following the Plasma Opus design, with panels rearranged in the customization mode.                                 | ![Planned][planned] [M13.02](../ROADMAP.md#m13-refinements) [#307](https://github.com/mikepadiernos/plasma-impresario/issues/307)                                                                                                                                                                                                                                                                                                              |
+| Header               | Global actions, search, compose, account switcher and connection context.                                                                                                              | ![Exists][exists] account, folder and status ([#74](https://github.com/mikepadiernos/plasma-impresario/issues/74)); ![Planned][planned] search, compose and switcher in [M13.02](../ROADMAP.md#m13-refinements) [#306](https://github.com/mikepadiernos/plasma-impresario/issues/306)                                                                                                                                                          |
+| Footer and status    | Sync progress, errors and background-work status.                                                                                                                                      | ![Exists][exists] connection status ([#79](https://github.com/mikepadiernos/plasma-impresario/issues/79)), activity ([#113](https://github.com/mikepadiernos/plasma-impresario/issues/113)) and outbox ([#378](https://github.com/mikepadiernos/plasma-impresario/issues/378)); ![Planned][planned] per-account sync progress in [M13.03](../ROADMAP.md#m13-refinements) [#160](https://github.com/mikepadiernos/plasma-impresario/issues/160) |
 
 ### Embedded panels
 
@@ -804,23 +860,23 @@ in focus. Each can be turned off from **View › Embedded Panels** and can hide
 itself while it has nothing to show. Hiding must not move focus or selection,
 and a hidden panel's size is restored when it returns.
 
-- ![Done][done] **Attachments, Message Details, Contacts and Related
+- ![Exists][exists] **Attachments, Message Details, Contacts and Related
   Messages:** merged in M02
   ([#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)); see
   [Current embedded panels](#current-embedded-panels). The real Plasma session
   check is [#315](https://github.com/mikepadiernos/plasma-impresario/issues/315)
   and the open caveat is
   [#264](https://github.com/mikepadiernos/plasma-impresario/issues/264).
-- ![Done][done] **Verified security in Message
+- ![Exists][exists] **Verified security in Message
   Details** ([M04, #303](https://github.com/mikepadiernos/plasma-impresario/issues/303)).
-- ![Done][done] **Panel extensions:** related messages from the server and
+- ![Exists][exists] **Panel extensions:** related messages from the server and
   across folders ([M05.01,
   #302](https://github.com/mikepadiernos/plasma-impresario/issues/302)), a
   Search Results panel ([M05.05,
   #348](https://github.com/mikepadiernos/plasma-impresario/issues/348)) and
   address-book details ([M06.04,
   #305](https://github.com/mikepadiernos/plasma-impresario/issues/305)).
-- ![Done][done] **My Day / Agenda** ([M06.04,
+- ![Exists][exists] **My Day / Agenda** ([M06.04,
   #304](https://github.com/mikepadiernos/plasma-impresario/issues/304)): a daily
   overview beside the mail workflow, described below. See
   [caveat #465](../CAVEATS.md#my-day-calendars-and-follow-up-mail).
@@ -844,11 +900,10 @@ The day boundary follows the system time zone and updates at midnight. The panel
 does not create or edit calendar data; editing hands off to the KDE PIM
 application.
 
-Save panel placement, visibility, sizes and focus with the layout. Provide
-keyboard access and clear context for actions, and preserve drafts and selection
-when panels are moved or hidden. Saved views, workspace context and rich status
-surfaces remain planned. Evolve the working mailbox/list/reader flow without
-losing existing behavior.
+![Decided][decided] Save panel placement, visibility, sizes and focus with the
+layout. Provide keyboard access and clear context for actions, and preserve
+drafts and selection when panels are moved or hidden. Evolve the working
+mailbox, list and reader flow without losing existing behavior.
 
 ### Optional tabs
 
@@ -881,7 +936,7 @@ single-workspace shell without a tab bar.
 
 > [!NOTE]
 >
-> Planned for M13.02
+> ![Planned][planned] for [M13.02](../ROADMAP.md#m13-refinements)
 > ([#151](https://github.com/mikepadiernos/plasma-impresario/issues/151)). Today
 > the existing Navigation toolbar docks at the left window edge and the menu bar
 > is hidden by default.
@@ -915,14 +970,16 @@ This toolbar is separate from movable sidebar panels. See the
 
 > [!NOTE]
 >
-> M09 ([#10](https://github.com/mikepadiernos/plasma-impresario/issues/10)) is
-> in Development: the rename
-> ([#221](https://github.com/mikepadiernos/plasma-impresario/issues/221)) is
-> merged and branding and visual language
-> ([#269](https://github.com/mikepadiernos/plasma-impresario/issues/269)) has
-> started. None of the theme options below is implemented; row density and
-> message rows are the only appearance options available today. See the
-> [M09 roadmap](../ROADMAP.md#m09-themes-and-branding-foundation).
+> ![Exists][exists] Implemented in M09
+> ([#10](https://github.com/mikepadiernos/plasma-impresario/issues/10), merged
+> in [PR #504](https://github.com/mikepadiernos/plasma-impresario/pull/504)):
+> color presets and KDE color schemes, an app-local accent and color editor,
+> blur, opacity and corner radius, divider and tree-line styles, the card
+> layout, account and folder colors, font and spacing overrides, reduced motion,
+> theme profiles with import and export, an optional Qt Style Sheet and
+> per-workspace appearance. See the
+> [M09 roadmap](../ROADMAP.md#m09-themes-and-branding-foundation). The rules
+> below govern those options and later appearance work.
 
 Appearance options adapt the [Plasma Opus themes
 milestone](https://github.com/mikepadiernos/plasma-opus/blob/main/docs/ROADMAP.md#m17-themes)
@@ -942,16 +999,18 @@ to mail.
 
 > [!NOTE]
 >
-> Built in M03
-> ([#87](https://github.com/mikepadiernos/plasma-impresario/issues/87)) without
-> preview text or contact images. **View › Message Rows** chooses Two Lines,
-> the default, or the single-line Columns, and Two Lines can show the sender's
-> initials. Both follow the
-> [compact or comfortable density](#row-density-and-restored-selection), and
-> the dense processing layout switches to Columns. In the Unified Inbox
-> ([#223](https://github.com/mikepadiernos/plasma-impresario/issues/223)),
-> Two Lines names each message's account, and Columns show it in the row's
-> tooltip; see the [caveats](../CAVEATS.md#mail-operations).
+> ![Exists][exists] Built in M03
+> ([#87](https://github.com/mikepadiernos/plasma-impresario/issues/87)) and
+> extended with cards in M09
+> ([#285](https://github.com/mikepadiernos/plasma-impresario/issues/285)),
+> without preview text or contact images. **View › Message Rows** chooses Two
+> Lines, the default, Cards or the single-line Columns, and Two Lines can show
+> the sender's initials. All follow the
+> [compact or comfortable density](#row-density-and-restored-selection), and the
+> dense processing layout switches to Columns. In the Unified Inbox
+> ([#223](https://github.com/mikepadiernos/plasma-impresario/issues/223)), Two
+> Lines names each message's account, and Columns show it in the row's tooltip;
+> see the [caveats](../CAVEATS.md#mail-operations).
 
 An Aqua Mail-inspired, multi-line message list is the target presentation,
 adapted to a keyboard- and mouse-driven Plasma desktop. Each row emphasizes the
@@ -987,8 +1046,10 @@ proposed Impresario behaviors, not claims about the current client.
 > added grouped settings, the Compact, Comfortable and Focus layouts, reading
 > settings per account and folder, notification settings and the optional Vim
 > mode, alongside per-account identities, plain-text signatures and the
-> composer's account selector. Per-surface text sizing, gestures, rich-text
-> signatures and sync schedules are not implemented.
+> composer's account selector. M09 added fonts per surface: message list,
+> folder tree, message headers, plain-text messages, tabs and status bar
+> ([#291](https://github.com/mikepadiernos/plasma-impresario/issues/291)).
+> Gestures, rich-text signatures and sync schedules are not implemented.
 
 Aqua Mail's customization patterns are adapted to the Plasma desktop rather
 than copied from its mobile interface:
@@ -1056,7 +1117,7 @@ completion criteria:
 
 > [!NOTE]
 >
-> Tracked in M13.07
+> ![Planned][planned] in [M13.07](../ROADMAP.md#m13-refinements)
 > ([#185](https://github.com/mikepadiernos/plasma-impresario/issues/185)); not
 > implemented beyond the inherited Trojitá actions **Mark as Junk**
 > (<kbd>J</kbd>) and **Mark as Not Junk** (<kbd>Shift</kbd>+<kbd>J</kbd>),
@@ -1092,24 +1153,24 @@ desktop and panel widget proposals. They adapt ideas from the
 [inspirations](inspirations.md) and are design candidates unless marked
 otherwise.
 
-| Widget                         | Design                                                                                                | Inspired by             | Status                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Search                         | Search the current folder or selected accounts, with visible scope, filters and saved searches.       | Vivaldi Mail, Aqua Mail | ![Done][done] per-account saved searches ([#76](https://github.com/mikepadiernos/plasma-impresario/issues/76)); ![Planned][planned] cross-account scope, index and virtual folders in [M05](../ROADMAP.md#m05-search-and-indexing)                                                                                                                       |
-| Account and folder navigation  | Account groups, folder hierarchy and unread counts with clear account context.                        | Trojitá, Aqua Mail      | ![Done][done] account selector, counts, special folders and folder picker ([#37](https://github.com/mikepadiernos/plasma-impresario/issues/37)) and account groups ([#80](https://github.com/mikepadiernos/plasma-impresario/issues/80))                                                                                                                 |
-| Unified inbox                  | Combine selected accounts while identifying each message's source and keeping actions account-aware.  | Vivaldi Mail            | ![Done][done] INBOX of selected accounts with account labels and account-aware actions ([#223](https://github.com/mikepadiernos/plasma-impresario/issues/223)); ![Planned][planned] other folders and threads                                                                                                                                            |
-| Message list and quick actions | Sender, subject, date and unread state with accessible archive, move, flag and delete actions.        | Aqua Mail, The Bat!     | ![Done][done] [quick actions](#mail-operations), recent destinations ([#83](https://github.com/mikepadiernos/plasma-impresario/issues/83)) and [compact rows](#message-list-presentation) ([#87](https://github.com/mikepadiernos/plasma-impresario/issues/87)); ![Planned][planned] hover actions                                                       |
-| Filters and sorting            | Active filters, sort order and threading, without obscuring the current folder or selection.          | Vivaldi Mail, The Bat!  | ![Done][done] [quick filters, grouping, relevance sort and per-folder views](#mail-operations) ([#38](https://github.com/mikepadiernos/plasma-impresario/issues/38), [#85](https://github.com/mikepadiernos/plasma-impresario/issues/85), [#90](https://github.com/mikepadiernos/plasma-impresario/issues/90)); ![Planned][planned] tag and date filters |
-| Conversation reader            | Message content, metadata, quoted text and reply actions in a focused reading pane.                   | Trojitá, Aqua Mail      | ![Done][done] [reader actions](#reader-actions), [reading and triage](#reading-and-triage) and conversation navigation in M04 ([#39](https://github.com/mikepadiernos/plasma-impresario/issues/39), [#40](https://github.com/mikepadiernos/plasma-impresario/issues/40), [#91](https://github.com/mikepadiernos/plasma-impresario/issues/91))            |
-| Compose and recipients         | Identity selection, recipient entry, drafts and sending feedback.                                     | Trojitá, Kontact        | ![Done][done] [account-aware composing](#accounts-in-reading-and-composing) and live failed-send recovery in M04 ([#41](https://github.com/mikepadiernos/plasma-impresario/issues/41), [#224](https://github.com/mikepadiernos/plasma-impresario/issues/224)); ![Needs verification][needs-verification] SMTP submission                                 |
-| Attachments                    | File names, sizes, loading progress and safe open or save actions.                                    | Aqua Mail, The Bat!     | ![Done][done] [Attachments panel](#current-embedded-panels) ([#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)) and reader attachment chip ([#39](https://github.com/mikepadiernos/plasma-impresario/issues/39))                                                                                                                       |
-| My Day / Agenda                | Today's events, due tasks and flagged or follow-up mail in an embedded panel.                         | ePim, Kontact           | ![Done][done] M06.04 ([#304](https://github.com/mikepadiernos/plasma-impresario/issues/304))                                                                                                                                                                                                                                                             |
-| Connection and task status     | Account state, sync progress, errors and actionable recovery without interrupting reading.            | KDE, Kontact            | ![Done][done] connection status; ![Planned][planned] sync and task progress                                                                                                                                                                                                                                                                              |
-| Rules and bulk actions         | Inspect rule conditions and apply operations to selected messages with progress and failure feedback. | The Bat!                | ![Done][done] [batch feedback, Select Similar and dense layout](#mail-operations) ([#84](https://github.com/mikepadiernos/plasma-impresario/issues/84), [#88](https://github.com/mikepadiernos/plasma-impresario/issues/88)); ![Planned][planned] rules in M07                                                                                           |
-| Workspace and productivity     | Optional account/workspace, contact and scheduling entry points when integrations are available.      | ePim, Kontact           | ![Planned][planned] M08                                                                                                                                                                                                                                                                                                                                  |
+| Widget                         | Design                                                                                                | Inspired by             | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Search                         | Search the current folder or selected accounts, with visible scope, filters and saved searches.       | Vivaldi Mail, Aqua Mail | ![Exists][exists] scoped search, saved searches as virtual folders, an opt-in local index and the Search Results panel in [M05](../ROADMAP.md#m05-search-and-indexing) ([#324](https://github.com/mikepadiernos/plasma-impresario/issues/324))                                                                                                                                                                                                                                 |
+| Account and folder navigation  | Account groups, folder hierarchy and unread counts with clear account context.                        | Trojitá, Aqua Mail      | ![Exists][exists] [sidebar account headers](#account-sidebar-and-header) with unread counts, special folders and folder picker ([#37](https://github.com/mikepadiernos/plasma-impresario/issues/37)) and account groups ([#80](https://github.com/mikepadiernos/plasma-impresario/issues/80))                                                                                                                                                                                  |
+| Unified inbox                  | Combine selected accounts while identifying each message's source and keeping actions account-aware.  | Vivaldi Mail            | ![Exists][exists] INBOX of selected accounts with account labels, account-aware actions and Group By ([#223](https://github.com/mikepadiernos/plasma-impresario/issues/223), [PR #535](https://github.com/mikepadiernos/plasma-impresario/pull/535)); ![Recommended][recommended] other folders and server threads                                                                                                                                                             |
+| Message list and quick actions | Sender, subject, date and unread state with accessible archive, move, flag and delete actions.        | Aqua Mail, The Bat!     | ![Exists][exists] [quick actions](#mail-operations), recent destinations ([#83](https://github.com/mikepadiernos/plasma-impresario/issues/83)), [two-line, card and column rows](#message-list-presentation) ([#87](https://github.com/mikepadiernos/plasma-impresario/issues/87), [#285](https://github.com/mikepadiernos/plasma-impresario/issues/285)) and clickable flag and read markers; ![Recommended][recommended] other hover actions                                 |
+| Filters and sorting            | Active filters, sort order and threading, without obscuring the current folder or selection.          | Vivaldi Mail, The Bat!  | ![Exists][exists] [quick filters, grouping, relevance sort and per-folder views](#mail-operations) ([#38](https://github.com/mikepadiernos/plasma-impresario/issues/38), [#85](https://github.com/mikepadiernos/plasma-impresario/issues/85), [#90](https://github.com/mikepadiernos/plasma-impresario/issues/90)); ![Recommended][recommended] tag and date quick filters (dates are searchable with the [M05 query syntax](../ROADMAP.md#m05-search-and-indexing))           |
+| Conversation reader            | Message content, metadata, quoted text and reply actions in a focused reading pane.                   | Trojitá, Aqua Mail      | ![Exists][exists] [reader actions](#reader-actions), [reading and triage](#reading-and-triage) and conversation navigation in M04 ([#39](https://github.com/mikepadiernos/plasma-impresario/issues/39), [#40](https://github.com/mikepadiernos/plasma-impresario/issues/40), [#91](https://github.com/mikepadiernos/plasma-impresario/issues/91))                                                                                                                              |
+| Compose and recipients         | Identity selection, recipient entry, drafts and sending feedback.                                     | Trojitá, Kontact        | ![Exists][exists] [account-aware composing](#accounts-in-reading-and-composing) and live failed-send recovery in M04 ([#41](https://github.com/mikepadiernos/plasma-impresario/issues/41), [#224](https://github.com/mikepadiernos/plasma-impresario/issues/224)); ![Needs verification][needs-verification] SMTP submission                                                                                                                                                   |
+| Attachments                    | File names, sizes, loading progress and safe open or save actions.                                    | Aqua Mail, The Bat!     | ![Exists][exists] [Attachments panel](#current-embedded-panels) ([#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)) and reader attachment chip ([#39](https://github.com/mikepadiernos/plasma-impresario/issues/39))                                                                                                                                                                                                                                         |
+| My Day / Agenda                | Today's events, due tasks and flagged or follow-up mail in an embedded panel.                         | ePim, Kontact           | ![Exists][exists] M06.04 ([#304](https://github.com/mikepadiernos/plasma-impresario/issues/304))                                                                                                                                                                                                                                                                                                                                                                               |
+| Connection and task status     | Account state, sync progress, errors and actionable recovery without interrupting reading.            | KDE, Kontact            | ![Exists][exists] connection status, Activity window ([#113](https://github.com/mikepadiernos/plasma-impresario/issues/113)) and Outbox ([#378](https://github.com/mikepadiernos/plasma-impresario/issues/378)); ![Planned][planned] per-account sync progress in [M13.03](../ROADMAP.md#m13-refinements) ([#160](https://github.com/mikepadiernos/plasma-impresario/issues/160))                                                                                              |
+| Rules and bulk actions         | Inspect rule conditions and apply operations to selected messages with progress and failure feedback. | The Bat!                | ![Exists][exists] [batch feedback, Select Similar and dense layout](#mail-operations) ([#84](https://github.com/mikepadiernos/plasma-impresario/issues/84), [#88](https://github.com/mikepadiernos/plasma-impresario/issues/88)) and [mail rules](../ROADMAP.md#m07-output-notifications-and-rules-automation) with match preview ([#46](https://github.com/mikepadiernos/plasma-impresario/issues/46), [#112](https://github.com/mikepadiernos/plasma-impresario/issues/112)) |
+| Workspace and productivity     | Optional account/workspace, contact and scheduling entry points when integrations are available.      | ePim, Kontact           | ![Exists][exists] workspaces, optional productivity integrations and tabs in [M08](../ROADMAP.md#m08-settings-and-workspace-configuration) ([#48](https://github.com/mikepadiernos/plasma-impresario/issues/48), [#246](https://github.com/mikepadiernos/plasma-impresario/issues/246))                                                                                                                                                                                        |
 
 ## Interaction and accessibility
 
-![Done][done] Implemented, with offscreen tests only
+![Exists][exists] Implemented, with offscreen tests only
 ([#80](https://github.com/mikepadiernos/plasma-impresario/issues/80),
 [#92](https://github.com/mikepadiernos/plasma-impresario/issues/92)):
 
@@ -1117,14 +1178,13 @@ otherwise.
   <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>PgUp</kbd> switch to the next or previous
   account without reconnecting.
 - <kbd>F6</kbd> and <kbd>Shift</kbd>+<kbd>F6</kbd> cycle focus between the
-  account switcher, folder tree, quick search, message list, reader and each
-  shown embedded panel, skipping hidden panes. The quick search comes just
-  before the message list
-  ([#349](https://github.com/mikepadiernos/plasma-impresario/issues/349)).
-  The order follows the screen: the header first,
-  then each column from the leading side, top to bottom, then the footer. It
-  mirrors in right-to-left layouts and follows the folder tree and panel
-  placement.
+  header while it is shown, the folder sidebar, quick search, message list,
+  reader and each shown embedded panel, skipping hidden panes. The quick search
+  comes just before the message list
+  ([#349](https://github.com/mikepadiernos/plasma-impresario/issues/349)). The
+  order follows the screen: the header first, then each column from the leading
+  side, top to bottom, then the footer. It mirrors in right-to-left layouts and
+  follows the folder tree and panel placement.
 - <kbd>Escape</kbd> in the reader, the reader's action bar or an embedded panel
   returns focus to the message list; in One At a Time it first goes back to the
   list. The find bar and the quick search keep their own <kbd>Escape</kbd>.
@@ -1152,7 +1212,11 @@ otherwise.
 The **Compact**, **Wide** and **One At a Time** layouts arrange panes; the
 separate **Row Density** menu sets compact or comfortable row spacing. A
 **Focus** layout preset in the settings hides the side regions to focus on
-reading (M08); it is validated in M13.02.
+reading (M08,
+[#118](https://github.com/mikepadiernos/plasma-impresario/issues/118)); its
+validation at narrow sizes is ![Planned][planned] for
+[M13.02](../ROADMAP.md#m13-refinements)
+([#153](https://github.com/mikepadiernos/plasma-impresario/issues/153)).
 
 Prototype each density with realistic mail data and long folder names. Preserve
 saved splitter sizes where practical, and test keyboard navigation and message
@@ -1169,8 +1233,8 @@ selection while switching layouts.
 
 [decided]: https://img.shields.io/badge/Decided-1a7f37
 [done]: https://img.shields.io/badge/Done-1a7f37
+[exists]: https://img.shields.io/badge/Exists-1a7f37
 [in-progress]: https://img.shields.io/badge/In_progress-9a6700
-[limitation]: https://img.shields.io/badge/Limitation-bc4c00
 [needs-verification]: https://img.shields.io/badge/Needs_verification-0969da
 [planned]: https://img.shields.io/badge/Planned-6e7781
 [recommended]: https://img.shields.io/badge/Recommended-1b7c83

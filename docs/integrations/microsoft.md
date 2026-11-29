@@ -7,16 +7,19 @@
 **[Integrations](README.md)** · **[KDE Plasma](kde-plasma.md)** ·
 **[Plasma Opus](plasma-opus.md)**
 
-This guide plans how Plasma Impresario supports Outlook.com, Microsoft 365 and
-Exchange Server accounts: sign-in, mail, calendar, contacts, tasks and files.
-Apart from OAuth sign-in for IMAP and SMTP, everything here is planned. The work
-is tracked in [M15: Microsoft accounts and
+This guide is the source of truth for how Plasma Impresario supports
+Outlook.com, Microsoft 365 and Exchange Server accounts: sign-in, mail,
+calendar, contacts, tasks and files. Apart from OAuth sign-in for IMAP and
+SMTP, everything here is planned in [M15: Microsoft accounts and
 Exchange](../ROADMAP.md#m15-microsoft-accounts-and-exchange)
-([#388](https://github.com/mikepadiernos/plasma-impresario/issues/388)), which is
-in the Backlog as of 2026-11-25.
+([#388](https://github.com/mikepadiernos/plasma-impresario/issues/388)). As of
+2026-11-29, M15 is in the Backlog and blocked on the app registration
+([#396](https://github.com/mikepadiernos/plasma-impresario/issues/396)); see
+[pending tasks](../TODO.md#m15-microsoft-milestone).
 
 Legend: ![Done][done] · ![Decided][decided] · ![Recommended][recommended] ·
-![Needs verification][needs-verification] · ![Planned][planned]
+![Needs verification][needs-verification] · ![Blocked][blocked] ·
+![Planned][planned]
 
 ## Contents
 
@@ -34,15 +37,16 @@ Legend: ![Done][done] · ![Decided][decided] · ![Recommended][recommended] ·
 
 ## Status
 
-| Area                               | Status                                    | Today                                                                                                                                              | Roadmap                                                                      |
-| ---------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Sign-in and consent                | ![Needs verification][needs-verification] | OAuth for IMAP and SMTP through the `common` tenant ([#218](https://github.com/mikepadiernos/plasma-impresario/issues/218)); no built-in client ID | M15.01 [#389](https://github.com/mikepadiernos/plasma-impresario/issues/389) |
-| Outlook.com and Microsoft 365 mail | ![Needs verification][needs-verification] | IMAP and SMTP with XOAUTH2; not yet verified with a real account ([#317](https://github.com/mikepadiernos/plasma-impresario/issues/317))           | M15.02 [#390](https://github.com/mikepadiernos/plasma-impresario/issues/390) |
-| Exchange Server                    | ![Planned][planned]                       | Works only where the server offers IMAP and SMTP with a supported sign-in                                                                          | M15.03 [#391](https://github.com/mikepadiernos/plasma-impresario/issues/391) |
-| Calendar and scheduling            | ![Planned][planned]                       | Not in Plasma Impresario; KDE PIM's Microsoft 365 (Graph) resource syncs it for KDE apps from KDE Gear 26.12                                       | M15.04 [#392](https://github.com/mikepadiernos/plasma-impresario/issues/392) |
-| Contacts and address book          | ![Planned][planned]                       | Not in Plasma Impresario; personal contacts sync through the same KDE PIM resource                                                                 | M15.05 [#393](https://github.com/mikepadiernos/plasma-impresario/issues/393) |
-| Tasks and files                    | ![Planned][planned]                       | Not in Plasma Impresario; KDE PIM's Graph resource syncs Microsoft To Do, and no KDE component covers OneDrive                                     | M15.06 [#394](https://github.com/mikepadiernos/plasma-impresario/issues/394) |
-| KDE, privacy and tests             | ![Planned][planned]                       | Limitations are recorded in [OAuth caveats](../CAVEATS.md#oauth-sign-in) ([#362](https://github.com/mikepadiernos/plasma-impresario/issues/362))   | M15.07 [#395](https://github.com/mikepadiernos/plasma-impresario/issues/395) |
+| Area                                  | Status                                    | Current behavior                                                                                                                                                                                                       | Roadmap                                                                      |
+| ------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [App registration](#app-registration) | ![Blocked][blocked]                       | No client ID is built in; registering needs the maintainer's Microsoft account ([pending tasks](../TODO.md#m15-microsoft-milestone))                                                                                   | M15.01 [#396](https://github.com/mikepadiernos/plasma-impresario/issues/396) |
+| Sign-in and consent                   | ![Needs verification][needs-verification] | OAuth for IMAP and SMTP through the `common` tenant ([#218](https://github.com/mikepadiernos/plasma-impresario/issues/218)); no built-in client ID                                                                     | M15.01 [#389](https://github.com/mikepadiernos/plasma-impresario/issues/389) |
+| Outlook.com and Microsoft 365 mail    | ![Needs verification][needs-verification] | IMAP and SMTP with XOAUTH2; not yet tried with a real account, which [M14](../ROADMAP.md#m14-real-plasma-session-verification) covers ([#317](https://github.com/mikepadiernos/plasma-impresario/issues/317), Defined) | M15.02 [#390](https://github.com/mikepadiernos/plasma-impresario/issues/390) |
+| Exchange Server                       | ![Planned][planned]                       | Works only where the server offers IMAP and SMTP with a supported sign-in                                                                                                                                              | M15.03 [#391](https://github.com/mikepadiernos/plasma-impresario/issues/391) |
+| Calendar and scheduling               | ![Planned][planned]                       | Not in Plasma Impresario; KDE PIM's Microsoft 365 (Graph) resource syncs it for KDE apps from KDE Gear 26.12                                                                                                           | M15.04 [#392](https://github.com/mikepadiernos/plasma-impresario/issues/392) |
+| Contacts and address book             | ![Planned][planned]                       | Not in Plasma Impresario; personal contacts sync through the same KDE PIM resource                                                                                                                                     | M15.05 [#393](https://github.com/mikepadiernos/plasma-impresario/issues/393) |
+| Tasks and files                       | ![Planned][planned]                       | Not in Plasma Impresario; KDE PIM's Graph resource syncs Microsoft To Do, and no KDE component covers OneDrive                                                                                                         | M15.06 [#394](https://github.com/mikepadiernos/plasma-impresario/issues/394) |
+| KDE, privacy and tests                | ![Planned][planned]                       | Limitations are recorded in [OAuth caveats](../CAVEATS.md#oauth-sign-in) ([#362](https://github.com/mikepadiernos/plasma-impresario/issues/362), in Review)                                                            | M15.07 [#395](https://github.com/mikepadiernos/plasma-impresario/issues/395) |
 
 ## Account types
 
@@ -182,7 +186,7 @@ lessons applied:
 
 | Step        | Owner                                     | Status                                                                                                                                    | Plan                                                                                                                                                                       |
 | ----------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Register | Project maintainer                        | ![Planned][planned] [#396](https://github.com/mikepadiernos/plasma-impresario/issues/396)                                                 | One "Plasma Impresario" registration for any work or school account and personal accounts, in a work or school tenant with a project domain, with the permissions above    |
+| 1. Register | Project maintainer                        | ![Blocked][blocked] [#396](https://github.com/mikepadiernos/plasma-impresario/issues/396)                                                 | One "Plasma Impresario" registration for any work or school account and personal accounts, in a work or school tenant with a project domain, with the permissions above    |
 | 2. Ship     | Release builds and distributions          | ![Planned][planned] The build option exists; no client ID is set                                                                          | Release builds set `IMPRESARIO_OAUTH_MICROSOFT_CLIENT_ID`; distributions may build with their own registration                                                             |
 | 3. Override | Administrators and users                  | ![Done][done] Client ID · ![Planned][planned] Tenant ([#397](https://github.com/mikepadiernos/plasma-impresario/issues/397)) and defaults | A per-account client ID and tenant in the account settings, plus system-wide KConfig defaults for managed desktops, for organizations that require their own registration  |
 | 4. Verify   | An organization that can hold the account | ![Planned][planned]                                                                                                                       | Ask KDE e.V. to host or verify the app; otherwise verify it once a legal entity for the project exists. Until then, document how administrators approve the unverified app |
@@ -306,6 +310,7 @@ EWS or Autodiscover tests below exist yet.
 | `akonadi-microsoft365` | ![Recommended][recommended] 2026-11-27                  | Use it in three ways: as the development line of the Graph client code that M15 copies, tracking its fixes before they reach KDE Gear; at run time through its `akonadi_graph_resource` agent for calendars, contacts and To Do; and as a reference for the registration guide and live tests. Mail does not depend on it, and Plasma Impresario's own client covers the directory and shared mailboxes. See [Lessons](#lessons-from-kdes-graph-resource). |
 
 [akonadi-microsoft365]: https://github.com/mzilinski/akonadi-microsoft365
+[blocked]: https://img.shields.io/badge/Blocked-cf222e
 [decided]: https://img.shields.io/badge/Decided-1a7f37
 [done]: https://img.shields.io/badge/Done-1a7f37
 [needs-verification]: https://img.shields.io/badge/Needs_verification-0969da

@@ -1,11 +1,50 @@
-# Refactor plan: consistency, complexity, and edge-case hardening
+# Refactor plan: consistency, complexity and edge-case hardening
 
 **[Documentation](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
 **[Pending tasks](../TODO.md)** · **[Caveats](../CAVEATS.md)** ·
-**[Edge cases](../EDGE.md)** · **[Milestone review (M01–M12)](m01-m12-review.md)** ·
-**[Issue drafts](refactor-issue-drafts.md)**
+**[Edge cases](../EDGE.md)** ·
+**[Milestone review (M01–M12)](m01-m12-review.md)** ·
+**[Refactor issues](refactor-issue-drafts.md)**
 
-Plan snapshot recorded on 2026-11-28.
+This page explains the phased refactor that came out of the
+[M01–M12 review](m01-m12-review.md): its goals, phases and exit criteria. The
+GitHub issues are the source of truth for status, and
+[TODO](../TODO.md#refactor-work) for blockers.
+
+Plan recorded on 2026-11-28; issue links, statuses and progress verified as of
+2026-11-29.
+
+**Legend:** ![Defined][defined] board status of every refactor issue ·
+![In progress][in-progress] work merged, phase not finished ·
+![Planned][planned] not started
+
+> [!NOTE]
+> No phase is complete. Phase 1 work has merged, but
+> [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) and the
+> tracking issue are still in Defined; the board move is a
+> [pending board action](../TODO.md#pending-board-actions).
+
+## Contents
+
+- [Goal](#goal)
+- [Scope](#scope)
+- [Non-goals](#non-goals)
+- [Delivery approach](#delivery-approach)
+- [Phases at a glance](#phases-at-a-glance)
+- [Phase 0: Baseline and guardrails](#phase-0-baseline-and-guardrails)
+- [Phase 1: MainWindow decomposition](#phase-1-mainwindow-decomposition)
+- [Phase 2: ComposeWidget decomposition](#phase-2-composewidget-decomposition)
+- [Phase 3: IMAP task lifecycle
+  hardening](#phase-3-imap-task-lifecycle-hardening)
+- [Phase 4: Parser response-code
+  hardening](#phase-4-parser-response-code-hardening)
+- [Phase 5: Consistency modernization in touched
+  code](#phase-5-consistency-modernization-in-touched-code)
+- [Phase 6: Edge-case and real-session closure
+  (M14)](#phase-6-edge-case-and-real-session-closure-m14)
+- [Progress](#progress)
+- [Execution model](#execution-model)
+- [Success metrics](#success-metrics)
 
 ## Goal
 
@@ -18,17 +57,18 @@ completion semantics.
 Prioritized targets from current code and documentation state:
 
 1. `src/Gui/Window.cpp` and `src/Gui/ComposeWidget.cpp` decomposition.
-2. IMAP lifecycle/task hotspots (especially `KeepMailboxOpenTask` and related
-   model coordination).
+2. IMAP lifecycle and task hotspots, especially `KeepMailboxOpenTask` and
+   related model coordination.
 3. Parser response-code hardening for unimplemented or assert-only paths.
 4. Consistency modernization in touched code (`Q_FOREACH`, string-based
    `SIGNAL`/`SLOT`, bounded debt markers).
 5. Edge-case coverage uplift tied to caveat-heavy areas.
-6. Real-session validation closure path aligned with M15.
+6. Real-session validation closure path aligned with
+   [M14](../ROADMAP.md#m14-real-plasma-session-verification).
 
 ## Non-goals
 
-- Do not mark roadmap features complete via refactor-only work.
+- Do not mark roadmap features complete through refactor-only work.
 - Do not rewrite working subsystems wholesale.
 - Do not backport broad stylistic churn that obscures behavior changes.
 
@@ -37,95 +77,143 @@ Prioritized targets from current code and documentation state:
 Execute in small, reviewable increments. Each phase should ship independent
 behavior-preserving refactors before behavior changes.
 
----
+## Phases at a glance
 
-## Phase 0 — Baseline and guardrails (1 sprint)
+Tracking issue:
+[#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)
+![Defined][defined]. The [refactor issue index](refactor-issue-drafts.md)
+lists the issue titles.
+
+| Phase                                                                                    | Issue                                                                                   | Estimate    | Board               | Work                                                                                                                     |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| [0: Baseline and guardrails](#phase-0-baseline-and-guardrails)                           | None (tracked on [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) | 1 sprint    | —                   | ![In progress][in-progress] Guardrails merged; baseline not yet posted                                                   |
+| [1: MainWindow decomposition](#phase-1-mainwindow-decomposition)                         | [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)                   | 2–3 sprints | ![Defined][defined] | ![In progress][in-progress] First slice merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) |
+| [2: ComposeWidget decomposition](#phase-2-composewidget-decomposition)                   | [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)                   | 2 sprints   | ![Defined][defined] | ![Planned][planned]                                                                                                      |
+| [3: IMAP task lifecycle hardening](#phase-3-imap-task-lifecycle-hardening)               | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)                   | 2 sprints   | ![Defined][defined] | ![Planned][planned]                                                                                                      |
+| [4: Parser response-code hardening](#phase-4-parser-response-code-hardening)             | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)                   | 1–2 sprints | ![Defined][defined] | ![Planned][planned]                                                                                                      |
+| [5: Consistency modernization](#phase-5-consistency-modernization-in-touched-code)       | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)                   | Continuous  | ![Defined][defined] | ![Planned][planned]                                                                                                      |
+| [6: Edge-case and real-session closure](#phase-6-edge-case-and-real-session-closure-m14) | [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)                   | —           | ![Defined][defined] | ![Planned][planned]                                                                                                      |
+
+```mermaid
+flowchart TD
+    P0[Phase 0: baseline and guardrails] --> P1[Phase 1: MainWindow #519]
+    P0 --> P2[Phase 2: ComposeWidget #520]
+    P1 --> P3[Phase 3: IMAP lifecycle #521]
+    P3 --> P4[Phase 4: parser #522]
+    P1 --> P6[Phase 6: edge cases and M14 #524]
+    P2 --> P6
+    P4 --> P6
+    P5[Phase 5: consistency #523, continuous] -.-> P1
+    P5 -.-> P2
+    P5 -.-> P3
+    P5 -.-> P4
+```
+
+## Phase 0: Baseline and guardrails
+
+**Issue:** none; tracked on
+[#518](https://github.com/mikepadiernos/plasma-impresario/issues/518).
+**Estimate:** 1 sprint.
 
 ### Outcomes
 
-- Establish measurable baseline before structural changes.
-- Ensure consistency rules are enforced for all new/touched code.
+- Establish a measurable baseline before structural changes.
+- Ensure consistency rules are enforced for all new and touched code.
 
 ### Tasks
 
-- Record baseline metrics in PR description and issue comments:
+- Record baseline metrics in the pull request description and issue
+  comments:
   - line counts for major hotspots,
-  - TODO/FIXME counts by subtree,
-  - edge-case coverage mix (Verified/Offscreen/Not validated).
-- Add/update contributor guidance references to this plan and the
+  - `TODO`/`FIXME` counts by subtree,
+  - edge-case coverage mix (Verified, Offscreen, Not validated).
+- Add or update contributor guidance references to this plan and the
   `CLAUDE.md` guardrails.
-- Ensure local diagnostics and quality checks focus on active checkout (not
-  `.worktrees/` unless explicitly targeted).
+- Ensure local diagnostics and quality checks focus on the active checkout,
+  not `.worktrees/` unless explicitly targeted.
 
 ### Exit criteria
 
-- Baseline captured and linked from tracking issue.
-- Guardrails are documented and referenced by in-flight implementation issues.
+- Baseline captured and linked from the tracking issue.
+- Guardrails are documented and referenced by in-flight implementation
+  issues.
 
----
+## Phase 1: MainWindow decomposition
 
-## Phase 1 — `MainWindow` decomposition (2–3 sprints)
+**Issue:** [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)
+![Defined][defined]. **Estimate:** 2–3 sprints.
 
 ### Outcomes
 
 - Reduce orchestration density in `src/Gui/Window.cpp`.
-- Create stable boundaries for search, account/session, and desktop behavior.
+- Create stable boundaries for search, account and session, and desktop
+  behavior.
 
 ### Suggested extraction slices
 
 1. **Search workflow controller**
-   - Owns cross-folder/account search flow and retry/progress coordination.
-   - Candidate methods: search start/stop/retry/progress/result routing.
-2. **Account/session controller**
-   - Owns active account switching, per-account restore, and related state sync.
+   - Owns the cross-folder and cross-account search flow and retry and
+     progress coordination.
+   - Candidate methods: search start, stop, retry, progress and result
+     routing.
+   - First cut merged as `SearchAcrossController`; see [progress](#progress).
+2. **Account and session controller**
+   - Owns active account switching, per-account restore and related state
+     sync.
 3. **Desktop integration controller**
-   - Owns activation token consumption, tray/task manager updates, desktop
-     notifications, and startup/background transitions.
-4. **Panel/layout state coordinator**
-   - Owns shell split/layout persistence and panel placement restoration.
+   - Owns activation token consumption, tray and task manager updates,
+     desktop notifications, and startup and background transitions.
+4. **Panel and layout state coordinator**
+   - Owns shell split and layout persistence and panel placement restoration.
 
 ### Rules
 
-- Prefer class extraction with injected dependencies; avoid global-state creep.
-- Keep behavior unchanged for first extraction PRs.
+- Prefer class extraction with injected dependencies; avoid global-state
+  creep.
+- Keep behavior unchanged for first extraction pull requests.
 - Add focused tests for each extracted controller boundary.
 
 ### Exit criteria
 
 - `Window.cpp` responsibilities are split into at least three cohesive units.
-- No regressions in affected GUI/offscreen/live tests.
+- No regressions in affected GUI, offscreen and live tests.
 
----
+## Phase 2: ComposeWidget decomposition
 
-## Phase 2 — `ComposeWidget` decomposition (2 sprints)
+**Issue:** [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)
+![Defined][defined]. **Estimate:** 2 sprints.
 
 ### Outcomes
 
-- Separate compose orchestration from attachment/password/submission concerns.
+- Separate compose orchestration from attachment, password and submission
+  concerns.
 
 ### Suggested extraction slices
 
-1. **Recipient/identity mediator**
-   - Reply mode transitions, identity/account consistency checks.
+1. **Recipient and identity mediator**
+   - Reply mode transitions and identity and account consistency checks.
 2. **Attachment source coordinator**
-   - Local files, handoff files, remote fetches, Nextcloud attach/link flows.
+   - Local files, handoff files, remote fetches, and Nextcloud attach and
+     link flows.
 3. **Submission bridge**
-   - Password/certificate request orchestration and submission lifecycle wiring.
+   - Password and certificate request orchestration and submission lifecycle
+     wiring.
 
 ### Rules
 
 - Extract to behavior-preserving helpers first.
-- Keep account affinity semantics intact for replies/forwards and reopened
+- Keep account affinity semantics intact for replies, forwards and reopened
   drafts.
 
 ### Exit criteria
 
-- `ComposeWidget.cpp` reduced with clear ownership boundaries.
-- Existing compose/outbox/live compose checks remain green.
+- `ComposeWidget.cpp` reduced, with clear ownership boundaries.
+- Existing compose, outbox and live compose checks remain green.
 
----
+## Phase 3: IMAP task lifecycle hardening
 
-## Phase 3 — IMAP task lifecycle hardening (2 sprints)
+**Issue:** [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)
+![Defined][defined]. **Estimate:** 2 sprints.
 
 ### Outcomes
 
@@ -139,20 +227,22 @@ behavior-preserving refactors before behavior changes.
 
 ### Tasks
 
-- Replace ambiguous abort/die TODO paths with explicit state transitions.
+- Replace ambiguous abort and die `TODO` paths with explicit state
+  transitions.
 - Add assertions with actionable error handling where state assumptions fail.
 - Document transition invariants near state-handling code.
-- Add/expand tests for cancellation, overlap, and reconnect race paths.
+- Add or expand tests for cancellation, overlap and reconnect race paths.
 
 ### Exit criteria
 
-- Key lifecycle TODO/FIXME markers in these files are reduced or converted to
-  bounded issue-linked markers.
-- New tests cover previously implicit shutdown/replacement paths.
+- Key lifecycle `TODO`/`FIXME` markers in these files are reduced or
+  converted to bounded, issue-linked markers.
+- New tests cover previously implicit shutdown and replacement paths.
 
----
+## Phase 4: Parser response-code hardening
 
-## Phase 4 — Parser response-code hardening (1–2 sprints)
+**Issue:** [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)
+![Defined][defined]. **Estimate:** 1–2 sprints.
 
 ### Outcomes
 
@@ -161,23 +251,25 @@ behavior-preserving refactors before behavior changes.
 ### Focus files
 
 - `src/Imap/Parser/Response.cpp`
-- Related parser/task consumers
+- Related parser and task consumers
 
 ### Tasks
 
 - For currently unimplemented response-code cases, either:
   - implement structured handling, or
-  - convert to explicit, recoverable parse warnings/errors with bounded impact.
-- Add parser regression tests for newly supported/handled paths.
+  - convert to explicit, recoverable parse warnings or errors with bounded
+    impact.
+- Add parser regression tests for newly supported or handled paths.
 
 ### Exit criteria
 
 - Assert-only response-code branches are minimized in active paths.
 - Parser behavior on unsupported inputs is explicit and test-covered.
 
----
+## Phase 5: Consistency modernization in touched code
 
-## Phase 5 — Consistency modernization in touched code (continuous)
+**Issue:** [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)
+![Defined][defined]. **Estimate:** continuous.
 
 ### Outcomes
 
@@ -185,110 +277,142 @@ behavior-preserving refactors before behavior changes.
 
 ### Tasks
 
-- No new `Q_FOREACH` / `foreach` usage.
+- No new `Q_FOREACH` or `foreach` usage.
 - No new string-based `SIGNAL`/`SLOT` connects.
-- For touched areas, opportunistically migrate to range-based loops and typed
+- In touched areas, opportunistically migrate to range-based loops and typed
   connects.
-- For any new `TODO`/`FIXME`, require issue link + removal condition.
+- Every new `TODO` or `FIXME` needs an issue link and a removal condition.
 
 ### Exit criteria
 
-- New code follows modernized project conventions.
-- Refactor PRs do not increase legacy-pattern usage in touched files.
+- New code follows the modernized project conventions.
+- Refactor pull requests do not increase legacy-pattern usage in touched
+  files.
 
----
+## Phase 6: Edge-case and real-session closure (M14)
 
-## Phase 6 — Edge-case and real-session closure path (M15-aligned)
+**Issue:** [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)
+![Defined][defined]. Aligned with
+[M14 real Plasma session verification](../ROADMAP.md#m14-real-plasma-session-verification).
 
 ### Outcomes
 
-- Improve confidence where caveats and edge cases are still mostly offscreen or
-  not validated.
+- Improve confidence where caveats and edge cases are still mostly offscreen
+  or not validated.
 
 ### Priority scenario groups
 
-1. Desktop integration in real Plasma session:
-   notifications, activation, tray/task manager, portal chooser behavior.
-2. Attachment/file workflows:
-   handoff + remote fetch combinations in real session/file-manager context.
-3. Accessibility runtime checks:
-   Orca/high-contrast/fractional scaling beyond offscreen accessibility API
-   checks.
+1. Desktop integration in a real Plasma session: notifications, activation,
+   tray and task manager, and portal chooser behavior.
+2. Attachment and file workflows: handoff and remote fetch combinations in a
+   real session and file-manager context.
+3. Accessibility runtime checks: Orca, high contrast and fractional scaling,
+   beyond the offscreen accessibility API checks.
 
 ### Tasks
 
-- For each caveat-heavy area touched, add or update a matching `docs/EDGE.md`
-  scenario and a test/manual verification record.
-- Record what is still pending for M15 rather than implying completion.
+- For each caveat-heavy area touched, add or update a matching
+  [edge-case](../EDGE.md) scenario and a test or manual verification record.
+- Record what is still pending for M14 in
+  [TODO](../TODO.md#m14-real-plasma-session-verification) rather than
+  implying completion.
 
 ### Exit criteria
 
-- Increased `Verified` share in `docs/EDGE.md` for the targeted scenario sets.
-- M15 blockers narrowed to explicitly documented external dependencies.
-
----
+- A larger `Verified` share in [edge cases](../EDGE.md) for the targeted
+  scenario sets.
+- M14 blockers narrowed to explicitly documented external dependencies.
 
 ## Progress
 
-- 2026-11-28: Started Phase 1 with a behavior-preserving extraction in
-  `src/Gui/Window.cpp`: search/unified/mailbox status assembly was split from
-  `updateMessageListStatus()` into:
+Progress is recorded per phase; the issues get matching progress comments
+once they move to Development.
+
+### Phase 0
+
+- 2026-11-28: the consistency and refactoring guardrails were added to
+  `CLAUDE.md` in 3126e568, merged with
+  [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527).
+- As of 2026-11-29 the baseline metrics are not posted: the tracking issue
+  [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518) has no
+  comments.
+
+### Phase 1
+
+All of the entries below landed in 8843e269 ("gui: extract search-across
+controller and split window status helpers"), merged on 2026-11-28 with
+[PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) (merge
+commit 4569a073). They were not built on the maintainer's macOS host; see the
+[build blocker](../TODO.md#refactor-local-build-validation-blocker).
+
+- 2026-11-28: started Phase 1 with a behavior-preserving extraction in
+  `src/Gui/Window.cpp`: search, Unified Inbox and mailbox status assembly was
+  split from `updateMessageListStatus()` into:
   - `collectSearchStatus(...)`
   - `collectUnifiedInboxStatus(...)`
   - `collectMailboxStatus(...)`
-- 2026-11-28: Continued Phase 1 search-workflow decomposition:
+- 2026-11-28: continued the search-workflow decomposition:
   - `MainWindow` search-across methods now delegate to
-    `SearchAcrossController` (`start/stop/retry/progress/leave` and related
-    account-search helpers), keeping `MainWindow` API shape unchanged.
-  - Added `src/Gui/SearchAcrossController.cpp` to the `DesktopGui` CMake source
-    list so the extracted implementation is built.
-- 2026-11-28: Continued Phase 1 action-state decomposition in
-  `src/Gui/Window.cpp` with behavior-preserving helper extraction:
+    `SearchAcrossController` (start, stop, retry, progress, leave and related
+    account-search helpers), keeping the `MainWindow` API shape unchanged.
+  - Added `src/Gui/SearchAcrossController.cpp` to the `DesktopGui` CMake
+    source list so the extracted implementation is built.
+- 2026-11-28: continued the action-state decomposition in
+  `src/Gui/Window.cpp`, with behavior preserved:
   - `updateSelectionActions()` now delegates thread-eligibility evaluation to
     `canSelectCurrentThread()`.
   - `updateRelatedActions()` now orchestrates focused helpers:
     `hasKnownField(...)`, `applyRelatedActionState(...)`,
-    `disableRelatedActions()`, and `updateBulkSelectionActions()`.
-- 2026-11-28: Continued Phase 1 list-status decomposition in
-  `src/Gui/Window.cpp` with behavior preserved:
-  - `updateMessageListStatus()` now delegates selected-count append,
-    clear-search action gating, and final status commit to
+    `disableRelatedActions()` and `updateBulkSelectionActions()`.
+- 2026-11-28: continued the list-status decomposition in
+  `src/Gui/Window.cpp`, with behavior preserved:
+  - `updateMessageListStatus()` now delegates the selected-count append,
+    clear-search action gating and final status commit to
     `appendSelectionStatus(...)`,
-    `updateClearSearchAndFiltersActionState()`, and
+    `updateClearSearchAndFiltersActionState()` and
     `applyMessageListStatus(...)`.
-- 2026-11-28: Continued Phase 1 search-status decomposition in
-  `src/Gui/Window.cpp` with behavior preserved:
+- 2026-11-28: continued the search-status decomposition in
+  `src/Gui/Window.cpp`, with behavior preserved:
   - `collectSearchStatus(...)` now delegates server-continuation eligibility,
-    search-status action visibility updates, search-coverage aggregation, and
-    Search Results panel sync to `canContinueSearchOnServer()`,
+    search-status action visibility, search-coverage aggregation and Search
+    Results panel sync to `canContinueSearchOnServer()`,
     `updateSearchStatusActionVisibility(...)`,
-    `accumulateSearchCoverage(...)`,
-    `appendSearchCoverageStatus(...)`, and
+    `accumulateSearchCoverage(...)`, `appendSearchCoverageStatus(...)` and
     `syncSearchResultsPanelStatus(...)`.
-- 2026-11-28: Continued Phase 1 Unified Inbox status decomposition in
-  `src/Gui/Window.cpp` with behavior preserved:
+- 2026-11-28: continued the Unified Inbox status decomposition in
+  `src/Gui/Window.cpp`, with behavior preserved:
   - `collectUnifiedInboxStatus(...)` now delegates account availability
-    grouping and status text appending to
-    `collectUnifiedAccountAvailability(...)` and
+    grouping and status text to `collectUnifiedAccountAvailability(...)` and
     `appendUnifiedAvailabilityStatus(...)`.
-- 2026-11-28: Continued Phase 1 mailbox-status decomposition in
-  `src/Gui/Window.cpp` with behavior preserved:
-  - `collectMailboxStatus(...)` now delegates search-failure, count, and
-    filter-status assembly to
-    `collectMailboxSearchFailureStatus(...)`,
-    `appendMailboxCountStatus(...)`, and
-    `appendMailboxFilterStatus(...)`.
+- 2026-11-28: continued the mailbox-status decomposition in
+  `src/Gui/Window.cpp`, with behavior preserved:
+  - `collectMailboxStatus(...)` now delegates search-failure, count and
+    filter-status assembly to `collectMailboxSearchFailureStatus(...)`,
+    `appendMailboxCountStatus(...)` and `appendMailboxFilterStatus(...)`.
+- 2026-11-29: f4202f23 added a missing include to `SearchAcrossController`
+  for complete type usage.
+
+> [!NOTE]
+> Line counts on 2026-11-29: `src/Gui/SearchAcrossController.cpp` has 591
+> lines. `src/Gui/Window.cpp` had 12,359 lines before 8843e269, 14,344 after
+> it, and 14,434 now, so the success metric of a smaller `Window.cpp` is not
+> met yet. `src/Gui/ComposeWidget.cpp` has 2,680 lines.
+
+### Phases 2 to 6
+
+No work recorded yet.
 
 ## Execution model
 
 ### Branching
 
-- Keep work scoped per issue/feature branch.
-- Prefer one extraction slice per PR to simplify review and rollback.
+- Keep work scoped per issue or feature branch.
+- Prefer one extraction slice per pull request to simplify review and
+  rollback.
 
 ### Verification cadence
 
-Minimum per PR:
+Minimum per pull request:
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
@@ -296,39 +420,38 @@ cmake --build build
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 ```
 
-When relevant to changed areas, also run targeted live scripts from
-`docs/e2e-coverage.md#how-to-run`.
+On a host without the Qt 6 and KDE Frameworks 6 toolchain, run the same steps
+in the dev container, as in
+[building outside Plasma](../../CONTRIBUTING.md#building-outside-plasma). The
+current host blocker and resume steps are in
+[TODO](../TODO.md#refactor-local-build-validation-blocker).
+
+When relevant to changed areas, also run the targeted live scripts from
+[how to run](../e2e-coverage.md#how-to-run).
 
 ### Documentation updates per phase
 
-- Update caveat/edge references only when behavior or verification status
-  changes.
-- Keep blockers and resumable handoffs in `docs/TODO.md` only.
+- Update caveat and edge-case references only when behavior or verification
+  status changes.
+- Keep blockers and resumable handoffs in [TODO](../TODO.md) only.
 
-## Suggested issue breakdown
+### Issues
 
-Create one parent tracking issue for this plan and child issues per phase:
-
-- Phase 1: MainWindow decomposition
-- Phase 2: ComposeWidget decomposition
-- Phase 3: IMAP lifecycle hardening
-- Phase 4: Parser response-code hardening
-- Phase 5: Consistency modernization policy enforcement
-- Phase 6: M15-aligned edge-case verification closure
-
-Each child issue should include:
-
-- explicit in-scope files,
-- behavior invariants,
-- validation commands,
-- rollback strategy.
+The tracking issue and one issue per phase exist on GitHub; see the
+[refactor issue index](refactor-issue-drafts.md). Each phase issue lists its
+scope, deliverables, validation commands and acceptance criteria.
 
 ## Success metrics
 
 Track across the plan:
 
-- reduced LOC and function density in `Window.cpp` / `ComposeWidget.cpp`,
-- reduced TODO/FIXME concentration in IMAP lifecycle/parser hotspots,
-- increased `Verified` scenarios in `docs/EDGE.md`,
-- no new legacy loop/connect patterns in touched code,
-- no regression in test suites used by affected paths.
+- reduced line count and function density in `Window.cpp` and
+  `ComposeWidget.cpp`,
+- reduced `TODO`/`FIXME` concentration in IMAP lifecycle and parser hotspots,
+- more `Verified` scenarios in [edge cases](../EDGE.md),
+- no new legacy loop or connect patterns in touched code,
+- no regression in the test suites used by affected paths.
+
+[defined]: https://img.shields.io/badge/Defined-57606a
+[in-progress]: https://img.shields.io/badge/In_progress-9a6700
+[planned]: https://img.shields.io/badge/Planned-6e7781
