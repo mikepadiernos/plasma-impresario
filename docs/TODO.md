@@ -46,6 +46,8 @@ Legend: board ![Backlog][backlog] · ![Defined][defined] ·
   - [M15 Microsoft milestone](#m15-microsoft-milestone)
   - [M11 renderer sandbox check moved to
     M14](#m11-renderer-sandbox-check-moved-to-m14)
+  - [Refactor issue creation and board setup](#refactor-issue-creation-and-board-setup)
+  - [Refactor local build validation blocker](#refactor-local-build-validation-blocker)
   - [Roadmap issue links](#roadmap-issue-links)
 
 ## Backlog
@@ -654,6 +656,53 @@ issues themselves, and each item is checked when its card moves to Completed.
   [#512](https://github.com/mikepadiernos/plasma-impresario/issues/512) in M14, a sub-issue of
   [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319) in Defined; the M11 item and #381 were
   reworded to the installer step. M14 now has 5 roadmap items.
+
+### Refactor issue creation and board setup
+
+- ![Done][done] **Completed, 2026-11-28:** creating refactor issues through the
+  GitHub MCP write API was blocked for the Enterprise Managed User account.
+  The issues were then created with authenticated `gh` commands using the
+  maintainer account.
+- ![Done][done] **Created and linked:** parent
+  [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518) with
+  sub-issues [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519),
+  [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520),
+  [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521),
+  [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522),
+  [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523), and
+  [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524).
+- ![Done][done] **Board status:** all seven issues are on the
+  **Plasma Impresario** project board in **Defined**.
+- ![Planned][planned] **Next step:** start Phase 1 (#519) and Phase 2 (#520)
+  in Development when implementation begins; keep later phases in Defined until
+  they are started.
+
+### Refactor local build validation blocker
+
+- ![Blocked][blocked] **Observed, 2026-11-28:** local verification is currently
+  blocked in this checkout environment:
+  1. `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug` failed because
+     `build/CMakeCache.txt` was generated for `/src` and does not match this
+     workspace path.
+  2. `cmake -S . -B build-local -G Ninja -DCMAKE_BUILD_TYPE=Debug` failed when
+     CMake invoked `ninja` via `mise`, with:
+     `mise ERROR No version is set for shim: ninja`.
+  3. `cmake -S . -B build-local-make -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Debug`
+     bypassed the `ninja` shim but failed at dependencies:
+     `Could not find a package configuration file provided by "ECM" (requested version 6.26.0)`.
+- ![Planned][planned] **How to resume:**
+  1. Configure a usable `ninja` (and compiler toolchain) in `mise`, for example
+     `mise use -g ninja@1.13.2`.
+  2. Install or expose KDE/ECM build dependencies so CMake can resolve
+     `ECM` (`ECMConfig.cmake`), then verify the rest of the required Qt/KF6
+     packages.
+  3. Run the refactor validation on a fresh build directory (for example
+     `build-local`) using:
+     `cmake -S . -B build-local -G Ninja -DCMAKE_BUILD_TYPE=Debug`,
+     `cmake --build build-local`, and
+     `QT_QPA_PLATFORM=offscreen ctest --test-dir build-local --output-on-failure`.
+  4. Keep `build/` untouched unless explicitly coordinating with the owner of
+     the existing `/src` cache.
 
 ### Roadmap issue links
 

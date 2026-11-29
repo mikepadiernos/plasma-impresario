@@ -6,7 +6,7 @@
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
 Installation help, product direction, design and integration references, and
-project tracking, as of 2026-11-25. Each topic has one source of truth; other
+project tracking, as of 2026-11-28. Each topic has one source of truth; other
 documents link to it instead of repeating it.
 
 Legend: ![Limitation][limitation] · ![Needs verification][needs-verification]
@@ -49,6 +49,9 @@ Legend: ![Limitation][limitation] · ![Needs verification][needs-verification]
 | [End-to-end coverage](e2e-coverage.md)                          | The M11 map of user workflows to the live and offscreen tests      |
 | [Release gate](release-gate.md)                                 | The M11 release checks, how to run them and the latest result      |
 | [Release readiness](RELEASE.md)                                 | Release criteria, known issues, the caveat triage and the handoff  |
+| [Milestone review (M01–M12)](reviews/m01-m12-review.md)         | Delivery review and prioritized improvement recommendations        |
+| [Refactor plan](reviews/refactor-plan.md)                       | Phased plan for complexity reduction and edge-case hardening       |
+| [Refactor issue drafts](reviews/refactor-issue-drafts.md)       | Copy/paste parent + child issue templates for board execution      |
 
 The documents feed each other as work moves through the
 [project board](https://github.com/users/mikepadiernos/projects/4):
@@ -73,23 +76,25 @@ flowchart TD
 
 ## Design and product
 
-| Guide                                                                  | What it covers                                                     |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [Interface design](philosophy/designs.md)                              | The current shell and panels, and the planned Plasma Impresario UI |
-| [Scope and objective](philosophy/scope.md)                             | Target workflows and product boundaries                            |
-| [Compatibility baseline](philosophy/compatibility.md)                  | Target environment, dependencies and verification limits           |
-| ![Recommended][recommended] [Inspirations](philosophy/inspirations.md) | Mail-client and Plasma influences                                  |
+| Guide                                                                                 | What it covers                                                     |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [Interface design](philosophy/designs.md)                                             | The current shell and panels, and the planned Plasma Impresario UI |
+| [Scope and objective](philosophy/scope.md)                                            | Target workflows and product boundaries                            |
+| [Compatibility baseline](philosophy/compatibility.md)                                 | Target environment, dependencies and verification limits           |
+| [Shared design system (Impresario × Opus)](integrations/plasma-opus-design-system.md) | Shared appearance tokens and profile contract with Plasma Opus     |
+| ![Recommended][recommended] [Inspirations](philosophy/inspirations.md)                | Mail-client and Plasma influences                                  |
 
 ## Integrations
 
-| Guide                                                        | What it covers                                                                  |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| [Integrations overview](integrations/README.md)              | Which roadmap milestones each integration guide feeds                           |
-| [KDE Plasma integration](integrations/kde-plasma.md)         | Desktop services, Plasma widgets and KDE conventions                            |
-| [Plasma Opus integration](integrations/plasma-opus.md)       | File dialogs, attachments, workspaces, shared themes and Vim mode               |
-| [Microsoft accounts and Exchange](integrations/microsoft.md) | Outlook.com, Microsoft 365 and Exchange Server planning                         |
-| [Mail providers](integrations/providers.md)                  | Setting up Gmail, Outlook.com, Microsoft 365 and generic IMAP and SMTP accounts |
-| [External services](integrations/external-services.md)       | What leaves the application, where it goes and which user action comes first    |
+| Guide                                                                                 | What it covers                                                                  |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [Integrations overview](integrations/README.md)                                       | Which roadmap milestones each integration guide feeds                           |
+| [KDE Plasma integration](integrations/kde-plasma.md)                                  | Desktop services, Plasma widgets and KDE conventions                            |
+| [Plasma Opus integration](integrations/plasma-opus.md)                                | File dialogs, attachments, workspaces, shared themes and Vim mode               |
+| [Shared design system (Impresario × Opus)](integrations/plasma-opus-design-system.md) | Shared tokens, profile format and compatibility rules                           |
+| [Microsoft accounts and Exchange](integrations/microsoft.md)                          | Outlook.com, Microsoft 365 and Exchange Server planning                         |
+| [Mail providers](integrations/providers.md)                                           | Setting up Gmail, Outlook.com, Microsoft 365 and generic IMAP and SMTP accounts |
+| [External services](integrations/external-services.md)                                | What leaves the application, where it goes and which user action comes first    |
 
 ## Specifications and references
 
