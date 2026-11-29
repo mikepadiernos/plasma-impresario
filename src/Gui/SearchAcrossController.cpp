@@ -34,6 +34,7 @@
 #include "Imap/Model/MsgListModel.h"
 #include "Imap/Model/NetworkWatcher.h"
 #include "Imap/Model/SearchIndexer.h"
+#include "Imap/Model/SearchResultsModel.h"
 #include "Imap/Model/SearchSnippets.h"
 #include "Imap/Model/ThreadingMsgListModel.h"
 #include "Imap/Model/UnifiedMsgListModel.h"
