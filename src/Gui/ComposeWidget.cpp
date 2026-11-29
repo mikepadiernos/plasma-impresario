@@ -43,14 +43,12 @@
 #include <QScreen>
 #include <QSet>
 #include <QSignalBlocker>
-#include <QSslKey>
 #include <QTimer>
 #include <QToolButton>
 #include <QUrlQuery>
 
 #include "configure.cmake.h"
 #include "ui_ComposeWidget.h"
-#include "Composer/AccountIdentities.h"
 #include "Composer/AttachmentRequests.h"
 #include "Composer/ExistingMessageComposer.h"
 #include "Composer/MessageComposer.h"
@@ -62,24 +60,19 @@
 #include "Common/Paths.h"
 #include "Common/PrivateFiles.h"
 #include "Common/SettingsNames.h"
-#include "Common/TrustedCertificates.h"
 #include "Gui/AppearanceManager.h"
 #include "Gui/CompleteMessageWidget.h"
+#include "Gui/ComposeAttachmentSources.h"
+#include "Gui/ComposeIdentityMediator.h"
+#include "Gui/ComposeSubmissionBridge.h"
 #include "Gui/ComposeWidget.h"
-#include "Gui/FileChooser.h"
 #include "Gui/FromAddressProxyModel.h"
 #include "Gui/HeaderInputGuard.h"
 #include "Gui/InlineNotificationBar.h"
 #include "Gui/LineEdit.h"
 #include "Gui/MessageView.h"
-#include "Gui/NextcloudBrowserDialog.h"
 #include "Gui/NextcloudHub.h"
-#include "Gui/NextcloudTransfers.h"
 #include "Nextcloud/Shares.h"
-#include "Gui/OverlayWidget.h"
-#include "Gui/PasswordDialog.h"
-#include "Gui/RemoteAttachmentFetcher.h"
-#include "Gui/ProgressPopUp.h"
 #include "Gui/StateColors.h"
 #include "Gui/Util.h"
 #include "Gui/Window.h"
@@ -92,7 +85,6 @@
 #include "Plugins/AddressbookPlugin.h"
 #include "Plugins/PluginManager.h"
 #include "ShortcutHandler/ShortcutHandler.h"
-#include "UiUtils/Formatting.h"
 #include "JmapSyncer.h"
 #include "UiUtils/IconLoader.h"
 #include "UiUtils/ServerDiscovery.h"
@@ -176,6 +168,18 @@ private:
     bool wasEverEdited, wasEverUpdated;
 };
 
+/** @short The main window's active account, which a new composer sends from, submitting through @p msaFactory */
+static ComposeAccountDirectory::Account activeAccount(MainWindow *mainWindow, MSA::MSAFactory *msaFactory)
+{
+    ComposeAccountDirectory::Account account;
+    account.settings = mainWindow->accountSettings();
+    account.imapAccess = mainWindow->imapAccess();
+    account.identities = mainWindow->senderIdentitiesModel();
+    account.model = mainWindow->imapModel();
+    account.msaFactory = msaFactory;
+    return account;
+}
+
 ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::AbstractComposer> messageComposer, MSA::MSAFactory *msaFactory)
     : QWidget(nullptr, Qt::Window)
     , ui(new Ui::ComposeWidget)
@@ -188,17 +192,14 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
     , m_genUrlAuthReceived(false)
     , m_mainWindow(mainWindow)
     , m_settings(mainWindow->settings())
-    , m_accountId(mainWindow->composerAccountId())
-    , m_accountSettings(mainWindow->accountSettings())
-    , m_imapAccess(mainWindow->imapAccess())
-    , m_senderIdentities(mainWindow->senderIdentitiesModel())
-    , m_msaFactory(msaFactory)
+    , m_identity(std::make_unique<ComposeIdentityMediator>(ComposeAccountDirectory::forMainWindow(mainWindow),
+                                                           mainWindow->composerAccountId(),
+                                                           activeAccount(mainWindow, msaFactory)))
     , m_sourceModel(mainWindow->imapModel())
     , m_account(nullptr)
     , m_accountWarning(nullptr)
     , m_handoffNotice(nullptr)
     , m_composer(messageComposer)
-    , m_submission(nullptr)
     , m_completionPopup(nullptr)
     , m_completionReceiver(nullptr)
 {
@@ -211,6 +212,13 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
 
     Q_ASSERT(m_mainWindow);
     m_mainWindow->registerComposeWindow(this);
+    m_submissionBridge = new ComposeSubmissionBridge(this, m_composer, m_mainWindow->settings(),
+                                                     [mainWindow = m_mainWindow]() {
+                                                         return mainWindow->pluginManager()->password();
+                                                     });
+    connect(m_submissionBridge, &ComposeSubmissionBridge::succeeded, this, &ComposeWidget::sent);
+    connect(m_submissionBridge, &ComposeSubmissionBridge::failed, this, &ComposeWidget::submissionFailed);
+    connect(m_submissionBridge, &ComposeSubmissionBridge::logged, this, &ComposeWidget::logged);
     createSubmission(m_mainWindow->imapModel(), m_mainWindow->imapAccess()->credentialAccountId());
     ui->setupUi(this);
 
@@ -266,8 +274,9 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
     if (interactiveComposer()) {
         interactiveComposer()->setReportImpresarioVersions(m_settings->value(Common::SettingsNames::interopRevealVersions, true).toBool());
         ui->attachmentsView->setComposer(interactiveComposer());
-        m_remoteFetcher = new RemoteAttachmentFetcher(interactiveComposer().get(), m_fetchNotice, this);
     }
+    m_attachmentSources = new ComposeAttachmentSources(this, m_mainWindow, interactiveComposer(), m_handoffNotice,
+                                                       m_fetchNotice, ui->mailText);
 
     sendButton = ui->buttonBox->addButton(tr("Send"), QDialogButtonBox::AcceptRole);
     sendButton->setIcon(UiUtils::loadIcon(QStringLiteral("mail-send")));
@@ -275,7 +284,8 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
     cancelButton = ui->buttonBox->addButton(QDialogButtonBox::Cancel);
     cancelButton->setIcon(UiUtils::loadIcon(QStringLiteral("dialog-cancel")));
     connect(cancelButton, &QAbstractButton::clicked, this, &QWidget::close);
-    connect(ui->attachButton, &QAbstractButton::clicked, this, &ComposeWidget::slotAskForFileAttachment);
+    connect(ui->attachButton, &QAbstractButton::clicked, m_attachmentSources,
+            &ComposeAttachmentSources::chooseFiles);
     if (interactiveComposer()) {
         m_nextcloudButton = new QPushButton(UiUtils::SymbolicIcon::fromTheme(QStringLiteral("folder-cloud")),
                                             i18nc("@action:button", "From &Nextcloud…"), this);
@@ -283,9 +293,8 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
         m_nextcloudButton->setToolTip(i18nc("@info:tooltip", "Attach files from Nextcloud, or insert links to files "
                                                              "already shared there"));
         ui->verticalLayout->insertWidget(1, m_nextcloudButton);
-        connect(m_nextcloudButton, &QAbstractButton::clicked, this, &ComposeWidget::attachFromNextcloud);
-        connect(interactiveComposer().get(), &Composer::MessageComposer::remoteFileAttachmentRemoved, this,
-                [this](const QString &copy) { m_nextcloudCopies.remove(copy); });
+        connect(m_nextcloudButton, &QAbstractButton::clicked, m_attachmentSources,
+                &ComposeAttachmentSources::chooseFromNextcloud);
     }
 
     m_saveState = std::unique_ptr<ComposerSaveState>(new ComposerSaveState(this));
@@ -401,7 +410,7 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
     updateWindowTitle();
 
     FromAddressProxyModel *proxy = new FromAddressProxyModel(this);
-    proxy->setSourceModel(m_senderIdentities);
+    proxy->setSourceModel(m_identity->identities());
     ui->sender->setModel(proxy);
 
     connect(ui->sender, static_cast<void (QComboBox::*)(const int)>(&QComboBox::currentIndexChanged), this, &ComposeWidget::slotUpdateSignature);
@@ -449,22 +458,15 @@ ComposeWidget::~ComposeWidget()
 
 void ComposeWidget::createSubmission(Imap::Mailbox::Model *model, const QString &credentialAccountId)
 {
-    if (m_submission) {
-        m_submission->disconnect(this);
-        m_submission->deleteLater();
-    }
-    m_submission = new Composer::Submission(this, m_composer, model, m_msaFactory.get(), credentialAccountId);
+    ComposeSubmissionBridge::SendingAccount account;
+    account.settings = m_identity->accountSettings();
+    account.imapAccess = m_identity->imapAccess();
+    account.model = model;
+    account.msaFactory = m_identity->msaFactory();
+    account.credentialAccountId = credentialAccountId;
     // Replies, forwards and attachments refer to messages of the account the composer opened for
-    m_submission->setForeignSource(model != m_sourceModel);
-    connect(m_submission, &Composer::Submission::succeeded, this, &ComposeWidget::sent);
-    connect(m_submission, &Composer::Submission::failed, this, &ComposeWidget::submissionFailed);
-    connect(m_submission, &Composer::Submission::failed, this, [this](const QString& message) {
-        emit logged(Common::LogKind::LOG_SUBMISSION, QStringLiteral("ComposeWidget"), message);
-    });
-    connect(m_submission, &Composer::Submission::logged, this, &ComposeWidget::logged);
-    connect(m_submission, &Composer::Submission::passwordRequested, this, &ComposeWidget::passwordRequested, Qt::QueuedConnection);
-    connect(m_submission, &Composer::Submission::certificateCheckRequested, this,
-            &ComposeWidget::certificateCheckRequested, Qt::QueuedConnection);
+    account.foreignSource = model != m_sourceModel;
+    m_submissionBridge->setAccount(account);
 }
 
 void ComposeWidget::populateAccounts()
@@ -474,55 +476,38 @@ void ComposeWidget::populateAccounts()
     const QStringList accounts = m_mainWindow->accountIds();
     for (const QString &accountId : accounts)
         m_account->addItem(m_mainWindow->accountName(accountId), accountId);
-    m_account->setCurrentIndex(m_account->findData(m_accountId));
+    m_account->setCurrentIndex(m_account->findData(m_identity->accountId()));
     // With one account, there is nothing to choose, unless the composer's own account was removed
     m_account->setVisible(accounts.size() > 1 || m_account->currentIndex() == -1);
 }
 
 QString ComposeWidget::accountId() const
 {
-    return m_accountId;
+    return m_identity->accountId();
 }
 
 bool ComposeWidget::setAccount(const QString &accountId)
 {
-    if (accountId == m_accountId && m_accountSettings && m_imapAccess)
+    if (m_identity->sendsFrom(accountId))
         return true;
-    QSettings *settings = nullptr;
-    Imap::ImapAccess *access = nullptr;
-    Composer::SenderIdentitiesModel *identities = nullptr;
     Imap::Mailbox::Model *model = nullptr;
-    MSA::MSAFactory *factory = nullptr;
-    const bool available = m_mainWindow->withAccount(accountId, [&]() {
-        settings = m_mainWindow->accountSettings();
-        access = m_mainWindow->imapAccess();
-        identities = m_mainWindow->senderIdentitiesModel();
-        model = m_mainWindow->imapModel();
-        factory = m_mainWindow->msaFactory();
-    });
-    if (!available) {
+    const QString previousSender = ui->sender->currentText();
+    if (!m_identity->switchTo(accountId, &model)) {
         const QSignalBlocker blocker(m_account);
-        m_account->setCurrentIndex(m_account->findData(m_accountId));
+        m_account->setCurrentIndex(m_account->findData(m_identity->accountId()));
         return false;
     }
-
-    const QString previousSender = ui->sender->currentText();
-    m_accountId = accountId;
-    m_accountSettings = settings;
-    m_imapAccess = access;
-    m_senderIdentities = identities;
-    m_msaFactory.reset(factory);
-    m_accountProblem.clear();
-    createSubmission(model, access->credentialAccountId());
+    createSubmission(model, m_identity->imapAccess()->credentialAccountId());
     {
         const QSignalBlocker blocker(m_account);
         m_account->setCurrentIndex(m_account->findData(accountId));
     }
 
     // Offer the identities of the new account: the one a reply calls for, the same one, or its first one
+    Composer::SenderIdentitiesModel *identities = m_identity->identities();
     qobject_cast<QAbstractProxyModel *>(ui->sender->model())->setSourceModel(identities);
-    int row = -1;
-    if (!m_replyingToMessage.isValid() || !Composer::Util::chooseSenderIdentityForReply(identities, m_replyingToMessage, row))
+    int row = m_replyingToMessage.isValid() ? m_identity->replyIdentityRow(m_replyingToMessage) : -1;
+    if (row == -1)
         row = ui->sender->findText(previousSender);
     if (row == -1 && identities->rowCount() > 0)
         row = 0;
@@ -536,68 +521,11 @@ bool ComposeWidget::setAccount(const QString &accountId)
     return true;
 }
 
-QString ComposeWidget::noOutgoingServerText() const
-{
-    return i18nc("@info", "%1 has no outgoing mail server set up, so it cannot send this message. "
-                 "Set one up in the account's settings, or choose another account.", m_mainWindow->accountName(m_accountId));
-}
-
-QString ComposeWidget::removedAccountText() const
-{
-    return i18nc("@info", "The account this message was written from has been removed, so it cannot be sent. "
-                 "Choose another account to send it from.");
-}
-
-/** @short Why the chosen sender does not suit the sending account, or an empty string */
-QString ComposeWidget::senderProblem() const
-{
-    Imap::Message::MailAddress sender;
-    if (!m_senderIdentities || !Imap::Message::MailAddress::fromPrettyString(sender, ui->sender->currentText()))
-        return QString();
-    const QString address = sender.mailbox + QLatin1Char('@') + sender.host;
-    auto hasAddress = [&address](const Composer::SenderIdentitiesModel *identities) {
-        for (int row = 0; row < identities->rowCount(); ++row) {
-            if (identities->index(row, Composer::SenderIdentitiesModel::COLUMN_EMAIL).data().toString()
-                    .compare(address, Qt::CaseInsensitive) == 0)
-                return true;
-        }
-        return false;
-    };
-    if (hasAddress(m_senderIdentities))
-        return QString();
-    const QString name = m_mainWindow->accountName(m_accountId);
-    const QStringList accounts = m_mainWindow->accountIds();
-    for (const QString &other : accounts) {
-        if (other == m_accountId)
-            continue;
-        bool belongs = false;
-        m_mainWindow->withAccount(other, [&]() { belongs = hasAddress(m_mainWindow->senderIdentitiesModel()); });
-        if (belongs) {
-            return i18nc("@info", "%1 is an identity of %2, but this message is sent from %3.",
-                         address, m_mainWindow->accountName(other), name);
-        }
-    }
-    if (!m_draftSender.isEmpty() && ui->sender->currentText() == m_draftSender && m_senderIdentities->rowCount() > 0)
-        return i18nc("@info", "%1, which this draft was saved with, is no longer an identity of %2.", address, name);
-    return QString();
-}
-
 void ComposeWidget::updateAccountWarning()
 {
-    if (!m_accountWarning)
+    if (!m_accountWarning || !m_identity)
         return;
-    QStringList problems;
-    if (!m_refusalProblem.isEmpty())
-        problems << m_refusalProblem;
-    if (!m_accountProblem.isEmpty())
-        problems << m_accountProblem;
-    if (!m_accountSettings || !m_imapAccess)
-        problems << removedAccountText();
-    else if (!m_msaFactory)
-        problems << noOutgoingServerText();
-    const QString sender = senderProblem();
-    if (!sender.isEmpty())
-        problems << sender;
+    const QStringList problems = m_identity->warnings(ui->sender->currentText());
     m_accountWarning->setText(problems.join(QLatin1Char('\n')));
     m_accountWarning->setVisible(!problems.isEmpty());
 }
@@ -625,7 +553,8 @@ void ComposeWidget::placeOnMainWindow()
     QRect target = origin;
 
     QWidgetList siblings;
-    foreach(const QWidget *w, QApplication::topLevelWidgets()) {
+    const QWidgetList topLevelWidgets = QApplication::topLevelWidgets();
+    for (const QWidget *w : topLevelWidgets) {
         if (w == this)
             continue; // I'm not a sibling of myself
         if (!qobject_cast<const ComposeWidget*>(w))
@@ -755,85 +684,19 @@ ComposeWidget *ComposeWidget::createFromUrl(MainWindow *mainWindow, const QUrl &
         if (!requested.isEmpty() || !files.isEmpty())
             w->attachRequestedFiles(requested, files);
     } else if (!requested.isEmpty()) {
-        // A link in a message could otherwise pick any file of the user's to send
-        w->m_handoffNotice->showError(
-            i18ncp("@info", "The link asked to attach a file, which links in messages may not do. Use Attach to add it yourself.",
-                   "The link asked to attach %1 files, which links in messages may not do. Use Attach to add them yourself.",
-                   requested.size()));
+        w->m_attachmentSources->refuseLinkRequest(requested.size());
     }
     w->placeOnMainWindow();
     w->show();
     return w;
 }
 
-/** A requested file as it may be shown: URLs of other computers lose their user name, password and query */
-static QString shownRequest(const QString &requested)
-{
-    const QUrl url(requested);
-    if (url.isValid() && url.scheme().size() > 1 && !url.isLocalFile())
-        return Composer::AttachmentRequests::displayUrl(url);
-    return requested;
-}
-
 void ComposeWidget::attachRequestedFiles(const QStringList &fromUrl, const QStringList &fromCommandLine)
 {
-    using namespace Composer::AttachmentRequests;
-    auto composer = interactiveComposer();
-    if (!composer)
+    if (!interactiveComposer())
         return;
     InhibitComposerDirtying inhibitor(this);
-    const QList<Request> requests = resolveAll(fromCommandLine, Source::CommandLine)
-            + resolveAll(fromUrl, Source::MailtoUrl);
-    QStringList attached;
-    QStringList refused;
-    QSet<QString> seen;
-    for (const Request &request : requests) {
-        if (request.accepted() && !request.remote.isEmpty()) {
-            // Both sources are resolved separately, so the same file may be requested twice
-            const QString key = request.remote.adjusted(QUrl::NormalizePathSegments).toString();
-            if (seen.contains(key))
-                continue;
-            seen.insert(key);
-            QString error;
-            if (!composer->addRemoteFileAttachment(request.remote, &error).isEmpty()) {
-                attached << displayUrl(request.remote);
-                continue;
-            }
-            refused << i18nc("@item %1 is a requested file, %2 why it was not attached", "%1: %2",
-                             displayUrl(request.remote), error);
-        } else if (request.accepted()) {
-            const QString key = QFileInfo(request.path).canonicalFilePath();
-            if (seen.contains(key))
-                continue;
-            seen.insert(key);
-            if (composer->addFileAttachment(request.path)) {
-                attached << QFileInfo(request.path).fileName();
-                continue;
-            }
-            refused << i18nc("@item %1 is a requested file, %2 why it was not attached", "%1: %2", request.requested,
-                             i18nc("@info", "It cannot be read."));
-        } else {
-            refused << i18nc("@item %1 is a requested file, %2 why it was not attached", "%1: %2",
-                             shownRequest(request.requested), request.problem);
-        }
-    }
-
-    // The files were chosen elsewhere, so they are named here to be checked before sending
-    const QString done = attached.isEmpty() ? QString()
-            : i18ncp("@info %2 is a list of file names", "Attached %2 at another application's request; check it before sending.",
-                     "Attached %1 files at another application's request: %2. Check them before sending.", attached.size(),
-                     QLocale().createSeparatedList(attached));
-    if (refused.isEmpty()) {
-        m_handoffNotice->showInfo(done);
-        return;
-    }
-    QString text = i18ncp("@info", "A requested file could not be attached:", "%1 requested files could not be attached:",
-                          refused.size());
-    for (const QString &line : std::as_const(refused))
-        text += QLatin1Char('\n') + line;
-    if (!done.isEmpty())
-        text += QLatin1Char('\n') + done;
-    m_handoffNotice->showError(text);
+    m_attachmentSources->attachRequestedFiles(fromUrl, fromCommandLine);
 }
 
 /** @short Create a composer window for a reply */
@@ -988,106 +851,6 @@ void ComposeWidget::markReplyModeHandpicked()
     m_replyModeButton->setIcon(m_actionHandPickedRecipients->icon());
 }
 
-void ComposeWidget::passwordRequested(const QString &user, const QString &host)
-{
-    if (!m_accountSettings || !m_imapAccess) {
-        m_submission->cancelPassword();
-        return;
-    }
-    const bool jmap = JmapSyncer::sendsThroughJmap(*m_accountSettings);
-    if (!jmap && m_accountSettings->value(Common::SettingsNames::smtpAuthReuseImapCredsKey, false).toBool()) {
-        auto password = qobject_cast<const Imap::Mailbox::Model*>(m_imapAccess->imapModel())->imapPassword();
-        if (password.isNull()) {
-            // This can happen for example when we've always been offline since the last profile change,
-            // and the IMAP password is therefore not already cached in the IMAP model.
-
-            // FIXME: it would be nice to "just" call out to MainWindow::authenticationRequested() in that case,
-            // but there's no async callback when the password is available. Just some food for thought when
-            // that part gets refactored :), eventually...
-            askPassword(user, host);
-        } else {
-            m_submission->setPassword(password);
-        }
-        return;
-    }
-
-    Plugins::PasswordPlugin *password = m_mainWindow->pluginManager()->password();
-    if (!password) {
-        askPassword(user, host);
-        return;
-    }
-
-    Plugins::PasswordJob *job = password->requestPassword(m_submission->accountId(),
-                                                          jmap ? JmapSyncer::passwordType() : QStringLiteral("smtp"));
-    if (!job) {
-        askPassword(user, host);
-        return;
-    }
-
-    connect(job, &Plugins::PasswordJob::passwordAvailable, m_submission, &Composer::Submission::setPassword);
-    connect(job, &Plugins::PasswordJob::error, this, &ComposeWidget::passwordError);
-
-    job->setAutoDelete(true);
-    job->setProperty("user", user);
-    job->setProperty("host", host);
-    job->start();
-}
-
-void ComposeWidget::passwordError()
-{
-    Plugins::PasswordJob *job = static_cast<Plugins::PasswordJob *>(sender());
-    const QString &user = job->property("user").toString();
-    const QString &host = job->property("host").toString();
-    askPassword(user, host);
-}
-
-void ComposeWidget::certificateCheckRequested(const QList<QSslCertificate> &chain, const QList<QSslError> &errors)
-{
-    // A JMAP account sending through its server has no SMTP host; its key is kept with the trusted certificates only
-    const bool jmap = m_accountSettings && JmapSyncer::sendsThroughJmap(*m_accountSettings);
-    QSettings *pinned = jmap ? nullptr : m_accountSettings.data();
-    const QString host = !m_accountSettings ? QString()
-        : jmap ? Jmap::Settings::fromSettings(*m_accountSettings).host()
-               : m_accountSettings->value(Common::SettingsNames::smtpHostKey).toString();
-    QSettings *profile = m_mainWindow ? m_mainWindow->settings() : nullptr;
-    if (profile && !chain.isEmpty() && Common::TrustedCertificates::isTrusted(*profile, host, chain.first())) {
-        // Another account, or this host's IMAP service, already got the user's approval for this key
-        if (pinned)
-            pinned->setValue(Common::SettingsNames::smtpSslPemPubKey, chain.first().publicKey().toPem());
-        m_submission->setCertificateAccepted(true);
-        return;
-    }
-    const QByteArray oldPubKey = pinned ? pinned->value(Common::SettingsNames::smtpSslPemPubKey).toByteArray()
-                                        : QByteArray();
-    QString title, message;
-    UiUtils::Formatting::IconType icon;
-    UiUtils::Formatting::formatSslState(chain, oldPubKey, errors, &title, &message, &icon,
-                                        jmap ? UiUtils::Formatting::ServerKind::Jmap
-                                             : UiUtils::Formatting::ServerKind::Smtp);
-    QPointer<ComposeWidget> guard(this);
-    const bool accepted = QMessageBox(static_cast<QMessageBox::Icon>(icon), title, message,
-                                      QMessageBox::Yes | QMessageBox::No, this).exec() == QMessageBox::Yes;
-    if (!guard)
-        return;
-    if (accepted && pinned && m_accountSettings && !chain.isEmpty())
-        pinned->setValue(Common::SettingsNames::smtpSslPemPubKey, chain.first().publicKey().toPem());
-    if (accepted && profile && !chain.isEmpty())
-        Common::TrustedCertificates::trust(*profile, host, chain.first());
-    m_submission->setCertificateAccepted(accepted);
-}
-
-void ComposeWidget::askPassword(const QString &user, const QString &host)
-{
-    const bool jmap = m_accountSettings && JmapSyncer::sendsThroughJmap(*m_accountSettings);
-    auto w = Gui::PasswordDialog::getPassword(this, tr("Authentication Required"),
-                                              (jmap ? tr("<p>Please provide the JMAP password for user <b>%1</b> on <b>%2</b>:</p>")
-                                                    : tr("<p>Please provide SMTP password for user <b>%1</b> on <b>%2</b>:</p>")).arg(
-                                                  user.toHtmlEscaped(),
-                                                  host.toHtmlEscaped()));
-    connect(w, &Gui::PasswordDialog::gotPassword, m_submission, &Composer::Submission::setPassword);
-    connect(w, &Gui::PasswordDialog::rejected, m_submission, &Composer::Submission::cancelPassword);
-}
-
 void ComposeWidget::changeEvent(QEvent *e)
 {
     QWidget::changeEvent(e);
@@ -1223,14 +986,9 @@ bool ComposeWidget::buildMessageData()
         }
     }
 
-    if (m_remoteFetcher && m_remoteFetcher->pendingCount() > 0) {
-        gotError(tr("Some attached files are still being fetched from other computers. Send the message once they "
-                    "are fetched, or cancel fetching them."));
-        return false;
-    }
-    if (!m_nextcloudCopies.isEmpty()) {
-        gotError(i18nc("@info", "Some attached files are still being downloaded from Nextcloud. Send the message once "
-                                "they are, or remove them from the attachments."));
+    const QString unfinished = m_attachmentSources->unfinishedTransfers();
+    if (!unfinished.isEmpty()) {
+        gotError(unfinished);
         return false;
     }
 
@@ -1321,12 +1079,9 @@ void ComposeWidget::send()
         saveDraft(m_autoSavePath);
     }
 
-    if (!m_accountSettings || !m_imapAccess) {
-        gotError(removedAccountText());
-        return;
-    }
-    if (!m_msaFactory) {
-        gotError(noOutgoingServerText());
+    const QString sendingProblem = m_identity->sendingProblem();
+    if (!sendingProblem.isEmpty()) {
+        gotError(sendingProblem);
         return;
     }
 
@@ -1338,39 +1093,15 @@ void ComposeWidget::send()
     }
 
     // Offline, the outbox keeps the message until the account can reach its server again
-    const auto *model = qobject_cast<const Imap::Mailbox::Model *>(m_imapAccess->imapModel());
-    if (model && !model->isNetworkAvailable() && m_mainWindow->sendsOverNetwork(m_accountId)
-        && m_mainWindow->canQueueMessages(m_accountId)) {
+    const auto *model = qobject_cast<const Imap::Mailbox::Model *>(m_identity->imapAccess()->imapModel());
+    if (model && !model->isNetworkAvailable() && m_mainWindow->sendsOverNetwork(m_identity->accountId())
+        && m_mainWindow->canQueueMessages(m_identity->accountId())) {
         queueInOutbox(true);
         return;
     }
 
-    // Send with the account this composer was opened from, even if another account is active now.
-    QSettings &account = *m_accountSettings;
-    const bool reuseImapCreds = account.value(Common::SettingsNames::smtpAuthReuseImapCredsKey, false).toBool();
-    m_submission->setImapOptions(!sentCopyFolder().isEmpty(),
-        account.value(Common::SettingsNames::composerImapSentKey, QStringLiteral("Sent")).toString(),
-        account.value(Common::SettingsNames::imapHostKey).toString(),
-        account.value(Common::SettingsNames::imapUserKey).toString(),
-        account.value(Common::SettingsNames::msaMethodKey).toString() == Common::SettingsNames::methodImapSendmail);
-    m_submission->setSmtpOptions(account.value(Common::SettingsNames::smtpUseBurlKey, false).toBool(),
-                                 reuseImapCreds ?
-                                     m_imapAccess->username() :
-                                     account.value(Common::SettingsNames::smtpUserKey).toString());
-
-    ProgressPopUp *progress = new ProgressPopUp();
-    OverlayWidget *overlay = new OverlayWidget(progress, this);
-    overlay->show();
     setUiWidgetsEnabled(false);
-
-    connect(m_submission, &Composer::Submission::progressMin, progress, &ProgressPopUp::setMinimum);
-    connect(m_submission, &Composer::Submission::progressMax, progress, &ProgressPopUp::setMaximum);
-    connect(m_submission, &Composer::Submission::progress, progress, &ProgressPopUp::setValue);
-    connect(m_submission, &Composer::Submission::updateStatusMessage, progress, &ProgressPopUp::setLabelText);
-    connect(m_submission, &Composer::Submission::succeeded, overlay, &QObject::deleteLater);
-    connect(m_submission, &Composer::Submission::failed, overlay, &QObject::deleteLater);
-
-    m_submission->send();
+    m_submissionBridge->send(!sentCopyFolder().isEmpty());
 }
 
 void ComposeWidget::setUiWidgetsEnabled(const bool enabled)
@@ -1406,7 +1137,7 @@ void ComposeWidget::setResponseData(const QList<QPair<Composer::RecipientKind, Q
     QList<QByteArray> trimmedReferences = references;
     int referencesSize = QByteArray("References: ").size();
     const int lineOverhead = 3; // one for the " " prefix, two for the \r\n suffix
-    Q_FOREACH(const QByteArray &item, references)
+    for (const QByteArray &item : references)
         referencesSize += item.size() + lineOverhead;
     // The magic numbers are from RFC 5537
     while (referencesSize >= 998 && trimmedReferences.size() > 3) {
@@ -1424,20 +1155,11 @@ void ComposeWidget::setResponseData(const QList<QPair<Composer::RecipientKind, Q
         m_actionInReplyTo->trigger();
 
         // Enable only those Reply Modes that are applicable to the message to be replied
-        Composer::RecipientList dummy;
-        m_actionReplyModePrivate->setEnabled(Composer::Util::replyRecipientList(Composer::REPLY_PRIVATE,
-                                                                                m_senderIdentities,
-                                                                                m_replyingToMessage, dummy));
-        m_actionReplyModeAllButMe->setEnabled(Composer::Util::replyRecipientList(Composer::REPLY_ALL_BUT_ME,
-                                                                                 m_senderIdentities,
-                                                                                 m_replyingToMessage, dummy,
-                                                                                 ownLoginAddresses()));
-        m_actionReplyModeAll->setEnabled(Composer::Util::replyRecipientList(Composer::REPLY_ALL,
-                                                                            m_senderIdentities,
-                                                                            m_replyingToMessage, dummy));
-        m_actionReplyModeList->setEnabled(Composer::Util::replyRecipientList(Composer::REPLY_LIST,
-                                                                             m_senderIdentities,
-                                                                             m_replyingToMessage, dummy));
+        m_actionReplyModePrivate->setEnabled(m_identity->offersReplyMode(Composer::REPLY_PRIVATE, m_replyingToMessage));
+        m_actionReplyModeAllButMe->setEnabled(
+            m_identity->offersReplyMode(Composer::REPLY_ALL_BUT_ME, m_replyingToMessage));
+        m_actionReplyModeAll->setEnabled(m_identity->offersReplyMode(Composer::REPLY_ALL, m_replyingToMessage));
+        m_actionReplyModeList->setEnabled(m_identity->offersReplyMode(Composer::REPLY_LIST, m_replyingToMessage));
     } else {
         m_markButton->hide();
         m_replyModeButton->hide();
@@ -1445,10 +1167,9 @@ void ComposeWidget::setResponseData(const QList<QPair<Composer::RecipientKind, Q
         m_actionStandalone->trigger();
     }
 
-    int row = -1;
-    bool ok = Composer::Util::chooseSenderIdentityForReply(m_senderIdentities, replyingToMessage, row);
-    if (ok) {
-        Q_ASSERT(row >= 0 && row < m_senderIdentities->rowCount());
+    const int row = m_identity->replyIdentityRow(replyingToMessage);
+    if (row >= 0) {
+        Q_ASSERT(row < m_identity->identities()->rowCount());
         ui->sender->setCurrentIndex(row);
     }
 
@@ -1856,7 +1577,7 @@ void ComposeWidget::scrollRecipients(int value)
     if (m_lastFocusedRecipient && !m_lastFocusedRecipient->hasFocus() && QApplication::focusWidget())
         ui->envelopeWidget->setFocus();
 
-    Q_FOREACH (QWidget *w, visibleWidgets) {
+    for (QWidget *w : std::as_const(visibleWidgets)) {
         // was visible, is no longer -> stop animation so it won't conflict later ones
         w->setGraphicsEffect(nullptr); // deletes old one
         if (QPropertyAnimation *pa = w->findChild<QPropertyAnimation*>(impresario_opacityAnimation))
@@ -1899,7 +1620,7 @@ void ComposeWidget::gotError(const QString &error)
 void ComposeWidget::submissionFailed(const QString &error)
 {
     // A refused message gets the same answer every time, and without a server of its own the outbox cannot send it
-    if (m_submission->refused() || !m_mainWindow->outbox() || !m_mainWindow->canQueueMessages(m_accountId)) {
+    if (m_submissionBridge->submission()->refused() || !m_mainWindow->outbox() || !m_mainWindow->canQueueMessages(m_identity->accountId())) {
         gotError(error);
         return;
     }
@@ -1913,16 +1634,16 @@ void ComposeWidget::submissionFailed(const QString &error)
     box.setDefaultButton(later);
     box.exec();
     // The copy in Sent is not filed twice
-    if (box.clickedButton() == later && queueInOutbox(!m_submission->sentCopyFiled()))
+    if (box.clickedButton() == later && queueInOutbox(!m_submissionBridge->submission()->sentCopyFiled()))
         return;
     setUiWidgetsEnabled(true);
 }
 
 QString ComposeWidget::sentCopyFolder() const
 {
-    if (!m_accountSettings)
+    if (!m_identity->accountSettings())
         return QString();
-    const QSettings &account = *m_accountSettings;
+    const QSettings &account = *m_identity->accountSettings();
     const QString method = account.value(Common::SettingsNames::msaMethodKey).toString();
     // Gmail's SMTP server files every message it sends into Sent Mail; a second copy would show up twice
     const bool serverKeepsCopy
@@ -1972,7 +1693,7 @@ bool ComposeWidget::queueInOutbox(bool fileCopy)
         if (message.sentCopy == message.data)
             message.sentCopy.clear();
     }
-    message.accountId = m_accountId;
+    message.accountId = m_identity->accountId();
     message.subject = ui->subject->text();
     message.from = m_composer->rawFromAddress();
     message.recipients = m_composer->rawRecipientAddresses();
@@ -1994,11 +1715,11 @@ bool ComposeWidget::queueInOutbox(bool fileCopy)
         QString sourceAccountId = source.data(Imap::Mailbox::RoleMessageAccountId).toString();
         if (sourceAccountId.isEmpty()) {
             auto *sourceModel = qobject_cast<const Imap::Mailbox::Model *>(source.model());
-            if (!sourceModel && m_imapAccess)
-                sourceModel = qobject_cast<const Imap::Mailbox::Model *>(m_imapAccess->imapModel());
+            if (!sourceModel && m_identity->imapAccess())
+                sourceModel = qobject_cast<const Imap::Mailbox::Model *>(m_identity->imapAccess()->imapModel());
             sourceAccountId = m_mainWindow->accountIdOfModel(sourceModel);
             if (sourceAccountId.isEmpty())
-                sourceAccountId = m_accountId;
+                sourceAccountId = m_identity->accountId();
         }
         message.followUpAccountId = sourceAccountId;
     };
@@ -2162,9 +1883,9 @@ void ComposeWidget::onCompletionAvailable(const Plugins::NameEmailList &completi
         m_completionReceiver = toEdit;
         m_completionPopup->setUpdatesEnabled(false);
         QList<QAction *> acts = m_completionPopup->actions();
-        Q_FOREACH(const QString &s, contacts)
+        for (const QString &s : std::as_const(contacts))
             m_completionPopup->addAction(s)->setData(s);
-        Q_FOREACH(QAction *act, acts) {
+        for (QAction *act : std::as_const(acts)) {
             m_completionPopup->removeAction(act);
             delete act;
         }
@@ -2240,148 +1961,9 @@ bool ComposeWidget::eventFilter(QObject *o, QEvent *e)
 }
 
 
-void ComposeWidget::slotAskForFileAttachment()
-{
-    static QUrl directory = QUrl::fromLocalFile(QDir::homePath());
-    // KDE's file dialog also browses other computers through KIO; their files are fetched once chosen
-    FileChooser::Request request;
-    request.title = tr("Attach File...");
-    request.mode = FileChooser::Mode::Files;
-    request.folder = directory;
-    request.fallbackOptions = QFileDialog::DontResolveSymlinks;
-    const QList<QUrl> urls = FileChooser::choose(this, request);
-    if (urls.isEmpty())
-        return;
-    directory = urls.constFirst().adjusted(QUrl::RemoveFilename);
-    slotAttachFiles(urls);
-}
-
-void ComposeWidget::attachFromNextcloud()
-{
-    auto *browser = m_mainWindow->createNextcloudBrowser(int(NextcloudBrowserDialog::Mode::ChooseFiles), this);
-    browser->setWindowTitle(i18nc("@title:window", "Attach from Nextcloud"));
-    connect(browser, &NextcloudBrowserDialog::filesChosen, this, &ComposeWidget::attachNextcloudFiles);
-    browser->addChooseButton(UiUtils::SymbolicIcon::fromTheme(QStringLiteral("insert-link")),
-                             i18nc("@action:button", "Insert &Links"),
-                             [this](const QString &accountId, const QList<Nextcloud::Entry> &files) {
-                                 insertNextcloudLinks(accountId, files);
-                             });
-    browser->open();
-}
-
-void ComposeWidget::attachNextcloudFiles(const QString &accountId, const QList<Nextcloud::Entry> &files)
-{
-    auto composer = interactiveComposer();
-    NextcloudTransfers *transfers = m_mainWindow->nextcloudTransfers();
-    if (!composer || !transfers)
-        return;
-    const Nextcloud::Account account = m_mainWindow->nextcloud()->account(accountId);
-    QStringList refused;
-    for (const Nextcloud::Entry &file : files) {
-        QString error;
-        // The copy shows in the list as being fetched, and is not sent before it is complete
-        const QString copy = composer->addRemoteFileAttachment(account.fileUrl(file.path), &error, false);
-        if (copy.isEmpty()) {
-            refused << i18nc("@info %1 is a file name, %2 the reason", "%1: %2", file.name, error);
-            continue;
-        }
-        m_nextcloudCopies.insert(copy);
-        const QString name = file.name;
-        auto fail = [this, copy, name](const QString &message) {
-            if (auto composer = interactiveComposer())
-                composer->removeRemoteFileAttachment(copy);
-            m_fetchNotice->showError(
-                i18nc("@info %1 is a file name, %2 an error message", "Could not attach \"%1\" from Nextcloud: %2",
-                      name, message));
-        };
-        transfers->fetch(
-            accountId, file, this,
-            [this, copy, fail](const QByteArray &data) {
-                // Removed from the attachments meanwhile
-                if (!m_nextcloudCopies.remove(copy))
-                    return;
-                QFile out(copy);
-                if (!out.open(QIODevice::WriteOnly | QIODevice::ExistingOnly) || out.write(data) != data.size()) {
-                    fail(out.errorString());
-                    return;
-                }
-                out.close();
-                if (auto composer = interactiveComposer())
-                    composer->setRemoteFileFetched(copy);
-            },
-            [this, copy, fail](const QString &message) {
-                if (!m_nextcloudCopies.remove(copy))
-                    return;
-                fail(message);
-            });
-    }
-    if (!refused.isEmpty())
-        m_fetchNotice->showError(i18nc("@info %1 is a list of files with reasons", "Could not attach from Nextcloud: %1",
-                                       refused.join(QLatin1String("; "))));
-}
-
-void ComposeWidget::insertNextcloudLinks(const QString &accountId, const QList<Nextcloud::Entry> &files)
-{
-    NextcloudTransfers *transfers = m_mainWindow->nextcloudTransfers();
-    if (!transfers)
-        return;
-    transfers->linkShares(accountId, files, this, [this](const QList<NextcloudTransfers::Link> &links) {
-        QStringList urls;
-        QStringList unshared;
-        QStringList failed;
-        for (const NextcloudTransfers::Link &link : links) {
-            if (!link.url.isEmpty())
-                urls << link.url.toString();
-            else if (link.error.isEmpty())
-                unshared << link.file.name;
-            else
-                failed << i18nc("@info %1 is a file name, %2 the reason", "%1: %2", link.file.name, link.error);
-        }
-        if (!urls.isEmpty()) {
-            ui->mailText->insertPlainText(urls.join(QLatin1Char('\n')) + QLatin1Char('\n'));
-            ui->mailText->setFocus();
-        }
-        QStringList problems;
-        if (!unshared.isEmpty()) {
-            // Sharing stays a decision made in Nextcloud, where its audience and expiry are set
-            problems << i18ncp("@info %2 is a list of file names",
-                               "%2 has no public link, and none was created. Share it in Nextcloud first, then insert "
-                               "its link again.",
-                               "These files have no public link, and none was created: %2. Share them in Nextcloud "
-                               "first, then insert their links again.",
-                               unshared.size(), unshared.join(QLatin1String(", ")));
-        }
-        if (!failed.isEmpty())
-            problems << i18nc("@info %1 is a list of files with reasons", "Could not read the shares of %1",
-                              failed.join(QLatin1String("; ")));
-        if (!problems.isEmpty())
-            m_fetchNotice->showWarning(problems.join(QLatin1Char(' ')));
-    });
-}
-
 void ComposeWidget::slotAttachFiles(QList<QUrl> urls)
 {
-    using namespace Composer::AttachmentRequests;
-    auto composer = interactiveComposer();
-    if (!composer)
-        return;
-    QStringList refused;
-    for (const QUrl &url : std::as_const(urls)) {
-        // The user chose these, like files named on the command line
-        const Request request = resolve(url.toString(QUrl::FullyEncoded), Source::CommandLine);
-        QString problem = request.problem;
-        if (request.accepted() && !request.remote.isEmpty()) {
-            QString error;
-            if (composer->addRemoteFileAttachment(request.remote, &error).isEmpty())
-                problem = error;
-        } else if (request.accepted() && !composer->addFileAttachment(request.path)) {
-            problem = i18nc("@info", "It cannot be read.");
-        }
-        if (!problem.isEmpty())
-            refused << i18nc("@item %1 is a file, %2 why it was not attached", "%1: %2", displayUrl(url), problem);
-    }
-    if (!refused.isEmpty())
-        m_remoteFetcher->reportRefused(refused);
+    m_attachmentSources->attachFiles(urls);
 }
 
 void ComposeWidget::slotUpdateSignature()
@@ -2407,13 +1989,6 @@ void ComposeWidget::slotUpdateSignature()
 
 In case of an error, the original list of recipients is left as is.
 */
-/** @short The login address of the account this composer was opened for, which replies treat as the user's own */
-QList<Imap::Message::MailAddress> ComposeWidget::ownLoginAddresses() const
-{
-    return m_accountSettings ? Composer::AccountIdentities::loginAddresses(*m_accountSettings)
-                             : QList<Imap::Message::MailAddress>();
-}
-
 bool ComposeWidget::setReplyMode(const Composer::ReplyMode mode)
 {
     if (!m_replyingToMessage.isValid())
@@ -2421,15 +1996,13 @@ bool ComposeWidget::setReplyMode(const Composer::ReplyMode mode)
 
     // Determine the new list of recipients
     Composer::RecipientList list;
-    if (!Composer::Util::replyRecipientList(mode, m_senderIdentities,
-                                            m_replyingToMessage, list, ownLoginAddresses())) {
+    if (!m_identity->replyRecipients(mode, m_replyingToMessage, list))
         return false;
-    }
 
     while (!m_recipients.isEmpty())
         removeRecipient(0);
 
-    Q_FOREACH(Composer::RecipientList::value_type recipient, list) {
+    for (Composer::RecipientList::value_type recipient : std::as_const(list)) {
         if (!recipient.second.hasUsefulDisplayName())
             recipient.second.name.clear();
         addRecipient(m_recipients.size(), recipient.first, recipient.second.asPrettyString());
@@ -2488,7 +2061,7 @@ QByteArray ComposeWidget::draftData(bool explicitDraft)
     QByteArray data;
     QDataStream stream(&data, QIODevice::WriteOnly);
     stream.setVersion(QDataStream::Qt_4_6);
-    stream << impresarioDraftVersion << explicitDraft << ui->sender->currentText() << m_accountId;
+    stream << impresarioDraftVersion << explicitDraft << ui->sender->currentText() << m_identity->accountId();
     stream << (qint32)m_recipients.count();
     for (auto i = 0; i < m_recipients.count(); ++i) {
         stream << m_recipients.at(i).first->itemData(m_recipients.at(i).first->currentIndex()).toInt();
@@ -2535,10 +2108,8 @@ void ComposeWidget::loadDraft(const QString &path)
     if (version >= 5)
         stream >> accountId;
     // The identities to pick the sender from are those of the draft's account
-    if (!accountId.isEmpty() && !setAccount(accountId)) {
-        m_accountProblem = i18nc("@info", "The account this draft was written from no longer exists, so it is sent from %1.",
-                                 m_mainWindow->accountName(m_accountId));
-    }
+    if (!accountId.isEmpty() && !setAccount(accountId))
+        m_identity->reportMissingDraftAccount();
 
     int senderIndex = ui->sender->findText(string);
     if (senderIndex != -1) {
@@ -2546,7 +2117,7 @@ void ComposeWidget::loadDraft(const QString &path)
     } else {
         ui->sender->setEditText(string);
     }
-    m_draftSender = string;
+    m_identity->setDraftSender(string);
 
     qint32 recipientCount;
     if (version >= 4) {
@@ -2581,7 +2152,7 @@ void ComposeWidget::loadDraft(const QString &path)
 
             // We do not have the message index at this point, but we can at least show the Message-Id here
             QStringList inReplyTo;
-            Q_FOREACH(auto item, m_inReplyTo) {
+            for (const QByteArray &item : std::as_const(m_inReplyTo)) {
                 // There's no HTML escaping to worry about
                 inReplyTo << QLatin1Char('<') + QString::fromUtf8(item.constData()) + QLatin1Char('>');
             }
@@ -2612,10 +2183,10 @@ void ComposeWidget::loadDraft(const QString &path)
     file.close();
     // The outbox brought this message back because the server refused it
     QFile reason(path + QLatin1String(Composer::Outbox::reasonSuffix));
-    m_refusalProblem = reason.open(QIODevice::ReadOnly)
-        ? i18nc("@info server's reason", "The server refused this message: %1",
-              QString::fromUtf8(reason.readAll()).trimmed())
-        : QString();
+    if (reason.open(QIODevice::ReadOnly))
+        m_identity->setRefusal(QString::fromUtf8(reason.readAll()).trimmed());
+    else
+        m_identity->clearRefusal();
     updateAccountWarning();
 }
 

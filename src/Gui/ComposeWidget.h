@@ -23,21 +23,17 @@
 #define COMPOSEWIDGET_H
 
 #include <memory>
-#include <QSet>
 
 #include <QList>
 #include <QMap>
 #include <QPersistentModelIndex>
 #include <QUrl>
 #include <QPointer>
-#include <QSslCertificate>
-#include <QSslError>
 #include <QWidget>
 
 #include "Common/Logging.h"
 #include "Composer/Recipients.h"
 #include "Composer/MessageComposer.h"
-#include "Nextcloud/Files.h"
 #include "Plugins/AddressbookPlugin.h"
 
 
@@ -58,7 +54,6 @@ class QToolButton;
 
 namespace Composer {
 class SenderIdentitiesModel;
-class Submission;
 }
 
 namespace Imap {
@@ -81,9 +76,11 @@ class InhibitComposerDirtying;
 
 class ComposerSaveState;
 
+class ComposeAttachmentSources;
+class ComposeIdentityMediator;
+class ComposeSubmissionBridge;
 class HeaderInputGuard;
 class InlineNotificationBar;
-class RemoteAttachmentFetcher;
 
 /** @short A "Compose New Mail..." dialog
 
@@ -156,10 +153,7 @@ private slots:
     void slotCheckAddressOfSender();
     void slotCheckAddress(QLineEdit *edit);
 
-    void slotAskForFileAttachment();
     void slotAttachFiles(QList<QUrl> urls);
-    /** @short Choose files in Nextcloud, to attach them or to insert links to them */
-    void attachFromNextcloud();
 
     void slotUpdateSignature();
     void updateWindowTitle();
@@ -172,9 +166,6 @@ private slots:
     void onCompletionAvailable(const Plugins::NameEmailList &completion);
     void onCompletionFailed(Plugins::AddressbookJob::Error error);
 
-    void passwordRequested(const QString &user, const QString &host);
-    void passwordError();
-    void certificateCheckRequested(const QList<QSslCertificate> &chain, const QList<QSslError> &errors);
     void toggleReplyMarking();
     void updateReplyMarkingAction();
     void updateReplyMode();
@@ -185,15 +176,11 @@ signals:
     void logged(const Common::LogKind kind, const QString& source, const QString& message);
 
 private:
-    void attachNextcloudFiles(const QString &accountId, const QList<Nextcloud::Entry> &files);
-    void insertNextcloudLinks(const QString &accountId, const QList<Nextcloud::Entry> &files);
-
     ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::AbstractComposer> messageComposer, MSA::MSAFactory *msaFactory);
     void setResponseData(const QList<QPair<Composer::RecipientKind, QString> > &recipients, const QString &subject,
                          const QString &body, const QList<QByteArray> &inReplyTo, const QList<QByteArray> &references,
                          const QModelIndex &replyingToMessage);
     bool setReplyMode(const Composer::ReplyMode mode);
-    QList<Imap::Message::MailAddress> ownLoginAddresses() const;
 
     static QByteArray extractMailAddress(const QString &text, bool &ok);
     static Composer::RecipientKind recipientKindForNextRow(const Composer::RecipientKind kind);
@@ -201,13 +188,9 @@ private:
     bool parseRecipients(QList<QPair<Composer::RecipientKind, Imap::Message::MailAddress> > &results, QString &errorMessage);
     void removeRecipient(int position);
     void fadeIn(QWidget *w);
-    void askPassword(const QString &user, const QString &host);
 
     void createSubmission(Imap::Mailbox::Model *model, const QString &credentialAccountId);
     void populateAccounts();
-    QString senderProblem() const;
-    QString noOutgoingServerText() const;
-    QString removedAccountText() const;
 
     bool buildMessageData();
     /** @short Whether the Nextcloud share links in the text may be sent
@@ -270,24 +253,10 @@ private:
 
     MainWindow *m_mainWindow;
     QSettings *m_settings;
-    /** The account which sends the message: the one this composer opened for, or the one the user chose */
-    QString m_accountId;
-    /** Settings of the sending account */
-    QPointer<QSettings> m_accountSettings;
-    /** Connection of the sending account */
-    QPointer<Imap::ImapAccess> m_imapAccess;
-    /** Identities of the sending account */
-    Composer::SenderIdentitiesModel *m_senderIdentities;
-    /** How the sending account submits messages; empty when it has no outgoing server set up */
-    std::unique_ptr<MSA::MSAFactory> m_msaFactory;
+    /** The account and identity the message is sent from, and what keeps it from being sent */
+    std::unique_ptr<ComposeIdentityMediator> m_identity;
     /** The model whose messages this composer replies to, forwards or attaches */
     QPointer<Imap::Mailbox::Model> m_sourceModel;
-    /** The sender saved with a loaded draft */
-    QString m_draftSender;
-    /** Why the message is not sent from the account it was written from */
-    QString m_accountProblem;
-    /** Why the server refused this draft when it was sent from the outbox */
-    QString m_refusalProblem;
     QComboBox *m_account;
     QLabel *m_accountWarning;
     /** Reports the files another application asked to attach */
@@ -297,16 +266,16 @@ private:
     /** Points out pasted line breaks that were replaced in a header field */
     InlineNotificationBar *m_headerNotice;
     HeaderInputGuard *m_headerGuard;
-    RemoteAttachmentFetcher *m_remoteFetcher = nullptr;
+    /** Adds the attachments from files, other applications and Nextcloud, and fetches them */
+    ComposeAttachmentSources *m_attachmentSources = nullptr;
     QPushButton *m_nextcloudButton = nullptr;
-    /** The private copies of the files still being downloaded from Nextcloud */
-    QSet<QString> m_nextcloudCopies;
     /** The share links the user confirmed for sending, in their order */
     QList<QUrl> m_confirmedShareLinks;
     bool m_checkingShareLinks = false;
 
     std::shared_ptr<Composer::AbstractComposer> m_composer;
-    Composer::Submission *m_submission;
+    /** Sends the message from the chosen account and answers the submission's questions */
+    ComposeSubmissionBridge *m_submissionBridge = nullptr;
 
     QMenu *m_completionPopup;
     QLineEdit *m_completionReceiver;

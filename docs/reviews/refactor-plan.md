@@ -14,15 +14,18 @@ GitHub issues are the source of truth for status, and
 Plan recorded on 2026-11-28; issue links, statuses and progress verified as of
 2026-11-29.
 
-**Legend:** ![Development][development] ![Defined][defined] board status of
-each refactor issue ·
+**Legend:** ![Review][review] ![Development][development] ![Defined][defined]
+board status of each refactor issue ·
 ![In progress][in-progress] work merged, phase not finished ·
 ![Planned][planned] not started
 
 > [!NOTE]
 > No phase is complete. Phase 1 work has merged, and
 > [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) and the
-> tracking issue are in Development.
+> tracking issue are in Development. All three Phase 2 slices are in
+> [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538), and
+> [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520) is in
+> Review.
 
 ## Contents
 
@@ -84,15 +87,15 @@ Tracking issue:
 ![Development][development]. The [refactor issue index](refactor-issue-drafts.md)
 lists the issue titles.
 
-| Phase                                                                                    | Issue                                                                                   | Estimate    | Board                       | Work                                                                                                                     |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [0: Baseline and guardrails](#phase-0-baseline-and-guardrails)                           | None (tracked on [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) | 1 sprint    | —                           | ![In progress][in-progress] Guardrails merged; baseline not yet posted                                                   |
-| [1: MainWindow decomposition](#phase-1-mainwindow-decomposition)                         | [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)                   | 2–3 sprints | ![Development][development] | ![In progress][in-progress] First slice merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) |
-| [2: ComposeWidget decomposition](#phase-2-composewidget-decomposition)                   | [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)                   | 2 sprints   | ![Defined][defined]         | ![Planned][planned]                                                                                                      |
-| [3: IMAP task lifecycle hardening](#phase-3-imap-task-lifecycle-hardening)               | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)                   | 2 sprints   | ![Defined][defined]         | ![Planned][planned]                                                                                                      |
-| [4: Parser response-code hardening](#phase-4-parser-response-code-hardening)             | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)                   | 1–2 sprints | ![Defined][defined]         | ![Planned][planned]                                                                                                      |
-| [5: Consistency modernization](#phase-5-consistency-modernization-in-touched-code)       | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)                   | Continuous  | ![Defined][defined]         | ![Planned][planned]                                                                                                      |
-| [6: Edge-case and real-session closure](#phase-6-edge-case-and-real-session-closure-m14) | [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)                   | —           | ![Defined][defined]         | ![Planned][planned]                                                                                                      |
+| Phase                                                                                    | Issue                                                                                   | Estimate    | Board                       | Work                                                                                                                                   |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [0: Baseline and guardrails](#phase-0-baseline-and-guardrails)                           | None (tracked on [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) | 1 sprint    | —                           | ![In progress][in-progress] Guardrails merged; baseline not yet posted                                                                 |
+| [1: MainWindow decomposition](#phase-1-mainwindow-decomposition)                         | [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)                   | 2–3 sprints | ![Development][development] | ![In progress][in-progress] First slice merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527)               |
+| [2: ComposeWidget decomposition](#phase-2-composewidget-decomposition)                   | [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)                   | 2 sprints   | ![Review][review]           | ![In progress][in-progress] All three slices in [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538); not merged yet |
+| [3: IMAP task lifecycle hardening](#phase-3-imap-task-lifecycle-hardening)               | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)                   | 2 sprints   | ![Defined][defined]         | ![Planned][planned]                                                                                                                    |
+| [4: Parser response-code hardening](#phase-4-parser-response-code-hardening)             | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)                   | 1–2 sprints | ![Defined][defined]         | ![Planned][planned]                                                                                                                    |
+| [5: Consistency modernization](#phase-5-consistency-modernization-in-touched-code)       | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)                   | Continuous  | ![Defined][defined]         | ![Planned][planned]                                                                                                                    |
+| [6: Edge-case and real-session closure](#phase-6-edge-case-and-real-session-closure-m14) | [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)                   | —           | ![Defined][defined]         | ![Planned][planned]                                                                                                                    |
 
 ```mermaid
 flowchart TD
@@ -181,7 +184,7 @@ flowchart TD
 ## Phase 2: ComposeWidget decomposition
 
 **Issue:** [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)
-![Defined][defined]. **Estimate:** 2 sprints.
+![Review][review]. **Estimate:** 2 sprints. **Pull request:** [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538).
 
 ### Outcomes
 
@@ -189,6 +192,9 @@ flowchart TD
   concerns.
 
 ### Suggested extraction slices
+
+The slices were delivered in reverse order (3, 2, 1); see the
+[Phase 2 progress log](#phase-2).
 
 1. **Recipient and identity mediator**
    - Reply mode transitions and identity and account consistency checks.
@@ -341,8 +347,10 @@ once they move to Development.
 All of the entries below landed in 8843e269 ("gui: extract search-across
 controller and split window status helpers"), merged on 2026-11-28 with
 [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) (merge
-commit 4569a073). They were not built on the maintainer's macOS host; see the
-[build blocker](../TODO.md#refactor-local-build-validation-blocker).
+commit 4569a073). They were not built on the maintainer's macOS host at the
+time. On 2026-11-29 the Phase 2 branch, which contains them, built and passed
+in the dev container; see the
+[resolved build blocker](../TODO.md#refactor-local-build-validation-blocker).
 
 - 2026-11-28: started Phase 1 with a behavior-preserving extraction in
   `src/Gui/Window.cpp`: search, Unified Inbox and mailbox status assembly was
@@ -395,9 +403,46 @@ commit 4569a073). They were not built on the maintainer's macOS host; see the
 > Line counts on 2026-11-29: `src/Gui/SearchAcrossController.cpp` has 591
 > lines. `src/Gui/Window.cpp` had 12,359 lines before 8843e269, 14,344 after
 > it, and 14,434 now, so the success metric of a smaller `Window.cpp` is not
-> met yet. `src/Gui/ComposeWidget.cpp` has 2,680 lines.
+> met yet. `src/Gui/ComposeWidget.cpp` had 2,680 lines before Phase 2.
 
-### Phases 2 to 6
+### Phase 2
+
+All entries are on `feature/refactor-phase2-compose` in
+[PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538), which is
+not merged yet. Each slice is behavior-preserving and adds a QtTest suite;
+each has a progress comment on
+[#520](https://github.com/mikepadiernos/plasma-impresario/issues/520).
+
+- 2026-11-29, 558dd148: **submission bridge.** `ComposeSubmissionBridge`
+  owns password and certificate request orchestration and the submission
+  lifecycle wiring. `test_ComposeSubmissionBridge` has 8 cases.
+- 2026-11-29, 157f23bb: **attachment source coordinator.**
+  `ComposeAttachmentSources` owns local, handoff, remote and Nextcloud
+  attachment flows and unfinished-transfer tracking. `ComposeWidget` keeps
+  the notices and thin `slotAttachFiles` and `attachRequestedFiles`
+  wrappers. `test_ComposeAttachmentSources` has 7 cases.
+- 2026-11-29, 761f6b41: **recipient and identity mediator.**
+  `ComposeIdentityMediator` owns account selection, identities, the
+  submission factory, draft sender, sending and sender problems, and reply
+  recipients, behind a `ComposeAccountDirectory` seam that
+  `MainWindow` implements. The reply-mode actions stay in the widget because
+  they are UI state. All `foreach` and `Q_FOREACH` loops in
+  `ComposeWidget.cpp` became range-based loops; two string-based `SLOT()`
+  timer calls remain for [Phase 5](#phase-5-consistency-modernization-in-touched-code).
+  `test_ComposeIdentityMediator` has 17 cases.
+- **Verification, 2026-11-29:** in the dev container, the build is clean,
+  the offscreen suite runs 246 tests with only three failures that also fail
+  on `main`, `live-imap-compose.sh` passes 9 of 9 and
+  `live-imap-accounts.sh` passes. Known failures and pitfalls are in
+  [TODO](../TODO.md#refactor-test-failures-and-pitfalls).
+
+> [!NOTE]
+> Line counts on 2026-11-29: `src/Gui/ComposeWidget.cpp` went from 2,680 to
+> 2,251 lines and `ComposeWidget.h` has 296. The new units are
+> `ComposeSubmissionBridge.cpp` (195), `ComposeAttachmentSources.cpp` (298)
+> and `ComposeIdentityMediator.cpp` (270).
+
+### Phases 3 to 6
 
 No work recorded yet.
 
@@ -421,9 +466,9 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 
 On a host without the Qt 6 and KDE Frameworks 6 toolchain, run the same steps
 in the dev container, as in
-[building outside Plasma](../../CONTRIBUTING.md#building-outside-plasma). The
-current host blocker and resume steps are in
-[TODO](../TODO.md#refactor-local-build-validation-blocker).
+[building outside Plasma](../../CONTRIBUTING.md#building-outside-plasma). Known
+container pitfalls are in
+[TODO](../TODO.md#refactor-test-failures-and-pitfalls).
 
 When relevant to changed areas, also run the targeted live scripts from
 [how to run](../e2e-coverage.md#how-to-run).
@@ -455,3 +500,4 @@ Track across the plan:
 [development]: https://img.shields.io/badge/Development-9a6700
 [in-progress]: https://img.shields.io/badge/In_progress-9a6700
 [planned]: https://img.shields.io/badge/Planned-6e7781
+[review]: https://img.shields.io/badge/Review-2f81f7
