@@ -49,7 +49,6 @@
 
 #include "configure.cmake.h"
 #include "ui_ComposeWidget.h"
-#include "Composer/AccountIdentities.h"
 #include "Composer/AttachmentRequests.h"
 #include "Composer/ExistingMessageComposer.h"
 #include "Composer/MessageComposer.h"
@@ -64,6 +63,7 @@
 #include "Gui/AppearanceManager.h"
 #include "Gui/CompleteMessageWidget.h"
 #include "Gui/ComposeAttachmentSources.h"
+#include "Gui/ComposeIdentityMediator.h"
 #include "Gui/ComposeSubmissionBridge.h"
 #include "Gui/ComposeWidget.h"
 #include "Gui/FromAddressProxyModel.h"
@@ -168,6 +168,18 @@ private:
     bool wasEverEdited, wasEverUpdated;
 };
 
+/** @short The main window's active account, which a new composer sends from, submitting through @p msaFactory */
+static ComposeAccountDirectory::Account activeAccount(MainWindow *mainWindow, MSA::MSAFactory *msaFactory)
+{
+    ComposeAccountDirectory::Account account;
+    account.settings = mainWindow->accountSettings();
+    account.imapAccess = mainWindow->imapAccess();
+    account.identities = mainWindow->senderIdentitiesModel();
+    account.model = mainWindow->imapModel();
+    account.msaFactory = msaFactory;
+    return account;
+}
+
 ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::AbstractComposer> messageComposer, MSA::MSAFactory *msaFactory)
     : QWidget(nullptr, Qt::Window)
     , ui(new Ui::ComposeWidget)
@@ -180,11 +192,9 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
     , m_genUrlAuthReceived(false)
     , m_mainWindow(mainWindow)
     , m_settings(mainWindow->settings())
-    , m_accountId(mainWindow->composerAccountId())
-    , m_accountSettings(mainWindow->accountSettings())
-    , m_imapAccess(mainWindow->imapAccess())
-    , m_senderIdentities(mainWindow->senderIdentitiesModel())
-    , m_msaFactory(msaFactory)
+    , m_identity(std::make_unique<ComposeIdentityMediator>(ComposeAccountDirectory::forMainWindow(mainWindow),
+                                                           mainWindow->composerAccountId(),
+                                                           activeAccount(mainWindow, msaFactory)))
     , m_sourceModel(mainWindow->imapModel())
     , m_account(nullptr)
     , m_accountWarning(nullptr)
@@ -400,7 +410,7 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
     updateWindowTitle();
 
     FromAddressProxyModel *proxy = new FromAddressProxyModel(this);
-    proxy->setSourceModel(m_senderIdentities);
+    proxy->setSourceModel(m_identity->identities());
     ui->sender->setModel(proxy);
 
     connect(ui->sender, static_cast<void (QComboBox::*)(const int)>(&QComboBox::currentIndexChanged), this, &ComposeWidget::slotUpdateSignature);
@@ -449,10 +459,10 @@ ComposeWidget::~ComposeWidget()
 void ComposeWidget::createSubmission(Imap::Mailbox::Model *model, const QString &credentialAccountId)
 {
     ComposeSubmissionBridge::SendingAccount account;
-    account.settings = m_accountSettings;
-    account.imapAccess = m_imapAccess;
+    account.settings = m_identity->accountSettings();
+    account.imapAccess = m_identity->imapAccess();
     account.model = model;
-    account.msaFactory = m_msaFactory.get();
+    account.msaFactory = m_identity->msaFactory();
     account.credentialAccountId = credentialAccountId;
     // Replies, forwards and attachments refer to messages of the account the composer opened for
     account.foreignSource = model != m_sourceModel;
@@ -466,55 +476,38 @@ void ComposeWidget::populateAccounts()
     const QStringList accounts = m_mainWindow->accountIds();
     for (const QString &accountId : accounts)
         m_account->addItem(m_mainWindow->accountName(accountId), accountId);
-    m_account->setCurrentIndex(m_account->findData(m_accountId));
+    m_account->setCurrentIndex(m_account->findData(m_identity->accountId()));
     // With one account, there is nothing to choose, unless the composer's own account was removed
     m_account->setVisible(accounts.size() > 1 || m_account->currentIndex() == -1);
 }
 
 QString ComposeWidget::accountId() const
 {
-    return m_accountId;
+    return m_identity->accountId();
 }
 
 bool ComposeWidget::setAccount(const QString &accountId)
 {
-    if (accountId == m_accountId && m_accountSettings && m_imapAccess)
+    if (m_identity->sendsFrom(accountId))
         return true;
-    QSettings *settings = nullptr;
-    Imap::ImapAccess *access = nullptr;
-    Composer::SenderIdentitiesModel *identities = nullptr;
     Imap::Mailbox::Model *model = nullptr;
-    MSA::MSAFactory *factory = nullptr;
-    const bool available = m_mainWindow->withAccount(accountId, [&]() {
-        settings = m_mainWindow->accountSettings();
-        access = m_mainWindow->imapAccess();
-        identities = m_mainWindow->senderIdentitiesModel();
-        model = m_mainWindow->imapModel();
-        factory = m_mainWindow->msaFactory();
-    });
-    if (!available) {
+    const QString previousSender = ui->sender->currentText();
+    if (!m_identity->switchTo(accountId, &model)) {
         const QSignalBlocker blocker(m_account);
-        m_account->setCurrentIndex(m_account->findData(m_accountId));
+        m_account->setCurrentIndex(m_account->findData(m_identity->accountId()));
         return false;
     }
-
-    const QString previousSender = ui->sender->currentText();
-    m_accountId = accountId;
-    m_accountSettings = settings;
-    m_imapAccess = access;
-    m_senderIdentities = identities;
-    m_msaFactory.reset(factory);
-    m_accountProblem.clear();
-    createSubmission(model, access->credentialAccountId());
+    createSubmission(model, m_identity->imapAccess()->credentialAccountId());
     {
         const QSignalBlocker blocker(m_account);
         m_account->setCurrentIndex(m_account->findData(accountId));
     }
 
     // Offer the identities of the new account: the one a reply calls for, the same one, or its first one
+    Composer::SenderIdentitiesModel *identities = m_identity->identities();
     qobject_cast<QAbstractProxyModel *>(ui->sender->model())->setSourceModel(identities);
-    int row = -1;
-    if (!m_replyingToMessage.isValid() || !Composer::Util::chooseSenderIdentityForReply(identities, m_replyingToMessage, row))
+    int row = m_replyingToMessage.isValid() ? m_identity->replyIdentityRow(m_replyingToMessage) : -1;
+    if (row == -1)
         row = ui->sender->findText(previousSender);
     if (row == -1 && identities->rowCount() > 0)
         row = 0;
@@ -528,68 +521,11 @@ bool ComposeWidget::setAccount(const QString &accountId)
     return true;
 }
 
-QString ComposeWidget::noOutgoingServerText() const
-{
-    return i18nc("@info", "%1 has no outgoing mail server set up, so it cannot send this message. "
-                 "Set one up in the account's settings, or choose another account.", m_mainWindow->accountName(m_accountId));
-}
-
-QString ComposeWidget::removedAccountText() const
-{
-    return i18nc("@info", "The account this message was written from has been removed, so it cannot be sent. "
-                 "Choose another account to send it from.");
-}
-
-/** @short Why the chosen sender does not suit the sending account, or an empty string */
-QString ComposeWidget::senderProblem() const
-{
-    Imap::Message::MailAddress sender;
-    if (!m_senderIdentities || !Imap::Message::MailAddress::fromPrettyString(sender, ui->sender->currentText()))
-        return QString();
-    const QString address = sender.mailbox + QLatin1Char('@') + sender.host;
-    auto hasAddress = [&address](const Composer::SenderIdentitiesModel *identities) {
-        for (int row = 0; row < identities->rowCount(); ++row) {
-            if (identities->index(row, Composer::SenderIdentitiesModel::COLUMN_EMAIL).data().toString()
-                    .compare(address, Qt::CaseInsensitive) == 0)
-                return true;
-        }
-        return false;
-    };
-    if (hasAddress(m_senderIdentities))
-        return QString();
-    const QString name = m_mainWindow->accountName(m_accountId);
-    const QStringList accounts = m_mainWindow->accountIds();
-    for (const QString &other : accounts) {
-        if (other == m_accountId)
-            continue;
-        bool belongs = false;
-        m_mainWindow->withAccount(other, [&]() { belongs = hasAddress(m_mainWindow->senderIdentitiesModel()); });
-        if (belongs) {
-            return i18nc("@info", "%1 is an identity of %2, but this message is sent from %3.",
-                         address, m_mainWindow->accountName(other), name);
-        }
-    }
-    if (!m_draftSender.isEmpty() && ui->sender->currentText() == m_draftSender && m_senderIdentities->rowCount() > 0)
-        return i18nc("@info", "%1, which this draft was saved with, is no longer an identity of %2.", address, name);
-    return QString();
-}
-
 void ComposeWidget::updateAccountWarning()
 {
-    if (!m_accountWarning)
+    if (!m_accountWarning || !m_identity)
         return;
-    QStringList problems;
-    if (!m_refusalProblem.isEmpty())
-        problems << m_refusalProblem;
-    if (!m_accountProblem.isEmpty())
-        problems << m_accountProblem;
-    if (!m_accountSettings || !m_imapAccess)
-        problems << removedAccountText();
-    else if (!m_msaFactory)
-        problems << noOutgoingServerText();
-    const QString sender = senderProblem();
-    if (!sender.isEmpty())
-        problems << sender;
+    const QStringList problems = m_identity->warnings(ui->sender->currentText());
     m_accountWarning->setText(problems.join(QLatin1Char('\n')));
     m_accountWarning->setVisible(!problems.isEmpty());
 }
@@ -617,7 +553,8 @@ void ComposeWidget::placeOnMainWindow()
     QRect target = origin;
 
     QWidgetList siblings;
-    foreach(const QWidget *w, QApplication::topLevelWidgets()) {
+    const QWidgetList topLevelWidgets = QApplication::topLevelWidgets();
+    for (const QWidget *w : topLevelWidgets) {
         if (w == this)
             continue; // I'm not a sibling of myself
         if (!qobject_cast<const ComposeWidget*>(w))
@@ -1142,12 +1079,9 @@ void ComposeWidget::send()
         saveDraft(m_autoSavePath);
     }
 
-    if (!m_accountSettings || !m_imapAccess) {
-        gotError(removedAccountText());
-        return;
-    }
-    if (!m_msaFactory) {
-        gotError(noOutgoingServerText());
+    const QString sendingProblem = m_identity->sendingProblem();
+    if (!sendingProblem.isEmpty()) {
+        gotError(sendingProblem);
         return;
     }
 
@@ -1159,9 +1093,9 @@ void ComposeWidget::send()
     }
 
     // Offline, the outbox keeps the message until the account can reach its server again
-    const auto *model = qobject_cast<const Imap::Mailbox::Model *>(m_imapAccess->imapModel());
-    if (model && !model->isNetworkAvailable() && m_mainWindow->sendsOverNetwork(m_accountId)
-        && m_mainWindow->canQueueMessages(m_accountId)) {
+    const auto *model = qobject_cast<const Imap::Mailbox::Model *>(m_identity->imapAccess()->imapModel());
+    if (model && !model->isNetworkAvailable() && m_mainWindow->sendsOverNetwork(m_identity->accountId())
+        && m_mainWindow->canQueueMessages(m_identity->accountId())) {
         queueInOutbox(true);
         return;
     }
@@ -1203,7 +1137,7 @@ void ComposeWidget::setResponseData(const QList<QPair<Composer::RecipientKind, Q
     QList<QByteArray> trimmedReferences = references;
     int referencesSize = QByteArray("References: ").size();
     const int lineOverhead = 3; // one for the " " prefix, two for the \r\n suffix
-    Q_FOREACH(const QByteArray &item, references)
+    for (const QByteArray &item : references)
         referencesSize += item.size() + lineOverhead;
     // The magic numbers are from RFC 5537
     while (referencesSize >= 998 && trimmedReferences.size() > 3) {
@@ -1221,20 +1155,11 @@ void ComposeWidget::setResponseData(const QList<QPair<Composer::RecipientKind, Q
         m_actionInReplyTo->trigger();
 
         // Enable only those Reply Modes that are applicable to the message to be replied
-        Composer::RecipientList dummy;
-        m_actionReplyModePrivate->setEnabled(Composer::Util::replyRecipientList(Composer::REPLY_PRIVATE,
-                                                                                m_senderIdentities,
-                                                                                m_replyingToMessage, dummy));
-        m_actionReplyModeAllButMe->setEnabled(Composer::Util::replyRecipientList(Composer::REPLY_ALL_BUT_ME,
-                                                                                 m_senderIdentities,
-                                                                                 m_replyingToMessage, dummy,
-                                                                                 ownLoginAddresses()));
-        m_actionReplyModeAll->setEnabled(Composer::Util::replyRecipientList(Composer::REPLY_ALL,
-                                                                            m_senderIdentities,
-                                                                            m_replyingToMessage, dummy));
-        m_actionReplyModeList->setEnabled(Composer::Util::replyRecipientList(Composer::REPLY_LIST,
-                                                                             m_senderIdentities,
-                                                                             m_replyingToMessage, dummy));
+        m_actionReplyModePrivate->setEnabled(m_identity->offersReplyMode(Composer::REPLY_PRIVATE, m_replyingToMessage));
+        m_actionReplyModeAllButMe->setEnabled(
+            m_identity->offersReplyMode(Composer::REPLY_ALL_BUT_ME, m_replyingToMessage));
+        m_actionReplyModeAll->setEnabled(m_identity->offersReplyMode(Composer::REPLY_ALL, m_replyingToMessage));
+        m_actionReplyModeList->setEnabled(m_identity->offersReplyMode(Composer::REPLY_LIST, m_replyingToMessage));
     } else {
         m_markButton->hide();
         m_replyModeButton->hide();
@@ -1242,10 +1167,9 @@ void ComposeWidget::setResponseData(const QList<QPair<Composer::RecipientKind, Q
         m_actionStandalone->trigger();
     }
 
-    int row = -1;
-    bool ok = Composer::Util::chooseSenderIdentityForReply(m_senderIdentities, replyingToMessage, row);
-    if (ok) {
-        Q_ASSERT(row >= 0 && row < m_senderIdentities->rowCount());
+    const int row = m_identity->replyIdentityRow(replyingToMessage);
+    if (row >= 0) {
+        Q_ASSERT(row < m_identity->identities()->rowCount());
         ui->sender->setCurrentIndex(row);
     }
 
@@ -1653,7 +1577,7 @@ void ComposeWidget::scrollRecipients(int value)
     if (m_lastFocusedRecipient && !m_lastFocusedRecipient->hasFocus() && QApplication::focusWidget())
         ui->envelopeWidget->setFocus();
 
-    Q_FOREACH (QWidget *w, visibleWidgets) {
+    for (QWidget *w : std::as_const(visibleWidgets)) {
         // was visible, is no longer -> stop animation so it won't conflict later ones
         w->setGraphicsEffect(nullptr); // deletes old one
         if (QPropertyAnimation *pa = w->findChild<QPropertyAnimation*>(impresario_opacityAnimation))
@@ -1696,7 +1620,7 @@ void ComposeWidget::gotError(const QString &error)
 void ComposeWidget::submissionFailed(const QString &error)
 {
     // A refused message gets the same answer every time, and without a server of its own the outbox cannot send it
-    if (m_submissionBridge->submission()->refused() || !m_mainWindow->outbox() || !m_mainWindow->canQueueMessages(m_accountId)) {
+    if (m_submissionBridge->submission()->refused() || !m_mainWindow->outbox() || !m_mainWindow->canQueueMessages(m_identity->accountId())) {
         gotError(error);
         return;
     }
@@ -1717,9 +1641,9 @@ void ComposeWidget::submissionFailed(const QString &error)
 
 QString ComposeWidget::sentCopyFolder() const
 {
-    if (!m_accountSettings)
+    if (!m_identity->accountSettings())
         return QString();
-    const QSettings &account = *m_accountSettings;
+    const QSettings &account = *m_identity->accountSettings();
     const QString method = account.value(Common::SettingsNames::msaMethodKey).toString();
     // Gmail's SMTP server files every message it sends into Sent Mail; a second copy would show up twice
     const bool serverKeepsCopy
@@ -1769,7 +1693,7 @@ bool ComposeWidget::queueInOutbox(bool fileCopy)
         if (message.sentCopy == message.data)
             message.sentCopy.clear();
     }
-    message.accountId = m_accountId;
+    message.accountId = m_identity->accountId();
     message.subject = ui->subject->text();
     message.from = m_composer->rawFromAddress();
     message.recipients = m_composer->rawRecipientAddresses();
@@ -1791,11 +1715,11 @@ bool ComposeWidget::queueInOutbox(bool fileCopy)
         QString sourceAccountId = source.data(Imap::Mailbox::RoleMessageAccountId).toString();
         if (sourceAccountId.isEmpty()) {
             auto *sourceModel = qobject_cast<const Imap::Mailbox::Model *>(source.model());
-            if (!sourceModel && m_imapAccess)
-                sourceModel = qobject_cast<const Imap::Mailbox::Model *>(m_imapAccess->imapModel());
+            if (!sourceModel && m_identity->imapAccess())
+                sourceModel = qobject_cast<const Imap::Mailbox::Model *>(m_identity->imapAccess()->imapModel());
             sourceAccountId = m_mainWindow->accountIdOfModel(sourceModel);
             if (sourceAccountId.isEmpty())
-                sourceAccountId = m_accountId;
+                sourceAccountId = m_identity->accountId();
         }
         message.followUpAccountId = sourceAccountId;
     };
@@ -1959,9 +1883,9 @@ void ComposeWidget::onCompletionAvailable(const Plugins::NameEmailList &completi
         m_completionReceiver = toEdit;
         m_completionPopup->setUpdatesEnabled(false);
         QList<QAction *> acts = m_completionPopup->actions();
-        Q_FOREACH(const QString &s, contacts)
+        for (const QString &s : std::as_const(contacts))
             m_completionPopup->addAction(s)->setData(s);
-        Q_FOREACH(QAction *act, acts) {
+        for (QAction *act : std::as_const(acts)) {
             m_completionPopup->removeAction(act);
             delete act;
         }
@@ -2065,13 +1989,6 @@ void ComposeWidget::slotUpdateSignature()
 
 In case of an error, the original list of recipients is left as is.
 */
-/** @short The login address of the account this composer was opened for, which replies treat as the user's own */
-QList<Imap::Message::MailAddress> ComposeWidget::ownLoginAddresses() const
-{
-    return m_accountSettings ? Composer::AccountIdentities::loginAddresses(*m_accountSettings)
-                             : QList<Imap::Message::MailAddress>();
-}
-
 bool ComposeWidget::setReplyMode(const Composer::ReplyMode mode)
 {
     if (!m_replyingToMessage.isValid())
@@ -2079,15 +1996,13 @@ bool ComposeWidget::setReplyMode(const Composer::ReplyMode mode)
 
     // Determine the new list of recipients
     Composer::RecipientList list;
-    if (!Composer::Util::replyRecipientList(mode, m_senderIdentities,
-                                            m_replyingToMessage, list, ownLoginAddresses())) {
+    if (!m_identity->replyRecipients(mode, m_replyingToMessage, list))
         return false;
-    }
 
     while (!m_recipients.isEmpty())
         removeRecipient(0);
 
-    Q_FOREACH(Composer::RecipientList::value_type recipient, list) {
+    for (Composer::RecipientList::value_type recipient : std::as_const(list)) {
         if (!recipient.second.hasUsefulDisplayName())
             recipient.second.name.clear();
         addRecipient(m_recipients.size(), recipient.first, recipient.second.asPrettyString());
@@ -2146,7 +2061,7 @@ QByteArray ComposeWidget::draftData(bool explicitDraft)
     QByteArray data;
     QDataStream stream(&data, QIODevice::WriteOnly);
     stream.setVersion(QDataStream::Qt_4_6);
-    stream << impresarioDraftVersion << explicitDraft << ui->sender->currentText() << m_accountId;
+    stream << impresarioDraftVersion << explicitDraft << ui->sender->currentText() << m_identity->accountId();
     stream << (qint32)m_recipients.count();
     for (auto i = 0; i < m_recipients.count(); ++i) {
         stream << m_recipients.at(i).first->itemData(m_recipients.at(i).first->currentIndex()).toInt();
@@ -2193,10 +2108,8 @@ void ComposeWidget::loadDraft(const QString &path)
     if (version >= 5)
         stream >> accountId;
     // The identities to pick the sender from are those of the draft's account
-    if (!accountId.isEmpty() && !setAccount(accountId)) {
-        m_accountProblem = i18nc("@info", "The account this draft was written from no longer exists, so it is sent from %1.",
-                                 m_mainWindow->accountName(m_accountId));
-    }
+    if (!accountId.isEmpty() && !setAccount(accountId))
+        m_identity->reportMissingDraftAccount();
 
     int senderIndex = ui->sender->findText(string);
     if (senderIndex != -1) {
@@ -2204,7 +2117,7 @@ void ComposeWidget::loadDraft(const QString &path)
     } else {
         ui->sender->setEditText(string);
     }
-    m_draftSender = string;
+    m_identity->setDraftSender(string);
 
     qint32 recipientCount;
     if (version >= 4) {
@@ -2239,7 +2152,7 @@ void ComposeWidget::loadDraft(const QString &path)
 
             // We do not have the message index at this point, but we can at least show the Message-Id here
             QStringList inReplyTo;
-            Q_FOREACH(auto item, m_inReplyTo) {
+            for (const QByteArray &item : std::as_const(m_inReplyTo)) {
                 // There's no HTML escaping to worry about
                 inReplyTo << QLatin1Char('<') + QString::fromUtf8(item.constData()) + QLatin1Char('>');
             }
@@ -2270,10 +2183,10 @@ void ComposeWidget::loadDraft(const QString &path)
     file.close();
     // The outbox brought this message back because the server refused it
     QFile reason(path + QLatin1String(Composer::Outbox::reasonSuffix));
-    m_refusalProblem = reason.open(QIODevice::ReadOnly)
-        ? i18nc("@info server's reason", "The server refused this message: %1",
-              QString::fromUtf8(reason.readAll()).trimmed())
-        : QString();
+    if (reason.open(QIODevice::ReadOnly))
+        m_identity->setRefusal(QString::fromUtf8(reason.readAll()).trimmed());
+    else
+        m_identity->clearRefusal();
     updateAccountWarning();
 }
 

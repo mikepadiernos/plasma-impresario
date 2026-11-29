@@ -77,6 +77,7 @@ class InhibitComposerDirtying;
 class ComposerSaveState;
 
 class ComposeAttachmentSources;
+class ComposeIdentityMediator;
 class ComposeSubmissionBridge;
 class HeaderInputGuard;
 class InlineNotificationBar;
@@ -180,7 +181,6 @@ private:
                          const QString &body, const QList<QByteArray> &inReplyTo, const QList<QByteArray> &references,
                          const QModelIndex &replyingToMessage);
     bool setReplyMode(const Composer::ReplyMode mode);
-    QList<Imap::Message::MailAddress> ownLoginAddresses() const;
 
     static QByteArray extractMailAddress(const QString &text, bool &ok);
     static Composer::RecipientKind recipientKindForNextRow(const Composer::RecipientKind kind);
@@ -191,9 +191,6 @@ private:
 
     void createSubmission(Imap::Mailbox::Model *model, const QString &credentialAccountId);
     void populateAccounts();
-    QString senderProblem() const;
-    QString noOutgoingServerText() const;
-    QString removedAccountText() const;
 
     bool buildMessageData();
     /** @short Whether the Nextcloud share links in the text may be sent
@@ -256,24 +253,10 @@ private:
 
     MainWindow *m_mainWindow;
     QSettings *m_settings;
-    /** The account which sends the message: the one this composer opened for, or the one the user chose */
-    QString m_accountId;
-    /** Settings of the sending account */
-    QPointer<QSettings> m_accountSettings;
-    /** Connection of the sending account */
-    QPointer<Imap::ImapAccess> m_imapAccess;
-    /** Identities of the sending account */
-    Composer::SenderIdentitiesModel *m_senderIdentities;
-    /** How the sending account submits messages; empty when it has no outgoing server set up */
-    std::unique_ptr<MSA::MSAFactory> m_msaFactory;
+    /** The account and identity the message is sent from, and what keeps it from being sent */
+    std::unique_ptr<ComposeIdentityMediator> m_identity;
     /** The model whose messages this composer replies to, forwards or attaches */
     QPointer<Imap::Mailbox::Model> m_sourceModel;
-    /** The sender saved with a loaded draft */
-    QString m_draftSender;
-    /** Why the message is not sent from the account it was written from */
-    QString m_accountProblem;
-    /** Why the server refused this draft when it was sent from the outbox */
-    QString m_refusalProblem;
     QComboBox *m_account;
     QLabel *m_accountWarning;
     /** Reports the files another application asked to attach */
