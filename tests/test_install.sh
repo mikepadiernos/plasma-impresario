@@ -13,6 +13,10 @@ if [[ "${1:-}" == "-S" && "${FAIL_CONFIGURE:-false}" == "true" ]]; then
   exit 19
 fi
 EOF
+cat > "${tmp}/bin/ninja" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
 cat > "${tmp}/bin/pacman" <<'EOF'
 #!/usr/bin/env bash
 printf 'pacman %s\n' "$*" >> "${INSTALL_TEST_CALLS}"
@@ -41,7 +45,7 @@ cat > "${tmp}/bin/kbuildsycoca6" <<'EOF'
 #!/usr/bin/env bash
 printf 'kbuildsycoca6\n' >> "${INSTALL_TEST_CALLS}"
 EOF
-chmod +x "${tmp}/bin/cmake" "${tmp}/bin/pacman" "${tmp}/bin/dnf" "${tmp}/bin/sudo" "${tmp}/bin/kbuildsycoca6"
+chmod +x "${tmp}/bin/cmake" "${tmp}/bin/ninja" "${tmp}/bin/pacman" "${tmp}/bin/dnf" "${tmp}/bin/sudo" "${tmp}/bin/kbuildsycoca6"
 export PATH="${tmp}/bin:${PATH}"
 export INSTALL_TEST_CALLS="${tmp}/calls"
 export CMAKE_BUILD_PARALLEL_LEVEL=2
@@ -88,7 +92,7 @@ if grep -Eq '(^pacman -Syu |^-S |^--build |^--install |^sudo )' "${INSTALL_TEST_
   exit 1
 fi
 
-for dependency in kconfig ki18n; do
+for dependency in kcolorscheme kconfig kcoreaddons ki18n kwidgetsaddons kwindowsystem; do
   : > "${INSTALL_TEST_CALLS}"
   if MISSING_REQUIRED="${dependency}" "${root}/install.sh" --check-deps \
     --build-dir "${tmp}/build" --prefix "${tmp}/install" > "${tmp}/output" 2>&1; then
@@ -123,6 +127,19 @@ if grep -Eq '(^pacman |^--install |^sudo )' "${INSTALL_TEST_CALLS}"; then
   exit 1
 fi
 grep -Fq "Build complete; application was not installed" "${tmp}/output"
+
+mkdir -p "${tmp}/stale/CMakeFiles"
+cat > "${tmp}/stale/CMakeCache.txt" <<'EOF'
+CMAKE_HOME_DIRECTORY:INTERNAL=/elsewhere/project
+CMAKE_GENERATOR:INTERNAL=Unix Makefiles
+EOF
+touch "${tmp}/stale/CMakeFiles/stale"
+: > "${INSTALL_TEST_CALLS}"
+WITH_WEBENGINE=false "${root}/install.sh" --no-deps --build-dir "${tmp}/stale" \
+  --prefix "${tmp}/install" > "${tmp}/output" 2>&1
+grep -Fq "Resetting stale CMake cache in ${tmp}/stale" "${tmp}/output"
+[[ ! -e "${tmp}/stale/CMakeCache.txt" ]]
+[[ ! -d "${tmp}/stale/CMakeFiles" ]]
 
 : > "${INSTALL_TEST_CALLS}"
 WITH_WEBENGINE=false MISSING_REQUIRED=qt6-svg INSTALL_SUCCEEDS=true \
@@ -294,6 +311,15 @@ if PATH="${tmp}/limited" "${root}/install.sh" --without-webengine --build-dir "$
   exit 1
 fi
 grep -Fq "No supported package manager found for 'fedora'" "${tmp}/output"
+[[ ! -s "${INSTALL_TEST_CALLS}" ]]
+
+: > "${INSTALL_TEST_CALLS}"
+if PATH="${tmp}/limited" "${root}/install.sh" --no-deps --without-webengine --build-dir "${tmp}/build" \
+  --prefix "${tmp}/install" > "${tmp}/output" 2>&1; then
+  echo "Missing build tools unexpectedly succeeded" >&2
+  exit 1
+fi
+grep -Fq "Missing required build tools: cmake ninja" "${tmp}/output"
 [[ ! -s "${INSTALL_TEST_CALLS}" ]]
 
 # Legacy Trojita and Plasma Mail conversion.

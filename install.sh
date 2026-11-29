@@ -73,6 +73,36 @@ parent_is_writable() {
   [[ -w "${parent}" ]]
 }
 
+build_jobs() {
+  if [[ -n "${CMAKE_BUILD_PARALLEL_LEVEL:-}" ]]; then
+    printf '%s\n' "${CMAKE_BUILD_PARALLEL_LEVEL}"
+    return 0
+  fi
+
+  local jobs=""
+  jobs="$(nproc 2>/dev/null || true)"
+  if [[ -z "${jobs}" ]]; then
+    jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || true)"
+  fi
+  if [[ ! "${jobs}" =~ ^[0-9]+$ ]] || [[ "${jobs}" -lt 1 ]]; then
+    jobs=2
+  fi
+  printf '%s\n' "${jobs}"
+}
+
+require_build_tools() {
+  local missing=()
+
+  command -v cmake >/dev/null 2>&1 || missing+=(cmake)
+  command -v ninja >/dev/null 2>&1 || missing+=(ninja)
+
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    echo "[${APP_NAME}] Missing required build tools: ${missing[*]}." >&2
+    echo "[${APP_NAME}] Install them (or run without --no-deps) and run install.sh again." >&2
+    return 1
+  fi
+}
+
 read_os_release_value() {
   local key="$1"
   local line value
@@ -266,7 +296,8 @@ install_dependencies() {
       local -a available_optional=()
       local -a packages=(
         base-devel cmake ninja pkgconf extra-cmake-modules qt6-base
-        qt6-declarative qt6-svg qt6-tools qt6-5compat kitemmodels kconfig ki18n kio
+        qt6-declarative qt6-svg qt6-tools qt6-5compat kitemmodels kcolorscheme kconfig kcoreaddons
+        ki18n kio kwidgetsaddons kwindowsystem
       )
       local -a optional_packages=(mimetic gpgme gpgmepp qgpgme qtkeychain-qt6 kdoctools sonnet knotifications akonadi akonadi-contacts)
       for pkg in "${optional_packages[@]}"; do
@@ -298,9 +329,13 @@ install_dependencies() {
         qt6-tools
         qt6-5compat
         kitemmodels
+        kcolorscheme
         kconfig
+        kcoreaddons
         ki18n
         kio
+        kwidgetsaddons
+        kwindowsystem
         mimetic
         gpgme
         gpgmepp
@@ -335,9 +370,13 @@ install_dependencies() {
         libqt6sql6-dev
         libqt6dbus6-dev
         libkf6itemmodels-dev
+        libkf6colorscheme-dev
         libkf6config-dev
+        libkf6coreaddons-dev
         libkf6i18n-dev
         libkf6kio-dev
+        libkf6widgetsaddons-dev
+        libkf6windowsystem-dev
         libkf6sonnet-dev
         libkf6notifications-dev
         libkf6akonadicore-dev
@@ -363,9 +402,13 @@ install_dependencies() {
         qt6-qttools-devel
         qt6-qt5compat-devel
         kf6-kitemmodels-devel
+        kf6-kcolorscheme-devel
         kf6-kconfig-devel
+        kf6-kcoreaddons-devel
         kf6-ki18n-devel
         kf6-kio-devel
+        kf6-kwidgetsaddons-devel
+        kf6-kwindowsystem-devel
         kf6-sonnet-devel
         kf6-knotifications-devel
         kf6-akonadi-devel
@@ -389,9 +432,13 @@ install_dependencies() {
         qt6-tools-devel
         libqt6-qt5compat-devel
         kitemmodels-devel
+        kf6-kcolorscheme-devel
         kf6-kconfig-devel
+        kf6-kcoreaddons-devel
         kf6-ki18n-devel
         kf6-kio-devel
+        kf6-kwidgetsaddons-devel
+        kf6-kwindowsystem-devel
         sonnet-devel
         kf6-knotifications-devel
         akonadi-devel
@@ -422,7 +469,38 @@ select_renderer() {
   esac
 }
 
+reset_stale_build_cache() {
+  local cache="${BUILD_DIR}/CMakeCache.txt"
+  local files_dir="${BUILD_DIR}/CMakeFiles"
+  local cached_source="" cached_generator=""
+  local expected_source expected_generator reason=""
+
+  [[ -f "${cache}" ]] || return 0
+
+  cached_source="$(grep -F 'CMAKE_HOME_DIRECTORY:INTERNAL=' "${cache}" | head -n1 | cut -d= -f2- || true)"
+  cached_generator="$(grep -F 'CMAKE_GENERATOR:INTERNAL=' "${cache}" | head -n1 | cut -d= -f2- || true)"
+  expected_source="$(canonical_path "${ROOT_DIR}")"
+  expected_generator="Ninja"
+
+  if [[ -n "${cached_source}" && "${cached_source}" != "${expected_source}" ]]; then
+    reason="source changed (${cached_source} -> ${expected_source})"
+  elif [[ -n "${cached_generator}" && "${cached_generator}" != "${expected_generator}" ]]; then
+    reason="generator changed (${cached_generator} -> ${expected_generator})"
+  fi
+
+  if [[ -z "${reason}" ]]; then
+    return 0
+  fi
+
+  echo "[${APP_NAME}] Resetting stale CMake cache in ${BUILD_DIR}: ${reason}."
+  rm -f -- "${cache}"
+  rm -rf -- "${files_dir}"
+}
+
 configure_and_build() {
+  require_build_tools
+  reset_stale_build_cache
+
   echo "[${APP_NAME}] Configuring project with ${WEBENGINE_FLAG}..."
   if ! cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" \
     -G Ninja \
@@ -438,7 +516,7 @@ configure_and_build() {
   fi
 
   echo "[${APP_NAME}] Building project..."
-  if ! cmake --build "${BUILD_DIR}" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-$(nproc 2>/dev/null || echo 2)}"; then
+  if ! cmake --build "${BUILD_DIR}" --parallel "$(build_jobs)"; then
     echo "[${APP_NAME}] Build failed. Fix the first compiler error above and run install.sh again." >&2
     return 1
   fi
