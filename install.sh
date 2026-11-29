@@ -424,7 +424,7 @@ select_renderer() {
 
 configure_and_build() {
   echo "[${APP_NAME}] Configuring project with ${WEBENGINE_FLAG}..."
-  cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" \
+  if ! cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" \
     -G Ninja \
     -DQT_MAJOR_VERSION=6 \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
@@ -432,10 +432,16 @@ configure_and_build() {
     -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
     -DCMAKE_INSTALL_LIBDIR=lib \
     -DCMAKE_INSTALL_RPATH="${PREFIX}/lib" \
-    "${WEBENGINE_FLAG}"
+    "${WEBENGINE_FLAG}"; then
+    echo "[${APP_NAME}] Configuration failed. Fix the CMake error above and run install.sh again." >&2
+    return 1
+  fi
 
   echo "[${APP_NAME}] Building project..."
-  cmake --build "${BUILD_DIR}" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-$(nproc 2>/dev/null || echo 2)}"
+  if ! cmake --build "${BUILD_DIR}" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-$(nproc 2>/dev/null || echo 2)}"; then
+    echo "[${APP_NAME}] Build failed. Fix the first compiler error above and run install.sh again." >&2
+    return 1
+  fi
 
   if [[ "${BUILD_ONLY}" == "true" ]]; then
     return 0

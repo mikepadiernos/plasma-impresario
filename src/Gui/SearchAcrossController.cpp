@@ -28,7 +28,6 @@
 
 #include "Common/AccountRegistry.h"
 #include "Common/AccountStatus.h"
-#include "Common/AccountStatusTracker.h"
 #include "Imap/Model/FolderSearch.h"
 #include "Imap/Model/ImapAccess.h"
 #include "Imap/Model/Model.h"
