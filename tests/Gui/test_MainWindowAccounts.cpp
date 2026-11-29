@@ -2286,6 +2286,8 @@ private slots:
             QVERIFY(status);
             auto *groupByMenu = window.findChild<QMenu *>(QStringLiteral("messageListGroupByMenu"));
             QVERIFY(groupByMenu);
+            auto *sortMenu = window.findChild<QMenu *>(QStringLiteral("sortMenu"));
+            QVERIFY(sortMenu);
             QAction *threading = nullptr;
             for (QAction *candidate : window.findChildren<QAction *>()) {
                 if (candidate->text() == Gui::MainWindow::tr("Show Messages in &Threads"))
@@ -2294,6 +2296,9 @@ private slots:
             QVERIFY(threading);
             auto prettyModel = [&window]() {
                 return window.findChild<Imap::Mailbox::PrettyMsgListModel *>(QStringLiteral("prettyMsgListModel"));
+            };
+            auto groupingModel = [&window]() {
+                return window.findChild<Imap::Mailbox::GroupingMsgListModel *>(QStringLiteral("groupingMsgListModel"));
             };
             auto openMailbox = [&window]() {
                 auto *msgList = qobject_cast<Imap::Mailbox::MsgListModel *>(window.imapAccess()->msgListModel());
@@ -2340,13 +2345,54 @@ private slots:
             QVERIFY2(status->text().contains(QStringLiteral("offline: ")), qPrintable(status->text()));
             QVERIFY(status->text().contains(QStringLiteral("Home")));
 
-            // Threads, groups and folder views belong to one folder
+            // Server threads belong to one folder, but local Group By stays available
             QVERIFY(!threading->isEnabled());
-            QVERIFY(!groupByMenu->menuAction()->isEnabled());
+            QVERIFY(groupByMenu->menuAction()->isEnabled());
+            auto *groupByConversation = action(QStringLiteral("messageListGroupByConversation"));
+            auto *groupBySender = action(QStringLiteral("messageListGroupBySender"));
+            auto *groupBySubject = action(QStringLiteral("messageListGroupBySubject"));
+            auto *groupByNone = action(QStringLiteral("messageListGroupByNone"));
+            QVERIFY(groupByConversation && groupBySender && groupBySubject && groupByNone);
+            QVERIFY(!groupByConversation->isEnabled());
+            QVERIFY(groupBySender->isEnabled());
+            QVERIFY(groupBySubject->isEnabled());
+
+            groupBySender->trigger();
+            QTRY_COMPARE(tree->model(), static_cast<QAbstractItemModel *>(groupingModel()));
+            QVERIFY(groupingModel());
+            QCOMPARE(groupingModel()->grouping(), Imap::Mailbox::GroupingMsgListModel::Grouping::Sender);
+            QCOMPARE(groupingModel()->sourceModel()->objectName(), QStringLiteral("prettyUnifiedMsgListModel"));
+
+            auto *density = window.findChild<Gui::DensityMenu *>();
+            auto *rows = window.findChild<Gui::MessageRowsMenu *>();
+            QVERIFY(density);
+            QVERIFY(rows);
+            density->setComfortable(true);
+            rows->setMultiLine(false);
+            QCOMPARE(tree->model(), static_cast<QAbstractItemModel *>(groupingModel()));
+            QVERIFY(groupBySender->isChecked());
+
+            QAction *descending = nullptr;
+            for (QAction *candidate : sortMenu->actions()) {
+                if (candidate->text() == QLatin1String("&Descending")) {
+                    descending = candidate;
+                    break;
+                }
+            }
+            QVERIFY(descending);
+            descending->trigger();
+            groupBySubject->trigger();
+            QCOMPARE(groupingModel()->grouping(), Imap::Mailbox::GroupingMsgListModel::Grouping::Subject);
+            QCOMPARE(tree->model(), static_cast<QAbstractItemModel *>(groupingModel()));
+            QVERIFY(groupBySubject->isChecked());
+
+            // Per-folder view actions stay disabled in the Unified Inbox
             QVERIFY(!action(QStringLiteral("messageListViewForAllFolders"))->isEnabled());
             QVERIFY(!action(QStringLiteral("messageListResetFolderView"))->isEnabled());
 
             // Actions on a message use the account which the message belongs to
+            groupByNone->trigger();
+            QTRY_COMPARE(tree->model()->objectName(), QStringLiteral("prettyUnifiedMsgListModel"));
             tree->selectionModel()->setCurrentIndex(tree->model()->index(0, 0),
                                                     QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
             QCOMPARE(offeredFolders(), QStringList{QStringLiteral("Archive")});

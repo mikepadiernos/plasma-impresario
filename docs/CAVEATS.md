@@ -596,9 +596,11 @@ All three limitations recorded in #444 are resolved, and the issue is closed.
   arrived are skipped, so the first use after connecting may skip some.
 - ![Limitation][limitation] The Unified Inbox
   ([#223](https://github.com/mikepadiernos/plasma-impresario/issues/223)) lists
-  the INBOX of each included account only. It has no threads, Group By, drag
-  and drop, quick search or Show Related, and sorts on the client rather than
-  on the server. Moving or copying messages of several accounts at once is
+  the INBOX of each included account only. It has no server-side threads,
+  and the Conversation group is unavailable there, but local Group By modes
+  such as Sender and Subject are available. Drag and drop, quick search and
+  Show Related remain unavailable there, and sorting is on the client rather
+  than on the server. Moving or copying messages of several accounts at once is
   refused. Notifications about different accounts replace each other. An
   account added while the Unified Inbox is shown appears after turning it off
   and on again. Offline accounts still list their cached messages, and the
@@ -622,7 +624,8 @@ All three limitations recorded in #444 are resolved, and the issue is closed.
 - Use Reload All Folders to pick up new folders, and expand a branch so that
   Go to Next Unread Folder can visit it.
 - In the Unified Inbox, move or copy the messages of one account at a time,
-  and open an account's INBOX to thread, group or search its messages.
+  and open an account's INBOX for server-threaded conversations or folder-only
+  tools such as quick search and Show Related.
 
 **Proposed improvements:**
 
