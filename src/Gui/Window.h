@@ -39,7 +39,6 @@
 #include "Composer/Recipients.h"
 #include "Imap/ConnectionState.h"
 #include "Imap/Model/Cache.h"
-#include "Imap/Model/ConnectionStates.h"
 #include "Imap/Model/CopyMoveOperation.h"
 #include "Imap/Model/GroupingMsgListModel.h"
 #include "Imap/Model/SpecialFolder.h"
@@ -168,6 +167,7 @@ class ActivityButton;
 class ActivityDialog;
 class OutboxDialog;
 class RulesDialog;
+class AccountStatusMonitor;
 class DesktopIntegration;
 class ShellLayoutCoordinator;
 class SearchAcrossController;
@@ -1307,6 +1307,8 @@ private:
 
   Common::AccountRegistry *m_accounts = nullptr;
   Common::AccountStatusTracker *m_accountStatus = nullptr;
+  /** Sets the IMAP accounts' statuses from what their models report */
+  AccountStatusMonitor *m_statusMonitor = nullptr;
   /** One desktop notification per background account that needs attention */
   UiUtils::AccountNotices *m_accountNotices = nullptr;
   /** Closes the connections before the system sleeps and reconnects after it
@@ -1319,12 +1321,6 @@ private:
   /** Synchronize the JMAP accounts with their mail on this computer; each
    * belongs to its account's access */
   QHash<QString, QPointer<JmapSyncer>> m_jmapSyncers;
-  /** @short When each account which lost its connection tries again; see
-   * recordSyncActivity() */
-  QHash<QString, QDateTime> m_reconnectAt;
-  /** @short The open connections of each IMAP account, which together make its
-   * connection state */
-  QHash<QString, Imap::Mailbox::ConnectionStates> m_connectionStates;
   /** @short The connection state which the status bar showed last */
   Imap::ConnectionState m_shownConnectionState = Imap::CONN_STATE_NONE;
   /** @short Numbers the activity entries of failed message operations */

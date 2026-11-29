@@ -555,6 +555,7 @@ endif()
 set(path_DesktopGui ${CMAKE_CURRENT_SOURCE_DIR}/src/Gui)
 set(libDesktopGui_SOURCES
     ${path_DesktopGui}/AccountSidebar.cpp
+    ${path_DesktopGui}/AccountStatusMonitor.cpp
     ${path_DesktopGui}/AddAccountDialog.cpp
     ${path_DesktopGui}/ActivityDialog.cpp
     ${path_DesktopGui}/AgendaPanel.cpp
@@ -1951,6 +1952,10 @@ if(BUILD_TESTING)
         target_link_libraries(test_DesktopIntegration PRIVATE DesktopGui UiUtils KF6::I18n KF6::ConfigCore)
         add_dependencies(test_DesktopIntegration DesktopGui)
         target_include_directories(test_DesktopIntegration PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/DesktopGui_autogen/include ${path_DesktopGui})
+        impresario_test(Gui AccountStatusMonitor)
+        target_link_libraries(test_AccountStatusMonitor PRIVATE DesktopGui KF6::I18n)
+        add_dependencies(test_AccountStatusMonitor DesktopGui)
+        target_include_directories(test_AccountStatusMonitor PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/DesktopGui_autogen/include ${path_DesktopGui})
         impresario_test(Gui ShellLayoutCoordinator)
         target_link_libraries(test_ShellLayoutCoordinator PRIVATE DesktopGui UiUtils KF6::I18n)
         add_dependencies(test_ShellLayoutCoordinator DesktopGui)

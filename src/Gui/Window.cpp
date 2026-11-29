@@ -189,6 +189,7 @@
 #endif
 #include "ShortcutHandler/ShortcutHandler.h"
 #include "DesktopIntegration.h"
+#include "AccountStatusMonitor.h"
 #include "StateColors.h"
 #include "Streams/SocketFactory.h"
 #include "TaskProgressIndicator.h"
@@ -5474,6 +5475,15 @@ void MainWindow::setupAccounts() {
       },
       this);
   m_accountStatus = new Common::AccountStatusTracker(this);
+  // Goes with the statuses it sets
+  m_statusMonitor = new AccountStatusMonitor(m_accountStatus, m_accountStatus);
+  m_statusMonitor->setActiveAccount(
+      [this]() { return m_accounts->activeAccount(); });
+  connect(m_statusMonitor, &AccountStatusMonitor::storedPasswordNeeded, this,
+          &MainWindow::requestStoredPassword);
+  // The activity log says when an account which lost its connection tries again
+  connect(m_statusMonitor, &AccountStatusMonitor::retryScheduled, this,
+          &MainWindow::recordSyncActivity);
   m_accountNotices = new UiUtils::AccountNotices(this);
   m_accountNotices->setObjectName(QStringLiteral("accountNotices"));
   connect(m_accountStatus, &Common::AccountStatusTracker::statusChanged, this,
@@ -5637,7 +5647,7 @@ void MainWindow::recordSyncActivity(const QString &accountId) {
   case Kind::NetworkError: {
     entry.state = ActivityLog::State::Failed;
     entry.error = status.detail.isEmpty() ? entry.detail : status.detail;
-    const QDateTime at = m_reconnectAt.value(accountId);
+    const QDateTime at = m_statusMonitor->reconnectAt(accountId);
     if (at.isValid() && at > QDateTime::currentDateTime())
       entry.error = i18nc("@info %1 is an error, %2 a time",
                           "%1 Trying again at %2.", entry.error,
@@ -5650,7 +5660,7 @@ void MainWindow::recordSyncActivity(const QString &accountId) {
     return;
   }
   if (status.kind != Kind::NetworkError)
-    m_reconnectAt.remove(accountId);
+    m_statusMonitor->clearReconnect(accountId);
   m_mailAutomation->activity()->record(entry);
   if (entry.action == ActivityLog::Action::Retry)
     m_mailAutomation->activity()->setRetry(
@@ -5672,7 +5682,7 @@ void MainWindow::reconnectAccount(const QString &accountId) {
                          : nullptr;
   if (!watcher)
     return;
-  m_reconnectAt.remove(accountId);
+  m_statusMonitor->clearReconnect(accountId);
   watcher->reconnectNow();
 }
 
@@ -6861,7 +6871,6 @@ void MainWindow::monitorAccount(const QString &accountId) {
   auto *model = qobject_cast<Imap::Mailbox::Model *>(access->imapModel());
   Q_ASSERT(model);
   registerOutboxAccount(accountId);
-  using Common::AccountStatusKind;
   if (access->protocol() != Imap::AccountProtocol::Imap) {
     // The folders are on this computer and always open; the status is that of
     // the last visit to the server
@@ -6913,53 +6922,10 @@ void MainWindow::monitorAccount(const QString &accountId) {
         Qt::QueuedConnection);
     return;
   }
-  // A new model numbers its connections afresh
-  m_connectionStates.remove(accountId);
-  connect(
-      model, &Imap::Mailbox::Model::connectionStateChanged, access,
-      [this, accountId](const uint connection,
-                        const Imap::ConnectionState state) {
-        using Summary = Imap::Mailbox::ConnectionStates::Summary;
-        Imap::Mailbox::ConnectionStates &states = m_connectionStates[accountId];
-        states.update(connection, state);
-        const AccountStatusKind current =
-            m_accountStatus->status(accountId).kind;
-        switch (states.summary()) {
-        case Summary::Disconnected:
-          // Going offline and losing the connection say so themselves, and keep
-          // saying it
-          if (current != AccountStatusKind::Offline &&
-              !Common::AccountStatusTracker::needsAttention(current))
-            m_accountStatus->setStatus(accountId, AccountStatusKind::Idle);
-          break;
-        case Summary::Connecting:
-          m_accountStatus->setStatus(accountId, AccountStatusKind::Connecting);
-          break;
-        case Summary::Connected:
-          m_accountStatus->setStatus(accountId, AccountStatusKind::Connected);
-          break;
-        }
-      });
-  connect(model, &Imap::Mailbox::Model::networkPolicyOffline, access,
-          [this, accountId]() {
-            if (!Common::AccountStatusTracker::needsAttention(
-                    m_accountStatus->status(accountId).kind))
-              m_accountStatus->setStatus(accountId, AccountStatusKind::Offline);
-          });
-  // The activity log says when an account which lost its connection tries again
-  if (auto *watcher = qobject_cast<Imap::Mailbox::NetworkWatcher *>(
-          access->networkWatcher())) {
-    connect(watcher, &Imap::Mailbox::NetworkWatcher::reconnectAttemptScheduled,
-            access, [this, accountId](const int timeout) {
-              m_reconnectAt.insert(
-                  accountId, QDateTime::currentDateTime().addMSecs(timeout));
-              if (m_accountStatus->status(accountId).kind ==
-                  AccountStatusKind::NetworkError)
-                recordSyncActivity(accountId);
-            });
-    connect(watcher, &Imap::Mailbox::NetworkWatcher::resetReconnectState,
-            access, [this, accountId]() { m_reconnectAt.remove(accountId); });
-  }
+  m_statusMonitor->watch(
+      accountId, model,
+      qobject_cast<Imap::Mailbox::NetworkWatcher *>(access->networkWatcher()),
+      access);
   // A folder which could not be synchronized stays in the activity log until it
   // is
   connect(model, &Imap::Mailbox::Model::mailboxSyncFailed, access,
@@ -6993,29 +6959,6 @@ void MainWindow::monitorAccount(const QString &accountId) {
                       &Imap::Mailbox::Model::networkPolicyExpensive})
     connect(model, signal, model, &Imap::Mailbox::Model::reloadMailboxList,
             Qt::SingleShotConnection);
-  connect(model, &Imap::Mailbox::Model::networkError, access,
-          [this, accountId](const QString &message) {
-            m_accountStatus->setStatus(
-                accountId, AccountStatusKind::NetworkError, message);
-          });
-  connect(model, &Imap::Mailbox::Model::authAttemptFailed, access,
-          [this, accountId](const QString &message) {
-            m_accountStatus->setStatus(accountId, AccountStatusKind::AuthFailed,
-                                       message);
-          });
-  connect(
-      model, &Imap::Mailbox::Model::authRequested, access,
-      [this, accountId]() {
-        if (accountId == m_accounts->activeAccount())
-          return;
-        const Common::AccountStatus status = m_accountStatus->status(accountId);
-        if (status.kind == AccountStatusKind::AuthFailed)
-          m_accountStatus->setStatus(accountId, AccountStatusKind::AuthRequired,
-                                     status.detail);
-        else
-          requestStoredPassword(accountId);
-      },
-      Qt::QueuedConnection);
   // The sidebar shows the unread INBOX count, which is known once the folders
   // are listed and the count arrives
   connect(model, &Imap::Mailbox::Model::messageCountPossiblyChanged, access,
@@ -7530,7 +7473,7 @@ void MainWindow::removeAccountNow(const QString &accountId) {
   // Deleting the account's models also closes its cache database, so the files
   // can be removed.
   delete m_accountAccess.take(accountId);
-  m_connectionStates.remove(accountId);
+  m_statusMonitor->forgetConnections(accountId);
   scheduleAgendaMessages();
   if (!Imap::removeAccountCache(cacheDirectory,
                                 Common::writablePath(Common::LOCATION_CACHE))) {
@@ -10005,7 +9948,7 @@ void MainWindow::showConnectionStatus(uint parserId,
                                       Imap::ConnectionState state) {
   // One connection closing while others stay open leaves the account connected
   Imap::Mailbox::ConnectionStates &states =
-      m_connectionStates[m_accounts->activeAccount()];
+      m_statusMonitor->connections(m_accounts->activeAccount());
   states.update(parserId, state);
   if ((state == Imap::CONN_STATE_NONE || state == Imap::CONN_STATE_LOGOUT) &&
       states.count() > 0)
