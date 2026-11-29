@@ -237,6 +237,16 @@ if grep -Fq "pacman " "${INSTALL_TEST_CALLS}"; then
 fi
 
 : > "${INSTALL_TEST_CALLS}"
+printf 'ID="example"\nID_LIKE="fedora rhel"\n' > "${PLASMA_MAIL_OS_RELEASE}"
+"${root}/install.sh" --without-webengine --build-dir "${tmp}/build" \
+  --prefix "${tmp}/install" > "${tmp}/output" 2>&1
+grep -Fq "dnf list installed" "${INSTALL_TEST_CALLS}"
+if grep -Fq "pacman " "${INSTALL_TEST_CALLS}"; then
+  echo "Used the Arch package manager on a quoted Fedora-derived system" >&2
+  exit 1
+fi
+
+: > "${INSTALL_TEST_CALLS}"
 printf 'ID=unsupported\n' > "${PLASMA_MAIL_OS_RELEASE}"
 if "${root}/install.sh" --without-webengine --build-dir "${tmp}/build" \
   --prefix "${tmp}/install" > "${tmp}/output" 2>&1; then
@@ -363,6 +373,11 @@ if [[ -L "${current}/bin/trojita" || ! -e "${current}/share/applications/org.kde
 fi
 grep -Fq "Skipping /usr: the package manager owns it." "${tmp}/output"
 [[ ! -e "${tmp}/install/share/metainfo/org.kde.trojita.appdata.xml" ]]
+
+LEGACY_PREFIXES="relative-legacy" "${root}/install.sh" --no-deps --without-webengine \
+  --build-dir "${tmp}/build" --prefix "${tmp}/install" > "${tmp}/output" 2>&1
+grep -Fq "Skipping legacy prefix 'relative-legacy': only absolute paths are supported." "${tmp}/output"
+
 cat > "${tmp}/expected-mimeapps" <<'EOF'
 # Chosen in Trojita: org.kde.trojita.desktop
 [Default Applications]
