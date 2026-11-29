@@ -20,19 +20,21 @@ board status of each refactor issue · ![Done][done] phase merged ·
 ![Planned][planned] not started
 
 > [!NOTE]
-> Phases 1 to 4 are complete. Phase 1 merged in
+> Phases 1 to 5 are complete. Phase 1 merged in
 > [PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545),
 > Phase 2 in
 > [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538),
 > Phase 3 in
-> [PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547) and
+> [PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547),
 > Phase 4 in
-> [PR #549](https://github.com/mikepadiernos/plasma-impresario/pull/549),
+> [PR #549](https://github.com/mikepadiernos/plasma-impresario/pull/549) and
+> Phase 5 in
+> [PR #550](https://github.com/mikepadiernos/plasma-impresario/pull/550),
 > all on 2026-11-29, and
 > [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) to
-> [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522) are
-> Merged. The tracking issue stays in Development until the later phases
-> finish.
+> [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523) are
+> Merged. The tracking issue stays in Development until Phase 6, which needs
+> a real Plasma session, finishes.
 
 ## Contents
 
@@ -101,7 +103,7 @@ lists the issue titles.
 | [2: ComposeWidget decomposition](#phase-2-composewidget-decomposition)                   | [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)                   | 2 sprints   | ![Merged][merged]   | ![Done][done] All three slices merged in [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538)                                                                      |
 | [3: IMAP task lifecycle hardening](#phase-3-imap-task-lifecycle-hardening)               | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)                   | 2 sprints   | ![Merged][merged]   | ![Done][done] Lifecycle fixes and 11 tests merged in [PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547)                                                          |
 | [4: Parser response-code hardening](#phase-4-parser-response-code-hardening)             | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)                   | 1–2 sprints | ![Merged][merged]   | ![Done][done] Response-code parsing and 30 parser tests merged in [PR #549](https://github.com/mikepadiernos/plasma-impresario/pull/549)                                             |
-| [5: Consistency modernization](#phase-5-consistency-modernization-in-touched-code)       | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)                   | Continuous  | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
+| [5: Consistency modernization](#phase-5-consistency-modernization-in-touched-code)       | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)                   | Continuous  | ![Merged][merged]   | ![Done][done] Typed connects, range-based loops and the `test_LegacyPatterns` ratchet merged in [PR #550](https://github.com/mikepadiernos/plasma-impresario/pull/550)               |
 | [6: Edge-case and real-session closure](#phase-6-edge-case-and-real-session-closure-m14) | [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)                   | —           | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
 
 ```mermaid
@@ -294,7 +296,7 @@ The slices were delivered in reverse order (3, 2, 1); see the
 ## Phase 5: Consistency modernization in touched code
 
 **Issue:** [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)
-![Defined][defined]. **Estimate:** continuous.
+![Merged][merged]. **Estimate:** continuous. **Progress:** [Phase 5 log](#phase-5).
 
 ### Outcomes
 
@@ -474,8 +476,8 @@ each has a progress comment on
   recipients, behind a `ComposeAccountDirectory` seam that
   `MainWindow` implements. The reply-mode actions stay in the widget because
   they are UI state. All `foreach` and `Q_FOREACH` loops in
-  `ComposeWidget.cpp` became range-based loops; two string-based `SLOT()`
-  timer calls remain for [Phase 5](#phase-5-consistency-modernization-in-touched-code).
+  `ComposeWidget.cpp` became range-based loops; its two string-based `SLOT()`
+  timer calls were left for [Phase 5](#phase-5), which converted them.
   `test_ComposeIdentityMediator` has 17 cases.
 - **Verification, 2026-11-29:** in the dev container, the build is clean,
   the offscreen suite runs 246 tests with only three failures that also fail
@@ -579,7 +581,45 @@ Each change has a test in `test_Imap_Parser_parse` and a progress comment on
 > `TODO` went from 13 to 0 and `Q_ASSERT(false)` from 4 to 1. The remaining
 > assertion guards an unreachable enum value in a debug dump.
 
-### Phases 5 and 6
+### Phase 5
+
+All entries merged on 2026-11-29 with
+[PR #550](https://github.com/mikepadiernos/plasma-impresario/pull/550), with a progress
+comment on [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523).
+
+- 2026-11-29, 1a3cf5e2: **typed shortcut actions.**
+  `ShortcutHandler::createAction()` takes a receiver and a member pointer or
+  functor instead of a `SLOT()` string, so a missing slot fails to compile.
+  All 36 `Window` call sites, the `QTimer::singleShot()` calls in `Window` and
+  `ComposeWidget`, and the 10 `Q_FOREACH` loops in `Window` use typed forms.
+- 2026-11-29, f95a1bfe: **IMAP files.** `Model`, `Parser`, `Response` and
+  `ImapTask` use member-pointer timers and range-based loops, 30 loops in
+  all. Loops whose bodies can run task callbacks that change the container,
+  such as task completion, failure and abort or password and SSL-policy
+  notifications, iterate an explicit copy, as `Q_FOREACH` did.
+- 2026-11-29, 30d7d6e5: **ratchet.** `tools/check-legacy-patterns.py` runs as
+  `test_LegacyPatterns`. It counts `Q_FOREACH` and `foreach` loops,
+  `SIGNAL()` and `SLOT()` connects, and `TODO` and `FIXME` markers without an
+  issue reference in each file under `src/` and `tests/`, outside `3rdparty`.
+  It fails when a count rises or a new file has one; `--update` tightens the
+  committed baseline after a cleanup.
+- 2026-11-29, e153fa04: **process.** `CONTRIBUTING.md` documents the rule, and
+  a new pull request template carries the checklist.
+- **Verification, 2026-11-29:** in the dev container, the build is clean,
+  the offscreen suite runs 251 tests with only the three known failures
+  [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
+  [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541), and
+  `live-imap-accounts.sh`, `live-imap-panels.sh` and `live-imap-compose.sh`
+  pass. The ratchet fails on a scratch copy with an injected `Q_FOREACH`, a
+  new file with string connects and an untracked `TODO`.
+
+> [!NOTE]
+> Repository totals on 2026-11-29: loops went from 151 to 111 and string
+> connects from 232 to 176. Untracked `TODO` and `FIXME` markers stay at 107;
+> the ratchet keeps them from growing. The remaining string arguments to
+> `QDesktopServices::setUrlHandler()` are method names that API requires.
+
+### Phase 6
 
 No work recorded yet.
 

@@ -225,7 +225,8 @@ void ImapTask::_completed()
 {
     _finished = true;
     log(QStringLiteral("Completed"));
-    Q_FOREACH(ImapTask* task, dependentTasks) {
+    const QList<ImapTask *> tasks = dependentTasks;
+    for (ImapTask *task : tasks) {
         if (!task->isFinished())
             task->perform();
     }
@@ -242,7 +243,8 @@ void ImapTask::_failed(const QString &errorMessage)
 
 void ImapTask::killAllPendingTasks(const QString &message)
 {
-    Q_FOREACH(ImapTask *task, dependentTasks) {
+    const QList<ImapTask *> tasks = dependentTasks;
+    for (ImapTask *task : tasks) {
         task->die(message);
     }
 }
@@ -288,7 +290,8 @@ void ImapTask::die(const QString &message)
 void ImapTask::abort()
 {
     _aborted = true;
-    Q_FOREACH(ImapTask* task, dependentTasks) {
+    const QList<ImapTask *> tasks = dependentTasks;
+    for (ImapTask *task : tasks) {
         task->abort();
     }
 }

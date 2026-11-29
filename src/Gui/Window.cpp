@@ -363,7 +363,7 @@ MainWindow::MainWindow(QSettings *settings)
   if (m_imapAccess ? !m_imapAccess->isConfigured()
                    : !accountSettings()->contains(
                          Common::SettingsNames::imapMethodKey)) {
-    QTimer::singleShot(0, this, SLOT(slotShowAccountSettings()));
+    QTimer::singleShot(0, this, &MainWindow::slotShowAccountSettings);
   }
 
   setupModels();
@@ -499,8 +499,8 @@ MainWindow::MainWindow(QSettings *settings)
   connect(m_favoriteTags, &QAbstractItemModel::dataChanged, this,
           &MainWindow::slotFavoriteTagsChanged);
 
-  // Please note that Qt 4.6.1 really requires passing the method signature this
-  // way, *not* using the SLOT() macro
+  // QDesktopServices::setUrlHandler() takes a bare method name rather than a
+  // member pointer, so these handlers must remain invokable slots
   QDesktopServices::setUrlHandler(QStringLiteral("mailto"), this,
                                   "slotComposeMailUrl");
   QDesktopServices::setUrlHandler(QStringLiteral("mid"), this,
@@ -1008,7 +1008,7 @@ void MainWindow::createActions() {
 
   m_actionContactEditor = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_contact_editor"), this,
-      SLOT(invokeContactEditor()), this);
+      &MainWindow::invokeContactEditor, this);
 
   m_mainToolbar = addToolBar(tr("Navigation"));
   m_mainToolbar->setObjectName(QStringLiteral("mainToolbar"));
@@ -1036,7 +1036,8 @@ void MainWindow::createActions() {
   }
 
   exitAction = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_application_exit"), qApp, SLOT(quit()), this);
+      QStringLiteral("action_application_exit"), qApp,
+      &QCoreApplication::quit, this);
   exitAction->setStatusTip(tr("Exit the application"));
 
   m_actionShortcutOverview = ShortcutHandler::instance()->createAction(
@@ -1214,15 +1215,15 @@ void MainWindow::createActions() {
 
   addAction(ShortcutHandler::instance()->createAction(
       QStringLiteral("action_focus_quick_search"), msgListWidget,
-      SLOT(focusSearch()), this));
+      &MessageListWidget::focusSearch, this));
   m_actionFind = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_find"), this, SLOT(slotFind()), this);
+      QStringLiteral("action_find"), this, &MainWindow::slotFind, this);
   m_actionFind->setToolTip(
       i18nc("@info:tooltip", "Find text in the open message while the reader "
                              "has focus, or else search messages"));
   m_searchBuilder = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_search_builder"), msgListWidget,
-      SLOT(openSearchBuilder()), this);
+      &MessageListWidget::openSearchBuilder, this);
   m_actionFindSavedFiles =
       new QAction(UiUtils::loadIcon(QStringLiteral("system-search")),
                   i18nc("@action", "Find Saved &Files…"), this);
@@ -1245,38 +1246,39 @@ void MainWindow::createActions() {
           &MainWindow::browseNextcloud);
   m_clearSearchAndFilters = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_clear_search_and_filters"), this,
-      SLOT(clearSearchAndFilters()), this);
+      &MainWindow::clearSearchAndFilters, this);
 
   addAction(ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_focus_mailbox_tree"), mboxTree, SLOT(setFocus()),
-      this));
+      QStringLiteral("action_focus_mailbox_tree"), mboxTree,
+      qOverload<>(&QWidget::setFocus), this));
   addAction(ShortcutHandler::instance()->createAction(
       QStringLiteral("action_focus_msg_list"), msgListWidget->tree,
-      SLOT(setFocus()), this));
+      qOverload<>(&QWidget::setFocus), this));
   addAction(ShortcutHandler::instance()->createAction(
       QStringLiteral("action_focus_message_view"), this,
-      SLOT(slotFocusMessageView()), this));
+      &MainWindow::slotFocusMessageView, this));
   addAction(ShortcutHandler::instance()->createAction(
       QStringLiteral("action_focus_next_region"), this,
-      SLOT(slotFocusNextRegion()), this));
+      &MainWindow::slotFocusNextRegion, this));
   addAction(ShortcutHandler::instance()->createAction(
       QStringLiteral("action_focus_previous_region"), this,
-      SLOT(slotFocusPreviousRegion()), this));
+      &MainWindow::slotFocusPreviousRegion, this));
   addAction(ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_next_account"), this, SLOT(slotNextAccount()),
+      QStringLiteral("action_next_account"), this, &MainWindow::slotNextAccount,
       this));
   addAction(ShortcutHandler::instance()->createAction(
       QStringLiteral("action_previous_account"), this,
-      SLOT(slotPreviousAccount()), this));
+      &MainWindow::slotPreviousAccount, this));
 
   m_goToFolder = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_go_to_folder"), this, SLOT(slotGoToFolder()),
+      QStringLiteral("action_go_to_folder"), this, &MainWindow::slotGoToFolder,
       this);
   m_goToNextUnreadFolder = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_next_unread_folder"), this,
-      SLOT(slotGoToNextUnreadFolder()), this);
+      &MainWindow::slotGoToNextUnreadFolder, this);
   m_checkMail = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_check_mail"), this, SLOT(slotCheckMail()), this);
+      QStringLiteral("action_check_mail"), this,
+      &MainWindow::slotCheckMail, this);
   m_goToFolderMenu = new QMenu(i18nc("@title:menu", "&Go to Folder"), this);
   m_goToFolderMenu->setObjectName(QStringLiteral("goToFolderMenu"));
   m_goToFolderMenu->setIcon(UiUtils::loadIcon(QStringLiteral("go-jump")));
@@ -1297,20 +1299,20 @@ void MainWindow::createActions() {
   m_oneAtTimeGoBack->setEnabled(false);
 
   composeMail = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_compose_mail"), this, SLOT(slotComposeMail()),
+      QStringLiteral("action_compose_mail"), this, &MainWindow::slotComposeMail,
       this);
   m_editDraft = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_compose_draft"), this, SLOT(slotEditDraft()),
+      QStringLiteral("action_compose_draft"), this, &MainWindow::slotEditDraft,
       this);
 
   expunge = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_expunge"), this, SLOT(slotExpunge()), this);
+      QStringLiteral("action_expunge"), this, &MainWindow::slotExpunge, this);
 
   m_forwardAsAttachment = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_forward_attachment"), this,
-      SLOT(slotForwardAsAttachment()), this);
+      &MainWindow::slotForwardAsAttachment, this);
   m_resend = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_resend"), this, SLOT(slotResend()), this);
+      QStringLiteral("action_resend"), this, &MainWindow::slotResend, this);
   markAsRead = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_mark_as_read"), this);
   markAsRead->setCheckable(true);
@@ -1319,26 +1321,26 @@ void MainWindow::createActions() {
 
 #ifdef IMPRESARIO_HAVE_WEBENGINE
   m_nextMessage = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_go_to_next_unread"), this, SLOT(slotNextUnread()),
-      this);
+      QStringLiteral("action_go_to_next_unread"), this,
+      &MainWindow::slotNextUnread, this);
   msgListWidget->tree->addAction(m_nextMessage);
   m_messageWidget->messageView->addAction(m_nextMessage);
 
   m_previousMessage = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_previous_unread"), this,
-      SLOT(slotPreviousUnread()), this);
+      &MainWindow::slotPreviousUnread, this);
   msgListWidget->tree->addAction(m_previousMessage);
   m_messageWidget->messageView->addAction(m_previousMessage);
 
   m_markReadNextUnread = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_mark_read_go_to_next_unread"), this,
-      SLOT(slotMarkReadAndNextUnread()), this);
+      &MainWindow::slotMarkReadAndNextUnread, this);
   m_nextAnyMessage = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_next_message"), this,
-      SLOT(slotNextMessage()), this);
+      &MainWindow::slotNextMessage, this);
   m_previousAnyMessage = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_previous_message"), this,
-      SLOT(slotPreviousMessage()), this);
+      &MainWindow::slotPreviousMessage, this);
   for (QAction *action :
        {m_markReadNextUnread, m_nextAnyMessage, m_previousAnyMessage}) {
     msgListWidget->tree->addAction(action);
@@ -1426,7 +1428,7 @@ void MainWindow::createActions() {
 
   saveWholeMessage = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_save_message_as"), this,
-      SLOT(slotSaveCurrentMessageBody()), this);
+      &MainWindow::slotSaveCurrentMessageBody, this);
   msgListWidget->tree->addAction(saveWholeMessage);
 
   // Offered once turned on and usable; see applyProductivitySettings()
@@ -1451,17 +1453,17 @@ void MainWindow::createActions() {
 
   viewMsgSource = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_view_message_source"), this,
-      SLOT(slotViewMsgSource()), this);
+      &MainWindow::slotViewMsgSource, this);
   msgListWidget->tree->addAction(viewMsgSource);
 
   viewMsgHeaders = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_view_message_headers"), this,
-      SLOT(slotViewMsgHeaders()), this);
+      &MainWindow::slotViewMsgHeaders, this);
   msgListWidget->tree->addAction(viewMsgHeaders);
 
   msgListWidget->tree->addAction(ShortcutHandler::instance()->createAction(
       QStringLiteral("action_open_messagewindow"), this,
-      SLOT(openCompleteMessageWidget()), this));
+      &MainWindow::openCompleteMessageWidget, this));
 
   moveToArchive = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_archive"), this);
@@ -1582,24 +1584,28 @@ void MainWindow::createActions() {
   updateGoToFolderActions();
 
   m_replyPrivate = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_reply_private"), this, SLOT(slotReplyTo()), this);
+      QStringLiteral("action_reply_private"), this,
+      &MainWindow::slotReplyTo, this);
   m_replyPrivate->setEnabled(false);
 
   m_replyAllButMe = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_reply_all_but_me"), this,
-      SLOT(slotReplyAllButMe()), this);
+      &MainWindow::slotReplyAllButMe, this);
   m_replyAllButMe->setEnabled(false);
 
   m_replyAll = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_reply_all"), this, SLOT(slotReplyAll()), this);
+      QStringLiteral("action_reply_all"), this,
+      &MainWindow::slotReplyAll, this);
   m_replyAll->setEnabled(false);
 
   m_replyList = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_reply_list"), this, SLOT(slotReplyList()), this);
+      QStringLiteral("action_reply_list"), this,
+      &MainWindow::slotReplyList, this);
   m_replyList->setEnabled(false);
 
   m_replyGuess = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_reply_guess"), this, SLOT(slotReplyGuess()), this);
+      QStringLiteral("action_reply_guess"), this,
+      &MainWindow::slotReplyGuess, this);
   m_replyGuess->setEnabled(true);
 
   actionThreadMsgList =
@@ -3750,7 +3756,7 @@ void MainWindow::openCompleteMessageWidget() {
       index.data(Imap::Mailbox::RoleMessageSubject).toString());
   widget->setAttribute(Qt::WA_DeleteOnClose);
   QAction *closeAction = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_messagewindow_close"), widget, SLOT(close()),
+      QStringLiteral("action_messagewindow_close"), widget, &QWidget::close,
       widget);
   widget->addAction(closeAction);
   widget->show();
@@ -3991,8 +3997,9 @@ void MainWindow::showContextMenuMsgListTree(const QPoint &position) {
 
 */
 void MainWindow::slotReloadMboxList() {
-  Q_FOREACH (const QModelIndex &item,
-             mboxTree->selectionModel()->selectedIndexes()) {
+  const QModelIndexList selected =
+      mboxTree->selectionModel()->selectedIndexes();
+  for (const QModelIndex &item : selected) {
     Q_ASSERT(item.isValid());
     if (item.column() != 0)
       continue;
@@ -4009,8 +4016,9 @@ void MainWindow::slotResyncMbox() {
   if (!imapModel()->isNetworkAvailable())
     return;
 
-  Q_FOREACH (const QModelIndex &item,
-             mboxTree->selectionModel()->selectedIndexes()) {
+  const QModelIndexList selected =
+      mboxTree->selectionModel()->selectedIndexes();
+  for (const QModelIndex &item : selected) {
     Q_ASSERT(item.isValid());
     if (item.column() != 0)
       continue;
@@ -7727,7 +7735,7 @@ void MainWindow::recoverDrafts() {
                  QLatin1String("Drafts/"));
   QStringList drafts(
       draftPath.entryList(QStringList() << QStringLiteral("*.draft")));
-  Q_FOREACH (const QString &draft, drafts) {
+  for (const QString &draft : std::as_const(drafts)) {
     ComposeWidget *w = ComposeWidget::warnIfMsaNotConfigured(
         ComposeWidget::createDraft(this, draftPath.filePath(draft)), this);
     // No need to further try creating widgets for drafts if a nullptr is being
@@ -7760,7 +7768,8 @@ QModelIndexList MainWindow::translatedSelection() const {
   if (m_acting)
     return m_actingSelection;
   QModelIndexList translatedIndexes;
-  Q_FOREACH (const QModelIndex &index, msgListWidget->tree->selectedTree()) {
+  const QModelIndexList selected = msgListWidget->tree->selectedTree();
+  for (const QModelIndex &index : selected) {
     // The headers of groups have no message behind them
     const QModelIndex translated = Imap::deproxifiedIndex(index);
     if (translated.isValid())
@@ -9486,7 +9495,7 @@ void MainWindow::updateMessageFlagsOf(const QModelIndex &index) {
       hasTag = false;
     }
   };
-  Q_FOREACH (const QModelIndex &i, indexes) {
+  for (const QModelIndex &i : std::as_const(indexes)) {
 #define UPDATE_STATE(PROP)                                                     \
   if (is##PROP && !i.data(Imap::Mailbox::RoleMessageIsMarked##PROP).toBool())  \
     is##PROP = false;
@@ -10060,8 +10069,9 @@ QStringList MainWindow::copyrightHolders(QFile *file) const {
 }
 
 void MainWindow::slotSaveCurrentMessageBody() {
-  Q_FOREACH (const QModelIndex &item,
-             msgListWidget->tree->selectionModel()->selectedIndexes()) {
+  const QModelIndexList selected =
+      msgListWidget->tree->selectionModel()->selectedIndexes();
+  for (const QModelIndex &item : selected) {
     Q_ASSERT(item.isValid());
     if (item.column() != 0)
       continue;
@@ -10135,8 +10145,9 @@ void MainWindow::slotDownloadMessageFileNameRequested(QString *fileName) {
 void MainWindow::slotViewMsgSource() {
 #ifdef IMPRESARIO_HAVE_WEBENGINE
 
-  Q_FOREACH (const QModelIndex &item,
-             msgListWidget->tree->selectionModel()->selectedIndexes()) {
+  const QModelIndexList selected =
+      msgListWidget->tree->selectionModel()->selectedIndexes();
+  for (const QModelIndex &item : selected) {
     Q_ASSERT(item.isValid());
     if (item.column() != 0)
       continue;
@@ -10177,8 +10188,9 @@ QWidget *MainWindow::messageSourceWidget(const QModelIndex &message) {
 
 void MainWindow::slotViewMsgHeaders() {
 #ifdef IMPRESARIO_HAVE_WEBENGINE
-  Q_FOREACH (const QModelIndex &item,
-             msgListWidget->tree->selectionModel()->selectedIndexes()) {
+  const QModelIndexList selected =
+      msgListWidget->tree->selectionModel()->selectedIndexes();
+  for (const QModelIndex &item : selected) {
     Q_ASSERT(item.isValid());
     if (item.column() != 0)
       continue;
@@ -11841,7 +11853,8 @@ void MainWindow::slotCapabilitiesUpdated(const QStringList &capabilities) {
 
   const QStringList supportedCapabilities =
       Imap::Mailbox::ThreadingMsgListModel::supportedCapabilities();
-  Q_FOREACH (const QString &capability, capabilities) {
+  const QStringList advertised = capabilities;
+  for (const QString &capability : advertised) {
     if (supportedCapabilities.contains(capability)) {
       actionThreadMsgList->setEnabled(true);
       if (actionThreadMsgList->isChecked()) {
@@ -11860,7 +11873,8 @@ void MainWindow::slotCapabilitiesUpdated(const QStringList &capabilities) {
 
 void MainWindow::slotShowImapInfo() {
   QString caps;
-  Q_FOREACH (const QString &cap, imapModel()->capabilities()) {
+  const QStringList capabilities = imapModel()->capabilities();
+  for (const QString &cap : capabilities) {
     caps += tr("<li>%1</li>\n").arg(cap);
   }
 

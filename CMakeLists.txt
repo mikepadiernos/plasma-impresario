@@ -1631,8 +1631,14 @@ if(BUILD_TESTING)
                 ENVIRONMENT "PLASMA_TEST_PROFILE=named;QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu;QTWEBENGINE_DISABLE_SANDBOX=1")
         endif()
     endif()
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        # Fails when Q_FOREACH, SIGNAL()/SLOT() or untracked TODO/FIXME counts grow
+        add_test(NAME test_LegacyPatterns COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tools/check-legacy-patterns.py
+            --root ${CMAKE_CURRENT_SOURCE_DIR})
+    endif()
     if(WITH_DESKTOP AND UNIX AND NOT APPLE)
-        find_package(Python3 QUIET COMPONENTS Interpreter)
         find_program(GTK_UPDATE_ICON_CACHE_TEST_EXECUTABLE NAMES gtk-update-icon-cache)
         if(Python3_Interpreter_FOUND AND GTK_UPDATE_ICON_CACHE_TEST_EXECUTABLE AND NOT CMAKE_CROSSCOMPILING)
             add_test(NAME test_ApplicationIconInstall COMMAND ${Python3_EXECUTABLE}

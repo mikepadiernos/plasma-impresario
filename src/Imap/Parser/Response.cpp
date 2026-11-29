@@ -1261,7 +1261,7 @@ QTextStream &ESearch::dump(QTextStream &stream) const
         stream << "UID ";
     for (ListData_t::const_iterator it = listData.constBegin(); it != listData.constEnd(); ++it) {
         stream << it->first << " (";
-        Q_FOREACH(const uint number, it->second) {
+        for (const uint number : std::as_const(it->second)) {
             stream << number << " ";
         }
         stream << ") ";
@@ -1279,7 +1279,7 @@ QTextStream &ESearch::dump(QTextStream &stream) const
             Q_ASSERT(false);
         }
         stream << it->offset << " ";
-        Q_FOREACH(const uint num, it->uids) {
+        for (const uint num : std::as_const(it->uids)) {
             stream << num << ' ';
         }
         stream << ") ";
@@ -1372,7 +1372,7 @@ QTextStream &Id::dump(QTextStream &s) const
 QTextStream &Enabled::dump(QTextStream &s) const
 {
     s << "ENABLED ";
-    Q_FOREACH(const QByteArray &extension, extensions) {
+    for (const QByteArray &extension : std::as_const(extensions)) {
         s << extension << ' ';
     }
     return s;
@@ -1384,7 +1384,7 @@ QTextStream &Vanished::dump(QTextStream &s) const
     if (earlier == EARLIER)
         s << "(EARLIER) ";
     s << "(";
-    Q_FOREACH(const uint &uid, uids) {
+    for (const uint &uid : std::as_const(uids)) {
         s << " " << uid;
     }
     return s << ")";
@@ -1402,7 +1402,7 @@ QTextStream &SocketEncryptedResponse::dump(QTextStream &s) const
         s << "no errors]";
     } else {
         s << sslErrors.size() << " errors: ";
-        Q_FOREACH(const QSslError &e, sslErrors) {
+        for (const QSslError &e : std::as_const(sslErrors)) {
             if (e.certificate().isNull()) {
                 s << e.errorString() << " ";
             } else {
