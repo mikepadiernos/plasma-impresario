@@ -20,13 +20,15 @@ board status of each refactor issue · ![Done][done] phase merged ·
 ![Planned][planned] not started
 
 > [!NOTE]
-> Phase 2 is complete: it merged in
-> [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538)
-> on 2026-11-29, and
-> [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520) is
-> Merged. Phase 1 work has merged too, but
-> [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) and the
-> tracking issue stay in Development.
+> Phases 1 and 2 are complete. Phase 1 merged in
+> [PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545)
+> and Phase 2 in
+> [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538), both on
+> 2026-11-29, and
+> [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) and
+> [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520) are
+> Merged. The tracking issue stays in Development until the later phases
+> finish.
 
 ## Contents
 
@@ -88,15 +90,15 @@ Tracking issue:
 ![Development][development]. The [refactor issue index](refactor-issue-drafts.md)
 lists the issue titles.
 
-| Phase                                                                                    | Issue                                                                                   | Estimate    | Board                       | Work                                                                                                                     |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [0: Baseline and guardrails](#phase-0-baseline-and-guardrails)                           | None (tracked on [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) | 1 sprint    | —                           | ![In progress][in-progress] Guardrails merged; baseline not yet posted                                                   |
-| [1: MainWindow decomposition](#phase-1-mainwindow-decomposition)                         | [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)                   | 2–3 sprints | ![Development][development] | ![In progress][in-progress] First slice merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) |
-| [2: ComposeWidget decomposition](#phase-2-composewidget-decomposition)                   | [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)                   | 2 sprints   | ![Merged][merged]           | ![Done][done] All three slices merged in [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538)          |
-| [3: IMAP task lifecycle hardening](#phase-3-imap-task-lifecycle-hardening)               | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)                   | 2 sprints   | ![Defined][defined]         | ![Planned][planned]                                                                                                      |
-| [4: Parser response-code hardening](#phase-4-parser-response-code-hardening)             | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)                   | 1–2 sprints | ![Defined][defined]         | ![Planned][planned]                                                                                                      |
-| [5: Consistency modernization](#phase-5-consistency-modernization-in-touched-code)       | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)                   | Continuous  | ![Defined][defined]         | ![Planned][planned]                                                                                                      |
-| [6: Edge-case and real-session closure](#phase-6-edge-case-and-real-session-closure-m14) | [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)                   | —           | ![Defined][defined]         | ![Planned][planned]                                                                                                      |
+| Phase                                                                                    | Issue                                                                                   | Estimate    | Board               | Work                                                                                                                                                                                 |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [0: Baseline and guardrails](#phase-0-baseline-and-guardrails)                           | None (tracked on [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) | 1 sprint    | —                   | ![In progress][in-progress] Guardrails merged; baseline not yet posted                                                                                                               |
+| [1: MainWindow decomposition](#phase-1-mainwindow-decomposition)                         | [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)                   | 2–3 sprints | ![Merged][merged]   | ![Done][done] Four units merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) and [PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545) |
+| [2: ComposeWidget decomposition](#phase-2-composewidget-decomposition)                   | [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)                   | 2 sprints   | ![Merged][merged]   | ![Done][done] All three slices merged in [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538)                                                                      |
+| [3: IMAP task lifecycle hardening](#phase-3-imap-task-lifecycle-hardening)               | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)                   | 2 sprints   | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
+| [4: Parser response-code hardening](#phase-4-parser-response-code-hardening)             | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)                   | 1–2 sprints | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
+| [5: Consistency modernization](#phase-5-consistency-modernization-in-touched-code)       | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)                   | Continuous  | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
+| [6: Edge-case and real-session closure](#phase-6-edge-case-and-real-session-closure-m14) | [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)                   | —           | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
 
 ```mermaid
 flowchart TD
@@ -145,7 +147,10 @@ flowchart TD
 ## Phase 1: MainWindow decomposition
 
 **Issue:** [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)
-![Development][development]. **Estimate:** 2–3 sprints.
+![Merged][merged]. **Estimate:** 2–3 sprints. **Pull requests:**
+[PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) and
+[PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545), merged on
+2026-11-28 and 2026-11-29.
 
 ### Outcomes
 
@@ -160,15 +165,23 @@ flowchart TD
      progress coordination.
    - Candidate methods: search start, stop, retry, progress and result
      routing.
-   - First cut merged as `SearchAcrossController`; see [progress](#progress).
+   - Delivered as `SearchAcrossController`; see [progress](#phase-1).
 2. **Account and session controller**
    - Owns active account switching, per-account restore and related state
      sync.
+   - Delivered as `AccountStatusMonitor`, which owns each account's
+     connection and sign-in status. Active account switching and
+     per-account restore stay in `MainWindow`.
 3. **Desktop integration controller**
    - Owns activation token consumption, tray and task manager updates,
      desktop notifications, and startup and background transitions.
+   - Delivered as `DesktopIntegration`: the tray, the unread badge, the
+     activation token and running in the background. Desktop notifications
+     keep their existing path.
 4. **Panel and layout state coordinator**
    - Owns shell split and layout persistence and panel placement restoration.
+   - Delivered as `ShellLayoutCoordinator`; `MainWindow` still builds and
+     places the widgets.
 
 ### Rules
 
@@ -401,11 +414,39 @@ in the dev container; see the
 - 2026-11-29: f4202f23 added a missing include to `SearchAcrossController`
   for complete type usage.
 
+The remaining slices merged on 2026-11-29 with
+[PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545). Each is
+behavior-preserving, adds a QtTest suite and has a progress comment on
+[#519](https://github.com/mikepadiernos/plasma-impresario/issues/519).
+
+- 2026-11-29, 5981fb31: **desktop integration controller.**
+  `DesktopIntegration` owns the tray icon and its menu, the tray's
+  appearance, the unread badge and launcher entry, the activation token and
+  running in the background; `MainWindow` keeps thin forwards. Recreating the
+  tray no longer adds a duplicate unread-count connection.
+  `test_DesktopIntegration` has 13 cases.
+- 2026-11-29, 042ccf95: **shell layout coordinator.**
+  `ShellLayoutCoordinator` owns the left, right and footer region state,
+  pending splitter sizes, panel fitting and the saved extents.
+  `test_ShellLayoutCoordinator` has 11 cases.
+- 2026-11-29, fd38ba3b: **account status monitor.** `AccountStatusMonitor`
+  owns each IMAP account's connection states and reconnect times, and turns
+  the model's connection, offline, network and sign-in signals into account
+  statuses. `test_AccountStatusMonitor` has 14 cases.
+- **Verification, 2026-11-29:** in the dev container, the build is clean,
+  the offscreen suite runs 249 tests with only the three known failures
+  [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
+  [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541), and
+  `live-imap-accounts.sh`, `live-imap-panels.sh` and `live-imap-compose.sh`
+  pass.
+
 > [!NOTE]
-> Line counts on 2026-11-29: `src/Gui/SearchAcrossController.cpp` has 591
-> lines. `src/Gui/Window.cpp` had 12,359 lines before 8843e269, 14,344 after
-> it, and 14,434 now, so the success metric of a smaller `Window.cpp` is not
-> met yet. `src/Gui/ComposeWidget.cpp` had 2,680 lines before Phase 2.
+> Line counts on 2026-11-29: `src/Gui/Window.cpp` had 12,359 lines before
+> 8843e269, 14,344 after it and 14,434 before PR #545, and has 13,985 now;
+> `Window.h` went from 1,816 to 1,773 lines. The extracted units are
+> `SearchAcrossController.cpp` (591), `DesktopIntegration.cpp` (246),
+> `ShellLayoutCoordinator.cpp` (353) and `AccountStatusMonitor.cpp` (140).
+> `Window.cpp` is still larger than the count recorded before 8843e269.
 
 ### Phase 2
 
