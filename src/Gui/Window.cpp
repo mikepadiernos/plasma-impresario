@@ -187,9 +187,9 @@
 #ifdef IMPRESARIO_HAVE_WEBENGINE
 #include "SimplePartWidget.h"
 #endif
-#include "ShortcutHandler/ShortcutHandler.h"
-#include "DesktopIntegration.h"
 #include "AccountStatusMonitor.h"
+#include "DesktopIntegration.h"
+#include "ShortcutHandler/ShortcutHandler.h"
 #include "StateColors.h"
 #include "Streams/SocketFactory.h"
 #include "TaskProgressIndicator.h"
@@ -1036,8 +1036,8 @@ void MainWindow::createActions() {
   }
 
   exitAction = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_application_exit"), qApp,
-      &QCoreApplication::quit, this);
+      QStringLiteral("action_application_exit"), qApp, &QCoreApplication::quit,
+      this);
   exitAction->setStatusTip(tr("Exit the application"));
 
   m_actionShortcutOverview = ShortcutHandler::instance()->createAction(
@@ -1277,8 +1277,8 @@ void MainWindow::createActions() {
       QStringLiteral("action_go_to_next_unread_folder"), this,
       &MainWindow::slotGoToNextUnreadFolder, this);
   m_checkMail = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_check_mail"), this,
-      &MainWindow::slotCheckMail, this);
+      QStringLiteral("action_check_mail"), this, &MainWindow::slotCheckMail,
+      this);
   m_goToFolderMenu = new QMenu(i18nc("@title:menu", "&Go to Folder"), this);
   m_goToFolderMenu->setObjectName(QStringLiteral("goToFolderMenu"));
   m_goToFolderMenu->setIcon(UiUtils::loadIcon(QStringLiteral("go-jump")));
@@ -1584,8 +1584,8 @@ void MainWindow::createActions() {
   updateGoToFolderActions();
 
   m_replyPrivate = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_reply_private"), this,
-      &MainWindow::slotReplyTo, this);
+      QStringLiteral("action_reply_private"), this, &MainWindow::slotReplyTo,
+      this);
   m_replyPrivate->setEnabled(false);
 
   m_replyAllButMe = ShortcutHandler::instance()->createAction(
@@ -1594,18 +1594,18 @@ void MainWindow::createActions() {
   m_replyAllButMe->setEnabled(false);
 
   m_replyAll = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_reply_all"), this,
-      &MainWindow::slotReplyAll, this);
+      QStringLiteral("action_reply_all"), this, &MainWindow::slotReplyAll,
+      this);
   m_replyAll->setEnabled(false);
 
   m_replyList = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_reply_list"), this,
-      &MainWindow::slotReplyList, this);
+      QStringLiteral("action_reply_list"), this, &MainWindow::slotReplyList,
+      this);
   m_replyList->setEnabled(false);
 
   m_replyGuess = ShortcutHandler::instance()->createAction(
-      QStringLiteral("action_reply_guess"), this,
-      &MainWindow::slotReplyGuess, this);
+      QStringLiteral("action_reply_guess"), this, &MainWindow::slotReplyGuess,
+      this);
   m_replyGuess->setEnabled(true);
 
   actionThreadMsgList =
@@ -3424,10 +3424,10 @@ void MainWindow::handleTrayIconChange() {
     return;
 
   DesktopIntegration::TrayState state;
-  state.offline = qobject_cast<Imap::Mailbox::NetworkWatcher *>(
-                      m_imapAccess->networkWatcher())
-                      ->effectiveNetworkPolicy() ==
-                  Imap::Mailbox::NETWORK_OFFLINE;
+  state.offline =
+      qobject_cast<Imap::Mailbox::NetworkWatcher *>(
+          m_imapAccess->networkWatcher())
+          ->effectiveNetworkPolicy() == Imap::Mailbox::NETWORK_OFFLINE;
   state.profileName = Common::Application::profileName();
 
   int unreadCount = 0;
@@ -7253,7 +7253,8 @@ void MainWindow::cycleFocusRegion(int step) {
   // Visit the panes in screen order, whatever the layout and placement: the
   // header, then the columns from the leading side, each from top to bottom,
   // then the footer
-  QWidget *footer = m_shellCoordinator->region(ShellLayoutCoordinator::Region::Footer);
+  QWidget *footer =
+      m_shellCoordinator->region(ShellLayoutCoordinator::Region::Footer);
   const bool rightToLeft = layoutDirection() == Qt::RightToLeft;
   const auto band = [this, footer](const Region &region) {
     if (region.container == m_shellHeader ||
@@ -7303,7 +7304,10 @@ void MainWindow::cycleFocusRegion(int step) {
   for (int moved = 1; moved <= count; ++moved) {
     const int index = ((current + step * moved) % count + count) % count;
     QWidget *target = regions.at(index).target;
-    if (target->isVisible() && target->isEnabled()) {
+    // A splitter column dragged shut keeps its panes visible at zero size;
+    // focus there would be invisible to the user
+    if (target->isVisible() && target->isEnabled() &&
+        !target->visibleRegion().isEmpty()) {
       target->setFocus(step > 0 ? Qt::TabFocusReason : Qt::BacktabFocusReason);
       return;
     }
@@ -11994,9 +11998,9 @@ void MainWindow::setMailboxSidebarRight(bool right) {
   m_mailboxSidebarOnRight = right;
   if (!m_shellRow || m_mainStack)
     return;
-  QSplitter *target = m_shellCoordinator->region(
-      right ? ShellLayoutCoordinator::Region::Right
-            : ShellLayoutCoordinator::Region::Left);
+  QSplitter *target =
+      m_shellCoordinator->region(right ? ShellLayoutCoordinator::Region::Right
+                                       : ShellLayoutCoordinator::Region::Left);
   if (m_accountSidebar->parentWidget() == target)
     return;
   // The sidebar keeps its width; whatever else is in the columns stays where it

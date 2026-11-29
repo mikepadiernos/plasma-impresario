@@ -16,6 +16,7 @@ class BackgroundRunningTest : public QObject
 private slots:
     void initTestCase();
     void offByDefault();
+    void leftoverEntryShowsTheWindow();
     void sandboxDetection();
     void commandLineCarriesTheProfile();
     void quotesExecArguments_data();
@@ -24,6 +25,7 @@ private slots:
     void autostartPathIsInTheUserFolder();
     void writesAndRemovesTheEntry();
     void keepsEntriesOfOthers();
+    void unwritableFolderReportsAnError();
     void portalOptions();
 
 private:

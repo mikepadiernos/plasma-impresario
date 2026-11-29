@@ -249,9 +249,8 @@ int main(int argc, char **argv)
     if (!IPC::registerInstance(&win, errmsg))
         qErr << QObject::tr("Error: Registering IPC instance failed: %1").arg(errmsg) << Qt::endl;
 
-    // An autostart entry left from before running in the background was turned off shows the window as usual
-    const bool hideWindow = startInBackground && !showMainWindow
-            && UiUtils::BackgroundRunning::runsInBackground(*KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")));
+    const bool hideWindow = UiUtils::BackgroundRunning::startsHidden(
+            startInBackground, showMainWindow, *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")));
     if (hideWindow) {
         // The tray icon and notifications work without the window; opening the application again shows it
     } else if ( settings.value(Common::SettingsNames::guiStartMinimized, QVariant(false)).toBool() ) {
