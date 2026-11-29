@@ -287,6 +287,20 @@ QTextStream &operator<<(QTextStream &stream, const AbstractResponse &res)
     return res.dump(stream);
 }
 
+/** @short Check that @arg s is an RFC 3501 "number": ASCII digits only, fitting into 32 bits */
+static bool isImapNumber(const QString &s)
+{
+    if (s.isEmpty())
+        return false;
+    for (const QChar c : s) {
+        if (c < QLatin1Char('0') || c > QLatin1Char('9'))
+            return false;
+    }
+    bool ok = false;
+    s.toUInt(&ok);
+    return ok;
+}
+
 State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int &start):
     tag(tag), kind(kind), respCode(NONE)
 {
@@ -304,12 +318,26 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
 
     QStringList list;
     QVariantList originalList;
-    try {
-        originalList = LowLevelParser::parseList('[', ']', line, start);
+    if (start < line.size() && line[start] == '[') {
+        const int codeStart = start;
+        try {
+            originalList = LowLevelParser::parseList('[', ']', line, start);
+        } catch (ParseError &) {
+            // RFC 3501 also allows `atom [SP 1*<any TEXT-CHAR except "]">]`, which need not be a list of IMAP
+            // tokens; REFERRAL URLs such as "IMAP://user;AUTH=*@host/" are a real-world example.
+            const int end = line.indexOf(']', codeStart);
+            if (end == -1)
+                throw;
+            const QByteArray raw = line.mid(codeStart + 1, end - codeStart - 1);
+            const int space = raw.indexOf(' ');
+            originalList.clear();
+            originalList << raw.left(space);
+            if (space != -1)
+                originalList << raw.mid(space + 1);
+            start = end + 1;
+        }
         list = QVariant(originalList).toStringList();
         ++start;
-    } catch (UnexpectedHere &) {
-        // this is perfectly possible
     }
 
     if (!list.isEmpty()) {
@@ -337,23 +365,23 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
         CASE(UIDNOTSTICKY)
         CASE(APPENDUID)
         CASE(COPYUID)
-        // FIXME: not implemented CASE(URLMECH)
+        CASE(URLMECH)
         CASE(TOOBIG)
         CASE(BADURL)
         CASE(HIGHESTMODSEQ)
         CASE(NOMODSEQ)
-        // FIXME: not implemented CASE(MODIFIED)
+        CASE(MODIFIED)
         CASE(COMPRESSIONACTIVE)
         CASE(CLOSED)
         CASE(NOTSAVED)
         CASE(BADCOMPARATOR)
         CASE(ANNOTATE)
-        // FIXME: not implemented CASE(ANNOTATIONS)
+        CASE(ANNOTATIONS)
         CASE(TEMPFAIL)
         CASE(MAXCONVERTMESSAGES)
         CASE(MAXCONVERTPARTS)
         CASE(NOUPDATE)
-        // FIXME: not implemented CASE(METADATA)
+        CASE(METADATA)
         CASE(NOTIFICATIONOVERFLOW)
         CASE(BADEVENT)
         else if (r == QLatin1String("UNDEFINED-FILTER"))
@@ -483,20 +511,14 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
         case Responses::NEWNAME:
         case Responses::REFERRAL:
         case Responses::BADURL:
-            // FIXME: check if indeed won't eat the spaces
-            respCodeData = QSharedPointer<AbstractData>(new RespData<QString>(list.join(QStringLiteral(" "))));
-            break;
         case Responses::NOUPDATE:
-            // FIXME: check if indeed won't eat the spaces, and optionally verify that it came as a quoted string
-            respCodeData = QSharedPointer<AbstractData>(new RespData<QString>(list.join(QStringLiteral(" "))));
-            break;
         case Responses::UNDEFINED_FILTER:
-            // FIXME: check if indeed won't eat the spaces, and optionally verify that it came as an atom
+            // Tokens are joined by a single space; quoted strings keep their inner whitespace
             respCodeData = QSharedPointer<AbstractData>(new RespData<QString>(list.join(QStringLiteral(" "))));
             break;
         case Responses::APPENDUID:
         {
-            // FIXME: this is broken with MULTIAPPEND
+            // With MULTIAPPEND, the second argument is a uid-set rather than a single UID
             if (originalList.size() != 3)
                 throw InvalidResponseCode("Malformed APPENDUID: wrong number of arguments", line, start);
             bool ok;
@@ -542,13 +564,36 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
             break;
         }
         case Responses::URLMECH:
-            // FIXME: implement me
-            Q_ASSERT(false);
+        {
+            // RFC 4467: "URLMECH" SP "INTERNAL" *(SP mechanism ["=" base64])
+            if (list.isEmpty() || list.first().toUpper() != QLatin1String("INTERNAL"))
+                throw InvalidResponseCode("Malformed URLMECH: INTERNAL must be listed first", line, start);
+            QStringList mechanisms;
+            for (const QString &item : std::as_const(list)) {
+                const auto separator = item.indexOf(QLatin1Char('='));
+                mechanisms << (separator == -1 ? item.toUpper() : item.left(separator).toUpper() + item.mid(separator));
+            }
+            respCodeData = QSharedPointer<AbstractData>(new RespData<QStringList>(mechanisms));
             break;
+        }
         case Responses::MODIFIED:
-            // FIXME: clarify what "set" in the RFC 4551 means and implement it
-            Q_ASSERT(false);
+        {
+            // RFC 7162: "MODIFIED" SP sequence-set
+            if (originalList.size() != 2)
+                throw InvalidResponseCode("Malformed MODIFIED: expected one sequence set", line, start);
+            // LowLevelParser::getSequence() expects the usual trailing CRLF of a response line
+            int pos = 0;
+            const QByteArray s1 = originalList[1].toByteArray() + "\r\n";
+            Sequence seq;
+            try {
+                seq = Sequence::fromVector(LowLevelParser::getSequence(s1, pos));
+            } catch (ParseError &) {
+            }
+            if (!seq.isValid() || pos != s1.size() - 2)
+                throw InvalidResponseCode("Malformed MODIFIED: cannot extract the sequence set", line, start);
+            respCodeData = QSharedPointer<AbstractData>(new RespData<Sequence>(seq));
             break;
+        }
         case Responses::ANNOTATE:
         {
             if (list.count() != 1)
@@ -561,10 +606,40 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
         }
         break;
         case Responses::ANNOTATIONS:
-        case Responses::METADATA:
-            // FIXME: implement me
-            Q_ASSERT(false);
+        {
+            // RFC 5257: "ANNOTATIONS" SP ("NONE" / (("READ-ONLY" / nz-number) [SP "NOPRIVATE"]))
+            QStringList tokens;
+            for (const QString &item : std::as_const(list))
+                tokens << item.toUpper();
+            bool valid = false;
+            if (tokens == QStringList{QStringLiteral("NONE")}) {
+                valid = true;
+            } else if (!tokens.isEmpty() && tokens.size() <= 2
+                       && (tokens.size() == 1 || tokens[1] == QLatin1String("NOPRIVATE"))) {
+                valid = tokens[0] == QLatin1String("READ-ONLY")
+                        || (isImapNumber(tokens[0]) && !tokens[0].startsWith(QLatin1Char('0')));
+            }
+            if (!valid)
+                throw InvalidResponseCode("Malformed ANNOTATIONS: unexpected value", line, start);
+            respCodeData = QSharedPointer<AbstractData>(new RespData<QStringList>(tokens));
             break;
+        }
+        case Responses::METADATA:
+        {
+            // RFC 5464: "METADATA" SP ("LONGENTRIES" SP number / "MAXSIZE" SP number / "TOOMANY" / "NOPRIVATE")
+            QStringList tokens;
+            for (const QString &item : std::as_const(list))
+                tokens << item.toUpper();
+            const bool valid = tokens.size() == 2
+                    ? (tokens[0] == QLatin1String("LONGENTRIES") || tokens[0] == QLatin1String("MAXSIZE"))
+                      && isImapNumber(tokens[1])
+                    : tokens.size() == 1
+                      && (tokens[0] == QLatin1String("TOOMANY") || tokens[0] == QLatin1String("NOPRIVATE"));
+            if (!valid)
+                throw InvalidResponseCode("Malformed METADATA: unexpected value", line, start);
+            respCodeData = QSharedPointer<AbstractData>(new RespData<QStringList>(tokens));
+            break;
+        }
         }
     }
 
@@ -592,7 +667,7 @@ List::List(const Kind kind, const QByteArray &line, int &start):
     kind(kind)
 {
     if (kind != LIST && kind != LSUB)
-        throw UnexpectedHere(line, start);   // FIXME: well, "start" is too late here...
+        throw UnexpectedHere("Attempted to create List of invalid kind");
 
     flags = QVariant(LowLevelParser::parseList('(', ')', line, start)).toStringList();
     ++start;
@@ -833,7 +908,7 @@ Status::Status(const QByteArray &line, int &start)
 
 QDateTime Fetch::dateify(QByteArray str, const QByteArray &line, const int start)
 {
-    // FIXME: all offsets in exceptions are broken here.
+    // Errors report @arg start, the offset of the date value, as the exact position within it is not tracked
     if (str.size() == 25)
         str = QByteArray::number(0) + str;
     if (str.size() != 26)
@@ -940,8 +1015,9 @@ Fetch::Fetch(const uint number, const QByteArray &line, int &start): number(numb
             QVariantList list = LowLevelParser::parseList('(', ')', line, start);
             data[identifier] = QSharedPointer<AbstractData>(new RespData<Message::Envelope>(Message::Envelope::fromList(list, line, start)));
         } else if (identifier == "INTERNALDATE") {
+            const int dateStart = start;
             QByteArray buf = LowLevelParser::getNString(line, start).first;
-            data[identifier] = QSharedPointer<AbstractData>(new RespData<QDateTime>(dateify(buf, line, start)));
+            data[identifier] = QSharedPointer<AbstractData>(new RespData<QDateTime>(dateify(buf, line, dateStart)));
         } else if (identifier == "BODY" || identifier == "BODYSTRUCTURE") {
             QVariantList list = LowLevelParser::parseList('(', ')', line, start);
             data[identifier] = Message::AbstractMessage::fromList(list, line, start);
@@ -1394,6 +1470,9 @@ template<class T> bool RespData<T>::eq(const AbstractData &other) const
         return false;
     }
 }
+
+// The MODIFIED response code stores its sequence set directly
+template class RespData<Sequence>;
 
 bool Capability::eq(const AbstractResponse &other) const
 {
