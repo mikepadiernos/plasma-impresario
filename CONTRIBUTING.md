@@ -77,6 +77,12 @@ Details: [branches and merging](CLAUDE.md#branches-and-merging) and
 - **Settings:** store settings in KConfig and session state through
   `KSharedConfig::openStateConfig()`. Prefer KDE Frameworks facilities to custom
   implementations.
+- **Qt patterns:** use range-based loops and typed signal and slot connects;
+  never add `Q_FOREACH`, `foreach` or string-based `SIGNAL()`/`SLOT()`
+  connects. Give each new `TODO` or `FIXME` an issue reference and a removal
+  condition. `test_LegacyPatterns` runs `tools/check-legacy-patterns.py`,
+  which fails when a file gains any of these. After removing legacy patterns,
+  run the script with `--update` and commit the smaller baseline.
 
 - **Names:** new project-owned identifiers use the Plasma Impresario name:
   `IMPRESARIO_` for build and preprocessor macros, `impresario_` for CMake
@@ -249,6 +255,8 @@ Push the branch to
 [mikepadiernos/plasma-impresario](https://github.com/mikepadiernos/plasma-impresario)
 and open a pull request into `main`. Describe what changed, why and the
 verification you actually ran, and reference the issue, such as `Closes #123`.
+The [pull request template](.github/pull_request_template.md) lists the
+checks reviewers expect, including the legacy-pattern guardrail.
 
 > [!IMPORTANT]
 >
