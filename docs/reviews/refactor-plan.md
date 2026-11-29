@@ -439,7 +439,7 @@ each has a progress comment on
   live check are bugs
   [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
   [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) in
-  [bugs](../BUGS.md); container pitfalls are in
+  [bugs](../BUGS.md), and #542 is fixed; container pitfalls are in
   [TODO](../TODO.md#refactor-test-failures-and-pitfalls).
 
 > [!NOTE]

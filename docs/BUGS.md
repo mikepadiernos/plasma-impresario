@@ -10,9 +10,9 @@ issues, both open and fixed. Each entry links its `[bug]` issue on the
 [project board](https://github.com/users/mikepadiernos/projects/4).
 
 As of 2026-11-29, every status below matches its issue state and board
-status. Four bugs are open,
+status. Three bugs are open,
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
-[#542](https://github.com/mikepadiernos/plasma-impresario/issues/542); all were
+[#541](https://github.com/mikepadiernos/plasma-impresario/issues/541); all were
 found as test failures on 2026-11-29 and are in ![Backlog][backlog].
 
 **Legend:** status ![Open][open] · ![Fix in progress][fix-in-progress] ·
@@ -33,7 +33,7 @@ found as test failures on 2026-11-29 and are in ![Backlog][backlog].
 | ![Open][open]   | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill  | ![Backlog][backlog] |
 | ![Open][open]   | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder | ![Backlog][backlog] |
 | ![Open][open]   | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one       | ![Backlog][backlog] |
-| ![Open][open]   | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Backlog][backlog] |
+| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Merged][merged]   |
 | ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations      | ![Merged][merged]   |
 | ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                          | ![Merged][merged]   |
 | ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response             | ![Merged][merged]   |
@@ -89,18 +89,19 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 | **Actual**       | `tests/test_icon_install.py:50` finds an `icon-theme.cache` in the staged theme directory.                                                                                               |
 | **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Related to [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241), which added the cache refresh. |
 
+## Fixed issues
+
 ### [bug] Live compose check can inspect the wrong stored message
 
-| Field            | Details                                                                                                                                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Issue**        | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542)                                                                                                                                   |
-| **Status**       | ![Backlog][backlog]                                                                                                                                                                                     |
-| **Reproduction** | Run `live-imap-compose.sh` several times; `bccAndHeaderSafety` failed once in three runs.                                                                                                               |
-| **Expected**     | The check reads the stored Sent copy of its own message, which keeps `Bcc: dave@example.test`.                                                                                                          |
-| **Actual**       | `newestStoredMessage()` in `tests/Gui/test_LiveImapCompose.cpp` sorts Maildir files by modification time, which has one-second resolution, so it can pick an earlier message stored in the same second. |
-| **Notes**        | A test bug, not a composer bug; found 2026-11-29. Suggested fix: find the stored message by its `Message-ID` header.                                                                                    |
-
-## Fixed issues
+| Field            | Details                                                                                                                                                                                                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542)                                                                                                                                                                                                            |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                                |
+| **Reproduction** | Run `live-imap-compose.sh` several times; `bccAndHeaderSafety` failed once in three runs.                                                                                                                                                                                        |
+| **Expected**     | The check reads the stored Sent copy of its own message, which keeps `Bcc: dave@example.test`.                                                                                                                                                                                   |
+| **Actual**       | `newestStoredMessage()` in `tests/Gui/test_LiveImapCompose.cpp` sorted Maildir files by modification time, which has one-second resolution, so it picked an earlier "Fwd: Quarterly plan" message stored in the same second.                                                     |
+| **Fix**          | `storedMessageWithId()` finds the stored message by its `Message-ID` header, in both the Bcc check and the rules Archive check. Fixed in [PR #544](https://github.com/mikepadiernos/plasma-impresario/pull/544); `live-imap-compose.sh` passed 9 of 9 on three consecutive runs. |
+| **Notes**        | A test bug, not a composer bug; found and fixed 2026-11-29.                                                                                                                                                                                                                      |
 
 ### [bug] Threading options are unavailable in some message list configurations
 
