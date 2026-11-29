@@ -25,6 +25,18 @@ const char attentionProperty[] = "accountNeedsAttention";
 const char nameProperty[] = "accountName";
 const char statusTipProperty[] = "accountStatusTip";
 
+void configureHeaderButton(QToolButton *button) {
+  button->setAutoRaise(true);
+  button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  // Keep section-header parity with Plasma Opus: text starts at the left,
+  // indicator icon sits at the far right.
+  button->setLayoutDirection(Qt::RightToLeft);
+  button->setStyleSheet(
+      QStringLiteral("QToolButton { text-align: left; padding: 4px 8px; }"));
+  button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+  button->setFocusPolicy(Qt::StrongFocus);
+}
+
 QString headerAccount(const QToolButton *header) {
   return header->property(accountIdProperty).toString();
 }
@@ -34,17 +46,17 @@ namespace Gui {
 
 AccountSidebar::AccountSidebar(QWidget *folders, QWidget *parent)
     : QWidget(parent), m_unifiedInbox(new QToolButton(this)),
-      m_folders(folders), m_layout(new QVBoxLayout(this)) {
+      m_unifiedSpam(new QToolButton(this)), m_folders(folders),
+      m_layout(new QVBoxLayout(this)) {
   setObjectName(QStringLiteral("accountSidebar"));
   m_layout->setContentsMargins(0, 0, 0, 0);
   m_layout->setSpacing(0);
 
   m_unifiedInbox->setObjectName(QStringLiteral("unifiedInboxHeader"));
-  m_unifiedInbox->setAutoRaise(true);
+  configureHeaderButton(m_unifiedInbox);
   m_unifiedInbox->setCheckable(true);
-  m_unifiedInbox->setToolButtonStyle(Qt::ToolButtonTextOnly);
-  m_unifiedInbox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-  m_unifiedInbox->setFocusPolicy(Qt::StrongFocus);
+  m_unifiedInbox->setIcon(
+      UiUtils::SymbolicIcon::fromTheme(QStringLiteral("mail-folder-inbox")));
   m_unifiedInbox->setText(i18nc("@action:button", "Unified Inbox"));
   m_unifiedInbox->setAccessibleName(
       i18nc("@label:accessibility", "Unified Inbox"));
@@ -53,7 +65,24 @@ AccountSidebar::AccountSidebar(QWidget *folders, QWidget *parent)
   m_unifiedInbox->installEventFilter(this);
   connect(m_unifiedInbox, &QToolButton::clicked, this,
           &AccountSidebar::unifiedInboxActivated);
+
+  m_unifiedSpam->setObjectName(QStringLiteral("unifiedSpamHeader"));
+  configureHeaderButton(m_unifiedSpam);
+  m_unifiedSpam->setCheckable(true);
+  m_unifiedSpam->setIcon(
+      UiUtils::SymbolicIcon::fromTheme(QStringLiteral("mail-folder-junk")));
+  m_unifiedSpam->setText(i18nc("@action:button", "Unified Spam"));
+  m_unifiedSpam->setAccessibleName(
+      i18nc("@label:accessibility", "Unified Spam"));
+  m_unifiedSpam->setToolTip(
+      i18nc("@info:tooltip",
+            "Show the Junk or Spam folder of all accounts in one list"));
+  m_unifiedSpam->installEventFilter(this);
+  connect(m_unifiedSpam, &QToolButton::clicked, this,
+          &AccountSidebar::unifiedSpamActivated);
+
   setUnifiedInboxActive(false);
+  setUnifiedSpamActive(false);
 
   m_layout->addWidget(m_folders, 1);
   // Focus entering the sidebar goes to the folders, as it did before the
@@ -75,14 +104,67 @@ bool AccountSidebar::unifiedInboxActive() const {
 }
 
 void AccountSidebar::setUnifiedInboxActive(bool active) {
-  const QSignalBlocker blocker(m_unifiedInbox);
-  m_unifiedInbox->setChecked(active);
-  QFont font = m_unifiedInbox->font();
-  font.setBold(active);
-  m_unifiedInbox->setFont(font);
+  {
+    const QSignalBlocker blocker(m_unifiedInbox);
+    m_unifiedInbox->setChecked(active);
+  }
+  {
+    const QSignalBlocker blocker(m_unifiedSpam);
+    if (active)
+      m_unifiedSpam->setChecked(false);
+  }
+
+  const bool inboxShown = m_unifiedInbox->isChecked();
+  const bool spamShown = m_unifiedSpam->isChecked();
+
+  QFont inboxFont = m_unifiedInbox->font();
+  inboxFont.setBold(inboxShown);
+  m_unifiedInbox->setFont(inboxFont);
+
+  QFont spamFont = m_unifiedSpam->font();
+  spamFont.setBold(spamShown);
+  m_unifiedSpam->setFont(spamFont);
+
   m_unifiedInbox->setAccessibleDescription(
-      active ? i18nc("@info:accessibility Unified Inbox state", "Shown")
-             : i18nc("@info:accessibility Unified Inbox state", "Hidden"));
+      inboxShown ? i18nc("@info:accessibility Unified Inbox state", "Shown")
+                 : i18nc("@info:accessibility Unified Inbox state", "Hidden"));
+  m_unifiedSpam->setAccessibleDescription(
+      spamShown ? i18nc("@info:accessibility Unified Spam state", "Shown")
+                : i18nc("@info:accessibility Unified Spam state", "Hidden"));
+}
+
+bool AccountSidebar::unifiedSpamActive() const {
+  return m_unifiedSpam->isChecked();
+}
+
+void AccountSidebar::setUnifiedSpamActive(bool active) {
+  {
+    const QSignalBlocker blocker(m_unifiedSpam);
+    m_unifiedSpam->setChecked(active);
+  }
+  {
+    const QSignalBlocker blocker(m_unifiedInbox);
+    if (active)
+      m_unifiedInbox->setChecked(false);
+  }
+
+  const bool spamShown = m_unifiedSpam->isChecked();
+  const bool inboxShown = m_unifiedInbox->isChecked();
+
+  QFont spamFont = m_unifiedSpam->font();
+  spamFont.setBold(spamShown);
+  m_unifiedSpam->setFont(spamFont);
+
+  QFont inboxFont = m_unifiedInbox->font();
+  inboxFont.setBold(inboxShown);
+  m_unifiedInbox->setFont(inboxFont);
+
+  m_unifiedSpam->setAccessibleDescription(
+      spamShown ? i18nc("@info:accessibility Unified Spam state", "Shown")
+                : i18nc("@info:accessibility Unified Spam state", "Hidden"));
+  m_unifiedInbox->setAccessibleDescription(
+      inboxShown ? i18nc("@info:accessibility Unified Inbox state", "Shown")
+                 : i18nc("@info:accessibility Unified Inbox state", "Hidden"));
 }
 
 void AccountSidebar::refresh(const Common::AccountRegistry &accounts,
@@ -111,12 +193,7 @@ void AccountSidebar::refresh(const Common::AccountRegistry &accounts,
       header = new QToolButton(this);
       header->setObjectName(QStringLiteral("accountHeader"));
       header->setProperty(accountIdProperty, id);
-      header->setAutoRaise(true);
-      header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-      header->setLayoutDirection(Qt::RightToLeft);
-      header->setStyleSheet(QStringLiteral("text-align:left"));
-      header->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-      header->setFocusPolicy(Qt::StrongFocus);
+      configureHeaderButton(header);
       header->installEventFilter(this);
       header->setContextMenuPolicy(Qt::CustomContextMenu);
       connect(header, &QToolButton::clicked, this,
@@ -154,8 +231,11 @@ void AccountSidebar::refresh(const Common::AccountRegistry &accounts,
     delete item;
   const bool grouped = m_headers.size() > 1;
   m_unifiedInbox->setVisible(grouped);
-  if (grouped)
+  m_unifiedSpam->setVisible(grouped);
+  if (grouped) {
     m_layout->addWidget(m_unifiedInbox);
+    m_layout->addWidget(m_unifiedSpam);
+  }
 
   bool afterActive = false;
   for (QToolButton *header : std::as_const(m_headers)) {
@@ -264,6 +344,8 @@ QList<QToolButton *> AccountSidebar::focusButtons() const {
   QList<QToolButton *> buttons;
   if (m_unifiedInbox->isVisible())
     buttons.append(m_unifiedInbox);
+  if (m_unifiedSpam->isVisible())
+    buttons.append(m_unifiedSpam);
   buttons.append(headers());
   return buttons;
 }
@@ -271,12 +353,15 @@ QList<QToolButton *> AccountSidebar::focusButtons() const {
 bool AccountSidebar::eventFilter(QObject *watched, QEvent *event) {
   auto *header = qobject_cast<QToolButton *>(watched);
   const bool knownHeader =
-      header && (m_headers.contains(header) || header == m_unifiedInbox);
+      header && (m_headers.contains(header) || header == m_unifiedInbox ||
+                 header == m_unifiedSpam);
   if (knownHeader && event->type() == QEvent::KeyPress) {
     const int key = static_cast<QKeyEvent *>(event)->key();
     if (key == Qt::Key_Return || key == Qt::Key_Enter) {
       if (header == m_unifiedInbox)
         m_unifiedInbox->click();
+      else if (header == m_unifiedSpam)
+        m_unifiedSpam->click();
       else
         activateHeader(header);
       return true;

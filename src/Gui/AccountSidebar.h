@@ -71,6 +71,12 @@ public:
   /** Show whether the Unified Inbox row is selected */
   void setUnifiedInboxActive(bool active);
 
+  /** Whether the Unified Spam row is selected */
+  bool unifiedSpamActive() const;
+
+  /** Show whether the Unified Spam row is selected */
+  void setUnifiedSpamActive(bool active);
+
   /** Show @arg footer below the accounts and their folders, such as the saved
    * searches of every account; the sidebar takes it over */
   void setFooter(QWidget *footer);
@@ -83,6 +89,8 @@ signals:
   void accountActivated(const QString &accountId);
   /** The user asked to show or hide the Unified Inbox row */
   void unifiedInboxActivated(bool enabled);
+  /** The user asked to show or hide the Unified Spam row */
+  void unifiedSpamActivated(bool enabled);
   /** The user asked for the context menu of an account's header, at
    * @arg globalPos */
   void accountMenuRequested(const QString &accountId, const QPoint &globalPos);
@@ -98,6 +106,7 @@ private:
   QList<QToolButton *> focusButtons() const;
 
   QToolButton *m_unifiedInbox;
+  QToolButton *m_unifiedSpam;
   QWidget *m_folders;
 
   QWidget *m_footer = nullptr;
