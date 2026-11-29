@@ -1471,7 +1471,7 @@ void ComposeWidget::handleFocusChange()
     m_lastFocusedRecipient = QApplication::focusWidget();
 
     if (m_lastFocusedRecipient)
-        QTimer::singleShot(150, this, SLOT(scrollToFocus())); // give user chance to notice the focus change disposition
+        QTimer::singleShot(150, this, &ComposeWidget::scrollToFocus); // give user chance to notice the focus change disposition
 }
 
 void ComposeWidget::scrollToFocus()
@@ -1747,7 +1747,7 @@ void ComposeWidget::sent()
     // FIXME: move back to the currently selected mailbox
 
     m_sentMail = true;
-    QTimer::singleShot(0, this, SLOT(close()));
+    QTimer::singleShot(0, this, &ComposeWidget::close);
 }
 
 bool ComposeWidget::parseRecipients(QList<QPair<Composer::RecipientKind, Imap::Message::MailAddress> > &results, QString &errorMessage)

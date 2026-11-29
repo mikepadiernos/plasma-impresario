@@ -78,11 +78,6 @@ void ShortcutHandler::defineAction(const QString &actionName, const QString &ico
 
 QAction *ShortcutHandler::createAction(const QString &actionName, QWidget *parent)
 {
-    return createAction(actionName, nullptr, "", parent);
-}
-
-QAction *ShortcutHandler::createAction(const QString &actionName, QObject *receiver, const char *member, QWidget *parent)
-{
     if (!m_actionDescriptions.contains(actionName))
         return nullptr;
 
@@ -94,8 +89,6 @@ QAction *ShortcutHandler::createAction(const QString &actionName, QObject *recei
     }
     action->setText(actionDescription.text);
     action->setShortcut(actionDescription.shortcut);
-    if (receiver)
-        connect(action, SIGNAL(triggered()), receiver, member); // new-signal-slot: this is a candidate for an overload to support type-safety
     m_actionDescriptions[actionName].action = action;
     return action;
 }

@@ -23,13 +23,13 @@
 
 #ifndef QT_NO_SHORTCUT
 
+#include <QAction>
 #include <QHash>
 #include <QKeySequence>
 #include <QObject>
 #include <QPointer>
 #include <QStringList>
 
-class QAction;
 class QSettings;
 class QWidget;
 
@@ -138,13 +138,14 @@ public:
  * defineAction(const QString&, const QString&, const QString&, const QKeySequence::StandardKey&, const QString&),
  * after which you create the actions for the predefined shortcuts with
  * createAction(const QString&, QWidget*) or
- * createAction(const QString&, QObject*, const char*, QWidget*).
+ * createAction(const QString&, Receiver*, Func, QWidget*).
  * The first argument of both createAction() functions is the name of an action as known
  * by ShortcutHandler. The last argument of both functions is the widget
  * that will be the parent of the action. The second function has two
  * additional arguments which define the receiver of the actions's
- * triggered() signal and the slot which is executed when this signal is
- * triggered. For example, in the constructor of the main window you can use:
+ * triggered() signal and the member function or functor which is executed
+ * when this signal is triggered. For example, in the constructor of the main
+ * window you can use:
  *
  * \code
  * ShortcutHandler::instance()->defineAction("action_application_exit", "application-exit", tr("E&xit"), QKeySequence::Quit, tr("Main Window"));
@@ -154,7 +155,7 @@ public:
  * and anywhere in the program you can define:
  *
  * \code
- * QAction *quitAction = ShortcutHandler::instance()->createAction("action_application_exit", this, SLOT(slotQuitApplication()), this);
+ * QAction *quitAction = ShortcutHandler::instance()->createAction("action_application_exit", this, &MainWindow::slotQuitApplication, this);
  * \endcode
  *
  * This code creates an action with the shortcut, text and icon defined for
@@ -167,7 +168,7 @@ public:
  * \code
  * QAction *toggleEditableAction = ShortcutHandler::instance()->createAction("action_toggle_document_editable", this);
  * toggleEditableAction->setCheckable();
- * connect(toggleEditableAction, SIGNAL(triggered(bool)), this, SLOT(slotToggleEditable(bool)));
+ * connect(toggleEditableAction, &QAction::triggered, this, &MainWindow::slotToggleEditable);
  * \endcode
  *
  * In both cases, if an action is created with createAction(), it can be
@@ -318,7 +319,19 @@ public:
      */
     void defineAction(const QString &actionName, const QString &iconName, const QString &text, const QKeySequence::StandardKey &key, const QString &parentId = QObject::tr("Main Window"));
     QAction *createAction(const QString &actionName, QWidget *parent = nullptr);
-    QAction *createAction(const QString &actionName, QObject *receiver, const char *member, QWidget *parent = nullptr);
+    /** @short Create a predefined action and connect its triggered() signal to @arg slot on @arg receiver
+
+    @arg slot is a pointer to a member function of @arg receiver or a functor. The connection is only
+    made when both the action and @arg receiver exist.
+    */
+    template <typename Receiver, typename Func>
+    QAction *createAction(const QString &actionName, Receiver *receiver, Func slot, QWidget *parent = nullptr)
+    {
+        QAction *action = createAction(actionName, parent);
+        if (action && receiver)
+            QObject::connect(action, &QAction::triggered, receiver, slot);
+        return action;
+    }
     void addExclusivityGroup(const QStringList &group);
     QSettings *settingsObject();
     QAction *action(const QString &actionName);
