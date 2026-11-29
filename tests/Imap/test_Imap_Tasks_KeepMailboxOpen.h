@@ -17,7 +17,8 @@ class KeepMailboxOpenTask;
 
 A KeepMailboxOpenTask is told to stop in three ways: another mailbox replaces it on the connection, the user goes
 offline, or the connection is lost and every task on it dies. Its timers and queued requests must not start work on
-the connection after that, and the tasks waiting for it must not be stranded.
+the connection after that, and the tasks waiting for it must not be stranded. The same holds for the
+ObtainSynchronizedMailboxTask which opens it: a sync which fails after the SELECT leaves the mailbox first.
 */
 class ImapKeepMailboxOpenTest : public LibMailboxSync
 {
@@ -32,11 +33,16 @@ private slots:
     void testReplacementThenParserKilled();
     void testOfflineWhileSelecting();
     void testRefusedSelectWithWaitingReplacement();
+    void testFailedUidSearchLeavesMailbox();
+    void testFailedFlagsLeavesMailbox();
+    void testMailboxGoneWhileWaiting();
+    void testLogoutWithoutReply();
 
 private:
     Imap::Mailbox::KeepMailboxOpenTask *keepTask() const;
     int liveParsers() const;
     Imap::Parser *parserOf(Imap::Mailbox::KeepMailboxOpenTask *task) const;
+    void selectBWithThreeMessages();
 };
 
 #endif
