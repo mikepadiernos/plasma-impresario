@@ -41,8 +41,8 @@ written.
   - [M14 real Plasma session
     verification](#m14-real-plasma-session-verification)
 - [Refactor work](#refactor-work)
-  - [Refactor local build validation
-    blocker](#refactor-local-build-validation-blocker)
+  - [Refactor test failures and
+    pitfalls](#refactor-test-failures-and-pitfalls)
   - [Refactor issue creation and board
     setup](#refactor-issue-creation-and-board-setup)
 - [Board and issue handoffs](#board-and-issue-handoffs)
@@ -78,11 +78,11 @@ here only while it has open caveats or verification handoffs.
 
 ### Active work
 
-| Work                                                                                                                                                                                                                                             | Board                       | State                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Refactor tracking ([#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) and phases [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)–[#524](https://github.com/mikepadiernos/plasma-impresario/issues/524) | ![Development][development] | ![In progress][in-progress] Phase 1 work merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527); #518 and #519 are in ![Development][development] since 2026-11-28. Local builds are [blocked on this host](#refactor-local-build-validation-blocker). Plan: [refactor plan](reviews/refactor-plan.md) |
-| Design-system profile interop with Plasma Opus ([#531](https://github.com/mikepadiernos/plasma-impresario/issues/531))                                                                                                                           | ![Defined][defined]         | ![Planned][planned] Not started; contract in [the shared design system](integrations/plasma-opus-design-system.md)                                                                                                                                                                                                               |
-| Documentation                                                                                                                                                                                                                                    | —                           | ![In progress][in-progress] Keep the roadmap and these documents synchronized with project-board decisions; see [issue synchronization](#milestone-feature-issue-synchronization)                                                                                                                                                |
+| Work                                                                                                                                                                                                                                             | Board                       | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Refactor tracking ([#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) and phases [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)–[#524](https://github.com/mikepadiernos/plasma-impresario/issues/524) | ![Development][development] | ![In progress][in-progress] Phase 1 work merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527); #518 and #519 are in ![Development][development] since 2026-11-28. Phase 2 is in [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538) and #520 is in ![Review][review]. Builds run in the dev container; see [test failures and pitfalls](#refactor-test-failures-and-pitfalls). Plan: [refactor plan](reviews/refactor-plan.md) |
+| Design-system profile interop with Plasma Opus ([#531](https://github.com/mikepadiernos/plasma-impresario/issues/531))                                                                                                                           | ![Defined][defined]         | ![Planned][planned] Not started; contract in [the shared design system](integrations/plasma-opus-design-system.md)                                                                                                                                                                                                                                                                                                                                                            |
+| Documentation                                                                                                                                                                                                                                    | —                           | ![In progress][in-progress] Keep the roadmap and these documents synchronized with project-board decisions; see [issue synchronization](#milestone-feature-issue-synchronization)                                                                                                                                                                                                                                                                                             |
 
 ### Caveats in review
 
@@ -120,7 +120,12 @@ recommendations are in [caveats](CAVEATS.md).
 
 ## Pending board actions
 
-None as of 2026-11-29. The last batch was applied that day:
+None as of 2026-11-29. That day
+[#520](https://github.com/mikepadiernos/plasma-impresario/issues/520) moved
+to ![Development][development] with a Start date of 2026-11-29, then to
+![Review][review] with a Target date of 2026-11-29 and was checked in
+[#518](https://github.com/mikepadiernos/plasma-impresario/issues/518). An
+earlier batch that day:
 [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518),
 [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) and
 [#509](https://github.com/mikepadiernos/plasma-impresario/issues/509) moved to
@@ -530,46 +535,38 @@ The [refactor plan](reviews/refactor-plan.md) and its
 [issue index](reviews/refactor-issue-drafts.md) describe the phases; this
 section keeps only what blocks them.
 
-### Refactor local build validation blocker
+### Refactor test failures and pitfalls
 
-> [!CAUTION]
+> [!WARNING]
 >
-> ![Blocked][blocked] Refactor changes cannot be built or tested on the
-> maintainer's macOS host. Phase 1 work in
-> [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) was
-> merged without a local build on that host.
+> Three offscreen tests fail on `main` as well as on the Phase 2 branch, and
+> one live check is intermittent. They are outside the refactor's scope and
+> have no `[bug]` issues yet.
 
-- ![Blocked][blocked] **Observed, 2026-11-28:** local verification was
-  blocked in this checkout environment:
-  1. `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug` failed because
-     `build/CMakeCache.txt` was generated for `/src` and did not match the
-     workspace path.
-  2. `cmake -S . -B build-local -G Ninja -DCMAKE_BUILD_TYPE=Debug` failed when
-     CMake invoked `ninja` through `mise`, with
-     `mise ERROR No version is set for shim: ninja`.
-  3. `cmake -S . -B build-local-make -G "Unix Makefiles"
--DCMAKE_BUILD_TYPE=Debug` bypassed the `ninja` shim but failed at
-     dependencies: `Could not find a package configuration file provided by
-"ECM" (requested version 6.26.0)`.
-- ![Blocked][blocked] **Re-checked, 2026-11-29:** `ninja --version` still
-  fails with the same `mise` error. `build/CMakeCache.txt` now points at the
-  project root; the `/src` cache came from the dev container, which mounts the
-  repository at `/src`, so host and container builds overwrite each other's
-  cache in the shared `build/`.
+- ![Planned][planned] **Observed, 2026-11-29**, in the dev container on
+  `feature/refactor-phase2-compose` and on `main`:
+  - `test_MainWindowAccounts` fails in `focusFollowsScreenOrder`.
+  - `test_ApplicationIconInstall` fails.
+  - `test_Imap_HeaderBackfill` fails.
+  - `LiveImapComposeTest::bccAndHeaderSafety` failed once in three runs. Its
+    `newestStoredMessage` helper in `tests/Gui/test_LiveImapCompose.cpp`
+    picks the newest Maildir file by modification time, which has one-second
+    resolution, so two messages stored in the same second can be confused.
+- ![Planned][planned] **Build and test pitfalls** in the dev container:
+  - Build with `-j3` or less; more parallel jobs ran out of memory and
+    killed `cc1plus`.
+  - Remove stale `build-container/keys/S.gpg-agent*` sockets before
+    `ctest`; a socket left by an earlier run can make the PGP tests fail.
+  - A git worktree's `.git` file points at the main checkout, so also mount
+    the main checkout's `.git` directory read-only at its own absolute path,
+    or the version step cannot run `git`.
 - ![Planned][planned] **How to resume:**
-  1. Preferred: build and test in the dev container, as in
-     [building outside Plasma](../CONTRIBUTING.md#building-outside-plasma):
-     `tools/dev-container/run.sh cmake -S . -B build -G Ninja
--DCMAKE_BUILD_TYPE=Debug`, then `tools/dev-container/run.sh cmake --build
-build` and `tools/dev-container/run.sh ctest --test-dir build
---output-on-failure`. This needs Docker.
-  2. Alternatively, fix the host toolchain: configure `ninja` in `mise` (for
-     example `mise use -g ninja@1.13.2`) and install ECM 6.26.0 and the other
-     Qt 6 and KDE Frameworks 6 packages, then build in a fresh directory such
-     as `build-local` so the shared `build/` cache is left alone.
-  3. Record the result as a progress comment on
-     [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519),
-     then remove this section.
+  1. Ask the maintainer whether to open `[bug]` issues for the three
+     failures and the live-check race, and add them to
+     [bugs](BUGS.md) and the board.
+  2. Fix the race by matching the stored message by its `Message-ID` header
+     instead of by modification time.
+  3. Remove each entry here once its issue exists or it is fixed.
 
 ### Refactor issue creation and board setup
 
@@ -588,10 +585,13 @@ build` and `tools/dev-container/run.sh ctest --test-dir build
 - ![Done][done] **Moved, 2026-11-29:** Phase 1
   ([#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)) and the
   tracking issue are in Development with a Start date of 2026-11-28.
-- ![Planned][planned] **Next step:** move Phase 2
-  ([#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)) to
-  Development when its work begins. Keep later phases in Defined until they
-  start.
+- ![Done][done] **Moved, 2026-11-29:** Phase 2
+  ([#520](https://github.com/mikepadiernos/plasma-impresario/issues/520))
+  moved to Development when its work began, then to Review when
+  [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538) opened.
+- ![Planned][planned] **Next step:** move #520 to Completed when the next
+  refactor phase enters Review, and to Merged when PR #538 merges. Keep later
+  phases in Defined until they start.
 
 ## Board and issue handoffs
 
@@ -754,6 +754,21 @@ These entries keep the milestone numbers in use when they were written.
 
 Short dated records of handoffs that are finished. They stay here so that
 links to them keep working; remove an entry when nothing links to it.
+
+### Refactor local build validation blocker
+
+- ![Done][done] **Resolved, 2026-11-29:** refactor changes could not be
+  built on the maintainer's macOS host, because the `mise` `ninja` shim had
+  no version and ECM 6.26.0 was missing, and Phase 1 merged in
+  [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527)
+  without a local build. Builds and tests now run in the dev container
+  ([building outside Plasma](../CONTRIBUTING.md#building-outside-plasma)) in
+  a separate `build-container` directory, so the host and container no
+  longer overwrite each other's cache in `build/`. The Phase 2 branch, which
+  contains the Phase 1 code, built and passed there; the result is on
+  [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519).
+  Container pitfalls are in
+  [refactor test failures and pitfalls](#refactor-test-failures-and-pitfalls).
 
 ### M06.01 desktop-session check moved to M14
 
