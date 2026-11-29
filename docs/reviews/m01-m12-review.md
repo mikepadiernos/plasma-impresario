@@ -4,7 +4,7 @@
 **[Pending tasks](../TODO.md)** · **[Caveats](../CAVEATS.md)** ·
 **[Performance](../performance.md)** ·
 **[Accessibility](../accessibility.md)** ·
-**[Plasma Opus design system](../integrations/plasma-opus-design-system.md)** ·
+**[Plasma Opus design system](../integrations/plasma-design-system.md)** ·
 **[Refactor plan](refactor-plan.md)**
 
 This page is a dated review of milestones M01 to M12 and the recommendations
@@ -104,7 +104,7 @@ Prioritized recommendations, from highest leverage to lowest:
    failure UX.
 
 7. **Adopt the shared Plasma Opus design-system contract (P1).**
-   Use [the shared design system](../integrations/plasma-opus-design-system.md)
+   Use [the shared design system](../integrations/plasma-design-system.md)
    as the source of truth for spacing, accent, radius, divider and profile
    compatibility.
 
@@ -123,7 +123,7 @@ Prioritized recommendations, from highest leverage to lowest:
 ## Design-system outcome for Plasma Opus sharing
 
 A concrete shared design-system contract is documented in
-[Plasma Opus shared design system](../integrations/plasma-opus-design-system.md).
+[Plasma Opus shared design system](../integrations/plasma-design-system.md).
 It defines shared foundations, token semantics, file format contracts,
 fallbacks and governance expectations for cross-app consistency.
 

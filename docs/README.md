@@ -113,7 +113,7 @@ flowchart TD
 | [Integrations overview](integrations/README.md)                                    | Which roadmap milestones each integration guide feeds                             |
 | [KDE Plasma integration](integrations/kde-plasma.md)                               | Desktop services, Plasma widgets and KDE conventions                              |
 | [Plasma Opus integration](integrations/plasma-opus.md)                             | File dialogs, attachments, workspaces, shared themes and Vim mode                 |
-| [Shared design system with Plasma Opus](integrations/plasma-opus-design-system.md) | The appearance contract shared with Plasma Opus: tokens, profile format and rules |
+| [Shared design system with Plasma Opus](integrations/plasma-design-system.md) | The appearance contract shared with Plasma Opus: tokens, profile format and rules |
 | [Mail providers](integrations/providers.md)                                        | Setting up Gmail, Outlook.com, Microsoft 365 and generic IMAP and SMTP accounts   |
 | ![Planned][planned] [Microsoft accounts and Exchange](integrations/microsoft.md)   | Outlook.com, Microsoft 365 and Exchange Server planning for M15                   |
 | [External services](integrations/external-services.md)                             | What leaves the application, where it goes and which user action comes first      |

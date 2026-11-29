@@ -2,14 +2,14 @@
 
 **[Documentation](../README.md)** · **[Integrations](README.md)** ·
 **[Roadmap](../ROADMAP.md)** ·
-**[Shared design system](plasma-opus-design-system.md)** ·
+**[Shared design system](plasma-design-system.md)** ·
 **[KDE Plasma](kde-plasma.md)** · **[Microsoft](microsoft.md)**
 
 This guide is the source of truth for the workflows Plasma Impresario shares
 with the [Plasma Opus](https://github.com/mikepadiernos/plasma-opus) file
 manager: files, search, workspaces, themes, keyboard profiles and the planned
 calendar, contacts and notes handoffs. The appearance tokens and theme profile
-format belong to the [shared design system](plasma-opus-design-system.md).
+format belong to the [shared design system](plasma-design-system.md).
 Statuses are as of 2026-11-29.
 
 Legend: ![Needs verification][needs-verification] implemented, not yet tried
@@ -192,7 +192,7 @@ Implemented in [M08](../ROADMAP.md#m08-settings-and-workspace-configuration)
 Implemented in [M09](../ROADMAP.md#m09-themes-and-branding-foundation)
 ([#268](https://github.com/mikepadiernos/plasma-impresario/issues/268)). The
 token list, profile format, validation limits and fallbacks are defined in the
-[shared design system](plasma-opus-design-system.md); this section covers only
+[shared design system](plasma-design-system.md); this section covers only
 the user-facing workflow.
 
 - **What:** Carry theme settings over between Plasma Impresario and Plasma
@@ -205,7 +205,7 @@ the user-facing workflow.
 - **Recommendations:** Follow the active Plasma color scheme by default and
   keep applying a shared theme opt-in, previewable and reversible. Keep the
   current appearance when a profile is missing, invalid or unsupported, as
-  the [fallback rules](plasma-opus-design-system.md#fallback-behavior)
+  the [fallback rules](plasma-design-system.md#fallback-behavior)
   describe.
 - **Today:** The **Profiles** tab of the **Theme** settings imports a Plasma
   Opus profile with **Import…** or keeps following its file with **Follow
@@ -225,7 +225,7 @@ the user-facing workflow.
   profiles, and use without Plasma Opus installed, with isolated
   configuration. A round trip between the two repositories is not yet
   verified; see the
-  [shared design system](plasma-opus-design-system.md#verification).
+  [shared design system](plasma-design-system.md#verification).
 
 ## Vim mode and shortcuts
 
