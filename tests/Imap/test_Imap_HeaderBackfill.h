@@ -22,6 +22,7 @@ private slots:
     void cleanup() override;
     void testRecentFirstThenOlderInBatches();
     void testCachedHeadersSkipTheServer();
+    void testCachedHeadersDoNotUseTheLimit();
     void testWaitsForTheUser();
     void testWaitsForOtherWork();
     void testStopsAtTheLimit();

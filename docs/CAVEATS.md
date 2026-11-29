@@ -2330,9 +2330,9 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Limitation][limitation] Loading waits while network access is set to
   expensive and resumes when it is set back to online. Going offline stops
   it; it starts over once the folder is synchronized again.
-- ![Limitation][limitation] At most 5,000 headers are loaded each time a
-  folder is synchronized, to bound memory use, and headers already in the
-  offline cache count toward that limit.
+- ![Limitation][limitation] At most 5,000 headers fetched from the server are
+  loaded each time a folder is synchronized, to bound memory use. Headers from
+  the offline cache do not count toward that limit.
 - ![Limitation][limitation] "Recent" follows the server's `SINCE` search,
   which uses the date the server received a message, not its `Date` header,
   so messages imported or moved recently count as recent.
@@ -2355,7 +2355,6 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - Add an account setting to turn background loading off and choose the limit.
 - Fill the other cached folders too, one at a time, while nothing else is open.
 - Show progress in the account's status.
-- Count only headers fetched from the server toward the limit.
 
 ### Accessibility and theming
 
