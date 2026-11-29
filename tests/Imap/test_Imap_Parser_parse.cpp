@@ -186,6 +186,63 @@ void ImapParserParseTest::testParseTagged_data()
                                                                                       Imap::Sequence::fromVector(Imap::Uids() << 3956 << 3957 << 3958))
                                                                             ))
                                                               )));
+
+    QTest::newRow("modified-single")
+            << QByteArray("d105 OK [MODIFIED 7] Conditional STORE failed\r\n")
+            << QSharedPointer<AbstractResponse>(new State("d105", OK, QStringLiteral("Conditional STORE failed"), MODIFIED,
+                                                          QSharedPointer<AbstractData>(new RespData<Imap::Sequence>(Imap::Sequence(7)))));
+    QTest::newRow("modified-set")
+            << QByteArray("d105 OK [modified 7,9:11] Conditional STORE failed\r\n")
+            << QSharedPointer<AbstractResponse>(new State("d105", OK, QStringLiteral("Conditional STORE failed"), MODIFIED,
+                                                          QSharedPointer<AbstractData>(new RespData<Imap::Sequence>(Imap::Sequence::fromVector(Imap::Uids() << 7 << 9 << 10 << 11)))));
+    QTest::newRow("urlmech-internal")
+            << QByteArray("a1 OK [URLMECH INTERNAL] mechanisms\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a1", OK, QStringLiteral("mechanisms"), URLMECH,
+                                                          QSharedPointer<AbstractData>(new RespData<QStringList>(QStringList() << QStringLiteral("INTERNAL")))));
+    QTest::newRow("urlmech-with-data")
+            << QByteArray("a1 OK [URLMECH internal XSAMPLE=P34OKhO7VEkCbsiYY8rGEg==] mechanisms\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a1", OK, QStringLiteral("mechanisms"), URLMECH,
+                                                          QSharedPointer<AbstractData>(new RespData<QStringList>(QStringList() << QStringLiteral("INTERNAL") << QStringLiteral("XSAMPLE=P34OKhO7VEkCbsiYY8rGEg==")))));
+    QTest::newRow("annotations-none")
+            << QByteArray("a2 OK [ANNOTATIONS none] no annotations\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a2", OK, QStringLiteral("no annotations"), ANNOTATIONS,
+                                                          QSharedPointer<AbstractData>(new RespData<QStringList>(QStringList() << QStringLiteral("NONE")))));
+    QTest::newRow("annotations-read-only")
+            << QByteArray("a2 OK [ANNOTATIONS READ-ONLY NOPRIVATE] read-only\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a2", OK, QStringLiteral("read-only"), ANNOTATIONS,
+                                                          QSharedPointer<AbstractData>(new RespData<QStringList>(QStringList() << QStringLiteral("READ-ONLY") << QStringLiteral("NOPRIVATE")))));
+    QTest::newRow("annotations-size")
+            << QByteArray("a2 OK [ANNOTATIONS 20480] writable\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a2", OK, QStringLiteral("writable"), ANNOTATIONS,
+                                                          QSharedPointer<AbstractData>(new RespData<QStringList>(QStringList() << QStringLiteral("20480")))));
+    QTest::newRow("metadata-longentries")
+            << QByteArray("a3 OK [METADATA LONGENTRIES 2199] completed\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a3", OK, QStringLiteral("completed"), METADATA,
+                                                          QSharedPointer<AbstractData>(new RespData<QStringList>(QStringList() << QStringLiteral("LONGENTRIES") << QStringLiteral("2199")))));
+    QTest::newRow("metadata-maxsize")
+            << QByteArray("a3 NO [metadata maxsize 1024] too big\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a3", NO, QStringLiteral("too big"), METADATA,
+                                                          QSharedPointer<AbstractData>(new RespData<QStringList>(QStringList() << QStringLiteral("MAXSIZE") << QStringLiteral("1024")))));
+    QTest::newRow("metadata-toomany")
+            << QByteArray("a3 NO [METADATA TOOMANY] too many\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a3", NO, QStringLiteral("too many"), METADATA,
+                                                          QSharedPointer<AbstractData>(new RespData<QStringList>(QStringList() << QStringLiteral("TOOMANY")))));
+    QTest::newRow("metadata-noprivate")
+            << QByteArray("a3 NO [METADATA NOPRIVATE] no private\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a3", NO, QStringLiteral("no private"), METADATA,
+                                                          QSharedPointer<AbstractData>(new RespData<QStringList>(QStringList() << QStringLiteral("NOPRIVATE")))));
+    QTest::newRow("noupdate-keeps-quoted-spaces")
+            << QByteArray("a4 NO [NOUPDATE \"B  two\"] Too many\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a4", NO, QStringLiteral("Too many"), NOUPDATE,
+                                                          QSharedPointer<AbstractData>(new RespData<QString>(QStringLiteral("B  two")))));
+    QTest::newRow("newname")
+            << QByteArray("a5 NO [NEWNAME old/box \"new  box\"] renamed\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a5", NO, QStringLiteral("renamed"), NEWNAME,
+                                                          QSharedPointer<AbstractData>(new RespData<QString>(QStringLiteral("old/box new  box")))));
+    QTest::newRow("referral")
+            << QByteArray("a6 NO [REFERRAL IMAP://user;AUTH=*@SERVER2/SHARED/FOO] Remote\r\n")
+            << QSharedPointer<AbstractResponse>(new State("a6", NO, QStringLiteral("Remote"), REFERRAL,
+                                                          QSharedPointer<AbstractData>(new RespData<QString>(QStringLiteral("IMAP://user;AUTH=*@SERVER2/SHARED/FOO")))));
 }
 
 /** @short Test untagged response parsing */
@@ -1255,6 +1312,7 @@ void ImapParserParseTest::testThrow()
     QFETCH(QByteArray, line);
     QFETCH(QString, exceptionClass);
     QFETCH(QString, error);
+    QFETCH(int, offset);
 
     try {
         QSharedPointer<Imap::Responses::AbstractResponse> ptr = parser->parseUntagged(line);
@@ -1262,6 +1320,8 @@ void ImapParserParseTest::testThrow()
     } catch (Imap::ImapException &e) {
         QCOMPARE(QString::fromUtf8(e.exceptionClass().c_str()), exceptionClass);
         QCOMPARE(QString::fromUtf8(e.msg().c_str()), error);
+        if (offset >= 0)
+            QCOMPARE(e.offset(), offset);
     }
 }
 
@@ -1271,25 +1331,52 @@ void ImapParserParseTest::testThrow_data()
     QTest::addColumn<QByteArray>("line");
     QTest::addColumn<QString>("exceptionClass");
     QTest::addColumn<QString>("error");
+    QTest::addColumn<int>("offset");
 
     QTest::newRow("garbage")
             << QByteArray("blah")
             << QStringLiteral("UnrecognizedResponseKind")
-            << QStringLiteral("AH"); // uppercase of "blah" after cutting the two leading characters
+            << QStringLiteral("AH") // uppercase of "blah" after cutting the two leading characters
+            << -1;
 
     QTest::newRow("garbage-well-formed")
             << QByteArray("* blah\r\n")
             << QStringLiteral("UnrecognizedResponseKind")
-            << QStringLiteral("BLAH");
+            << QStringLiteral("BLAH")
+            << -1;
 
     QTest::newRow("expunge-number-at-the-end")
-            << QByteArray("* expunge 666\r\n") << QStringLiteral("UnexpectedHere") << QStringLiteral("Malformed response: the number should go first");
+            << QByteArray("* expunge 666\r\n") << QStringLiteral("UnexpectedHere") << QStringLiteral("Malformed response: the number should go first") << -1;
 
     QTest::newRow("thread-non-numbers")
-            << QByteArray("* THREAD (ahoj)\r\n") << QStringLiteral("UnexpectedHere") << QStringLiteral("THREAD response: cannot parse \"ahoj\" as an unsigned integer");
+            << QByteArray("* THREAD (ahoj)\r\n") << QStringLiteral("UnexpectedHere") << QStringLiteral("THREAD response: cannot parse \"ahoj\" as an unsigned integer") << -1;
 
     QTest::newRow("appenduid-garbage-after-uids")
-            << QByteArray("* OK [APPENDUID 38505 3955:3957x] Done\r\n") << QStringLiteral("InvalidResponseCode") << QStringLiteral("Malformed APPENDUID: garbage found after the list of UIDs");
+            << QByteArray("* OK [APPENDUID 38505 3955:3957x] Done\r\n") << QStringLiteral("InvalidResponseCode") << QStringLiteral("Malformed APPENDUID: garbage found after the list of UIDs") << -1;
+
+    const auto invalidCode = [](const char *name, const char *line, const char *error) {
+        QTest::newRow(name) << QByteArray(line) << QStringLiteral("InvalidResponseCode") << QString::fromUtf8(error) << -1;
+    };
+    invalidCode("modified-empty", "* NO [MODIFIED] x\r\n", "Malformed MODIFIED: expected one sequence set");
+    invalidCode("modified-garbage", "* NO [MODIFIED 7,x] x\r\n", "Malformed MODIFIED: cannot extract the sequence set");
+    invalidCode("modified-too-many", "* NO [MODIFIED 7 9] x\r\n", "Malformed MODIFIED: expected one sequence set");
+    invalidCode("urlmech-empty", "* OK [URLMECH] x\r\n", "Malformed URLMECH: INTERNAL must be listed first");
+    invalidCode("urlmech-no-internal", "* OK [URLMECH XSAMPLE] x\r\n", "Malformed URLMECH: INTERNAL must be listed first");
+    invalidCode("annotations-empty", "* OK [ANNOTATIONS] x\r\n", "Malformed ANNOTATIONS: unexpected value");
+    invalidCode("annotations-bogus", "* OK [ANNOTATIONS BOGUS] x\r\n", "Malformed ANNOTATIONS: unexpected value");
+    invalidCode("annotations-zero", "* OK [ANNOTATIONS 0] x\r\n", "Malformed ANNOTATIONS: unexpected value");
+    invalidCode("annotations-none-noprivate", "* OK [ANNOTATIONS NONE NOPRIVATE] x\r\n", "Malformed ANNOTATIONS: unexpected value");
+    invalidCode("annotations-trailing", "* OK [ANNOTATIONS 1024 PRIVATE] x\r\n", "Malformed ANNOTATIONS: unexpected value");
+    invalidCode("metadata-empty", "* OK [METADATA] x\r\n", "Malformed METADATA: unexpected value");
+    invalidCode("metadata-bogus", "* OK [METADATA FOO] x\r\n", "Malformed METADATA: unexpected value");
+    invalidCode("metadata-maxsize-missing", "* OK [METADATA MAXSIZE] x\r\n", "Malformed METADATA: unexpected value");
+    invalidCode("metadata-maxsize-nan", "* OK [METADATA MAXSIZE big] x\r\n", "Malformed METADATA: unexpected value");
+    invalidCode("metadata-toomany-extra", "* OK [METADATA TOOMANY 3] x\r\n", "Malformed METADATA: unexpected value");
+
+    // Offsets in INTERNALDATE errors point at the start of the date value
+    const QByteArray badDate("* 1 FETCH (INTERNALDATE \"bogus\")\r\n");
+    QTest::newRow("fetch-internaldate-offset")
+            << badDate << QStringLiteral("ParseError") << QStringLiteral("ParseError") << int(badDate.indexOf('"'));
 }
 
 QTEST_GUILESS_MAIN( ImapParserParseTest )

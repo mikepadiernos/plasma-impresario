@@ -20,15 +20,17 @@ board status of each refactor issue · ![Done][done] phase merged ·
 ![Planned][planned] not started
 
 > [!NOTE]
-> Phases 1 to 3 are complete. Phase 1 merged in
+> Phases 1 to 4 are complete. Phase 1 merged in
 > [PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545),
 > Phase 2 in
-> [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538) and
+> [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538),
 > Phase 3 in
-> [PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547),
+> [PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547) and
+> Phase 4 in
+> [PR #549](https://github.com/mikepadiernos/plasma-impresario/pull/549),
 > all on 2026-11-29, and
 > [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) to
-> [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521) are
+> [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522) are
 > Merged. The tracking issue stays in Development until the later phases
 > finish.
 
@@ -98,7 +100,7 @@ lists the issue titles.
 | [1: MainWindow decomposition](#phase-1-mainwindow-decomposition)                         | [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)                   | 2–3 sprints | ![Merged][merged]   | ![Done][done] Four units merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) and [PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545) |
 | [2: ComposeWidget decomposition](#phase-2-composewidget-decomposition)                   | [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)                   | 2 sprints   | ![Merged][merged]   | ![Done][done] All three slices merged in [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538)                                                                      |
 | [3: IMAP task lifecycle hardening](#phase-3-imap-task-lifecycle-hardening)               | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)                   | 2 sprints   | ![Merged][merged]   | ![Done][done] Lifecycle fixes and 11 tests merged in [PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547)                                                          |
-| [4: Parser response-code hardening](#phase-4-parser-response-code-hardening)             | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)                   | 1–2 sprints | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
+| [4: Parser response-code hardening](#phase-4-parser-response-code-hardening)             | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)                   | 1–2 sprints | ![Merged][merged]   | ![Done][done] Response-code parsing and 30 parser tests merged in [PR #549](https://github.com/mikepadiernos/plasma-impresario/pull/549)                                             |
 | [5: Consistency modernization](#phase-5-consistency-modernization-in-touched-code)       | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)                   | Continuous  | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
 | [6: Edge-case and real-session closure](#phase-6-edge-case-and-real-session-closure-m14) | [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)                   | —           | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
 
@@ -265,7 +267,7 @@ The slices were delivered in reverse order (3, 2, 1); see the
 ## Phase 4: Parser response-code hardening
 
 **Issue:** [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)
-![Defined][defined]. **Estimate:** 1–2 sprints.
+![Merged][merged]. **Estimate:** 1–2 sprints. **Progress:** [Phase 4 log](#phase-4).
 
 ### Outcomes
 
@@ -537,7 +539,47 @@ progress comment on
 > tracked as
 > [#546](https://github.com/mikepadiernos/plasma-impresario/issues/546).
 
-### Phases 4 to 6
+### Phase 4
+
+All entries merged on 2026-11-29 with
+[PR #549](https://github.com/mikepadiernos/plasma-impresario/pull/549).
+Each change has a test in `test_Imap_Parser_parse` and a progress comment on
+[#522](https://github.com/mikepadiernos/plasma-impresario/issues/522).
+
+- 2026-11-29, 1915ab67: **structured response codes.** `MODIFIED`
+  (RFC 7162), `URLMECH` (RFC 4467), `ANNOTATIONS` (RFC 5257) and `METADATA`
+  (RFC 5464) were commented out of the recognizer, so they arrived as plain
+  `ATOM` text and their `Q_ASSERT(false)` branches were dead. They are now
+  recognized and validated against their grammars, and malformed input throws
+  `InvalidResponseCode`. No consumer read these codes, so nothing else
+  changes.
+- 2026-11-29, 1915ab67: **response codes that are not token lists.** RFC 3501
+  allows `atom [SP text]` inside the brackets. A `REFERRAL` URL containing
+  `*` made the whole response fail to parse; such codes now keep their text.
+- 2026-11-29, 1915ab67: **error offsets.** `INTERNALDATE` errors report the
+  offset of the date value instead of the position after it, and the other
+  parser markers are replaced by explanations.
+- 2026-11-29, ef982662: **tests.** 30 new cases cover valid and malformed
+  codes, whitespace in quoted `NOUPDATE` and `NEWNAME` values, the `REFERRAL`
+  URL and the `INTERNALDATE` offset. The new code rows, the `REFERRAL` case
+  and the offset case fail without the fix.
+- **Follow-up:** `LowLevelParser::getSequence()` expands every range in a
+  server-sent sequence set, so one oversized range can exhaust memory. This
+  predates the refactor and is tracked in
+  [#548](https://github.com/mikepadiernos/plasma-impresario/issues/548).
+- **Verification, 2026-11-29:** in the dev container, the build is clean,
+  the offscreen suite runs 250 tests with only the three known failures
+  [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
+  [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541), and
+  `live-imap-accounts.sh`, `live-imap-panels.sh` and `live-imap-compose.sh`
+  pass.
+
+> [!NOTE]
+> Markers in `src/Imap/Parser/Response.cpp` on 2026-11-29: `FIXME` and
+> `TODO` went from 13 to 0 and `Q_ASSERT(false)` from 4 to 1. The remaining
+> assertion guards an unreachable enum value in a debug dump.
+
+### Phases 5 and 6
 
 No work recorded yet.
 
