@@ -20,13 +20,15 @@ board status of each refactor issue · ![Done][done] phase merged ·
 ![Planned][planned] not started
 
 > [!NOTE]
-> Phases 1 and 2 are complete. Phase 1 merged in
-> [PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545)
-> and Phase 2 in
-> [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538), both on
-> 2026-11-29, and
-> [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) and
-> [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520) are
+> Phases 1 to 3 are complete. Phase 1 merged in
+> [PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545),
+> Phase 2 in
+> [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538) and
+> Phase 3 in
+> [PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547),
+> all on 2026-11-29, and
+> [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) to
+> [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521) are
 > Merged. The tracking issue stays in Development until the later phases
 > finish.
 
@@ -95,7 +97,7 @@ lists the issue titles.
 | [0: Baseline and guardrails](#phase-0-baseline-and-guardrails)                           | None (tracked on [#518](https://github.com/mikepadiernos/plasma-impresario/issues/518)) | 1 sprint    | —                   | ![In progress][in-progress] Guardrails merged; baseline not yet posted                                                                                                               |
 | [1: MainWindow decomposition](#phase-1-mainwindow-decomposition)                         | [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519)                   | 2–3 sprints | ![Merged][merged]   | ![Done][done] Four units merged in [PR #527](https://github.com/mikepadiernos/plasma-impresario/pull/527) and [PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545) |
 | [2: ComposeWidget decomposition](#phase-2-composewidget-decomposition)                   | [#520](https://github.com/mikepadiernos/plasma-impresario/issues/520)                   | 2 sprints   | ![Merged][merged]   | ![Done][done] All three slices merged in [PR #538](https://github.com/mikepadiernos/plasma-impresario/pull/538)                                                                      |
-| [3: IMAP task lifecycle hardening](#phase-3-imap-task-lifecycle-hardening)               | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)                   | 2 sprints   | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
+| [3: IMAP task lifecycle hardening](#phase-3-imap-task-lifecycle-hardening)               | [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)                   | 2 sprints   | ![Merged][merged]   | ![Done][done] Lifecycle fixes and 11 tests merged in [PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547)                                                          |
 | [4: Parser response-code hardening](#phase-4-parser-response-code-hardening)             | [#522](https://github.com/mikepadiernos/plasma-impresario/issues/522)                   | 1–2 sprints | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
 | [5: Consistency modernization](#phase-5-consistency-modernization-in-touched-code)       | [#523](https://github.com/mikepadiernos/plasma-impresario/issues/523)                   | Continuous  | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
 | [6: Edge-case and real-session closure](#phase-6-edge-case-and-real-session-closure-m14) | [#524](https://github.com/mikepadiernos/plasma-impresario/issues/524)                   | —           | ![Defined][defined] | ![Planned][planned]                                                                                                                                                                  |
@@ -234,7 +236,7 @@ The slices were delivered in reverse order (3, 2, 1); see the
 ## Phase 3: IMAP task lifecycle hardening
 
 **Issue:** [#521](https://github.com/mikepadiernos/plasma-impresario/issues/521)
-![Defined][defined]. **Estimate:** 2 sprints.
+![Merged][merged]. **Estimate:** 2 sprints. **Progress:** [Phase 3 log](#phase-3).
 
 ### Outcomes
 
@@ -489,7 +491,53 @@ each has a progress comment on
 > `ComposeSubmissionBridge.cpp` (195), `ComposeAttachmentSources.cpp` (298)
 > and `ComposeIdentityMediator.cpp` (270).
 
-### Phases 3 to 6
+### Phase 3
+
+All entries merged on 2026-11-29 with
+[PR #547](https://github.com/mikepadiernos/plasma-impresario/pull/547). Each
+fix has a test in `test_Imap_Tasks_KeepMailboxOpen`, and each change has a
+progress comment on
+[#521](https://github.com/mikepadiernos/plasma-impresario/issues/521).
+
+- 2026-11-29, a01220b9: **explicit stop paths in `KeepMailboxOpenTask`.**
+  `stopOwnActivity()` stops the NOOP, IDLE and fetch timers, and
+  `dropRequestedFetches()` marks queued envelopes and parts unavailable
+  instead of leaving them loading. `abort()` and `die()` call both, `die()`
+  runs once, and a dead or aborted task starts no NOOP, fetch, resync or
+  switch. Fixes four races: a NOOP sent after the connection was killed, the
+  envelope timer opening a new connection after the task detached, a switch
+  to another mailbox stranded when the connection died during the handover,
+  and a switch stranded behind a refused `SELECT`.
+- 2026-11-29, 4fe284b2: **leaving the mailbox after a failed sync.** When
+  UID SEARCH, FETCH FLAGS or new-arrival UID discovery fails,
+  `ObtainSynchronizedMailboxTask` now leaves the mailbox through
+  `UnSelectTask` before it reports the failure. Before, the mailbox stayed
+  selected with no task maintaining it, and the server's next `EXISTS`
+  broke the connection with an "unexpected response" error.
+- 2026-11-29, 816c2076: **unanswered `LOGOUT`.** `Parser::logout()` scheduled
+  its socket close after the `return` statement, so it never ran; the socket
+  now closes after a second unless the server answers first. `killParser()`
+  tells dying tasks whether the connection closed normally or after an
+  error.
+- 2026-11-29, 2f4f549d and a5c4ed19: **tests.**
+  `test_Imap_Tasks_KeepMailboxOpen` has 11 cases; 8 fail without the fixes
+  and 3 guard existing behavior (going offline, a clean disconnect and a
+  mailbox removed while its sync waits).
+- **Verification, 2026-11-29:** in the dev container, the build is clean,
+  the offscreen suite runs 250 tests with only the three known failures
+  [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
+  [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541), and
+  `live-imap-accounts.sh`, `live-imap-panels.sh` and `live-imap-compose.sh`
+  pass.
+
+> [!NOTE]
+> `FIXME` and `TODO` markers on 2026-11-29: `KeepMailboxOpenTask.cpp` went
+> from 16 to 0, `ObtainSynchronizedMailboxTask.cpp` from 7 to 1 and
+> `Model.cpp` from 6 to 0. The remaining marker is a debug-only assertion
+> tracked as
+> [#546](https://github.com/mikepadiernos/plasma-impresario/issues/546).
+
+### Phases 4 to 6
 
 No work recorded yet.
 

@@ -47,6 +47,7 @@ class QSslError;
 
 class FakeCapabilitiesInjector;
 class ImapModelIdleTest;
+class ImapKeepMailboxOpenTest;
 class LibMailboxSync;
 
 namespace Composer {
@@ -574,6 +575,7 @@ private:
     friend class ::ImapModelIdleTest; // needs access to findTaskResponsibleFor() for IDLE testing
     friend class TaskPresentationModel; // needs access to the ParserState
     friend class ::LibMailboxSync; // needs access to accessParser/ParserState
+    friend class ::ImapKeepMailboxOpenTest; // inspects the parsers after a connection stops
 
     friend class Composer::ImapMessageAttachmentItem; // needs access to findMailboxByName and findMessagesByUids
     friend class Composer::ImapPartAttachmentItem; // dtto

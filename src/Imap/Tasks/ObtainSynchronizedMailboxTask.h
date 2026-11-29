@@ -94,6 +94,13 @@ private:
     */
     bool dieIfInvalidMailbox();
 
+    /** @short Leave the mailbox which a failed sync left selected, then report the failure
+
+    No task maintains the mailbox once this one fails, so the untagged updates which the server keeps sending for it
+    would reach no handler. UnSelectTask closes it first and ignores those updates meanwhile.
+    */
+    void failAndLeaveMailbox(const QString &message);
+
 private slots:
     /** @short We're now out of that mailbox, hurray! */
     void slotUnSelectCompleted();
@@ -116,6 +123,9 @@ private:
 
     /** @short An UNSELECT task, if active */
     UnSelectTask *unSelectTask;
+
+    /** @short Why the sync failed, reported once the UNSELECT completes */
+    QString m_failureAfterUnselect;
 
     /** @short The KeepMailboxOpenTask for which we're working */
     KeepMailboxOpenTask *keepTaskChild;

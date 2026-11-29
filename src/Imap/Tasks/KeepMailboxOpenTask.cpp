@@ -20,7 +20,9 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <algorithm>
 #include <sstream>
+#include <utility>
 #include "KeepMailboxOpenTask.h"
 #include "Common/InvokeMethod.h"
 #include "Imap/Model/ItemRoles.h"
@@ -89,11 +91,12 @@ KeepMailboxOpenTask::KeepMailboxOpenTask(Model *model, const QModelIndex &mailbo
             // know about us and don't step on our toes.  This means that further KeepMailboxOpenTask which could possibly want
             // to use this connection will have to go through this task at first.
             model->accessParser(parser).maintainingTask = this;
-            QTimer::singleShot(0, this, SLOT(slotPerformConnection()));
+            QTimer::singleShot(0, this, &KeepMailboxOpenTask::slotPerformConnection);
         }
 
         // We shall catch destruction of any preexisting tasks so that we can properly launch IDLE etc in response to their termination
-        Q_FOREACH(ImapTask *task, model->accessParser(parser).activeTasks) {
+        const auto activeTasks = model->accessParser(parser).activeTasks;
+        for (ImapTask *task : activeTasks) {
             connect(task, &QObject::destroyed, this, &KeepMailboxOpenTask::slotTaskDeleted);
         }
     } else {
@@ -187,7 +190,8 @@ void KeepMailboxOpenTask::addDependentTask(ImapTask *task)
     CHECK_TASK_TREE
     Q_ASSERT(task);
 
-    // FIXME: what about abort()/die() here?
+    // No stop check is needed: abort() and die() detach this task from its mailbox and its parser, so
+    // Model::findTaskResponsibleFor() no longer hands new work to a task which is stopping.
 
     breakOrCancelPossibleIdle();
 
@@ -210,11 +214,12 @@ void KeepMailboxOpenTask::addDependentTask(ImapTask *task)
         slotFetchRequestedParts();
 
         if (! hasPendingInternalActions() && (! synchronizeConn || synchronizeConn->isFinished())) {
-            QTimer::singleShot(0, this, SLOT(terminate()));
+            QTimer::singleShot(0, this, &KeepMailboxOpenTask::terminate);
         }
 
-        Q_FOREACH(ImapTask *abortable, abortableTasks) {
-            abortable->abort();
+        const auto abortable = abortableTasks;
+        for (ImapTask *task : abortable) {
+            task->abort();
         }
     } else if (deleteTask) {
         // Got a request to delete the current mailbox. Fair enough, here we go!
@@ -232,7 +237,7 @@ void KeepMailboxOpenTask::addDependentTask(ImapTask *task)
         shouldExit = true;
         connect(task, &QObject::destroyed, this, &KeepMailboxOpenTask::slotTaskDeleted);
         ImapTask::addDependentTask(task);
-        QTimer::singleShot(0, this, SLOT(slotActivateTasks()));
+        QTimer::singleShot(0, this, &KeepMailboxOpenTask::slotActivateTasks);
 
     } else {
         // This branch calls the inherited ImapTask::addDependentTask()
@@ -244,7 +249,7 @@ void KeepMailboxOpenTask::addDependentTask(ImapTask *task)
         } else {
             dependingTasksNoMailbox.append(task);
         }
-        QTimer::singleShot(0, this, SLOT(slotActivateTasks()));
+        QTimer::singleShot(0, this, &KeepMailboxOpenTask::slotActivateTasks);
     }
 }
 
@@ -265,7 +270,8 @@ void KeepMailboxOpenTask::slotTaskDeleted(QObject *object)
         die(tr("Parser is gone"));
         return;
     }
-    // FIXME: abort/die
+    // die() finishes this task, so the check above covers it. After abort(), the periodic activities are off and
+    // activateTasks() refuses to start anything, so the code below only does the bookkeeping.
 
     // Now, object is no longer an ImapTask*, as this gets emitted from inside QObject's destructor. However,
     // we can't use the passed pointer directly, and therefore we have to perform the cast here. It is safe
@@ -299,12 +305,15 @@ void KeepMailboxOpenTask::terminate()
         // We've already been there, so we *cannot* proceed towards activating our replacement tasks
         return;
     }
+    if (_dead) {
+        // The connection is gone. die() has already taken the replacement tasks down, and a queued terminate()
+        // must not hand the dead parser over to anybody.
+        return;
+    }
     abort();
 
     m_syncingTimer->stop();
     syncingTimeout();
-
-    // FIXME: abort/die
 
     Q_ASSERT(dependingTasksForThisMailbox.isEmpty());
     Q_ASSERT(dependingTasksNoMailbox.isEmpty());
@@ -330,7 +339,7 @@ void KeepMailboxOpenTask::terminate()
 
         CHECK_TASK_TREE
         // Update the parent information for the moved tasks
-        Q_FOREACH(ObtainSynchronizedMailboxTask *movedObtainTask, waitingObtainTasks) {
+        for (ObtainSynchronizedMailboxTask *movedObtainTask : std::as_const(waitingObtainTasks)) {
             Q_ASSERT(movedObtainTask->parentTask);
             movedObtainTask->parentTask->dependentTasks.removeOne(movedObtainTask);
             movedObtainTask->parentTask = first->keepTaskChild;
@@ -358,13 +367,23 @@ void KeepMailboxOpenTask::terminate()
 
 void KeepMailboxOpenTask::perform()
 {
-    // FIXME: abort/die
+    if (_dead) {
+        // Not expected: die() finishes this task, and ImapTask::_completed() only performs unfinished dependants
+        return;
+    }
 
     Q_ASSERT(synchronizeConn);
     Q_ASSERT(synchronizeConn->isFinished());
     parser = synchronizeConn->parser;
     synchronizeConn = nullptr; // will get deleted by Model
     markAsActiveTask();
+
+    if (_aborted) {
+        // The user went offline while the mailbox was being selected. Stay on the parser so that the Model disposes
+        // of us along with it, but start nothing on a connection which is logging out.
+        isRunning = Running::NOT_ANYMORE;
+        return;
+    }
 
     isRunning = Running::RUNNING;
     fetchPartTimer->start();
@@ -395,7 +414,10 @@ void KeepMailboxOpenTask::perform()
 
 void KeepMailboxOpenTask::resynchronizeMailbox()
 {
-    // FIXME: abort/die
+    if (_dead || _aborted) {
+        // We no longer maintain this mailbox; whoever asks for it next gets a new task through the Model
+        return;
+    }
 
     if (isRunning != Running::NOT_YET) {
         // Instead of wild magic with re-creating synchronizeConn, it's way easier to
@@ -437,7 +459,7 @@ bool KeepMailboxOpenTask::handleNumberResponse(const Imap::Responses::NumberResp
     Q_ASSERT(mailbox);
     TreeItemMsgList *list = dynamic_cast<TreeItemMsgList *>(mailbox->m_children[0]);
     Q_ASSERT(list);
-    // FIXME: tests!
+    // Covered by test_Imap_SelectedMailboxUpdates
     if (resp->kind == Imap::Responses::EXPUNGE) {
         mailbox->handleExpunge(model, *resp);
         mailbox->syncState.setExists(mailbox->syncState.exists() - 1);
@@ -528,18 +550,23 @@ bool KeepMailboxOpenTask::handleFetch(const Imap::Responses::Fetch *const resp)
 
 void KeepMailboxOpenTask::slotPerformNoop()
 {
-    // FIXME: abort/die
+    if (_dead || _aborted) {
+        // A timeout which was already queued when we stopped; the connection is no longer ours to use
+        return;
+    }
     model->m_taskFactory->createNoopTask(model, this);
 }
 
 bool KeepMailboxOpenTask::handleStateHelper(const Imap::Responses::State *const resp)
 {
-    // FIXME: abort/die
+    // No stop check here. Model::killParser() disconnects a dead task's parser, so no more responses arrive, and
+    // after terminate() this task still has to consume the [CLOSED] code and the tagged replies to its own commands.
 
     if (handleResponseCodeInsideState(resp))
         return true;
 
-    // FIXME: checks for shouldExit and proper boundaries?
+    // Each tagged reply below belongs to a command which this task has sent itself, so it is handled even when
+    // shouldExit is set; the IDLE and CLOSE branches then check whether we can terminate.
 
     if (resp->respCode == Responses::CLOSED) {
         switch (model->accessParser(parser).connState) {
@@ -579,7 +606,6 @@ bool KeepMailboxOpenTask::handleStateHelper(const Imap::Responses::State *const 
         tagIdle.clear();
         // IDLE is special because it's not really a native Task. Therefore, we have to duplicate the check for its completion
         // and possible termination request here.
-        // FIXME: maybe rewrite IDLE to be a native task and get all the benefits for free? Any drawbacks?
         if (shouldExit && ! hasPendingInternalActions() && (! synchronizeConn || synchronizeConn->isFinished())) {
             terminate();
         }
@@ -629,16 +655,72 @@ terminate and its biggest goals are to:
 */
 void KeepMailboxOpenTask::abort()
 {
-    if (noopTimer)
-        noopTimer->stop();
-    if (idleLauncher)
-        idleLauncher->die();
+    stopOwnActivity();
+    dropRequestedFetches();
 
     detachFromMailbox();
 
     _aborted = true;
     // We do not want to propagate the signal to the child tasks, though -- the KeepMailboxOpenTask::abort() is used in the course
     // of the regular "hey, free this connection and pass it to another KeepMailboxOpenTask" situations.
+}
+
+/** @short Stop the timers and the IDLE launcher, so that nothing new starts on our own initiative */
+void KeepMailboxOpenTask::stopOwnActivity()
+{
+    shouldRunNoop = false;
+    shouldRunIdle = false;
+    noopTimer->stop();
+    fetchPartTimer->stop();
+    fetchEnvelopeTimer->stop();
+    if (idleLauncher)
+        idleLauncher->die();
+}
+
+/** @short Give up the queued envelope and part requests which were not sent yet
+
+Nobody is going to send them once we stop. Marking the items unavailable, which is also what going offline does to a
+new request, lets the views say so and lets RoleRetryIfUnavailable ask again through whichever task maintains the
+mailbox next.
+*/
+void KeepMailboxOpenTask::dropRequestedFetches()
+{
+    if (requestedEnvelopes.isEmpty() && requestedParts.isEmpty())
+        return;
+
+    Imap::Uids envelopes = requestedEnvelopes;
+    const auto parts = requestedParts;
+    requestedEnvelopes.clear();
+    requestedParts.clear();
+    requestedPartSizes.clear();
+
+    if (!mailboxIndex.isValid())
+        return;
+    TreeItemMailbox *mailbox = dynamic_cast<TreeItemMailbox *>(static_cast<TreeItem *>(mailboxIndex.internalPointer()));
+    Q_ASSERT(mailbox);
+
+    auto markUnavailable = [this](TreeItem *item) {
+        if (!item || !item->loading())
+            return;
+        item->setFetchStatus(TreeItem::UNAVAILABLE);
+        const QModelIndex idx = item->toIndex(model);
+        emit model->dataChanged(idx, idx);
+    };
+
+    // Model::findMessagesByUids() expects the UIDs in ascending order
+    std::sort(envelopes.begin(), envelopes.end());
+    const auto messages = model->findMessagesByUids(mailbox, envelopes);
+    for (TreeItemMessage *message : messages)
+        markUnavailable(message);
+
+    for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) {
+        const auto found = model->findMessagesByUids(mailbox, Imap::Uids{it.key()});
+        if (found.isEmpty())
+            continue;
+        for (const QByteArray &partId : it.value())
+            markUnavailable(mailbox->partIdToPtr(model, found.front(), partId));
+    }
+    log(QStringLiteral("Dropped %1 queued envelope and %2 queued part requests").arg(envelopes.size()).arg(parts.size()));
 }
 
 /** @short Stop working as a maintaining task */
@@ -664,12 +746,22 @@ We're aksed to die right now, so we better take any depending stuff with us. Tha
 */
 void KeepMailboxOpenTask::die(const QString &message)
 {
+    if (_dead)
+        return;
+
+    stopOwnActivity();
+    dropRequestedFetches();
+
     if (shouldExit) {
         // OK, we're done, and getting killed. This is fine; just don't emit failed()
         // because we aren't actually failing.
         // This is a speciality of the KeepMailboxOpenTask because it's the only task
         // this has a very long life.
         _finished = true;
+        // ImapTask::die() only kills the pending tasks through _failed(), which a finished task skips. The tasks
+        // waiting for this connection, including another mailbox's replacement, can never run on it now, so they
+        // have to go too; their mailboxes then get a fresh task when they are asked for again.
+        killAllPendingTasks(message);
     }
     ImapTask::die(message);
     detachFromMailbox();
@@ -681,13 +773,17 @@ Reimplemented from the ImapTask.
 */
 void KeepMailboxOpenTask::killAllPendingTasks(const QString &message)
 {
-    Q_FOREACH(ImapTask *task, dependingTasksForThisMailbox) {
+    // Iterate over copies, a dying task can call back into us
+    const auto forThisMailbox = dependingTasksForThisMailbox;
+    for (ImapTask *task : forThisMailbox) {
         task->die(message);
     }
-    Q_FOREACH(ImapTask *task, dependingTasksNoMailbox) {
+    const auto noMailbox = dependingTasksNoMailbox;
+    for (ImapTask *task : noMailbox) {
         task->die(message);
     }
-    Q_FOREACH(ImapTask *task, waitingObtainTasks) {
+    const auto obtainTasks = waitingObtainTasks;
+    for (ImapTask *task : obtainTasks) {
         task->die(message);
     }
 }
@@ -738,9 +834,8 @@ bool KeepMailboxOpenTask::handleFlags(const Imap::Responses::Flags *const resp)
 
 void KeepMailboxOpenTask::activateTasks()
 {
-    // FIXME: abort/die
-
-    if (isRunning != Running::RUNNING)
+    // After stopForLogout() we are still RUNNING, but the tasks which were waiting have been killed already
+    if (_dead || _aborted || isRunning != Running::RUNNING)
         return;
 
     breakOrCancelPossibleIdle();
@@ -790,7 +885,11 @@ void KeepMailboxOpenTask::requestEnvelopeDownload(const uint uid)
 
 void KeepMailboxOpenTask::slotFetchRequestedParts()
 {
-    // FIXME: abort/die
+    if (_dead || _aborted) {
+        // Once we are detached, a FetchMsgPartTask would look for another maintaining task and could even open a new
+        // connection. abort() and die() have already dropped the queue, this only catches a timeout queued before.
+        return;
+    }
 
     if (requestedParts.isEmpty())
         return;
@@ -821,7 +920,10 @@ void KeepMailboxOpenTask::slotFetchRequestedParts()
 
 void KeepMailboxOpenTask::slotFetchRequestedEnvelopes()
 {
-    // FIXME: abort/die
+    if (_dead || _aborted) {
+        // See slotFetchRequestedParts()
+        return;
+    }
 
     if (requestedEnvelopes.isEmpty())
         return;
@@ -833,7 +935,7 @@ void KeepMailboxOpenTask::slotFetchRequestedEnvelopes()
         fetchNow = requestedEnvelopes;
         requestedEnvelopes.clear();
     } else {
-        const int amount = qMin(requestedEnvelopes.size(), limitMessagesAtOnce); // FIXME: add an extra limit?
+        const int amount = qMin(requestedEnvelopes.size(), limitMessagesAtOnce);
         fetchNow = requestedEnvelopes.mid(0, amount);
         requestedEnvelopes.erase(requestedEnvelopes.begin(), requestedEnvelopes.begin() + amount);
     }
@@ -977,7 +1079,10 @@ bool KeepMailboxOpenTask::hasPendingInternalActions() const
 
 /** @short Returns true if this task can be safely terminated
 
-FIXME: document me
+That is the case once something has asked us to exit (a replacement task is waiting, the current mailbox is being
+deleted or the user is going offline), no task which depends on us is waiting or running, no queued envelope or part
+request and no FETCH of new arrivals is outstanding, IDLE has been left, and the initial synchronization, if any, has
+finished.
 */
 bool KeepMailboxOpenTask::isReadyToTerminate() const
 {
@@ -1030,7 +1135,8 @@ bool KeepMailboxOpenTask::canRunIdleRightNow() const
 
 QVariant KeepMailboxOpenTask::taskData(const int role) const
 {
-    // FIXME
+    // Keeping a mailbox open is not an activity to report to the user, so there is no compact name; the work this task
+    // starts shows up through the tasks which do it, such as FetchMsgPartTask.
     Q_UNUSED(role);
     return QVariant();
 }

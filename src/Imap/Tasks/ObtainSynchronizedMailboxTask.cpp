@@ -75,7 +75,8 @@ void ObtainSynchronizedMailboxTask::perform()
     }
 
     if (! mailboxIndex.isValid()) {
-        // FIXME: proper error handling
+        // The mailbox list was replaced while this task waited for its connection. Nothing was selected for it, and
+        // the KeepMailboxOpenTask which runs next leaves the connection through its own dieIfInvalidMailbox().
         log(QStringLiteral("The mailbox went missing, sorry"), Common::LOG_MAILBOX_SYNC);
         _completed();
         return;
@@ -148,6 +149,12 @@ bool ObtainSynchronizedMailboxTask::handleStateHelper(const Imap::Responses::Sta
     }
     // We absolutely have to ignore the abort() request
 
+    if (unSelectTask) {
+        // The sync has failed and UnSelectTask is leaving the mailbox, so replies to our earlier commands are moot
+        return resp->tag == selectCmd || resp->tag == uidSyncingCmd || resp->tag == flagsCmd
+            || newArrivalsFetch.contains(resp->tag);
+    }
+
     if (resp->tag == selectCmd) {
 
         if (resp->kind == Responses::OK) {
@@ -171,17 +178,18 @@ bool ObtainSynchronizedMailboxTask::handleStateHelper(const Imap::Responses::Sta
     } else if (resp->tag == uidSyncingCmd) {
 
         if (resp->kind == Responses::OK) {
-            // FIXME: move the finalizeSearch() here to support working with split SEARCH reposnes -- but beware of
-            // arrivals/expunges which happen while the UID SEARCH is in progres...
+            // handleSearch() and handleESearch() have already called finalizeSearch(). That assumes the whole result
+            // arrives in one untagged SEARCH or ESEARCH reply: a server which splits it fails the size check against
+            // EXISTS there, and the connection is dropped with an error rather than synced with partial UIDs.
             log(QStringLiteral("UIDs synchronized"), Common::LOG_MAILBOX_SYNC);
             Q_ASSERT(status == STATE_SYNCING_FLAGS);
-            Q_ASSERT(mailboxIndex.isValid());   // FIXME
+            // dieIfInvalidMailbox() at the top of this function has consumed the response if the mailbox went away
+            Q_ASSERT(mailboxIndex.isValid());
             TreeItemMailbox *mailbox = dynamic_cast<TreeItemMailbox *>(static_cast<TreeItem *>(mailboxIndex.internalPointer()));
             Q_ASSERT(mailbox);
             syncFlags(mailbox);
         } else {
-            _failed(QLatin1String("UID syncing failed: ") + resp->message);
-            // FIXME: UNSELECT?
+            failAndLeaveMailbox(QLatin1String("UID syncing failed: ") + resp->message);
         }
         return true;
     } else if (resp->tag == flagsCmd) {
@@ -206,8 +214,7 @@ bool ObtainSynchronizedMailboxTask::handleStateHelper(const Imap::Responses::Sta
             }
         } else {
             status = STATE_DONE;
-            _failed(QLatin1String("Flags synchronization failed: ") + resp->message);
-            // FIXME: UNSELECT?
+            failAndLeaveMailbox(QLatin1String("Flags synchronization failed: ") + resp->message);
         }
         emit model->mailboxSyncingProgress(mailboxIndex, status);
         return true;
@@ -225,8 +232,8 @@ bool ObtainSynchronizedMailboxTask::handleStateHelper(const Imap::Responses::Sta
                 _completed();
             }
         } else {
-            _failed(QLatin1String("UID discovery of new arrivals after initial UID sync has failed: ") + resp->message);
-            // FIXME: UNSELECT?
+            failAndLeaveMailbox(QLatin1String("UID discovery of new arrivals after initial UID sync has failed: ")
+                                + resp->message);
         }
         return true;
 
@@ -461,7 +468,7 @@ void ObtainSynchronizedMailboxTask::syncNoNewNoDeletions(TreeItemMailbox *mailbo
         // Verify that we indeed have all UIDs and not need them anymore
 #ifndef QT_NO_DEBUG
         for (int i = 0; i < list->m_children.size(); ++i) {
-            // FIXME: This assert can fail if the mailbox contained messages with missing UIDs even before we opened it now.
+            // TODO(#546): this can fail if messages already lacked UIDs before this SELECT; remove once a test covers it
             Q_ASSERT(static_cast<TreeItemMessage *>(list->m_children[i])->uid());
         }
 #endif
@@ -1194,10 +1201,22 @@ bool ObtainSynchronizedMailboxTask::dieIfInvalidMailbox()
     return true;
 }
 
+void ObtainSynchronizedMailboxTask::failAndLeaveMailbox(const QString &message)
+{
+    if (unSelectTask)
+        return;
+
+    log(QStringLiteral("Leaving the mailbox after a failed sync: %1").arg(message), Common::LOG_MAILBOX_SYNC);
+    m_failureAfterUnselect = message;
+    unSelectTask = model->m_taskFactory->createUnSelectTask(model, this);
+    connect(unSelectTask, &ImapTask::completed, this, &ObtainSynchronizedMailboxTask::slotUnSelectCompleted);
+    unSelectTask->perform();
+}
+
 void ObtainSynchronizedMailboxTask::slotUnSelectCompleted()
 {
     // Now, just finish and signal a failure
-    _failed(tr("Escaped from mailbox"));
+    _failed(m_failureAfterUnselect.isEmpty() ? tr("Escaped from mailbox") : m_failureAfterUnselect);
 }
 
 QVariant ObtainSynchronizedMailboxTask::taskData(const int role) const

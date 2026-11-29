@@ -106,10 +106,10 @@ CommandHandle Parser::noop()
 
 CommandHandle Parser::logout()
 {
+    // Close the socket if the server has not answered within a second. The answer normally arrives first and the
+    // Model deletes this parser, which cancels the timer.
+    QTimer::singleShot(1000, this, &Parser::closeConnection);
     return queueCommand(Commands::Command("LOGOUT"));
-
-    // Queue a request for closing the socket. It'll get closed after a short while.
-    QTimer::singleShot(1000, this, SLOT(closeConnection()));
 }
 
 /** @short Close the underlying conneciton */
