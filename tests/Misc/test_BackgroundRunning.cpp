@@ -38,6 +38,20 @@ void BackgroundRunningTest::offByDefault()
     QVERIFY(!Background::runsInBackground(reread));
 }
 
+void BackgroundRunningTest::leftoverEntryShowsTheWindow()
+{
+    KConfig config(m_dir.filePath(QStringLiteral("leftoverrc")), KConfig::SimpleConfig);
+    // The autostart entry passes --background; while running in the background is on, the window stays hidden
+    Background::setRunsInBackground(config, true);
+    QVERIFY(Background::startsHidden(true, false, config));
+    // Asking for the window, or starting without the option, shows it
+    QVERIFY(!Background::startsHidden(true, true, config));
+    QVERIFY(!Background::startsHidden(false, false, config));
+    // An entry left behind after running in the background was turned off shows the window as usual
+    Background::setRunsInBackground(config, false);
+    QVERIFY(!Background::startsHidden(true, false, config));
+}
+
 void BackgroundRunningTest::sandboxDetection()
 {
     QVERIFY(!Background::isSandboxed(m_dir.filePath(QStringLiteral("missing")), QByteArray()));
@@ -146,6 +160,23 @@ void BackgroundRunningTest::keepsEntriesOfOthers()
     QVERIFY(!Background::isOwnAutostartEntry(path));
     QVERIFY(Background::removeAutostartEntry(path, &error));
     QVERIFY(QFile::exists(path));
+}
+
+void BackgroundRunningTest::unwritableFolderReportsAnError()
+{
+    // A regular file where the autostart folder belongs cannot be replaced by a folder, even by root
+    QFile blocker(m_dir.filePath(QStringLiteral("blocked")));
+    QVERIFY(blocker.open(QIODevice::WriteOnly));
+    blocker.close();
+    const QString path = m_dir.filePath(QStringLiteral("blocked/autostart/app.desktop"));
+    QString error;
+    QVERIFY(!Background::writeAutostartEntry(path, "[Desktop Entry]\n", &error));
+    QVERIFY(!error.isEmpty());
+    QVERIFY(!QFile::exists(path));
+    // Nothing to remove there is not an error either
+    error.clear();
+    QVERIFY(Background::removeAutostartEntry(path, &error));
+    QVERIFY(error.isEmpty());
 }
 
 void BackgroundRunningTest::portalOptions()

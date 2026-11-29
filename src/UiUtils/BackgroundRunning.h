@@ -29,6 +29,13 @@ void setRunsInBackground(KConfigBase &config, bool enabled);
 /** Whether the application starts after login, as stored in @arg config */
 bool startsAfterLogin(const KConfigBase &config);
 void setStartsAfterLogin(KConfigBase &config, bool enabled);
+/** Whether the application starts without showing its window
+
+Only @arg background, the option from the autostart entry, hides it, and only while running in the background is on
+in @arg config: an entry left behind after it was turned off shows the window as usual. @arg showMainWindow, an
+explicit request for the window, wins.
+*/
+bool startsHidden(bool background, bool showMainWindow, const KConfigBase &config);
 
 /** Whether the application runs in a Flatpak or Snap sandbox
 

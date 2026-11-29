@@ -65,6 +65,11 @@ void setStartsAfterLogin(KConfigBase &config, bool enabled)
     group.sync();
 }
 
+bool startsHidden(bool background, bool showMainWindow, const KConfigBase &config)
+{
+    return background && !showMainWindow && runsInBackground(config);
+}
+
 bool isSandboxed(const QString &flatpakInfo, const QByteArray &snap)
 {
     return (!flatpakInfo.isEmpty() && QFileInfo::exists(flatpakInfo)) || !snap.isEmpty();
