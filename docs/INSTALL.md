@@ -299,6 +299,10 @@ again from the server. Local mail cannot: POP3 servers usually keep no copy, so
 back it up. Cache and local-mail folders are readable only by their owner; see
 [local data](CAVEATS.md#local-data-and-opened-attachments).
 
+A planned `pass` plugin would keep passwords in the user's password store,
+`~/.password-store` or `PASSWORD_STORE_DIR`; see
+[password store](integrations/kde-plasma.md#password-store).
+
 ## Uninstalling
 
 CMake records the files it installed in the build directory. With the default

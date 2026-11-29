@@ -57,7 +57,7 @@ whose branding work is in Development.
 | [Plasma widgets](#plasma-widgets)                                     | ![Needs verification][needs-verification] | Optional Mail Status and Mail Ticker widgets follow the running application over D-Bus; counts and account states are shared by default, senders and subjects of indexed unread mail only when chosen                                                                                 | M06.02         |
 | [Files and attachments](#files-and-attachments)                       | ![Limitation][limitation]                 | The XDG portal file chooser for open, falling back to the KDE dialog; `QFileDialog` for save; attachments open through desktop file associations; the composer attaches dropped local files and fetches remote ones through KIO. KIO opens Plasma's file search for saved files       | M06.01, M06.03 |
 | [Search and indexing](#search-and-indexing)                           | ![Limitation][limitation]                 | Search runs on the IMAP server or in an opt-in index in the app's cache; saved files are found with Baloo or a live search in the file manager. Plasma Search (KRunner) can show indexed mail by subject or sender, off by default                                                    | M05, M06.01    |
-| [Settings and credentials](#settings-and-credentials)                 | ![Limitation][limitation]                 | Account settings use `QSettings`; app preferences use KConfig; passwords use the QtKeychain or cleartext plugin ([details](../CAVEATS.md#security-and-data-protection))                                                                                                               | M06.01         |
+| [Settings and credentials](#settings-and-credentials)                 | ![Limitation][limitation]                 | Account settings use `QSettings`; app preferences use KConfig; passwords use the QtKeychain or cleartext plugin ([details](../CAVEATS.md#security-and-data-protection)); a `pass` plugin is planned                                                                                   | M06.01, M13    |
 | [Appearance and accessibility](#appearance-and-accessibility)         | ![Needs verification][needs-verification] | Theme icons with symbolic variants at small sizes, color-scheme state colors, contrast checks, keyboard access and accessible names; no screen-reader, high-contrast or translation checks yet                                                                                        | M06.02, M09    |
 | [Desktop actions and availability](#desktop-actions-and-availability) | ![Needs verification][needs-verification] | The desktop entry registers the `mailto:` and `mid:` scheme handlers and a Composer action                                                                                                                                                                                            | M06.01         |
 | [KDE services in use](#kde-services-in-use)                           | ![Needs verification][needs-verification] | Session end, sleep, notifications, file handoff, KIO, KConfig and credential plugins, as listed below; files are opened through the XDG portal file chooser                                                                                                                           | M06.01         |
@@ -366,6 +366,33 @@ sender and date of matching messages
 > Profiles that already store cleartext passwords keep the cleartext plugin,
 > which writes secrets to `QSettings`. See
 > [security and data protection](../CAVEATS.md#security-and-data-protection).
+
+### Password store
+
+![Planned][planned] [M13.07](../ROADMAP.md#m13-refinements), [#533](https://github.com/mikepadiernos/plasma-impresario/issues/533)
+
+- **What:** An optional password plugin that keeps account passwords, OAuth
+  grants and Nextcloud app passwords in [pass](https://www.passwordstore.org/),
+  the standard Unix password manager, for people who already keep their
+  secrets there. QtKeychain with KWallet stays the default.
+- **How:** Implement `Plugins::PasswordPlugin` by running `pass show`,
+  `pass insert -m -f` and `pass rm -f` asynchronously, passing secrets on
+  standard input. Name entries `plasma-impresario/<type>/<account>` under a
+  configurable prefix, escape account IDs and follow `PASSWORD_STORE_DIR`.
+  GPG asks for the passphrase through gpg-agent, so a graphical pinentry such
+  as `pinentry-qt` is needed.
+- **Recommendations:** Report a missing `pass`, a sandbox without access to
+  the host's `pass`, a missing entry and a cancelled unlock as distinct
+  errors, and never fall back to another plugin silently. Read only the first
+  line of entries the user chose, and skip unchanged writes so OAuth renewals
+  do not add `pass git` commits.
+- **Alternative without the plugin:** A Secret Service provider backed by
+  `pass`, such as
+  [pass-secret-service](https://github.com/mdellweg/pass_secret_service), can
+  sit behind QtKeychain. It changes the backend for the whole desktop, and in
+  a Plasma session QtKeychain is expected to prefer KWallet (not verified).
+- **Verify:** Test lookup, save, delete, missing entries, cancelled unlocks and
+  escaped names with a temporary GPG home, password store and throwaway key.
 
 ## Appearance and accessibility
 
