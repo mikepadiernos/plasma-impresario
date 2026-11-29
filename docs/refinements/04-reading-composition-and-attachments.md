@@ -39,11 +39,11 @@ survive interruptions and attachment actions stay safe and understandable.
 No M13.05 work has started. The reading and writing features it refines:
 
 - **Reading:** reading and conversation flow were built in M04, which is
-  merged into `main`. The Related Messages and Message Details panels still
-  have open limitations; see
+  merged into `main`. The Related Messages and Message Details panels have
+  documented bounds; see
   [Caveats: related messages and message details panels](../CAVEATS.md#related-messages-and-message-details-panels)
   ([#264](https://github.com/mikepadiernos/plasma-impresario/issues/264),
-  ![Review][review]).
+  ![Merged][merged]).
 - **Drafts:** the composer saves a draft automatically every 30 seconds. The
   **Save Draft?** prompt warns that attachments are not saved with the draft.
 - **Menus and toolbars:** the [reading pane](menus/reading-pane-context-menu.md),
@@ -76,7 +76,7 @@ Every issue below is open and in the board's Backlog.
 
 | Caveat                                                                                                   | Issue                                                                 | Board               |
 | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------- |
-| [Related messages and message details panels](../CAVEATS.md#related-messages-and-message-details-panels) | [#264](https://github.com/mikepadiernos/plasma-impresario/issues/264) | ![Review][review]   |
+| [Related messages and message details panels](../CAVEATS.md#related-messages-and-message-details-panels) | [#264](https://github.com/mikepadiernos/plasma-impresario/issues/264) | ![Merged][merged]   |
 | [Reader actions](../CAVEATS.md#reader-actions)                                                           | [#445](https://github.com/mikepadiernos/plasma-impresario/issues/445) | ![Backlog][backlog] |
 | [Composing and sending](../CAVEATS.md#composing-and-sending)                                             | [#450](https://github.com/mikepadiernos/plasma-impresario/issues/450) | ![Backlog][backlog] |
 | [Persistent outbox](../CAVEATS.md#persistent-outbox)                                                     | [#508](https://github.com/mikepadiernos/plasma-impresario/issues/508) | ![Backlog][backlog] |

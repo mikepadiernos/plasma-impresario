@@ -79,10 +79,10 @@ To, Cc, Date, Size, Folder, Account, Status and Security.
 
 > [!NOTE]
 >
-> The Message Details panel has a known limitation; see the
+> The Message Details panel has documented bounds; see the
 > [related messages and message details caveat](../../CAVEATS.md#related-messages-and-message-details-panels)
 > ([#264](https://github.com/mikepadiernos/plasma-impresario/issues/264),
-> ![Review][review]).
+> ![Merged][merged]).
 
 ## Design rules
 
@@ -93,5 +93,5 @@ To, Cc, Date, Size, Folder, Account, Status and Security.
   source should be explicit and clearly labeled.
 
 [exists]: https://img.shields.io/badge/Exists-1a7f37
+[merged]: https://img.shields.io/badge/Merged-8250df
 [planned]: https://img.shields.io/badge/Planned-6e7781
-[review]: https://img.shields.io/badge/Review-2f81f7

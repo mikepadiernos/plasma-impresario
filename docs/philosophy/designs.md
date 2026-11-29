@@ -865,8 +865,9 @@ and a hidden panel's size is restored when it returns.
   ([#35](https://github.com/mikepadiernos/plasma-impresario/issues/35)); see
   [Current embedded panels](#current-embedded-panels). The real Plasma session
   check is [#315](https://github.com/mikepadiernos/plasma-impresario/issues/315)
-  and the open caveat is
-  [#264](https://github.com/mikepadiernos/plasma-impresario/issues/264).
+  and its caveat,
+  [#264](https://github.com/mikepadiernos/plasma-impresario/issues/264), is merged
+  and closed.
 - ![Exists][exists] **Verified security in Message
   Details** ([M04, #303](https://github.com/mikepadiernos/plasma-impresario/issues/303)).
 - ![Exists][exists] **Panel extensions:** related messages from the server and
