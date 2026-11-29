@@ -6,8 +6,8 @@
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
 This log is the source of truth for confirmed user-visible bugs and reliability
-issues. Statuses match the project board as of 2026-11-25, when every recorded
-bug is fixed and merged into `main`.
+issues. Statuses are aligned with issue state and the project board where
+available, as of 2026-11-29, and include both open reports and fixed issues.
 
 Legend: ![Open][open] · ![Fix in progress][fix-in-progress] ·
 ![Needs verification][needs-verification] fixed, not yet verified ·
@@ -21,17 +21,18 @@ Legend: ![Open][open] · ![Fix in progress][fix-in-progress] ·
 
 ## Status
 
-| Status          | Issue                                                                 | Bug                                                              | Board             |
-| --------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------- |
-| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                | ![Merged][merged] |
-| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response   | ![Merged][merged] |
-| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                | ![Merged][merged] |
-| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                | ![Merged][merged] |
-| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity | ![Merged][merged] |
-| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                 | ![Merged][merged] |
-| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                     | ![Merged][merged] |
-| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon   | ![Merged][merged] |
-| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu               | ![Merged][merged] |
+| Status          | Issue                                                                 | Bug                                                                   | Board             |
+| --------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------- |
+| ![Open][open]   | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations | ![Open][open]     |
+| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                     | ![Merged][merged] |
+| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response        | ![Merged][merged] |
+| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                     | ![Merged][merged] |
+| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                     | ![Merged][merged] |
+| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity      | ![Merged][merged] |
+| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                      | ![Merged][merged] |
+| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                          | ![Merged][merged] |
+| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon        | ![Merged][merged] |
+| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                    | ![Merged][merged] |
 
 Limitations of implemented features are tracked in [caveats](CAVEATS.md), and
 unconfirmed scenarios in [edge cases](EDGE.md).
@@ -41,6 +42,18 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 > To report a new bug, add it here with the template below and create a matching
 > issue titled `[bug] …` with the `bug` label on the project board. Link the
 > issue from the entry.
+
+### [bug] Threading options are unavailable in some message list configurations
+
+| Field            | Details                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532)                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Status**       | ![Open][open]                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Reproduction** | In a folder with messages, switch threading/grouping modes between conversation, sender and topic, then change sorting, row density, message rows and available list views/layouts.                                                                                                                                                                                                                                                                                    |
+| **Expected**     | Threading by conversation, sender or topic stays available and behaves consistently for every sorting mode, row density, message-row mode and message-list view.                                                                                                                                                                                                                                                                                                       |
+| **Actual**       | In some combinations/views, threading options are unavailable or not applied consistently, which forces flat listing and inconsistent conversation behavior.                                                                                                                                                                                                                                                                                                           |
+| **Fix**          | Unified and search-backed message lists now keep local Group By available (including Sender and Subject) while leaving server-side Conversation threading disabled there. The grouping model now follows the active flat model (folder vs unified), and folder-only actions remain disabled in Unified Inbox. Covered by `test_MainWindowAccounts_unifiedInboxOffline` with additional checks for grouping, sorting, row density, and message-row layout interactions. |
+| **Notes**        | User-reported requirement: threading should work by conversation, sender and topic across sorting, row density, message rows and any message-list view. Related history: [#85](https://github.com/mikepadiernos/plasma-impresario/issues/85), [#312](https://github.com/mikepadiernos/plasma-impresario/issues/312).                                                                                                                                                   |
 
 ## Fixed issues
 
