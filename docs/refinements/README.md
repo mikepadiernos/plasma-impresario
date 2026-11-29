@@ -29,7 +29,7 @@ implemented yet
 
 ## Quality areas
 
-M13 progress: ![0 of 87 done](https://img.shields.io/badge/0%2F87-0%25-6e7781)
+M13 progress: ![0 of 91 done](https://img.shields.io/badge/0%2F91-0%25-6e7781)
 — parent issue
 [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15).
 
