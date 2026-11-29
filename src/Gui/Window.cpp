@@ -10909,11 +10909,17 @@ void MainWindow::swapMessageListModel(QAbstractItemModel *model) {
 void MainWindow::setMessageListGrouping(
     Imap::Mailbox::GroupingMsgListModel::Grouping grouping, bool remember) {
   using Imap::Mailbox::GroupingMsgListModel;
-  if (showsUnifiedList() || !m_groupingMsgListModel || !m_groupByActions)
+  if (!m_groupingMsgListModel || !m_groupByActions)
     return;
   MsgListView *tree = msgListWidget->tree;
+  const bool unified = showsUnifiedList();
+  QAbstractItemModel *flatModel =
+      unified ? static_cast<QAbstractItemModel *>(m_prettyUnifiedModel)
+              : static_cast<QAbstractItemModel *>(prettyMsgListModel);
+  if (!flatModel)
+    return;
   auto threadingModel = qobject_cast<Imap::Mailbox::ThreadingMsgListModel *>(
-      m_imapAccess->threadingMsgListModel());
+      m_imapAccess ? m_imapAccess->threadingMsgListModel() : nullptr);
   const bool shown = tree->model() == m_groupingMsgListModel;
   const bool wasGrouped =
       GroupingMsgListModel::isRealGrouping(m_groupBy) || shown;
@@ -10928,34 +10934,41 @@ void MainWindow::setMessageListGrouping(
       const QSignalBlocker blocker(actionThreadMsgList);
       actionThreadMsgList->setChecked(false);
     }
-    threadingModel->setUserWantsThreading(false);
+    if (threadingModel)
+      threadingModel->setUserWantsThreading(false);
     m_actionSortNone->setEnabled(true);
     if (m_actionSortThreading->isChecked())
       m_actionSortNone->trigger();
     m_actionSortThreading->setEnabled(false);
     m_groupingMsgListModel->setGroupOrder(tree->header()->sortIndicatorOrder());
     m_groupingMsgListModel->setGrouping(grouping);
-    if (!shown) {
-      m_groupingMsgListModel->setSourceModel(prettyMsgListModel);
+    m_groupingMsgListModel->setSourceModel(flatModel);
+    if (!shown)
       swapMessageListModel(m_groupingMsgListModel);
-    }
     tree->setRootIsDecorated(true);
     applyGroupExpansion();
   } else {
     if (shown) {
-      // First, so that the view finds the PrettyMsgListModel through the groups
+      // First, so that the view finds the flat model through the groups
       // to let go of it
-      swapMessageListModel(prettyMsgListModel);
+      swapMessageListModel(flatModel);
       m_groupingMsgListModel->setSourceModel(nullptr);
     }
     const bool threaded =
-        grouping == GroupingMsgListModel::Grouping::Conversation;
+        !unified && grouping == GroupingMsgListModel::Grouping::Conversation;
     const bool wasThreaded = actionThreadMsgList->isChecked();
     {
       const QSignalBlocker blocker(actionThreadMsgList);
       actionThreadMsgList->setChecked(threaded);
     }
-    if (wasGrouped || wasThreaded != threaded) {
+    if (unified) {
+      // Unified and search lists support local Group By only.
+      m_actionSortNone->setEnabled(true);
+      m_actionSortThreading->setEnabled(false);
+      tree->setRootIsDecorated(false);
+      if (threadingModel)
+        threadingModel->setUserWantsThreading(false);
+    } else if (wasGrouped || wasThreaded != threaded) {
       if (threaded || !wasGrouped) {
         slotThreadMsgList();
       } else {
@@ -10963,7 +10976,8 @@ void MainWindow::setMessageListGrouping(
         m_actionSortNone->setEnabled(true);
         m_actionSortThreading->setEnabled(false);
         tree->setRootIsDecorated(false);
-        threadingModel->setUserWantsThreading(false);
+        if (threadingModel)
+          threadingModel->setUserWantsThreading(false);
       }
     }
   }
@@ -13498,7 +13512,6 @@ void MainWindow::moveSearchResults() {
 
 void MainWindow::setFolderViewActionsEnabled(bool enabled) {
   const QList<QAction *> folderViewActions = {
-      m_groupByMenu ? m_groupByMenu->menuAction() : nullptr,
       m_showRelatedMenu ? m_showRelatedMenu->menuAction() : nullptr,
       m_actionRelatedSender,
       m_actionRelatedRecipient,
@@ -13506,30 +13519,39 @@ void MainWindow::setFolderViewActionsEnabled(bool enabled) {
       m_actionRelatedList,
       m_actionSortByRelevance,
       m_actionViewForAllFolders,
-      m_actionResetFolderView,
-      m_actionExpandAllGroups,
-      m_actionCollapseAllGroups};
+      m_actionResetFolderView};
   for (QAction *action : folderViewActions) {
     if (action)
       action->setEnabled(enabled);
   }
-  if (m_groupByActions)
-    m_groupByActions->setEnabled(enabled);
 }
 
 void MainWindow::showUnifiedListModel() {
+  using Imap::Mailbox::GroupingMsgListModel;
   MsgListView *tree = msgListWidget->tree;
   QHeaderView *header = tree->header();
   m_prettyUnifiedModel->setFilters(prettyMsgListModel->filters());
-  swapMessageListModel(m_prettyUnifiedModel);
-  tree->setRootIsDecorated(false);
+
+  const bool grouped = GroupingMsgListModel::isRealGrouping(m_groupBy);
+  if (grouped && m_groupingMsgListModel) {
+    m_groupingMsgListModel->setGroupOrder(header->sortIndicatorOrder());
+    m_groupingMsgListModel->setGrouping(m_groupBy);
+    m_groupingMsgListModel->setSourceModel(m_prettyUnifiedModel);
+    swapMessageListModel(m_groupingMsgListModel);
+    tree->setRootIsDecorated(true);
+    applyGroupExpansion();
+  } else {
+    swapMessageListModel(m_prettyUnifiedModel);
+    tree->setRootIsDecorated(false);
+  }
+
   if (header->sortIndicatorSection() < 0)
     header->setSortIndicator(Imap::Mailbox::MsgListModel::DATE,
                              Qt::DescendingOrder);
   slotSortingConfirmed(header->sortIndicatorSection(),
                        header->sortIndicatorOrder());
-  // Neither threads, nor groups, nor a search on the server span several
-  // folders
+  // Server threads do not span several folders; the Unified Inbox supports
+  // only local Group By modes.
   m_unifiedThreadingEnabled = actionThreadMsgList->isEnabled();
   actionThreadMsgList->setEnabled(false);
   m_actionSortThreading->setEnabled(false);
@@ -13548,6 +13570,11 @@ void MainWindow::showFolderListModel() {
         m_viewStore.effectiveView(currentMailboxName());
     const QSignalBlocker blocker(header);
     header->setSortIndicator(view.sortColumn, view.sortOrder);
+  }
+  if (grouped && m_groupingMsgListModel) {
+    m_groupingMsgListModel->setGroupOrder(header->sortIndicatorOrder());
+    m_groupingMsgListModel->setGrouping(m_groupBy);
+    m_groupingMsgListModel->setSourceModel(prettyMsgListModel);
   }
   swapMessageListModel(
       grouped ? static_cast<QAbstractItemModel *>(m_groupingMsgListModel)
