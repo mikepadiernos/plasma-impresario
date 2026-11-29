@@ -1,8 +1,9 @@
 # Plasma Opus integrations
 
 **[Documentation](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
-**[Integrations](README.md)** · **[KDE Plasma](kde-plasma.md)** ·
-**[Microsoft](microsoft.md)**
+**[Integrations](README.md)** ·
+**[Shared design system](plasma-opus-design-system.md)** ·
+**[KDE Plasma](kde-plasma.md)** · **[Microsoft](microsoft.md)**
 
 These are proposed workflows between Plasma Impresario and the
 [Plasma Opus](https://github.com/mikepadiernos/plasma-opus) file manager, not
@@ -203,6 +204,9 @@ saying what File Search is set to index.
   messages.
 
 ## Themes and appearance
+
+The versioned appearance-token contract and profile compatibility rules for both
+apps are defined in the [shared design system](plasma-opus-design-system.md).
 
 Implemented in [M09](../ROADMAP.md#m09-themes-and-branding-foundation)
 ([#268](https://github.com/mikepadiernos/plasma-impresario/issues/268)): the **Profiles** tab of the **Theme** settings imports a
