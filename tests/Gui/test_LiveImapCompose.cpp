@@ -776,6 +776,12 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(original.data(Imap::Mailbox::RoleMessageIsMarkedForwarded).toBool(), 10000);
         QTRY_COMPARE_WITH_TIMEOUT(storedMessages(QStringLiteral(".Sent")), sentBefore + 2, 10000);
         QCOMPARE(dialogs.passwordPrompts, 0);
+
+        // Replying just before the window closes: the reader answers the pending quote while the window is
+        // destroyed, after the message list is gone
+        auto *reply = window.findChild<QAction *>(QStringLiteral("action_reply_private"));
+        QVERIFY(reply && reply->isEnabled());
+        reply->trigger();
     }
 
     void composeSendAndRecover()

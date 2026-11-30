@@ -591,6 +591,7 @@ MainWindow::MainWindow(QSettings *settings)
 }
 
 MainWindow::~MainWindow() {
+  m_destroying = true;
   // The message lists of the accounts go away with the child widgets, after
   // this destructor; the Unified Inbox would report their rows as removed to a
   // window which is no longer one
@@ -608,13 +609,13 @@ MainWindow::~MainWindow() {
 
 void MainWindow::reply(const Composer::ReplyMode mode) {
 #ifdef IMPRESARIO_HAVE_WEBENGINE
-  const QModelIndex messageIndex = m_messageWidget->message();
+  const QPersistentModelIndex messageIndex = m_messageWidget->message();
   const bool isCryptoMessage = m_messageWidget->isCryptoMessage();
   QPointer<MainWindow> window(this);
 
   m_messageWidget->quoteText([window, messageIndex, mode,
                               isCryptoMessage](const QString &text) {
-    if (!window || !messageIndex.isValid())
+    if (!window || window->m_destroying || !messageIndex.isValid())
       return;
 
     auto replyNow = [&]() {
@@ -4708,7 +4709,7 @@ void MainWindow::withReaderMessage(
   QPersistentModelIndex shown(index);
   m_messageWidget->messageView->quoteText(
       [self, shown, message, fn](const QString &text) mutable {
-        if (!self || !shown.isValid())
+        if (!self || self->m_destroying || !shown.isValid())
           return;
         message.text = text;
         fn(message);

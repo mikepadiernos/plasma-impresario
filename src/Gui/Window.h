@@ -1490,6 +1490,10 @@ private:
    */
   UiUtils::MailTabs::Tab m_newTabCandidate;
   bool m_skipSavingOfUI;
+  /** Set while the window is destroyed: the reader's web page answers pending
+   * requests, such as quoting for a reply, while its children are deleted, and
+   * QPointer<MainWindow> is cleared only after that */
+  bool m_destroying = false;
   QTimer *m_delayedStateSaving;
 
   QAction *reloadMboxList;
