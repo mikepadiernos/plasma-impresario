@@ -99,7 +99,7 @@ the resolved ones.
 | [Local data and opened attachments](#local-data-and-opened-attachments)                     | [#458](https://github.com/mikepadiernos/plasma-impresario/issues/458) | ![Backlog][backlog]         | ![Security][security]     | The cache and opened attachments are kept user-only, and opened copies are removed after a day, but the application does not encrypt the cache, and files created between starts are tightened at the next start                                                                                                                                                                                                                 |
 | [Junk and attachment safety](#junk-and-attachment-safety)                                   | [#474](https://github.com/mikepadiernos/plasma-impresario/issues/474) | ![Backlog][backlog]         | ![Security][security]     | Junk comes only from IMAP keywords, the optional ClamAV scan needs a local `clamd` socket and runs only on **Open**, and the reader banner's **Not Junk** does not move mail                                                                                                                                                                                                                                                     |
 | [External services and outbound calls](#external-services-and-outbound-calls)               | [#475](https://github.com/mikepadiernos/plasma-impresario/issues/475) | ![Backlog][backlog]         | ![Security][security]     | The outbound-call check works per file, GnuPG may fetch keys by its own settings, and version details are sent by default                                                                                                                                                                                                                                                                                                        |
-| [Performance and resource use](#performance-and-resource-use)                               | [#506](https://github.com/mikepadiernos/plasma-impresario/issues/506) | ![Backlog][backlog]         | ![Limitation][limitation] | Removing many messages at once slows down with folder size, and a single `VANISHED` report blocks the window while it is applied; quick filters on very large folders and open large attachments are costly                                                                                                                                                                                                                      |
+| [Performance and resource use](#performance-and-resource-use)                               | [#506](https://github.com/mikepadiernos/plasma-impresario/issues/506) | ![Backlog][backlog]         | ![Limitation][limitation] | A `VANISHED` report of scattered messages is applied in one pass that grows with the folder size; quick filters on very large folders and open large attachments are costly                                                                                                                                                                                                                                                      |
 | [Sanitizers and data races](#sanitizers-and-data-races)                                     | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507) | ![Backlog][backlog]         | ![Limitation][limitation] | The suite and live tests run clean under ASan, LSan and UBSan, but ThreadSanitizer has not been run, so data races in work on other threads are not checked                                                                                                                                                                                                                                                                      |
 | [Release gate scope](#release-gate-scope)                                                   | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) | ![Backlog][backlog]         | ![Limitation][limitation] | The release gate runs by hand in the dev container, compares builds from one directory only, leaves 761 inherited files outside the formatting check and skips `test_Cryptography_PGP`                                                                                                                                                                                                                                           |
 | [Project naming and compatibility](#project-naming-and-compatibility)                       | [#503](https://github.com/mikepadiernos/plasma-impresario/issues/503) | ![Backlog][backlog]         | ![Limitation][limitation] | Settings location, launcher, plugin IDs, MIME types, cache keys, translations and `TROJITA_PROFILE` keep their Trojitá names for compatibility                                                                                                                                                                                                                                                                                   |
@@ -3504,16 +3504,19 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   and flag changes, and messages with many attachments grow about linearly
   with their size and stay well inside their budgets; the measurements are in
   [performance and resource use](performance.md).
-- ![Limitation][limitation] Removing many messages slows down with the square
-  of the folder size, because each removed message renumbers every later one.
-  Reported one `EXPUNGE` at a time, as servers without QRESYNC do, the window
-  keeps responding, but removing 40,000 of 200,000 messages takes about 14 s.
-- ![Limitation][limitation] Reported as one `VANISHED` range, as QRESYNC
-  servers do, the same removal is applied in a single pass and the window stops
-  responding for its whole duration: about 0.5 s for 10,000 of 50,000 messages
-  and 8 s for 40,000 of 200,000. Against a local Dovecot server, another client
-  removing 10,000 of 50,000 messages takes about 6 s in the window, which stops
-  responding for up to about 0.5 s at a time.
+- ![Resolved][resolved] Removing many messages no longer grows with the
+  square of the folder size
+  ([#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)): the list
+  renumbers once after removals, and a `VANISHED` range removes each run of
+  adjacent messages at once. 40,000 of 200,000 messages take about 11 ms as one
+  `VANISHED` range and about 2.6 s one `EXPUNGE` at a time, with the window
+  responding. Against a local Dovecot server, another client removing 10,000
+  of 50,000 messages takes about 0.1 s in the window
+  ([removals](performance.md#removals)).
+- ![Limitation][limitation] One `VANISHED` response naming scattered messages
+  is still applied in a single pass that grows with the number of separate
+  runs times the folder size: every fifth message takes about 35 ms at 50,000
+  messages and blocks the window for about 0.48 s at 200,000.
 - ![Limitation][limitation] The Unread quick filter re-filters the whole list
   in one pass, which blocks the window for about 1.2 s at 200,000 messages.
 - ![Limitation][limitation] Each synced message costs about 0.9 KiB before its
@@ -3539,15 +3542,15 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 
 - On folders of 100,000 messages or more, archive older mail into yearly
   folders, and search instead of using quick filters.
-- Delete or move large batches of messages in smaller selections, so that the
-  server reports smaller removals.
+- On folders of 100,000 messages or more, delete or move large scattered
+  selections in smaller steps, so that the server reports smaller removals.
 - Save large attachments instead of keeping them open in the reader.
 
 **Proposed improvements:**
 
-- Apply removals in batches: one model removal per run of adjacent messages and
-  one renumbering pass per response, for both `VANISHED` ranges and
-  consecutive `EXPUNGE` responses.
+- Apply a scattered `VANISHED` response in one compaction pass, or in slices
+  between event-loop passes, so that it no longer grows with the number of
+  runs.
 - Filter large lists incrementally, in chunks between event-loop passes.
 - Stream large attachments to a temporary file instead of keeping them in
   memory.

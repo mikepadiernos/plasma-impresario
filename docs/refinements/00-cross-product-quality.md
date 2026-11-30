@@ -67,21 +67,21 @@ Nothing has been checked in a real Plasma session; that is
 ## Refinements
 
 Every issue below is open except
-[#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144) and
-[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145). A dash marks a refinement recorded only in this plan, not on the roadmap.
+[#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144),
+[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) and [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146). A dash marks a refinement recorded only in this plan, not on the roadmap.
 
 | Refinement                                                                                                                                                                                   | Issue                                                                 | Board                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------- |
 | Review end-to-end mail and available productivity workflows and prioritize remaining friction                                                                                                | [#16](https://github.com/mikepadiernos/plasma-impresario/issues/16)   | ![Backlog][backlog]     |
 | Refine cross-feature usability, accessibility, keyboard navigation, and visual consistency                                                                                                   | [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)   | ![Backlog][backlog]     |
-| Tune performance, reliability, and resource usage across realistic workloads                                                                                                                 | [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)   | ![Backlog][backlog]     |
+| Tune performance, reliability, and resource usage across realistic workloads                                                                                                                 | [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)   | ![Review][review]       |
 | Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together                                                                                           | [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)   | ![Backlog][backlog]     |
 | Resolve refinement findings and document remaining limitations and acceptance results                                                                                                        | [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)   | ![Backlog][backlog]     |
 | Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity                                                                              | [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142) | ![Backlog][backlog]     |
 | Record reproducible acceptance results and regression coverage for each refinement area                                                                                                      | [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143) | ![Completed][completed] |
 | Inventory implemented workflows and map their entry points to automated or reproducible manual checks                                                                                        | [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144) | ![Completed][completed] |
 | Benchmark cold and warm startup, first interactive window, and settings readiness; record the environment and compare improvements against the baseline                                      | [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) | ![Completed][completed] |
-| Exercise successful operations, cancellation, partial failure, recovery, and persistence with isolated test data and synthetic credentials                                                   | [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) | ![Review][review]       |
+| Exercise successful operations, cancellation, partial failure, recovery, and persistence with isolated test data and synthetic credentials                                                   | [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) | ![Completed][completed] |
 | Review accessibility, translations, display scaling, optional dependencies, and representative desktop configurations; record environments not tested                                        | [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) | ![Backlog][backlog]     |
 | Run suitable static analysis and dependency checks and document security findings and residual risks without claiming testing proves security                                                | [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) | ![Backlog][backlog]     |
 | Use C++ Core Guidelines and KDE/Qt conventions for findings; evaluate open static analyzers and PVS-Studio only where licensing and host support allow, and report every analyzer limitation | [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483) | ![Backlog][backlog]     |
@@ -171,6 +171,20 @@ Two test slots that existed without a ctest entry now run.
 logs every connection: no test writes outside `~/.qttest` or connects beyond
 loopback, after `test_PlasmaWidgetViews` stopped writing its QML cache into
 `~/.cache`. The check needs Linux, so it runs in the development container.
+
+### Performance tuning
+
+[#18](https://github.com/mikepadiernos/plasma-impresario/issues/18): removing messages no longer renumbers every later message at
+once. A removal records where row numbers may be out of date and the list
+renumbers when a row is next asked for, and a `VANISHED` response removes each
+run of adjacent messages at once. One `VANISHED` range of 10,000 of 50,000
+messages now takes about 2 ms instead of 444 ms, and another client removing
+10,000 of 50,000 messages on the live server takes about 0.1 s in the window
+instead of 6.2 s. The [removals](../performance.md#removals) section has the
+measurements; scattered removals in one response remain a
+[limitation](../CAVEATS.md#performance-and-resource-use). The
+`scattered-vanished` workload covers that worst case, and every workload now
+uses the 250 ms pass budget.
 
 ## Related caveats and issues
 

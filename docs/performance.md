@@ -13,8 +13,9 @@ recorded from 2026-11-27 to 2026-11-30 for
 [#131](https://github.com/mikepadiernos/plasma-impresario/issues/131),
 [#52](https://github.com/mikepadiernos/plasma-impresario/issues/52),
 [#357](https://github.com/mikepadiernos/plasma-impresario/issues/357),
-[#379](https://github.com/mikepadiernos/plasma-impresario/issues/379) and
-[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145). Limits
+[#379](https://github.com/mikepadiernos/plasma-impresario/issues/379),
+[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) and
+[#18](https://github.com/mikepadiernos/plasma-impresario/issues/18). Limits
 found here are tracked as the
 [performance caveat](CAVEATS.md#performance-and-resource-use)
 ([#506](https://github.com/mikepadiernos/plasma-impresario/issues/506)).
@@ -39,6 +40,7 @@ responsiveness budgets · ![Limitation][limitation] known limitation, see
 - [Results](#results)
 - [Four times the size](#four-times-the-size)
 - [Live server](#live-server)
+- [Removals](#removals)
 - [Search index](#search-index)
 - [Background header loading](#background-header-loading)
 - [Startup](#startup)
@@ -84,7 +86,9 @@ stop responding.
 
 ## Results
 
-Recorded on 2026-11-27 in the [environment](#environment) above.
+Recorded on 2026-11-27 in the [environment](#environment) above; the removal
+rows were measured again on 2026-11-30, after [removals](#removals) were
+tuned.
 
 | Workload                                 | Size                                 | Time       | Longest pass | Memory                             | Status                          |
 | ---------------------------------------- | ------------------------------------ | ---------- | ------------ | ---------------------------------- | ------------------------------- |
@@ -92,8 +96,9 @@ Recorded on 2026-11-27 in the [environment](#environment) above.
 | Unread quick filter on and off           | 50,000 messages                      | ~110 ms    | 70 to 100 ms | —                                  | ![Within budget][within-budget] |
 | Long conversation                        | 2,000 messages, 200-deep reply chain | 1 to 2 ms  | —            | —                                  | ![Within budget][within-budget] |
 | Bulk mark as read                        | 10,000 messages                      | ~33 ms     | ~21 ms       | +2 to 4 MiB                        | ![Within budget][within-budget] |
-| Removal reported one `EXPUNGE` at a time | 10,000 of 50,000 messages            | ~790 ms    | ~20 ms       | —                                  | ![Within budget][within-budget] |
-| Removal reported as one `VANISHED` range | 10,000 of 50,000 messages            | ~465 ms    | ~465 ms      | —                                  | ![Limitation][limitation]       |
+| Removal reported one `EXPUNGE` at a time | 10,000 of 50,000 messages            | ~170 ms    | ~16 ms       | —                                  | ![Within budget][within-budget] |
+| Removal reported as one `VANISHED` range | 10,000 of 50,000 messages            | ~2 ms      | ~2 ms        | —                                  | ![Within budget][within-budget] |
+| Every fifth message in one `VANISHED`    | 10,000 of 50,000 messages            | ~35 ms     | ~34 ms       | —                                  | ![Within budget][within-budget] |
 | Message with many attachments            | 200 attachments                      | under 2 ms | —            | +0.5 MiB                           | ![Within budget][within-budget] |
 | Large attachment opened                  | 20 MiB                               | ~53 ms     | ~35 ms       | +47 MiB, about 2.3 times its size  | ![Within budget][within-budget] |
 
@@ -114,8 +119,9 @@ they grow. Budgets are not enforced at this scale.
 | Unread quick filter on and off           | 200,000 messages           | 1.45 s | 1.2 s        | —        |
 | Long conversation                        | 8,000 messages             | 4 ms   | —            | —        |
 | Bulk mark as read                        | 40,000 messages            | 126 ms | —            | —        |
-| Removal reported one `EXPUNGE` at a time | 40,000 of 200,000 messages | 13.9 s | —            | —        |
-| Removal reported as one `VANISHED` range | 40,000 of 200,000 messages | 8.06 s | 8.06 s       | —        |
+| Removal reported one `EXPUNGE` at a time | 40,000 of 200,000 messages | 2.6 s  | 60 ms        | —        |
+| Removal reported as one `VANISHED` range | 40,000 of 200,000 messages | 11 ms  | 11 ms        | —        |
+| Every fifth message in one `VANISHED`    | 40,000 of 200,000 messages | 0.48 s | 0.48 s       | —        |
 | Message with many attachments            | 800 attachments            | 5 ms   | —            | —        |
 | Large attachment opened                  | 80 MiB                     | 193 ms | 157 ms       | +83 MiB  |
 
@@ -176,6 +182,41 @@ The server's own removal through `doveadm` takes about 0.2 s, so the removal
 step is almost entirely the window applying it. The whole process uses about
 215 MiB after opening the folder. At 5,000 messages the folder opened in 0.8 s
 before the changes, so the old costs grew with the square of the folder size.
+Since the [removal tuning](#removals), the removal step takes about 0.1 s in
+the window.
+
+## Removals
+
+Tuned on 2026-11-30 for
+[#18](https://github.com/mikepadiernos/plasma-impresario/issues/18).
+Removing a message used to renumber every later message at once, so removing
+many messages grew with the square of the folder size, and a `VANISHED`
+response was applied one message at a time in a single pass. Now:
+
+- A removal only records the first row whose number may be out of date, and
+  the list renumbers once, when a row is next asked for.
+- When every message's UID is known, a `VANISHED` response removes each run of
+  adjacent messages at once. Right after new arrivals, while some UIDs are
+  still unknown, it keeps removing one message at a time.
+
+Median of three runs, in the [environment](#environment) above and against the
+[live server](#live-server):
+
+| Workload                        | Size                       | Before: time | Before: longest pass | After: time | After: longest pass |
+| ------------------------------- | -------------------------- | ------------ | -------------------- | ----------- | ------------------- |
+| One `EXPUNGE` at a time         | 10,000 of 50,000 messages  | 616 ms       | 15 ms                | 172 ms      | 16 ms               |
+| One `EXPUNGE` at a time         | 40,000 of 200,000 messages | 10.5 s       | 60 ms                | 2.6 s       | 60 ms               |
+| One `VANISHED` range            | 10,000 of 50,000 messages  | 444 ms       | 444 ms               | 2 ms        | 2 ms                |
+| One `VANISHED` range            | 40,000 of 200,000 messages | 7.3 s        | 7.3 s                | 11 ms       | 11 ms               |
+| Every fifth message, `VANISHED` | 10,000 of 50,000 messages  | not measured | not measured         | 35 ms       | 34 ms               |
+| Every fifth message, `VANISHED` | 40,000 of 200,000 messages | not measured | not measured         | 0.48 s      | 0.48 s              |
+| Live: another client removes    | 10,000 of 50,000 messages  | ~6.2 s       | ~463 ms              | ~0.1 s      | ~77 ms              |
+
+Every fifth message is the worst case for one response: each removed message
+is its own run, and each run moves the rest of the list once, so the time
+still grows with the number of runs times the folder size, in a single pass.
+The live run keeps the server's own removal through `doveadm`, about 0.2 s,
+out of the window's time.
 
 ## Search index
 
@@ -345,15 +386,15 @@ QtWebEngine at startup, described under [findings](#findings).
   it, and only once a message is shown. Loading it later is a design change,
   not a tuning step: `main()` registers the reader's URL scheme with it before
   the application object exists, as QtWebEngine requires.
-- ![Limitation][limitation] **Removals grow with the square of the size.** Each
-  removed message renumbers every message after it. One `EXPUNGE` at a time
-  keeps the window responding, because each response is a separate pass, but
-  takes about 14 s for 40,000 of 200,000 messages. One `VANISHED` range is
-  handled in a single pass, so the window stops responding for its whole
-  duration: about 0.5 s at 10,000 of 50,000 and 8 s at 40,000 of 200,000.
-  Against the [live server](#live-server), another client removing 10,000 of
-  50,000 messages takes about 6 s, and the window stops responding for up to
-  about 0.5 s at a time.
+- ![Within budget][within-budget] **[Removals](#removals) grow about
+  linearly** when the removed messages are adjacent: one `VANISHED` range of
+  40,000 of 200,000 messages takes about 11 ms, and the same removal one
+  `EXPUNGE` at a time about 2.6 s, keeping the window responding. Against the
+  [live server](#live-server), another client removing 10,000 of 50,000
+  messages takes about 0.1 s in the window.
+- ![Limitation][limitation] **Scattered removals still take one pass.** One
+  `VANISHED` response naming every fifth message takes about 35 ms at 50,000
+  messages and 0.48 s at 200,000, during which the window does not respond.
 - ![Limitation][limitation] **Quick filters re-filter the whole list in one
   pass**, which blocks the window for about 1.2 s at 200,000 messages.
 - ![Limitation][limitation] **An opened attachment stays in memory** at about
@@ -365,9 +406,7 @@ Details, workarounds and proposed improvements are in the
 ## Budgets
 
 With `IMPRESARIO_WORKLOAD_BUDGETS=1`, each workload must finish within its time
-budget, and no single event-loop pass may take longer than 250 ms. The
-exception is the `VANISHED` workload, which is allowed 1,500 ms per pass
-because of the limitation above; lower it when removals are batched.
+budget, and no single event-loop pass may take longer than 250 ms.
 
 | Workload                  | Time budget | Pass budget  |
 | ------------------------- | ----------- | ------------ |
@@ -376,7 +415,8 @@ because of the limitation above; lower it when removals are batched.
 | `long-conversation`       | 500 ms      | 250 ms       |
 | `bulk-mark-read`          | 1,000 ms    | 250 ms       |
 | `bulk-expunge`            | 8,000 ms    | 250 ms       |
-| `bulk-vanished`           | 3,000 ms    | 1,500 ms     |
+| `bulk-vanished`           | 3,000 ms    | 250 ms       |
+| `scattered-vanished`      | 3,000 ms    | 250 ms       |
 | `many-attachments`        | 500 ms      | 250 ms       |
 | `large-attachment`        | 2,000 ms    | 250 ms       |
 | `backfill-recent-headers` | 3,000 ms    | 250 ms       |

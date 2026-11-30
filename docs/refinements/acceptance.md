@@ -50,9 +50,9 @@ Live checks start disposable servers with synthetic accounts and data; see
 
 ## Latest results
 
-Recorded on 2026-11-30 on `feature/m13-refinements`, built from `fe77d9bd`
-with the mail operation tests of
-[#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) in
+Recorded on 2026-11-30 on `feature/m13-refinements`, built from `a74f9910`
+with the removal tuning of
+[#18](https://github.com/mikepadiernos/plasma-impresario/issues/18) in
 the development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and
 KDE Frameworks 6.32.0. The full offscreen run,
 `ctest -j4 -E Cryptography_PGP`, ran 264 of the 265 entries: 261 passed and 3
