@@ -37,6 +37,7 @@ private slots:
     void testFailedFlagsLeavesMailbox();
     void testMailboxGoneWhileWaiting();
     void testLogoutWithoutReply();
+    void testRequestWhileReplacementIsQueued();
 
 private:
     Imap::Mailbox::KeepMailboxOpenTask *keepTask() const;

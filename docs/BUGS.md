@@ -14,8 +14,9 @@ status. Three bugs are open,
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
 [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541); all were
 found as test failures on 2026-11-29 and are in ![Backlog][backlog].
-[#559](https://github.com/mikepadiernos/plasma-impresario/issues/559), found on
-2026-11-30, is fixed.
+[#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) and
+[#561](https://github.com/mikepadiernos/plasma-impresario/issues/561), found on
+2026-11-30, are fixed.
 
 **Legend:** status ![Open][open] · ![Fix in progress][fix-in-progress] ·
 ![Needs verification][needs-verification] fixed, not yet verified ·
@@ -30,23 +31,24 @@ found as test failures on 2026-11-29 and are in ![Backlog][backlog].
 
 ## Status
 
-| Status          | Issue                                                                 | Bug                                                                        | Board               |
-| --------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------- |
-| ![Open][open]   | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill  | ![Backlog][backlog] |
-| ![Open][open]   | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder | ![Backlog][backlog] |
-| ![Open][open]   | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one       | ![Backlog][backlog] |
-| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                      | ![Merged][merged]   |
-| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Merged][merged]   |
-| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations      | ![Merged][merged]   |
-| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                          | ![Merged][merged]   |
-| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response             | ![Merged][merged]   |
-| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                          | ![Merged][merged]   |
-| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                          | ![Merged][merged]   |
-| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity           | ![Merged][merged]   |
-| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                           | ![Merged][merged]   |
-| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                               | ![Merged][merged]   |
-| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon             | ![Merged][merged]   |
-| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                         | ![Merged][merged]   |
+| Status          | Issue                                                                 | Bug                                                                        | Board                   |
+| --------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------- |
+| ![Open][open]   | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill  | ![Backlog][backlog]     |
+| ![Open][open]   | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder | ![Backlog][backlog]     |
+| ![Open][open]   | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one       | ![Backlog][backlog]     |
+| ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection          | ![Completed][completed] |
+| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                      | ![Merged][merged]       |
+| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Merged][merged]       |
+| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations      | ![Merged][merged]       |
+| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                          | ![Merged][merged]       |
+| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response             | ![Merged][merged]       |
+| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                          | ![Merged][merged]       |
+| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                          | ![Merged][merged]       |
+| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity           | ![Merged][merged]       |
+| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                           | ![Merged][merged]       |
+| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                               | ![Merged][merged]       |
+| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon             | ![Merged][merged]       |
+| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                         | ![Merged][merged]       |
 
 Limitations of implemented features are tracked in [caveats](CAVEATS.md), and
 unconfirmed scenarios in [edge cases](EDGE.md).
@@ -93,6 +95,18 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 | **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Related to [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241), which added the cache refresh. |
 
 ## Fixed issues
+
+### [bug] A request made while switching folders aborts the IMAP connection
+
+| Field            | Details                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561)                                                                                                                                                                                                                                                                                                                         |
+| **Status**       | ![Completed][completed]                                                                                                                                                                                                                                                                                                                                                                       |
+| **Reproduction** | Switch to another folder and, before the event loop runs, start a request which needs no folder, such as creating a folder. `test_LiveImapCompose` hit it intermittently in `newMailRulesAndNotifications` and `readerExtrasAndNavigation`.                                                                                                                                                   |
+| **Expected**     | The request is sent, and the old folder is then left for the new one.                                                                                                                                                                                                                                                                                                                         |
+| **Actual**       | `KeepMailboxOpenTask::addDependentTask()` queued `terminate()` when the replacement arrived with nothing pending. A request added before the queued call ran failed `Q_ASSERT(dependingTasksNoMailbox.isEmpty())` at `KeepMailboxOpenTask.cpp:319`; without assertions it was handed to a connection that never activated it.                                                                 |
+| **Fix**          | The queued call is `terminateIfReady()`, which checks `isReadyToTerminate()` again; a task which arrived in the meantime runs, and `slotTaskDeleted()` terminates once it ends. `test_Imap_Tasks_KeepMailboxOpen::testRequestWhileReplacementIsQueued` creates a folder right after a switch; without the fix it fails the assertion every time. Fixed on `fix/keepmailbox-queued-terminate`. |
+| **Notes**        | Found on 2026-11-30 while adding live checks for [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), and fixed the same day.                                                                                                                                                                                                                                               |
 
 ### [bug] Search index progress is not reported within a folder
 
