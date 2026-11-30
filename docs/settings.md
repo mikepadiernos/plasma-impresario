@@ -337,7 +337,9 @@ theme profile) are a list in `[Workspaces]`, saved with the dialog.
 | Follow changes to a shared keymap file | `Keyboard/FollowSharedKeymap` | Application | KConfig   | `false` | On Save | At once      |
 
 Bindings are in `[Keymap]`, with the ones replaced by the last import in
-`[KeymapBackup]`; the followed keymap file is stored with them.
+`[KeymapBackup]`; the followed keymap file is stored with them. Import and
+following also read Plasma Opus keymap files, and **Export for Plasma Opus…**
+writes one; see [Keymap files](integrations/plasma-opus.md#keymap-files).
 
 ## Account connection settings
 
