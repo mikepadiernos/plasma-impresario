@@ -127,6 +127,11 @@ When you add a ctest entry, add it to one refinement area's `ctest -R` command
 in the [acceptance map](docs/refinements/acceptance.md); `test_AcceptanceMap`
 fails while an entry belongs to no area or to several.
 
+Tests use isolated data and loopback servers only. To check that, run
+`tools/check-test-isolation.py --build-dir build` on Linux, for example in the
+development container; it fails when a test writes outside `~/.qttest` or
+connects beyond loopback.
+
 Format the C++ files you change with the project style, which the
 [release gate](docs/release-gate.md) checks. There is no CMake target for it;
 run `clang-format` directly:

@@ -67,8 +67,8 @@ Nothing has been checked in a real Plasma session; that is
 ## Refinements
 
 Every issue below is open except
-[#143](https://github.com/mikepadiernos/plasma-impresario/issues/143) and [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144). A dash
-marks a refinement recorded only in this plan, not on the roadmap.
+[#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144) and
+[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145). A dash marks a refinement recorded only in this plan, not on the roadmap.
 
 | Refinement                                                                                                                                                                                   | Issue                                                                 | Board                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------- |
@@ -80,8 +80,8 @@ marks a refinement recorded only in this plan, not on the roadmap.
 | Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity                                                                              | [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142) | ![Backlog][backlog]     |
 | Record reproducible acceptance results and regression coverage for each refinement area                                                                                                      | [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143) | ![Completed][completed] |
 | Inventory implemented workflows and map their entry points to automated or reproducible manual checks                                                                                        | [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144) | ![Completed][completed] |
-| Benchmark cold and warm startup, first interactive window, and settings readiness; record the environment and compare improvements against the baseline                                      | [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) | ![Review][review]       |
-| Exercise successful operations, cancellation, partial failure, recovery, and persistence with isolated test data and synthetic credentials                                                   | [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) | ![Backlog][backlog]     |
+| Benchmark cold and warm startup, first interactive window, and settings readiness; record the environment and compare improvements against the baseline                                      | [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) | ![Completed][completed] |
+| Exercise successful operations, cancellation, partial failure, recovery, and persistence with isolated test data and synthetic credentials                                                   | [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) | ![Review][review]       |
 | Review accessibility, translations, display scaling, optional dependencies, and representative desktop configurations; record environments not tested                                        | [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) | ![Backlog][backlog]     |
 | Run suitable static analysis and dependency checks and document security findings and residual risks without claiming testing proves security                                                | [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) | ![Backlog][backlog]     |
 | Use C++ Core Guidelines and KDE/Qt conventions for findings; evaluate open static analyzers and PVS-Studio only where licensing and host support allow, and report every analyzer limitation | [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483) | ![Backlog][backlog]     |
@@ -113,9 +113,9 @@ inventory's [gaps](../workflow-inventory.md#gaps) are the starting list for
 ### Acceptance and regression map
 
 [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143):
-the [acceptance map](acceptance.md) assigns each of the 262 ctest entries to
+the [acceptance map](acceptance.md) assigns each of the 265 ctest entries to
 one of the eleven refinement areas, gives each area a `ctest -R` command and
-its live checks, and records the latest results. On 2026-11-30, 258 of the 261
+its live checks, and records the latest results. On 2026-11-30, 261 of the 264
 entries run passed; the 3 failures are the open bugs
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539),
 [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) and
@@ -149,6 +149,28 @@ QtWebEngine; that is now a
 `--budgets` fails a run over the [startup budgets](../performance.md#budgets).
 No improvement was made against the baseline: the settings dialog is already
 fast, and deferring QtWebEngine is a design change.
+
+### Mail operation outcomes
+
+[#146](https://github.com/mikepadiernos/plasma-impresario/issues/146):
+the [mail operation outcomes](../operations-coverage.md) page maps each
+operation that changes mail to the tests of its success, cancellation, partial
+failure, failure, recovery and persistence, and ranks the
+[gaps](../operations-coverage.md#gaps) left. Testing found and fixed three bugs:
+
+- A move whose removal the server refused was shown as done, and Retry would
+  have copied the messages twice; flags shown before the server's answer are
+  now also rolled back when it refuses them.
+- A refusal or crash of the sendmail command was reported twice, and a command
+  that ended without reading the message counted as sent. This caused the
+  intermittent `test_LiveImapCompose` failures.
+- Replying just before the window closed could crash.
+
+Two test slots that existed without a ctest entry now run.
+`tools/check-test-isolation.py` runs the suite with an empty home folder and
+logs every connection: no test writes outside `~/.qttest` or connects beyond
+loopback, after `test_PlasmaWidgetViews` stopped writing its QML cache into
+`~/.cache`. The check needs Linux, so it runs in the development container.
 
 ## Related caveats and issues
 

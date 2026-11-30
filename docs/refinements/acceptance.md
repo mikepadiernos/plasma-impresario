@@ -50,21 +50,21 @@ Live checks start disposable servers with synthetic accounts and data; see
 
 ## Latest results
 
-Recorded on 2026-11-30 on `feature/m13-refinements`, built from `bbcbe7e1`
-with the startup benchmark of
-[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) in
+Recorded on 2026-11-30 on `feature/m13-refinements`, built from `fe77d9bd`
+with the mail operation tests of
+[#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) in
 the development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and
 KDE Frameworks 6.32.0. The full offscreen run,
-`ctest -j4 -E Cryptography_PGP`, ran 261 of the 262 entries: 258 passed and 3
-failed, all three open bugs.
+`ctest -j4 -E Cryptography_PGP`, ran 264 of the 265 entries: 261 passed and 3
+failed, all three open bugs. The new `test_Sendmail` is in M13.05.
 
 | Area                                                                                       | Offscreen tests      | Live checks                               | Result                   |
 | ------------------------------------------------------------------------------------------ | -------------------- | ----------------------------------------- | ------------------------ |
 | [M13.01: Cross-product quality](#m1301-cross-product-quality)                              | 20 of 20             | Compose 9 of 9, workloads 1 of 1          | ![Pass][pass]            |
 | [M13.02: Shell and interaction](#m1302-shell-and-interaction)                              | 30 of 31             | Panels 1 of 1                             | ![Known failures][known] |
 | [M13.03: Accounts, sync and storage](#m1303-accounts-sync-and-storage)                     | 66 of 67             | Accounts 4 of 4, POP3 5 of 5, JMAP 6 of 6 | ![Known failures][known] |
-| [M13.04: Mail organization and triage](#m1304-mail-organization-and-triage)                | 30 of 30             | Operations 1 of 1, compose 9 of 9         | ![Pass][pass]            |
-| [M13.05: Reading, composition and attachments](#m1305-reading-composition-and-attachments) | 27 of 27             | Compose 9 of 9, panels 1 of 1             | ![Pass][pass]            |
+| [M13.04: Mail organization and triage](#m1304-mail-organization-and-triage)                | 31 of 31             | Operations 1 of 1, compose 9 of 9         | ![Pass][pass]            |
+| [M13.05: Reading, composition and attachments](#m1305-reading-composition-and-attachments) | 29 of 29             | Compose 9 of 9, panels 1 of 1             | ![Pass][pass]            |
 | [M13.06: Search, sorting and automation](#m1306-search-sorting-and-automation)             | 28 of 28             | Search 11 of 11, compose 9 of 9           | ![Pass][pass]            |
 | [M13.07: Security and privacy](#m1307-security-and-privacy)                                | 15 of 15, 1 left out | ClamAV 1 of 1, desktop 9 of 9             | ![Excluded][excluded]    |
 | [M13.08: Settings and notifications](#m1308-settings-and-notifications)                    | 17 of 17             | Compose 9 of 9, desktop 9 of 9            | ![Pass][pass]            |

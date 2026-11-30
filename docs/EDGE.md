@@ -433,6 +433,11 @@ parentheses are the expected behavior.
   command running on the folder, such as background header loading, is
   answered; otherwise Dovecot ends the session
   ([gate](stabilization-gate.md#found-while-running-the-gate)).
+- **A refused removal after a move:** ![Offscreen tests][offscreen]
+  `test_Imap_Reliability`. The server copies the messages but refuses STORE
+  `\Deleted`: the move reports the refusal, the originals are not shown as
+  deleted, and Retry only removes them, without a second copy
+  ([outcomes](operations-coverage.md#fixed-while-testing)).
 - **Deleting:** ![Not validated][not-validated]. No Trash folder, deleting
   inside Trash, Move Deleted Messages to Trash turned off for one account only,
   a server without UIDPLUS for Delete Permanently (messages stay marked until
@@ -703,6 +708,7 @@ Caveat: [Composing and sending](CAVEATS.md#composing-and-sending).
 | Closing an unsent message, saving it as a draft, and opening the draft again                                           | ![Verified][verified] `test_LiveImapCompose`: recipients, subject and text are kept; attachments are not                                                                    |
 | The application ends with a composer open                                                                              | ![Verified][verified] `test_LiveImapCompose`: the next start reopens the autosaved message, and sending it removes the autosave                                             |
 | Delivery through a real SMTP server                                                                                    | ![Not validated][not-validated] The live test sends through a local sendmail script                                                                                         |
+| The sendmail command refuses a message, crashes, or ends without reading all of it                                     | ![Offscreen tests][offscreen] `test_Sendmail`: one error with the command's reason; an exit without the whole message is not sent                                           |
 | Message-IDs for an internationalized domain, a missing domain or an IP address literal                                 | ![Offscreen tests][offscreen] `test_Composer_HeaderSafety`: a UUID at the ACE domain, else `localhost`, never the host name                                                 |
 
 #### Outgoing headers and Bcc
