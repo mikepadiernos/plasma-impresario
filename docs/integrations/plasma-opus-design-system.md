@@ -60,7 +60,7 @@ Plasma Impresario:
 - `src/UiUtils/StyleSheets.h` and `src/UiUtils/StyleSheets.cpp`: stylesheet
   safety checks.
 - `src/Gui/AppearanceManager.cpp` and `src/Gui/ThemeGroup.cpp`: applying
-  tokens and the **Theme** settings.
+  tokens and the **Themes** settings.
 - `tests/Misc/test_Theme.cpp`.
 
 Plasma Opus, on `main`:
