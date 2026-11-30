@@ -45,6 +45,7 @@
 #include "configure.cmake.h"
 #include "Gui/AppearanceManager.h"
 #include "Gui/AppearanceStyle.h"
+#include "Gui/StartupProbe.h"
 #include "Gui/Util.h"
 #include "Gui/Window.h"
 #ifdef IMPRESARIO_HAVE_WEBENGINE
@@ -57,12 +58,14 @@
 #include "UiUtils/CommandLine.h"
 #include "UiUtils/IconLoader.h"
 #include "UiUtils/SettingsStore.h"
+#include "UiUtils/StartupTrace.h"
 #include "UiUtils/Theme.h"
 
 #include "static_plugins.h"
 
 int main(int argc, char **argv)
 {
+    UiUtils::StartupTrace::mark("main");
 #ifdef IMPRESARIO_HAVE_WEBENGINE
     Gui::WebEngineMessageProfile::registerScheme();
 #endif
@@ -72,6 +75,7 @@ int main(int argc, char **argv)
     const QString activationToken = UiUtils::ActivationToken::fromEnvironment(QProcessEnvironment::systemEnvironment());
 
     QApplication app(argc, argv);
+    UiUtils::StartupTrace::mark("application");
 
     Q_INIT_RESOURCE(icons);
     Q_INIT_RESOURCE(license);
@@ -143,6 +147,7 @@ int main(int argc, char **argv)
     }
 
     Gui::MainWindow win(&settings);
+    UiUtils::StartupTrace::mark("window-constructed");
 
     QString errmsg;
     if (!IPC::registerInstance(&win, errmsg))
@@ -159,6 +164,10 @@ int main(int argc, char **argv)
         }
     } else {
         win.show();
+    }
+    if (win.isVisible()) {
+        UiUtils::StartupTrace::mark("window-shown");
+        Gui::StartupProbe::watch(&win);
     }
 
     if (request.showAddressbookWindow)

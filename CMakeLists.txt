@@ -394,6 +394,7 @@ set(libUiUtils_SOURCES
     ${path_UiUtils}/ServerDiscovery.cpp
     ${path_UiUtils}/ServerDiscoveryNetwork.cpp
     ${path_UiUtils}/ShortcutOverview.cpp
+    ${path_UiUtils}/StartupTrace.cpp
     ${path_UiUtils}/StyleSheets.cpp
     ${path_UiUtils}/Theme.cpp
     ${path_UiUtils}/ThemeProfiles.cpp
@@ -635,6 +636,7 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/ShellLayoutCoordinator.cpp
     ${path_DesktopGui}/ShortcutOverviewDialog.cpp
     ${path_DesktopGui}/Spinner.cpp
+    ${path_DesktopGui}/StartupProbe.cpp
     ${path_DesktopGui}/StateColors.cpp
     ${path_DesktopGui}/TagAddDialog.cpp
     ${path_DesktopGui}/TagHandler.cpp
@@ -1886,6 +1888,8 @@ if(BUILD_TESTING)
     target_link_libraries(test_ActivityLog PRIVATE UiUtils)
     impresario_test(Misc OutputSurfaces)
     target_link_libraries(test_OutputSurfaces PRIVATE UiUtils)
+    impresario_test(Misc StartupTrace)
+    target_link_libraries(test_StartupTrace PRIVATE UiUtils)
     impresario_test(Misc SettingsSchema)
     target_link_libraries(test_SettingsSchema PRIVATE UiUtils)
     impresario_test(Misc Keymap)
