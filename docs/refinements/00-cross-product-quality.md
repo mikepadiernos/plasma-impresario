@@ -96,14 +96,14 @@ from 87 menu-bar rows to 20 D-Bus methods, with the strongest check for each:
 
 | Depth  | Rows | Meaning                                                   |
 | ------ | ---- | --------------------------------------------------------- |
-| Run    | 84   | A check starts the workflow from this entry point         |
-| Logic  | 37   | A check runs the code behind it, not from the entry point |
+| Run    | 85   | A check starts the workflow from this entry point         |
+| Logic  | 40   | A check runs the code behind it, not from the entry point |
 | State  | 15   | A check verifies only presence, enabled state or shortcut |
-| Manual | 20   | Only one of 14 reproducible manual checks covers it       |
+| Manual | 16   | Only one of 14 reproducible manual checks covers it       |
 
 `test_WorkflowInventory` fails when a menu item, off-menu shortcut action,
 command-line option or D-Bus method has no row, when a row is stale, or when a
-named test slot, desktop scenario or manual check does not exist. The
+named test slot, ctest entry, desktop scenario or manual check does not exist. The
 inventory's [gaps](../workflow-inventory.md#gaps) are the starting list for
 [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143).
 

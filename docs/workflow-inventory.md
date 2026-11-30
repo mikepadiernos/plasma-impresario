@@ -59,8 +59,9 @@ present, enabled, placed or bound to its shortcut · ![Manual][manual] only a
 - **Checks:** `test_Name::slot` is a QtTest slot; slots of `test_Live*` tests
   run against a disposable server
   ([how to run them](e2e-coverage.md#how-to-run)). `scenario:name` is a
-  [desktop scenario](e2e-coverage.md#desktop-scenarios). `manual:Mnn` is a
-  [manual check](#manual-checks) on this page.
+  [desktop scenario](e2e-coverage.md#desktop-scenarios). `ctest:name` is a
+  ctest entry that runs a program, such as the application binary.
+  `manual:Mnn` is a [manual check](#manual-checks) on this page.
 - **Depth** describes the strongest check in the row.
 
 ## Summary
@@ -69,10 +70,10 @@ present, enabled, placed or bound to its shortcut · ![Manual][manual] only a
 | --------------------------- | ---- | ----------- | --------------- | --------------- | ----------------- |
 | Menu bar                    | 87   | 56          | 11              | 13              | 7                 |
 | Shortcuts outside the menus | 18   | 9           | 0               | 2               | 7                 |
-| Command line                | 12   | 0           | 8               | 0               | 4                 |
+| Command line                | 12   | 1           | 11              | 0               | 0                 |
 | D-Bus                       | 20   | 5           | 14              | 0               | 1                 |
 | Other surfaces              | 19   | 14          | 4               | 0               | 1                 |
-| Total                       | 156  | 84          | 37              | 15              | 20                |
+| Total                       | 156  | 85          | 40              | 15              | 16                |
 
 ## Menu bar
 
@@ -217,25 +218,26 @@ reader, the message list or a standalone message window.
 
 ## Command line
 
-The options are parsed in `src/Gui/main.cpp`. When a window of the same profile
-is already running, each request goes to it over the `net.flaska.trojita`
-D-Bus interface, whose methods are tested below. No test runs the parser
-itself; see [gaps](#gaps).
+`UiUtils::CommandLine` defines the options and decides what each launch asks
+for; `test_CommandLine` covers every option, and two ctest entries run the
+application binary with `--version` and with an argument it refuses. When a
+window of the same profile is already running, each request goes to it over
+the `net.flaska.trojita` D-Bus interface, whose methods are tested below.
 
-| Entry point                 | Workflow           | Depth             | Checks                                                                                                                   |
-| --------------------------- | ------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `--version`                 | Help               | ![Manual][manual] | manual:M08                                                                                                               |
-| `--mainwindow`              | Start              | ![Logic][logic]   | test_MainWindowShell::requestsBringTheirWindowForward, manual:M08                                                        |
-| `--profile`                 | Several profiles   | ![Logic][logic]   | test_BackgroundRunning::commandLineCarriesTheProfile, test_MainWindowDensity::densityReachesBothMailboxViews, manual:M08 |
-| `--compose`                 | Compose and send   | ![Logic][logic]   | test_MainWindowShell::requestsBringTheirWindowForward, manual:M08                                                        |
-| `--attach`                  | Attachments        | ![Logic][logic]   | test_LiveImapCompose::filesFromOtherApplications, test_LiveImapCompose::remoteFiles, manual:M08                          |
-| `--message-id`              | Search             | ![Logic][logic]   | test_LiveImapSearch::opensMessagesByMessageId, test_MessageId::parses, manual:M08                                        |
-| `--nextcloud-share`         | Nextcloud          | ![Logic][logic]   | test_MainWindowShell::handedOverShareLinksAreReviewedBeforeTheDraft, manual:M08                                          |
-| `--addressbook`             | Address book       | ![Manual][manual] | manual:M07, manual:M08                                                                                                   |
-| `--log-to-disk`             | Diagnostics        | ![Manual][manual] | manual:M02, manual:M08                                                                                                   |
-| `--background`              | Background running | ![Logic][logic]   | test_MainWindowShell::closingHidesWhenRunningInBackground, test_BackgroundRunning::autostartEntryContents, manual:M08    |
-| `--reset-appearance`        | Appearance         | ![Manual][manual] | manual:M08                                                                                                               |
-| `--no-workspace-appearance` | Appearance         | ![Logic][logic]   | test_Theme::workspaceAppearance, manual:M08                                                                              |
+| Entry point                 | Workflow           | Depth           | Checks                                                                                                                                              |
+| --------------------------- | ------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--version`                 | Help               | ![Run][run]     | ctest:test_CommandLineVersion, test_CommandLine::version                                                                                            |
+| `--mainwindow`              | Start              | ![Logic][logic] | test_CommandLine::windowsOnly, test_MainWindowShell::requestsBringTheirWindowForward, manual:M08                                                    |
+| `--profile`                 | Several profiles   | ![Logic][logic] | test_CommandLine::profile, test_BackgroundRunning::commandLineCarriesTheProfile, manual:M08                                                         |
+| `--compose`                 | Compose and send   | ![Logic][logic] | test_CommandLine::windowsOnly, test_MainWindowShell::requestsBringTheirWindowForward, manual:M08                                                    |
+| `--attach`                  | Attachments        | ![Logic][logic] | test_CommandLine::attachmentsAreAbsolute, test_LiveImapCompose::filesFromOtherApplications, manual:M08                                              |
+| `--message-id`              | Search             | ![Logic][logic] | test_CommandLine::messageIds, test_LiveImapSearch::opensMessagesByMessageId, manual:M08                                                             |
+| `--nextcloud-share`         | Nextcloud          | ![Logic][logic] | test_CommandLine::nextcloudShare, test_MainWindowShell::handedOverShareLinksAreReviewedBeforeTheDraft, manual:M08                                   |
+| `--addressbook`             | Address book       | ![Logic][logic] | test_CommandLine::windowsOnly, manual:M07, manual:M08                                                                                               |
+| `--log-to-disk`             | Diagnostics        | ![Logic][logic] | test_CommandLine::startupSwitches, manual:M02, manual:M08                                                                                           |
+| `--background`              | Background running | ![Logic][logic] | test_CommandLine::background, test_MainWindowShell::closingHidesWhenRunningInBackground, test_BackgroundRunning::autostartEntryContents, manual:M08 |
+| `--reset-appearance`        | Appearance         | ![Logic][logic] | test_CommandLine::startupSwitches, test_Theme::resetKeepsFolderRules, manual:M08                                                                    |
+| `--no-workspace-appearance` | Appearance         | ![Logic][logic] | test_CommandLine::startupSwitches, test_Theme::workspaceAppearance, manual:M08                                                                      |
 
 Positional `mailto:` and `mid:` URLs are listed under
 [other surfaces](#other-surfaces).
@@ -276,27 +278,27 @@ These are not enumerated by the test, because they are created on demand or
 live outside the main window, but the checks they name are still verified to
 exist.
 
-| Entry point                          | Workflow              | Depth             | Checks                                                                                                         |
-| ------------------------------------ | --------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------- |
-| `First start`                        | Account setup         | ![Run][run]       | test_LiveImapCompose::firstStartToReply, scenario:setup                                                        |
-| `mailto: URL`                        | Compose and send      | ![Logic][logic]   | test_Composer_responses::testRFC6068Mailto, test_MainWindowShell::requestsBringTheirWindowForward              |
-| `mid: URL`                           | Search                | ![Logic][logic]   | test_MessageId::parses, test_LiveImapSearch::opensMessagesByMessageId                                          |
-| `Main toolbar`                       | Triage                | ![Run][run]       | test_MainWindowShell::capabilityGateHidesOnlyUnsupportedActions, scenario:reading                              |
-| `Reader action bar`                  | Reading and responses | ![Run][run]       | test_ReaderActionBar::requestsActOnTheMessage, scenario:delete-undo                                            |
-| `Single-key triage and Vim keys`     | Triage                | ![Run][run]       | test_VimMode::singleKeysRunCommands, test_MainWindowTabs::vimKeysSwitchTabsFromTheMessageList                  |
-| `Message list selection keys`        | Selection             | ![Run][run]       | test_MsgListViewSelection::shiftExtendsFromStableAnchor, test_MsgListViewSelection::ctrlMovesAndToggles        |
-| `Sidebar account menu`               | Several accounts      | ![Run][run]       | test_MainWindowShell::sidebarHeaderMenuActsOnItsAccount, test_MainWindowAccounts::oauthAccountsOfferSignIn     |
-| `Saved search folders`               | Saved searches        | ![Run][run]       | test_MainWindowAccounts::savedSearchesCanBeManaged, test_LiveImapSearch::showsSavedSearchesAsVirtualFolders    |
-| `Quick search field and its menu`    | Search and filters    | ![Run][run]       | scenario:search, test_LiveImapSearch::searchesWithQuerySyntax, test_SavedSearch::choosesWhereToSearch          |
-| `Search results panel`               | Search and filters    | ![Run][run]       | test_EmbeddedPanels::searchResultsAreListedAndSorted, test_LiveImapSearch::listsResultsInTheSearchResultsPanel |
-| `Related messages panel menu`        | Embedded panels       | ![Run][run]       | test_LiveImapPanels::panelsFollowLiveMessages                                                                  |
-| `Attachments panel`                  | Attachments           | ![Run][run]       | test_AttachmentPanel::listsAttachmentsAndFollowsLateParts, scenario:reading                                    |
-| `Drag and drop onto the folder tree` | Triage                | ![Manual][manual] | manual:M14                                                                                                     |
-| `Drop onto the composer`             | Attachments           | ![Logic][logic]   | test_Composer_Submission::testBurlSubmissionAttachedWholeMessage, manual:M14                                   |
-| `Tray icon`                          | Desktop integration   | ![Run][run]       | scenario:tray, test_DesktopIntegration::trayToolTip                                                            |
-| `Desktop notifications`              | New mail              | ![Run][run]       | scenario:notifications, test_LiveImapCompose::newMailRulesAndNotifications                                     |
-| `Task manager badge`                 | Desktop integration   | ![Run][run]       | test_MainWindowShell::taskManagerShowsTheUnreadCount, test_DesktopFeedback::badgeSendsOnlyChanges              |
-| `Session end`                        | Desktop integration   | ![Logic][logic]   | test_MainWindowShell::sessionEndSavesUnsentMessages                                                            |
+| Entry point                          | Workflow              | Depth             | Checks                                                                                                                              |
+| ------------------------------------ | --------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `First start`                        | Account setup         | ![Run][run]       | test_LiveImapCompose::firstStartToReply, scenario:setup                                                                             |
+| `mailto: URL`                        | Compose and send      | ![Logic][logic]   | test_CommandLine::mailtoComposes, test_Composer_responses::testRFC6068Mailto, test_MainWindowShell::requestsBringTheirWindowForward |
+| `mid: URL`                           | Search                | ![Logic][logic]   | test_CommandLine::messageIds, test_MessageId::parses, test_LiveImapSearch::opensMessagesByMessageId                                 |
+| `Main toolbar`                       | Triage                | ![Run][run]       | test_MainWindowShell::capabilityGateHidesOnlyUnsupportedActions, scenario:reading                                                   |
+| `Reader action bar`                  | Reading and responses | ![Run][run]       | test_ReaderActionBar::requestsActOnTheMessage, scenario:delete-undo                                                                 |
+| `Single-key triage and Vim keys`     | Triage                | ![Run][run]       | test_VimMode::singleKeysRunCommands, test_MainWindowTabs::vimKeysSwitchTabsFromTheMessageList                                       |
+| `Message list selection keys`        | Selection             | ![Run][run]       | test_MsgListViewSelection::shiftExtendsFromStableAnchor, test_MsgListViewSelection::ctrlMovesAndToggles                             |
+| `Sidebar account menu`               | Several accounts      | ![Run][run]       | test_MainWindowShell::sidebarHeaderMenuActsOnItsAccount, test_MainWindowAccounts::oauthAccountsOfferSignIn                          |
+| `Saved search folders`               | Saved searches        | ![Run][run]       | test_MainWindowAccounts::savedSearchesCanBeManaged, test_LiveImapSearch::showsSavedSearchesAsVirtualFolders                         |
+| `Quick search field and its menu`    | Search and filters    | ![Run][run]       | scenario:search, test_LiveImapSearch::searchesWithQuerySyntax, test_SavedSearch::choosesWhereToSearch                               |
+| `Search results panel`               | Search and filters    | ![Run][run]       | test_EmbeddedPanels::searchResultsAreListedAndSorted, test_LiveImapSearch::listsResultsInTheSearchResultsPanel                      |
+| `Related messages panel menu`        | Embedded panels       | ![Run][run]       | test_LiveImapPanels::panelsFollowLiveMessages                                                                                       |
+| `Attachments panel`                  | Attachments           | ![Run][run]       | test_AttachmentPanel::listsAttachmentsAndFollowsLateParts, scenario:reading                                                         |
+| `Drag and drop onto the folder tree` | Triage                | ![Manual][manual] | manual:M14                                                                                                                          |
+| `Drop onto the composer`             | Attachments           | ![Logic][logic]   | test_Composer_Submission::testBurlSubmissionAttachedWholeMessage, manual:M14                                                        |
+| `Tray icon`                          | Desktop integration   | ![Run][run]       | scenario:tray, test_DesktopIntegration::trayToolTip                                                                                 |
+| `Desktop notifications`              | New mail              | ![Run][run]       | scenario:notifications, test_LiveImapCompose::newMailRulesAndNotifications                                                          |
+| `Task manager badge`                 | Desktop integration   | ![Run][run]       | test_MainWindowShell::taskManagerShowsTheUnreadCount, test_DesktopFeedback::badgeSendsOnlyChanges                                   |
+| `Session end`                        | Desktop integration   | ![Logic][logic]   | test_MainWindowShell::sessionEndSavesUnsentMessages                                                                                 |
 
 ## Manual checks
 
@@ -418,20 +420,18 @@ Entry points without a ![Run][run] check, in the order they are planned to be
 closed in
 [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143):
 
-1. **Command-line parser:** no test runs `main.cpp`'s option handling; the
-   requests are tested only from the D-Bus bridge onwards.
-2. **Responses:** Reply to All, Reply to Mailing List, Reply by Guess, Edit
+1. **Responses:** Reply to All, Reply to Mailing List, Reply by Guess, Edit
    Draft and Resend are not started from the window by any test; their
    recipient logic is tested in `test_Composer_responses`.
-3. **Reader extras:** Save Message, View Source, View Headers, the standalone
+2. **Reader extras:** Save Message, View Source, View Headers, the standalone
    message window and the one-at-a-time back action have no automated check.
-4. **Navigation keys:** next and previous message, unread, the go-to-folder
+3. **Navigation keys:** next and previous message, unread, the go-to-folder
    items, quick-search focus and Copy to Folder are checked only for their
    shortcuts and enabled state.
-5. **Drag and drop:** dropping a message on the composer is tested through
+4. **Drag and drop:** dropping a message on the composer is tested through
    the composer's model, but no test drags onto the folder tree or drops a
    file from another application.
-6. **Tags, network access, debugging, menu bar and toolbar toggles,
+5. **Tags, network access, debugging, menu bar and toolbar toggles,
    subscribed folders and tabs:** manual checks only.
 
 [badge-issue]: https://img.shields.io/badge/%23144-Review-2f81f7
