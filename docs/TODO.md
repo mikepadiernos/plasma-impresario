@@ -556,7 +556,8 @@ section keeps only what blocks them.
 > Expect three offscreen failures until bugs
 > [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
 > [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) are
-> fixed; details are in [bugs](BUGS.md#open-issues). The intermittent live
+> fixed, plus an intermittent `test_SearchIndex` failure under parallel runs,
+> [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559); details are in [bugs](BUGS.md#open-issues). The intermittent live
 > check,
 > [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542), was
 > fixed in [PR #544](https://github.com/mikepadiernos/plasma-impresario/pull/544).
@@ -572,8 +573,10 @@ section keeps only what blocks them.
   - A git worktree's `.git` file points at the main checkout, so also mount
     the main checkout's `.git` directory read-only at its own absolute path,
     or the version step cannot run `git`.
+- ![Done][done] **Filed, 2026-11-30:** the parallel-load failure of
+  `test_SearchIndex` became #559, on the board in ![Backlog][backlog].
 - ![Planned][planned] **How to resume:** remove the warning once #539 to #541
-  are fixed. Keep the pitfalls while they still apply, or move them to
+  and #559 are fixed. Keep the pitfalls while they still apply, or move them to
   [building outside Plasma](../CONTRIBUTING.md#building-outside-plasma).
 
 ### Refactor Phase 6 real-session remainder

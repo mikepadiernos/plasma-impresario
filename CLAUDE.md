@@ -35,7 +35,7 @@ Canonical shared contract: `~/Library/.projects/.personal/CLAUDE.md`.
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
-cmake --build build --target clang-format   # format all C++ sources
+clang-format -i --style=file:tools/release/clang-format FILE...   # format changed C++ sources
 ./build/plasma-impresario
 ```
 
