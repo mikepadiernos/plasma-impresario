@@ -87,7 +87,7 @@ bool UpdateFlagsOfAllMessagesTask::handleStateHelper(const Imap::Responses::Stat
                     newFlags << flags;
                     message->setFlags(list, model->normalizeFlags(newFlags));
                     model->cache()->setMsgFlags(mailbox->mailbox(), message->uid(), newFlags);
-                    QModelIndex messageIndex = model->createIndex(message->m_offset, 0, message);
+                    QModelIndex messageIndex = model->createIndex(message->row(), 0, message);
 
                     // emitting dataChanged() separately for each message in the mailbox:
                     // Trojita model assmues that dataChanged is emitted individually
