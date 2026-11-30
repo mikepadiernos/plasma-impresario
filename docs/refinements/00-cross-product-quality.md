@@ -96,10 +96,10 @@ from 87 menu-bar rows to 20 D-Bus methods, with the strongest check for each:
 
 | Depth  | Rows | Meaning                                                   |
 | ------ | ---- | --------------------------------------------------------- |
-| Run    | 85   | A check starts the workflow from this entry point         |
-| Logic  | 40   | A check runs the code behind it, not from the entry point |
-| State  | 15   | A check verifies only presence, enabled state or shortcut |
-| Manual | 16   | Only one of 14 reproducible manual checks covers it       |
+| Run    | 104  | A check starts the workflow from this entry point         |
+| Logic  | 37   | A check runs the code behind it, not from the entry point |
+| State  | 8    | A check verifies only presence, enabled state or shortcut |
+| Manual | 7    | Only one of 14 reproducible manual checks covers it       |
 
 `test_WorkflowInventory` fails when a menu item, off-menu shortcut action,
 command-line option or D-Bus method has no row, when a row is stale, or when a

@@ -51,6 +51,7 @@ flowchart TD
 - [Live test slots](#live-test-slots)
   - [First start to a reply](#first-start-to-a-reply)
   - [New mail, rules and notifications](#new-mail-rules-and-notifications)
+  - [Responses, reader extras and navigation](#responses-reader-extras-and-navigation)
 - [Desktop scenarios](#desktop-scenarios)
   - [Scenarios](#scenarios)
   - [Running the scenarios](#running-the-scenarios)
@@ -64,7 +65,7 @@ flowchart TD
 | Workflow                                  | Coverage                      | Live slots                                                                                                                                                                                                                                                           | Offscreen tests                                                                                                                                                                                  |
 | ----------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | First start: account setup to a reply     | ![Live][live]                 | `test_LiveImapCompose::firstStartToReply`                                                                                                                                                                                                                            | `test_AccountSettingsDialog`, `test_AddAccountDialog`, `test_SettingsDialog`                                                                                                                     |
-| Reading, triage and responses             | ![Live][live]                 | `test_LiveImapCompose::readingFlowToResponses`, `test_LiveImapOperations::destructiveActions`                                                                                                                                                                        | `test_ReaderActionBar`, `test_DestructiveActions`, `test_Imap_CopyAndFlagOperations`                                                                                                             |
+| Reading, triage and responses             | ![Live][live]                 | `test_LiveImapCompose::readingFlowToResponses`, `responsesFromTheWindow`, `readerExtrasAndNavigation`; `test_LiveImapOperations::destructiveActions`                                                                                                                 | `test_ReaderActionBar`, `test_DestructiveActions`, `test_Imap_CopyAndFlagOperations`                                                                                                             |
 | Compose and send                          | ![Live][live]                 | `test_LiveImapCompose::composeSendAndRecover`, `bccAndHeaderSafety`                                                                                                                                                                                                  | `test_Composer_Submission`, `test_Composer_HeaderSafety`, `test_SmtpClient`                                                                                                                      |
 | Attachments                               | ![Live][live]                 | `test_LiveImapCompose::readingFlowToResponses`, `filesFromOtherApplications`, `remoteFiles`; `test_LiveImapPanels::panelsFollowLiveMessages`                                                                                                                         | `test_Composer_AttachmentRequests`, `test_AttachmentPanel`, `test_AttachmentCollector`                                                                                                           |
 | Search                                    | ![Live][live]                 | The 11 slots of `test_LiveImapSearch`                                                                                                                                                                                                                                | `test_SearchQuery`, `test_SearchIndex`, `test_SearchResultsModel` and related                                                                                                                    |
@@ -87,7 +88,7 @@ flowchart TD
 | ------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `test_LiveImap`           | None; set `PLASMA_TEST_IMAPS_PORT`            | `authenticationFailureAndRecovery`; see [live verification](TODO.md#live-verification-environment)                                                                                                                                                                                                                                                                                |
 | `test_LiveImapAccounts`   | `tools/dev-container/live-imap-accounts.sh`   | `accountsConnectAndSwitchIndependently`, `newProfilesKeepPasswordsOutOfSettings`, `sleepClosesTheConnectionAndWakingReconnects`, `repliesSendFromTheMessagesAccount`                                                                                                                                                                                                              |
-| `test_LiveImapCompose`    | `tools/dev-container/live-imap-compose.sh`    | `readingFlowToResponses`, `composeSendAndRecover`, `bccAndHeaderSafety`, `filesFromOtherApplications`, `remoteFiles`, `firstStartToReply`, `newMailRulesAndNotifications`                                                                                                                                                                                                         |
+| `test_LiveImapCompose`    | `tools/dev-container/live-imap-compose.sh`    | `readingFlowToResponses`, `composeSendAndRecover`, `bccAndHeaderSafety`, `filesFromOtherApplications`, `remoteFiles`, `firstStartToReply`, `newMailRulesAndNotifications`, `responsesFromTheWindow`, `readerExtrasAndNavigation`                                                                                                                                                  |
 | `test_LiveImapOperations` | `tools/dev-container/live-imap-operations.sh` | `destructiveActions`: Expunge, Empty Trash, Empty Junk and Rename Folder                                                                                                                                                                                                                                                                                                          |
 | `test_LiveImapPanels`     | `tools/dev-container/live-imap-panels.sh`     | `panelsFollowLiveMessages`                                                                                                                                                                                                                                                                                                                                                        |
 | `test_LiveImapSearch`     | `tools/dev-container/live-imap-search.sh`     | `searchesAcrossFoldersAndAccounts`, `stopsSlowSearchesAndRetriesFailedPlaces`, `explainsSearchesTheServerCannotRun`, `searchesWithQuerySyntax`, `searchesIndexedMailOffline`, `continuesIndexedSearchOnServer`, `opensMessagesByMessageId`, `showsMailingLists`, `clearsSearchAndFiltersInOneStep`, `showsSavedSearchesAsVirtualFolders`, `listsResultsInTheSearchResultsPanel`   |
@@ -121,6 +122,26 @@ Maildir while the window runs:
 
 The recording notifier then receives one notification for the two messages
 left in the INBOX. The archived invoice is not announced.
+
+### Responses, reader extras and navigation
+
+`responsesFromTheWindow` starts each response from the window's actions and
+sends it through the sendmail stand-in:
+
+- **Reply to All** keeps every address, and **Reply by Guess** replies to all
+  but the user, or to the list on a message with a `List-Post` header.
+- **Reply to Mailing List** goes to the `List-Post` address only.
+- **Edit Draft…** reopens a draft file chosen in the file dialog and removes it
+  once sent.
+- **Resend…** passes the message on unchanged with `Resent-` headers.
+
+`readerExtrasAndNavigation` opens the source, headers and standalone window of
+a message, saves it as a file, and moves through the list with the next,
+previous and unread actions. It checks the read state on the server after
+**Mark as Read and Go to Next Unread** and **Mark as Unread**, copies and moves
+messages through the folder pickers, goes to another folder and back to the
+INBOX, focuses the quick search, and steps back through the one-at-a-time
+layout.
 
 ## Desktop scenarios
 
