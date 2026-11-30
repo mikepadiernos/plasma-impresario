@@ -10,7 +10,7 @@ layers at which it can be set, when a change is applied and whether it waits
 for a restart or a reconnection. The settings dialog's groups give the order.
 Written for
 [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553) of
-[M13.08](ROADMAP.md#m13-interface-refinements); the move of the older profile
+[M13.08](ROADMAP.md#m13-refinements); the move of the older profile
 preferences to KConfig is
 [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554).
 
@@ -23,7 +23,7 @@ preferences to KConfig is
 >
 > The tables follow the code, not the other way round. Defaults, keys, scopes,
 > apply modes and activations come from `src/UiUtils/SettingsSchema.cpp`, and
-> the Theme rows from the option list in `src/UiUtils/Theme.cpp`.
+> the Themes rows from the option list in `src/UiUtils/Theme.cpp`.
 > `test_SettingsReference` reads this page and fails when a row is missing or
 > differs from the code, so change both together.
 
@@ -35,7 +35,7 @@ preferences to KConfig is
 - [General](#general)
 - [Accounts](#accounts)
 - [Appearance](#appearance)
-- [Theme](#theme)
+- [Themes](#themes)
 - [Reading](#reading)
 - [Composition](#composition)
 - [Privacy](#privacy)
@@ -143,7 +143,7 @@ above the reader), `wide` (side by side) or `one-at-time`, and with the
 subscribed-folders filter is set only from the View menu. Favorite tags, on the
 same page, are kept in the profile file and saved with the dialog.
 
-## Theme
+## Themes
 
 | Setting                            | Key                                  | Scope       | Stored in | Default                                                              | Applies               | Takes effect |
 | ---------------------------------- | ------------------------------------ | ----------- | --------- | -------------------------------------------------------------------- | --------------------- | ------------ |
@@ -313,7 +313,7 @@ theme profile) are a list in `[Workspaces]`, saved with the dialog.
 | Use Vim-style keys                     | `Keyboard/VimMode`            | Application | KConfig   | `false` | On Save | At once      |
 | Wait for the next key (ms)             | `Keyboard/VimTimeout`         | Application | KConfig   | `1000`  | On Save | At once      |
 | Show which keys can follow             | `Keyboard/VimHints`           | Application | KConfig   | `true`  | On Save | At once      |
-| Show hints after (ms)                  | `Keyboard/VimHintDelay`       | Application | KConfig   | `400`   | On Save | At once      |
+| Show hints after (ms)                  | `Keyboard/VimHintDelay`       | Application | KConfig   | `500`   | On Save | At once      |
 | Follow changes to a shared keymap file | `Keyboard/FollowSharedKeymap` | Application | KConfig   | `false` | On Save | At once      |
 
 Bindings are in `[Keymap]`, with the ones replaced by the last import in

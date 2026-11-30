@@ -3900,7 +3900,7 @@ QMenu *MainWindow::folderColorMenu(const QModelIndex &mailbox) {
   remove->setObjectName(QStringLiteral("folderColorRemove"));
   remove->setToolTip(
       i18nc("@info:tooltip",
-            "Folder colour rules from the Theme settings can still colour it"));
+            "Folder colour rules from the Themes settings can still colour it"));
   remove->setEnabled(own.isValid());
   connect(remove, &QAction::triggered, this, [store]() { store(QColor()); });
   return m_folderColorMenu;

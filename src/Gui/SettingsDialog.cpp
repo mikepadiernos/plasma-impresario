@@ -189,7 +189,7 @@ void SettingsDialog::addApplicationGroups()
             QStringLiteral("system-users")},
         {new AppearanceGroup(favoriteTags, context, this), i18nc("@title:group of settings", "Appearance"),
             QStringLiteral("preferences-desktop-theme-global")},
-        {new ThemeGroup(context, this), i18nc("@title:group of settings", "Theme"),
+        {new ThemeGroup(context, this), i18nc("@title:group of settings", "Themes"),
             QStringLiteral("preferences-desktop-color")},
         {new ReadingGroup(general, context, this), i18nc("@title:group of settings", "Reading"),
             QStringLiteral("mail-read")},

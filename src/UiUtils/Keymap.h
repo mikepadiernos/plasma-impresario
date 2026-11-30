@@ -137,7 +137,7 @@ commands. Unknown commands and fields are ignored when reading, so that newer pr
 struct Profile {
     bool vimMode = false;
     bool hints = true;
-    int hintDelay = 400;
+    int hintDelay = 500;
     int timeout = 1000;
     /** Bindings of shared commands only */
     Bindings bindings;

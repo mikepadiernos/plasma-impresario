@@ -106,7 +106,7 @@ QList<Definition> makeDefinitions()
         {QStringLiteral("Keyboard/VimMode"), Group::Keyboard, app, false, Feature::None, {}},
         {QStringLiteral("Keyboard/VimTimeout"), Group::Keyboard, app, 1000, Feature::None, {}},
         {QStringLiteral("Keyboard/VimHints"), Group::Keyboard, app, true, Feature::None, {}},
-        {QStringLiteral("Keyboard/VimHintDelay"), Group::Keyboard, app, 400, Feature::None, {}},
+        {QStringLiteral("Keyboard/VimHintDelay"), Group::Keyboard, app, 500, Feature::None, {}},
         {QStringLiteral("Keyboard/FollowSharedKeymap"), Group::Keyboard, app, false, Feature::None, {}},
     };
 }
