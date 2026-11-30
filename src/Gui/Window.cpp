@@ -8793,17 +8793,33 @@ void MainWindow::trackMove(const QModelIndexList &messages,
             }
             m_notificationBar->showInfo(forAccountOf(model, text), {action});
           });
+  QPointer<Imap::Mailbox::CopyMoveMessagesTask> moveTask =
+      qobject_cast<Imap::Mailbox::CopyMoveMessagesTask *>(task);
   connect(
       task, &Imap::Mailbox::ImapTask::failed, this,
-      [this, model, source, target, count, kind, refs, retryKey,
-       busy](const QString &message) {
+      [this, model, source, target, count, kind, refs, retryKey, busy,
+       moveTask](const QString &message) {
+        // Moving again would copy the messages a second time
+        const bool copied = moveTask && moveTask->copiedWithoutRemoving();
         recordFailedOperation(
             model, retryKey, withoutEllipsis(busy), message,
-            [this, model, source, target, kind, refs](const QString &key) {
+            [this, model, source, target, kind, refs, busy,
+             copied](const QString &key) {
               const QModelIndexList again = resolveMessageRefs(model, refs);
               if (again.isEmpty())
                 return false;
-              trackMove(again, source, target, kind, key);
+              if (!copied) {
+                trackMove(again, source, target, kind, key);
+                return true;
+              }
+              trackFlagChange(
+                  again,
+                  [](Imap::Mailbox::Model *current,
+                     const QModelIndexList &originals) {
+                    return current->deleteMessagesPermanently(originals);
+                  },
+                  busy, QString(),
+                  [](const QString &error) { return error; }, key);
               return true;
             });
         if (!showsModel(model))
