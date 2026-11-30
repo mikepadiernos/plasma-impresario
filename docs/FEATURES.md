@@ -181,6 +181,7 @@ the shell and panels in detail.
 | -------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------- |
 | The **Unified Inbox** lists the INBOX of every chosen account and acts on each message's own account                                   | M03   | ![Verified][verified]         |
 | The Unified Inbox and search results keep local **Group By**, including Sender and Subject; server threading stays with single folders | M12+  | ![Offscreen tests][offscreen] |
+| **Unified Spam** lists the Junk or Spam folder of every chosen account in the same way, beside the Unified Inbox                       | M12+  | ![Offscreen tests][offscreen] |
 | Archive, Move and Copy to recent folders, mark read, unread and flagged, from the menu, toolbar and keyboard                           | M03   | ![Offscreen tests][offscreen] |
 | Unread, Flagged and With Attachments filters, **Group By**, relevance sorting and a view remembered per folder                         | M03   | ![Verified][verified]         |
 | Select All, Thread, Similar and Invert, keyboard selection, and batch progress and errors in a notification bar                        | M03   | ![Offscreen tests][offscreen] |
@@ -189,8 +190,9 @@ the shell and panels in detail.
 | Move to Trash with **Undo**, Delete Permanently, Empty Trash and Junk, and Rename Folder, with confirmations                           | M03   | ![Verified][verified]         |
 
 The Unified Inbox is also under **View › Unified Inbox**
-(<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd>); actions that only make sense
-in one folder are disabled there. The grouping fix is
+(<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd>) and Unified Spam under
+**View › Unified Spam**; **View › Unified Accounts** chooses the accounts both
+include. Actions that only make sense in one folder are disabled there. The grouping fix is
 [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532)
 ([PR #535](https://github.com/mikepadiernos/plasma-impresario/pull/535)).
 `test_LiveImapAccounts` and `test_LiveImapPanels` exercise the Unified Inbox,
@@ -533,7 +535,7 @@ attachments in those drafts) ·
 | Toolbar buttons with a menu show an accent corner marker; the tray can use a symbolic icon                                                                              | M09   | ![Offscreen tests][offscreen]             |
 | Project code uses Plasma Impresario names; `PLASMA_IMPRESARIO_PROFILE` chooses the profile                                                                              | M09   | ![Offscreen tests][offscreen]             |
 | High-contrast schemes suspend effects; layouts stay readable from 800x600 to 2560x1440, with large text and at 200%                                                     | M09   | ![Offscreen tests][offscreen]             |
-| Accessible names, keyboard-only workflows, localization and scaled displays pass an [audit](accessibility.md)                                                      | M11   | ![Offscreen tests][offscreen]             |
+| Accessible names, keyboard-only workflows, localization and scaled displays pass an [audit](accessibility.md)                                                           | M11   | ![Offscreen tests][offscreen]             |
 
 > [!WARNING]
 >
@@ -580,15 +582,15 @@ attachments in those drafts) ·
 
 ## Nextcloud
 
-| What works                                                                                                                                                                        | Since | Status                                    |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------- |
-| **Settings › Integrations › Nextcloud › Connect…** signs in through the browser or with an app password kept in encrypted storage; **Disconnect** revokes it                      | M12   | ![Verified][verified]                     |
-| Folders and files are browsed without blocking mail, showing whether each folder is shared and writable                                                                           | M12   | ![Verified][verified]                     |
-| **Mailbox › Browse Nextcloud…** browses the files of your Nextcloud accounts from the main window, or connects one                                                                | M12   | ![Needs verification][needs-verification] |
-| The composer's **From Nextcloud…** attaches files or, with **Insert Links**, inserts their existing public links                                                                  | M12   | ![Verified][verified]                     |
-| The attachment panel's **Save to Nextcloud…** saves to a writable folder and never replaces a file; a second copy gets a numbered name                                            | M12   | ![Verified][verified]                     |
-| Transfers show their progress in the activity log; a failed upload offers **Retry**, and each kind of failure has its own message                                                 | M12   | ![Verified][verified]                     |
-| **Send Nextcloud Links?** lists every public link in a message with its password and expiry, or says it is not one of your shares                                                 | M12   | ![Verified][verified]                     |
+| What works                                                                                                                                                                   | Since | Status                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------- |
+| **Settings › Integrations › Nextcloud › Connect…** signs in through the browser or with an app password kept in encrypted storage; **Disconnect** revokes it                 | M12   | ![Verified][verified]                     |
+| Folders and files are browsed without blocking mail, showing whether each folder is shared and writable                                                                      | M12   | ![Verified][verified]                     |
+| **Mailbox › Browse Nextcloud…** browses the files of your Nextcloud accounts from the main window, or connects one                                                           | M12   | ![Needs verification][needs-verification] |
+| The composer's **From Nextcloud…** attaches files or, with **Insert Links**, inserts their existing public links                                                             | M12   | ![Verified][verified]                     |
+| The attachment panel's **Save to Nextcloud…** saves to a writable folder and never replaces a file; a second copy gets a numbered name                                       | M12   | ![Verified][verified]                     |
+| Transfers show their progress in the activity log; a failed upload offers **Retry**, and each kind of failure has its own message                                            | M12   | ![Verified][verified]                     |
+| **Send Nextcloud Links?** lists every public link in a message with its password and expiry, or says it is not one of your shares                                            | M12   | ![Verified][verified]                     |
 | KDE Online Accounts Nextcloud accounts are listed, and a link handed over by [Plasma Opus](integrations/plasma-opus.md) with `--nextcloud-share` is reviewed before drafting | M12   | ![Offscreen tests][offscreen]             |
 
 A live test runs every workflow against a disposable Nextcloud server,
@@ -605,13 +607,13 @@ QtKeychain as the password plugin.
 
 ## Reliability and release quality
 
-| What works                                                                                                                                               | Since | Status                                    |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------- |
-| Retries with a growing delay, offline handling, expired sign-ins and server errors recover without silently losing messages                              | M10   | ![Verified][verified]                     |
-| Folder and unread counts stay consistent across accounts and concurrent changes                                                                          | M10   | ![Verified][verified]                     |
-| The last 30 days of headers load first; older headers follow in small batches that wait for your actions and the outbox                                  | M10   | ![Verified][verified]                     |
-| Background loading fetches at most 5,000 headers from the server per sync; cached headers do not count, and a missing header is fetched again once       | M12+  | ![Offscreen tests][offscreen]             |
-| The offline search index follows CONDSTORE and QRESYNC updates and rebuilds after UIDVALIDITY changes or corruption                                      | M10   | ![Offscreen tests][offscreen]             |
+| What works                                                                                                                                          | Since | Status                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------- |
+| Retries with a growing delay, offline handling, expired sign-ins and server errors recover without silently losing messages                         | M10   | ![Verified][verified]                     |
+| Folder and unread counts stay consistent across accounts and concurrent changes                                                                     | M10   | ![Verified][verified]                     |
+| The last 30 days of headers load first; older headers follow in small batches that wait for your actions and the outbox                             | M10   | ![Verified][verified]                     |
+| Background loading fetches at most 5,000 headers from the server per sync; cached headers do not count, and a missing header is fetched again once  | M12+  | ![Offscreen tests][offscreen]             |
+| The offline search index follows CONDSTORE and QRESYNC updates and rebuilds after UIDVALIDITY changes or corruption                                 | M10   | ![Offscreen tests][offscreen]             |
 | Large folders, long threads, bulk actions and attachments are measured against [workload budgets](performance.md#budgets)                           | M10   | ![Verified][verified]                     |
 | The test suite and live scripts run clean under [AddressSanitizer and UndefinedBehaviorSanitizer](sanitizers.md)                                    | M10   | ![Verified][verified]                     |
 | Every core workflow, from account setup to reply, compose, search, rules and recovery, maps to a [test](e2e-coverage.md)                            | M11   | ![Verified][verified]                     |

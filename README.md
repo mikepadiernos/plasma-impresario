@@ -67,7 +67,7 @@ verified and its limits.
 | [Trojitá foundation](docs/FEATURES.md#trojitá-foundation)                                | IMAP sync, offline modes, caching, threading, HTML reading and composing, ported to Qt 6 and KF6            |
 | [Accounts and providers](docs/FEATURES.md#accounts-and-providers)                        | Several IMAP, POP3 and JMAP accounts in one window, identities, Google and Microsoft OAuth, autodiscovery   |
 | [Shell and navigation](docs/FEATURES.md#shell-and-navigation)                            | Left, main and right columns, Compact, Wide and One At a Time layouts, movable panels and shareable keymaps |
-| [Mail operations and triage](docs/FEATURES.md#mail-operations-and-triage)                | Unified Inbox, archive, move, flag, filters, Group By, batch selection and undoable trash                   |
+| [Mail operations and triage](docs/FEATURES.md#mail-operations-and-triage)                | Unified Inbox and Spam, archive, move, flag, filters, Group By, batch selection and undoable trash          |
 | [Reading and conversations](docs/FEATURES.md#reading-and-conversations)                  | A reader action bar, conversation steps, link and remote-content warnings, signature results                |
 | [Composing and sending](docs/FEATURES.md#composing-and-sending)                          | Replies from the right account, a persistent outbox that never sends twice, crash-safe drafts               |
 | [Searching and saved searches](docs/FEATURES.md#searching-and-saved-searches)            | Quick search across folders and accounts, saved searches, an opt-in offline index with facets and snippets  |
