@@ -123,6 +123,10 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 `BUILD_TESTING` and `WITH_WEBENGINE` default to `ON`. For an installed build and
 its options, see the [installation guide](docs/INSTALL.md).
 
+When you add a ctest entry, add it to one refinement area's `ctest -R` command
+in the [acceptance map](docs/refinements/acceptance.md); `test_AcceptanceMap`
+fails while an entry belongs to no area or to several.
+
 Format the C++ files you change with the project style, which the
 [release gate](docs/release-gate.md) checks. There is no CMake target for it;
 run `clang-format` directly:

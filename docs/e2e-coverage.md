@@ -16,7 +16,8 @@ tests that cover the same code without a server. The
 the installed application from outside. Recorded on 2026-11-28.
 The [workflow inventory](workflow-inventory.md) goes one level down, to each
 menu item, shortcut, command-line option and D-Bus method that starts a
-workflow.
+workflow, and the [acceptance map](refinements/acceptance.md) groups every test
+by refinement area with its latest result.
 
 ![Issues #133, #134 and #380: Merged](https://img.shields.io/badge/%23133_%23134_%23380-Merged-8250df)
 ![Desktop scenarios: 9 of 9 pass](https://img.shields.io/badge/Desktop_scenarios-9%2F9_pass-1a7f37)

@@ -81,6 +81,7 @@ flowchart TD
 | [Accessibility audit](accessibility.md)        | The M11 accessible-name, keyboard, scaling and localization checks     |
 | [End-to-end coverage](e2e-coverage.md)         | The M11 map of user workflows to the live and offscreen tests          |
 | [Workflow inventory](workflow-inventory.md)    | The M13 list of every entry point and the check that covers it         |
+| [Acceptance map](refinements/acceptance.md)    | The M13 tests, live checks and latest result of each refinement area   |
 | [Release gate](release-gate.md)                | The M11 release checks, how to run them and the latest result          |
 | [Release readiness](RELEASE.md)                | Release criteria, the release decision, known issues and caveat triage |
 
@@ -125,7 +126,7 @@ flowchart TD
 
 | Guide                                                                        | What it covers                                                    |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| ![Backlog][backlog] [Refinement plans](refinements/README.md)                | Release-quality review areas and acceptance criteria for M13      |
+| ![Development][development] [Refinement plans](refinements/README.md)        | Release-quality review areas and acceptance criteria for M13      |
 | ![Planned][planned] [Menu specifications](refinements/menus/README.md)       | Proposed application and context menus, mapped to today's actions |
 | ![Planned][planned] [Toolbar specifications](refinements/toolbars/README.md) | Proposed toolbars, mapped to today's actions                      |
 | [Backend parity](parity/backend.md)                                          | Current IMAP, sync and account behavior against parity targets    |

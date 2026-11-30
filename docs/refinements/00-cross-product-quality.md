@@ -12,12 +12,13 @@ owns the item list and the
 statuses are as of 2026-11-30.
 
 Legend: ![Backlog][backlog] on the project board, not started ·
-![Development][development] being worked on · ![Review][review] implemented,
-awaiting the next item
+![Defined][defined] planned for this subsection · ![Development][development]
+being worked on · ![Review][review] implemented, awaiting the next item ·
+![Completed][completed] finished and closed
 
-| Roadmap subsection                                             | Parent issue                                                        | Board                       | Items           |
-| -------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | --------------- |
-| [M13.01: Cross-product quality](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | 13, 1 in review |
+| Roadmap subsection                                             | Parent issue                                                        | Board                       | Items                        |
+| -------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ---------------------------- |
+| [M13.01: Cross-product quality](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | 13, 1 completed, 1 in review |
 
 ## Goal
 
@@ -40,7 +41,8 @@ results rather than with build and smoke-test success.
 ## Current baseline
 
 M13.01 started on 2026-11-30; [results](#results) are recorded below as
-each item is finished. The quality tooling it builds on:
+each item is finished, and the [acceptance map](acceptance.md) holds the latest
+test results of every refinement area. The quality tooling it builds on:
 
 - **Tests:** the QtTest suites run offscreen through `ctest` with
   `QT_QPA_PLATFORM=offscreen`. Opt-in live IMAP tests run against a disposable
@@ -64,27 +66,28 @@ Nothing has been checked in a real Plasma session; that is
 
 ## Refinements
 
-Every issue below is open. A dash marks a refinement recorded only in this
-plan, not on the roadmap.
+Every issue below is open except
+[#144](https://github.com/mikepadiernos/plasma-impresario/issues/144). A dash
+marks a refinement recorded only in this plan, not on the roadmap.
 
-| Refinement                                                                                                                                                                                   | Issue                                                                 | Board               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------- |
-| Review end-to-end mail and available productivity workflows and prioritize remaining friction                                                                                                | [#16](https://github.com/mikepadiernos/plasma-impresario/issues/16)   | ![Backlog][backlog] |
-| Refine cross-feature usability, accessibility, keyboard navigation, and visual consistency                                                                                                   | [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)   | ![Backlog][backlog] |
-| Tune performance, reliability, and resource usage across realistic workloads                                                                                                                 | [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)   | ![Backlog][backlog] |
-| Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together                                                                                           | [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)   | ![Backlog][backlog] |
-| Resolve refinement findings and document remaining limitations and acceptance results                                                                                                        | [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)   | ![Backlog][backlog] |
-| Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity                                                                              | [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142) | ![Backlog][backlog] |
-| Record reproducible acceptance results and regression coverage for each refinement area                                                                                                      | [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143) | ![Backlog][backlog] |
-| Inventory implemented workflows and map their entry points to automated or reproducible manual checks                                                                                        | [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144) | ![Review][review]   |
-| Benchmark cold and warm startup, first interactive window, and settings readiness; record the environment and compare improvements against the baseline                                      | [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) | ![Backlog][backlog] |
-| Exercise successful operations, cancellation, partial failure, recovery, and persistence with isolated test data and synthetic credentials                                                   | [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) | ![Backlog][backlog] |
-| Review accessibility, translations, display scaling, optional dependencies, and representative desktop configurations; record environments not tested                                        | [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) | ![Backlog][backlog] |
-| Run suitable static analysis and dependency checks and document security findings and residual risks without claiming testing proves security                                                | [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) | ![Backlog][backlog] |
-| Use C++ Core Guidelines and KDE/Qt conventions for findings; evaluate open static analyzers and PVS-Studio only where licensing and host support allow, and report every analyzer limitation | [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483) | ![Backlog][backlog] |
-| Establish reproducible formatting, warning, test coverage, and dynamic-analysis commands                                                                                                     | —                                                                     | —                   |
-| Use AddressSanitizer and UndefinedBehaviorSanitizer for supported desktop configurations                                                                                                     | —                                                                     | —                   |
-| Use ThreadSanitizer for targeted concurrency investigations where practical                                                                                                                  | —                                                                     | —                   |
+| Refinement                                                                                                                                                                                   | Issue                                                                 | Board                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------- |
+| Review end-to-end mail and available productivity workflows and prioritize remaining friction                                                                                                | [#16](https://github.com/mikepadiernos/plasma-impresario/issues/16)   | ![Backlog][backlog]     |
+| Refine cross-feature usability, accessibility, keyboard navigation, and visual consistency                                                                                                   | [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)   | ![Backlog][backlog]     |
+| Tune performance, reliability, and resource usage across realistic workloads                                                                                                                 | [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)   | ![Backlog][backlog]     |
+| Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together                                                                                           | [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)   | ![Backlog][backlog]     |
+| Resolve refinement findings and document remaining limitations and acceptance results                                                                                                        | [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)   | ![Backlog][backlog]     |
+| Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity                                                                              | [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142) | ![Backlog][backlog]     |
+| Record reproducible acceptance results and regression coverage for each refinement area                                                                                                      | [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143) | ![Review][review]       |
+| Inventory implemented workflows and map their entry points to automated or reproducible manual checks                                                                                        | [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144) | ![Completed][completed] |
+| Benchmark cold and warm startup, first interactive window, and settings readiness; record the environment and compare improvements against the baseline                                      | [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) | ![Backlog][backlog]     |
+| Exercise successful operations, cancellation, partial failure, recovery, and persistence with isolated test data and synthetic credentials                                                   | [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) | ![Backlog][backlog]     |
+| Review accessibility, translations, display scaling, optional dependencies, and representative desktop configurations; record environments not tested                                        | [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) | ![Backlog][backlog]     |
+| Run suitable static analysis and dependency checks and document security findings and residual risks without claiming testing proves security                                                | [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) | ![Backlog][backlog]     |
+| Use C++ Core Guidelines and KDE/Qt conventions for findings; evaluate open static analyzers and PVS-Studio only where licensing and host support allow, and report every analyzer limitation | [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483) | ![Backlog][backlog]     |
+| Establish reproducible formatting, warning, test coverage, and dynamic-analysis commands                                                                                                     | —                                                                     | —                       |
+| Use AddressSanitizer and UndefinedBehaviorSanitizer for supported desktop configurations                                                                                                     | —                                                                     | —                       |
+| Use ThreadSanitizer for targeted concurrency investigations where practical                                                                                                                  | —                                                                     | —                       |
 
 ## Results
 
@@ -107,6 +110,23 @@ named test slot, ctest entry, desktop scenario or manual check does not exist. T
 inventory's [gaps](../workflow-inventory.md#gaps) are the starting list for
 [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143).
 
+### Acceptance and regression map
+
+[#143](https://github.com/mikepadiernos/plasma-impresario/issues/143):
+the [acceptance map](acceptance.md) assigns each of the 260 ctest entries to
+one of the eleven refinement areas, gives each area a `ctest -R` command and
+its live checks, and records the latest results. On 2026-11-30, 256 of the 259
+entries run passed; the 3 failures are the open bugs
+[#539](https://github.com/mikepadiernos/plasma-impresario/issues/539),
+[#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) and
+[#541](https://github.com/mikepadiernos/plasma-impresario/issues/541), and
+`test_Cryptography_PGP` is left out in the container. Every live script and
+the 9 desktop scenarios passed; `test_LiveImap` was not run, because it has no
+script.
+
+`test_AcceptanceMap` fails when a ctest entry belongs to no area or to more
+than one, so new tests have to be placed in an area.
+
 ## Related caveats and issues
 
 | Caveat                                                                     | Issue                                                                 | Board               |
@@ -120,3 +140,4 @@ inventory's [gaps](../workflow-inventory.md#gaps) are the starting list for
 [defined]: https://img.shields.io/badge/Defined-57606a
 [development]: https://img.shields.io/badge/Development-9a6700
 [review]: https://img.shields.io/badge/Review-2f81f7
+[completed]: https://img.shields.io/badge/Completed-2da44e

@@ -13,8 +13,9 @@ and integration work and comes before
 [M14: Real Plasma session verification](../ROADMAP.md#m14-real-plasma-session-verification)
 and
 [M15: Microsoft accounts and Exchange](../ROADMAP.md#m15-microsoft-accounts-and-exchange).
-Each numbered plan covers one M13 subsection. Board statuses are as of
-2026-11-29.
+Each numbered plan covers one M13 subsection, and the
+[acceptance map](acceptance.md) records how each area is tested and its latest
+result. Board statuses are as of 2026-11-30.
 
 Legend: ![Backlog][backlog] on the project board, not started ·
 ![Exists][exists] in the current code on `main` · ![Planned][planned] not
@@ -29,18 +30,19 @@ implemented yet
 
 ## Quality areas
 
-M13 progress: ![3 of 91 done](https://img.shields.io/badge/3%2F91-3%25-9a6700)
+M13 progress: ![4 of 91 done](https://img.shields.io/badge/4%2F91-4%25-9a6700)
 — parent issue
 [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15).
 
 File numbers 00–10 map to roadmap subsections M13.01–M13.11. The parent issue
 [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15) and
-M13.08 are in Development, where work started on 2026-11-29; the other
-subsections and their feature issues are Defined.
+M13.08 are in Development, where work started on 2026-11-29, and M13.01 joined
+them on 2026-11-30; the other subsections and their feature issues are
+Defined.
 
 | File                                                                                  | Subsection                              | Parent                                                              | Board                       | Focus                                              |
 | ------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------- | --------------------------- | -------------------------------------------------- |
-| [00 Cross-product quality](00-cross-product-quality.md)                               | [M13.01](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Defined][defined]         | Acceptance, benchmarks and regression coverage     |
+| [00 Cross-product quality](00-cross-product-quality.md)                               | [M13.01](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | Acceptance, benchmarks and regression coverage     |
 | [01 Shell and interaction](01-shell-and-interaction.md)                               | [M13.02](../ROADMAP.md#m13-refinements) | [#21](https://github.com/mikepadiernos/plasma-impresario/issues/21) | ![Defined][defined]         | Navigation, panes, focus and keyboard flow         |
 | [02 Accounts, sync, and storage](02-accounts-sync-and-storage.md)                     | [M13.03](../ROADMAP.md#m13-refinements) | [#22](https://github.com/mikepadiernos/plasma-impresario/issues/22) | ![Defined][defined]         | Setup, authentication, recovery and cache behavior |
 | [03 Mail organization and triage](03-mail-organization-and-triage.md)                 | [M13.04](../ROADMAP.md#m13-refinements) | [#23](https://github.com/mikepadiernos/plasma-impresario/issues/23) | ![Defined][defined]         | Folders, lists, unread state and bulk actions      |
