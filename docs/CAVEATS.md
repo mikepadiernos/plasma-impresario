@@ -95,7 +95,7 @@ the resolved ones.
 | [Themes and appearance](#themes-and-appearance)                                             | [#502](https://github.com/mikepadiernos/plasma-impresario/issues/502) | ![Backlog][backlog]         | ![Limitation][limitation] | Turning translucency on or off applies when the window next opens, a widget style change drops the appearance proxy until restart, cards need the two-line layout and the symbolic tray icon has no count                                                                                                                                                                                                                        |
 | [Settings and workspaces](#settings-and-workspaces)                                         | [#496](https://github.com/mikepadiernos/plasma-impresario/issues/496) | ![Backlog][backlog]         | ![Limitation][limitation] | Activities are read over D-Bus only, workspaces do not scope contacts, index changes wait for a reconnect, start folders apply on account switches and profiles share their preferences                                                                                                                                                                                                                                          |
 | [Mail tabs](#mail-tabs)                                                                     | [#497](https://github.com/mikepadiernos/plasma-impresario/issues/497) | ![Backlog][backlog]         | ![Limitation][limitation] | Restored message tabs show their folder until opened, a vertical tab bar in the header or footer makes the strip tall, and reconfiguring Next Tab drops Ctrl+Tab                                                                                                                                                                                                                                                                 |
-| [Vim mode and shared shortcuts](#vim-mode-and-shared-shortcuts)                             | [#498](https://github.com/mikepadiernos/plasma-impresario/issues/498) | ![Backlog][backlog]         | ![Limitation][limitation] | Vim keys cannot tell editable content in the HTML reader, Vim bindings are not KActions, the pending keys show in the status bar and keymap files are not interchangeable with Plasma Opus                                                                                                                                                                                                                                       |
+| [Vim mode and shared shortcuts](#vim-mode-and-shared-shortcuts)                             | [#498](https://github.com/mikepadiernos/plasma-impresario/issues/498) | ![Development][development] | ![Limitation][limitation] | Vim keys cannot tell editable content in the HTML reader, Vim bindings are not KActions, the pending keys show in the status bar, and only the Vim settings, not the keys, are exchanged with Plasma Opus                                                                                                                                                                                                                        |
 | [Local data and opened attachments](#local-data-and-opened-attachments)                     | [#458](https://github.com/mikepadiernos/plasma-impresario/issues/458) | ![Backlog][backlog]         | ![Security][security]     | The cache and opened attachments are kept user-only, and opened copies are removed after a day, but the application does not encrypt the cache, and files created between starts are tightened at the next start                                                                                                                                                                                                                 |
 | [Junk and attachment safety](#junk-and-attachment-safety)                                   | [#474](https://github.com/mikepadiernos/plasma-impresario/issues/474) | ![Backlog][backlog]         | ![Security][security]     | Junk comes only from IMAP keywords, the optional ClamAV scan needs a local `clamd` socket and runs only on **Open**, and the reader banner's **Not Junk** does not move mail                                                                                                                                                                                                                                                     |
 | [External services and outbound calls](#external-services-and-outbound-calls)               | [#475](https://github.com/mikepadiernos/plasma-impresario/issues/475) | ![Backlog][backlog]         | ![Security][security]     | The outbound-call check works per file, GnuPG may fetch keys by its own settings, and version details are sent by default                                                                                                                                                                                                                                                                                                        |
@@ -3211,7 +3211,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 
 #### Vim mode and shared shortcuts
 
-![Backlog][backlog] ![Limitation][limitation] · Caveat issue
+![Development][development] ![Limitation][limitation] · Caveat issue
 [#498](https://github.com/mikepadiernos/plasma-impresario/issues/498) ·
 [Recommendation](https://github.com/mikepadiernos/plasma-impresario/issues/498#issuecomment-7225446051)
 
@@ -3234,6 +3234,16 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   Import** and **Follow changes to a shared keymap file** carry Vim mode and
   the shared commands in Plasma Impresario's keymap file; mail-only commands
   stay.
+- ![Resolved][resolved] **Import…** and **Follow changes to a shared keymap
+  file** also read Plasma Opus's `plasma-opus-keymap` files: `VimNavigation`,
+  `ShortcutHints`, `ShortcutHintDelay` and `KeySequenceTimeout` set Vim mode,
+  the hints, their delay and the timeout, and settings a file leaves out keep
+  their values. The preview names the Plasma Opus window shortcuts and
+  settings that have no counterpart here and are left out.
+  **Export for Plasma Opus…** writes a keymap that Plasma Opus's **Import…**
+  accepts. It holds those four settings and an empty list of actions, so
+  Plasma Opus keeps its own shortcuts unless its import is told to reset
+  them.
 - ![Limitation][limitation] In the HTML message reader, Vim mode cannot tell
   whether an editable element inside the page has focus, so keys there are
   taken as commands.
@@ -3241,16 +3251,16 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   the settings, not as window actions; the shortcut settings do not list them.
 - ![Limitation][limitation] The pending keys and the **Vim** indicator are
   shown in the status bar only.
-- ![Limitation][limitation] The keymap files cannot be exchanged with Plasma
-  Opus yet. Plasma Impresario writes and reads `plasma-keymap` with its own
-  entry names, such as `vimMode` and `hintDelay`; Plasma Opus writes and
-  reads `plasma-opus-keymap` with its configuration entry names, such as
-  `VimNavigation` and `ShortcutHintDelay`, and each app refuses the other's
-  file. The settings themselves match; see
-  [Equivalent settings](integrations/plasma-opus.md#vim-mode-and-keymap).
-  Plasma Impresario's sequence timeout also allows 200 to 5000 ms, where
-  Plasma Opus allows 0 to 10000 with 0 waiting for
-  <kbd>Escape</kbd>.
+- ![Limitation][limitation] Only the Vim settings are exchanged with Plasma
+  Opus, not the keys: Plasma Opus's keymap files carry its window shortcuts,
+  not its Vim-style keys. Plasma Opus does not read Plasma Impresario's own
+  `plasma-keymap` files, so a keymap for Plasma Opus must come from
+  **Export for Plasma Opus…**.
+- ![Limitation][limitation] The sequence timeout allows 200 to 5000 ms here
+  and 0 to 10000 ms in Plasma Opus, where 0 waits for <kbd>Escape</kbd>. A
+  Plasma Opus timeout of 0 becomes 5000 ms here, and others are brought
+  within range; the preview says so. Exporting it back gives Plasma Opus
+  5000 ms, not 0.
 - ![Limitation][limitation] Vim mode is tested offscreen with simulated keys,
   not in a Plasma session. That is
   [M14](ROADMAP.md#m14-real-plasma-session-verification).
@@ -3262,20 +3272,21 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - Edit Vim keys under **Keyboard** in the settings; check its conflict list
   after changing window shortcuts.
 - Keep the status bar shown while using Vim mode, or rely on the hint popup.
-- Set Vim mode, the hints, their delay and the timeout by hand in each app,
-  using the entry names in
-  [Equivalent settings](integrations/plasma-opus.md#vim-mode-and-keymap).
+- Set Vim keys by hand in each app; the
+  [Equivalent settings](integrations/plasma-opus.md#vim-mode-and-keymap)
+  list which settings match.
+- To keep waiting for <kbd>Escape</kbd> in Plasma Opus, set its timeout
+  back to 0 after importing a keymap exported here.
 
 **Proposed improvements:**
 
 - Ask the web view whether an editable element has focus before taking a key.
 - Expose Vim commands as actions so the shortcut settings can show them.
 - Offer the pending keys in the hint popup when the status bar is hidden.
-- Agree one keymap format with Plasma Opus: read `plasma-opus-keymap` and map
-  its `settings` entries (`VimNavigation`, `ShortcutHints`,
-  `ShortcutHintDelay`, `KeySequenceTimeout`) to Plasma Impresario's, ignoring
-  its file-only actions, and offer **Export for Plasma Opus** as theme
-  profiles do. Allow a timeout of 0 at the same time.
+- Exchange the Vim keys of the shared commands once Plasma Opus's keymap
+  files carry its Vim-style keys, under command names both apps agree on.
+- Allow a timeout of 0, waiting for <kbd>Escape</kbd>, so that it survives a
+  round trip.
 - Try Vim mode and keymap following in a Plasma 6 session
   ([M14](ROADMAP.md#m14-real-plasma-session-verification)).
 

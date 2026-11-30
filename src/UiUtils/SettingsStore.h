@@ -102,6 +102,12 @@ void setBindings(KConfigBase &config, const Keymap::Bindings &bindings);
 Keymap::Profile keymapProfile(const KConfigBase &config);
 /** @short Use the settings and shared bindings of @arg profile, keeping the current ones to be restored */
 void importKeymap(KConfigBase &config, const Keymap::Profile &profile);
+/** @short Import the keymap @arg json of this application or Plasma Opus when it changes something
+
+Settings a Plasma Opus keymap leaves out keep their values. Returns whether the settings changed; @arg error is set
+when @arg json is not a keymap.
+*/
+bool followKeymap(KConfigBase &config, const QByteArray &json, QString *error = nullptr);
 /** @short Whether settings replaced by the last import can be restored */
 bool canRestoreKeymap(const KConfigBase &config);
 /** @short Go back to the settings from before the last import; false when there are none */

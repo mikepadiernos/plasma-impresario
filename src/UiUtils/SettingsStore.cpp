@@ -652,6 +652,18 @@ void importKeymap(KConfigBase &config, const Keymap::Profile &profile)
     writeProfile(config, Keymap::apply(current, profile));
 }
 
+bool followKeymap(KConfigBase &config, const QByteArray &json, QString *error)
+{
+    const Keymap::Profile current = keymapProfile(config);
+    const Keymap::ParseResult parsed = Keymap::fromJson(json, current);
+    if (error)
+        *error = parsed.error;
+    if (!parsed.profile || Keymap::apply(current, *parsed.profile) == current)
+        return false;
+    importKeymap(config, *parsed.profile);
+    return true;
+}
+
 bool canRestoreKeymap(const KConfigBase &config)
 {
     return config.group(QLatin1String(keymapBackupGroup)).hasKey("Profile");

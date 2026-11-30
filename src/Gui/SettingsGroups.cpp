@@ -5,6 +5,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateTime>
 #include <QFile>
 #include <QFontDatabase>
 #include <QFormLayout>
@@ -15,6 +16,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QSettings>
 #include <QSpinBox>
 #include <QTabWidget>
@@ -1395,12 +1397,12 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
 
     QFormLayout *vim = addSection(i18nc("@title:group", "Vim Mode"));
     vim->addRow(m_vimMode);
-    m_timeout->setRange(200, 5000);
+    m_timeout->setRange(Keymap::MinimumTimeout, Keymap::MaximumTimeout);
     m_timeout->setSingleStep(100);
     m_timeout->setSuffix(i18nc("@item:valuesuffix milliseconds", " ms"));
     vim->addRow(i18nc("@label:spinbox", "Wait for the next key:"), m_timeout);
     vim->addRow(QString(), m_hints);
-    m_hintDelay->setRange(0, 5000);
+    m_hintDelay->setRange(0, Keymap::MaximumHintDelay);
     m_hintDelay->setSingleStep(100);
     m_hintDelay->setSuffix(i18nc("@item:valuesuffix milliseconds", " ms"));
     m_hintDelay->setSpecialValueText(i18nc("@item:inlistbox no delay", "Immediately"));
@@ -1440,7 +1442,14 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
     auto *exportButton = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("document-export")),
                                          i18nc("@action:button", "Export…"));
     exportButton->setObjectName(QStringLiteral("exportKeymap"));
-    opus->addRow(row({importButton, exportButton, m_undo}));
+    exportButton->setToolTip(i18nc("@info:tooltip", "Save Vim mode, its settings and the keys of the shared "
+                                                    "commands in Plasma Impresario's keymap format"));
+    auto *exportOpusButton = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("document-export")),
+                                             i18nc("@action:button", "Export for Plasma Opus…"));
+    exportOpusButton->setObjectName(QStringLiteral("exportOpusKeymap"));
+    exportOpusButton->setToolTip(i18nc("@info:tooltip", "Save Vim mode, the hints, their delay and the sequence "
+                                                        "timeout as a Plasma Opus keymap"));
+    opus->addRow(row({importButton, exportButton, exportOpusButton, m_undo}));
     opus->addRow(m_follow);
     m_followed->setReadOnly(true);
     m_followed->setPlaceholderText(i18nc("@info:placeholder", "No keymap file chosen"));
@@ -1483,6 +1492,7 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
     });
     connect(importButton, &QPushButton::clicked, this, &KeyboardGroup::importProfile);
     connect(exportButton, &QPushButton::clicked, this, &KeyboardGroup::exportProfile);
+    connect(exportOpusButton, &QPushButton::clicked, this, &KeyboardGroup::exportOpusProfile);
     connect(choose, &QPushButton::clicked, this, &KeyboardGroup::chooseFollowed);
     connect(m_undo, &QPushButton::clicked, this, [this]() {
         if (SettingsStore::restoreKeymap(*config())) {
@@ -1594,7 +1604,8 @@ void KeyboardGroup::importProfile()
         m_status->setText(i18nc("@info %1 file, %2 reason", "%1 could not be read: %2", path, file.errorString()));
         return;
     }
-    const Keymap::ParseResult parsed = Keymap::fromJson(file.readAll());
+    // Settings a Plasma Opus keymap leaves out keep the values shown now
+    const Keymap::ParseResult parsed = Keymap::fromJson(file.readAll(), profile());
     if (!parsed.profile) {
         m_status->setText(i18nc("@info %1 file, %2 reason", "%1 is not a keymap: %2", path, parsed.error));
         return;
@@ -1614,9 +1625,49 @@ void KeyboardGroup::importProfile()
             + QStringLiteral("</li>");
     }
     text += QStringLiteral("</ul>");
-    if (!parsed.ignored.isEmpty())
-        text += i18ncp("@info", "<p>One action of the keymap is not known here and is left out.</p>",
-                       "<p>%1 actions of the keymap are not known here and are left out.</p>", parsed.ignored.size());
+    for (const Keymap::Change &change : parsed.adjusted) {
+        if (change.item != QLatin1String("timeout"))
+            continue;
+        text += change.from == QLatin1String("0")
+            ? i18nc("@info %1 milliseconds",
+                    "<p>Plasma Opus's sequence timeout waits for Escape; here it becomes the longest timeout, "
+                    "%1 ms.</p>",
+                    change.to)
+            : i18nc("@info %1 and %2 milliseconds",
+                    "<p>Plasma Opus's sequence timeout of %1 ms becomes %2 ms, the nearest allowed here.</p>",
+                    change.from, change.to);
+    }
+    // Names are listed, a few at most, so that what is left out can be checked
+    const auto names = [](QStringList list) {
+        constexpr int shown = 8;
+        list.sort();
+        const int more = list.size() - shown;
+        QStringList escaped;
+        for (const QString &name : list.mid(0, shown))
+            escaped.append(name.toHtmlEscaped());
+        QString result = escaped.join(i18nc("@item separator of a list of names", ", "));
+        if (more > 0)
+            result = i18ncp("@item %2 names", "%2 and one more", "%2 and %1 more", more, result);
+        return result;
+    };
+    if (!parsed.ignored.isEmpty()) {
+        text += parsed.format == Keymap::Format::PlasmaOpus
+            ? i18ncp("@info %2 action names",
+                     "<p>The keymap's Plasma Opus window shortcut does not apply here and is left out: %2.</p>",
+                     "<p>The keymap's %1 Plasma Opus window shortcuts do not apply here and are left out: %2.</p>",
+                     parsed.ignored.size(), names(parsed.ignored))
+            : i18ncp("@info %2 action names",
+                     "<p>One action of the keymap is not known here and is left out: %2.</p>",
+                     "<p>%1 actions of the keymap are not known here and are left out: %2.</p>",
+                     parsed.ignored.size(), names(parsed.ignored));
+    }
+    if (!parsed.ignoredSettings.isEmpty())
+        text += i18ncp("@info %2 setting names",
+                       "<p>One Plasma Opus setting has no counterpart here or an invalid value and is left out: "
+                       "%2.</p>",
+                       "<p>%1 Plasma Opus settings have no counterpart here or an invalid value and are left out: "
+                       "%2.</p>",
+                       parsed.ignoredSettings.size(), names(parsed.ignoredSettings));
     if (!m_context.confirm || !m_context.confirm(this, i18nc("@title:window", "Import Keymap"), text))
         return;
     // What is shown now is what the import replaces, and what Undo Import brings
@@ -1630,19 +1681,37 @@ void KeyboardGroup::importProfile()
 
 void KeyboardGroup::exportProfile()
 {
+    const QString path = writeProfile(i18nc("@title:window", "Export Keymap"),
+                                      QStringLiteral("plasma-impresario.keymap.json"), Keymap::toJson(profile()));
+    if (!path.isEmpty())
+        m_status->setText(i18nc("@info %1 file", "Exported to %1. Plasma Impresario can import or follow it.", path));
+}
+
+void KeyboardGroup::exportOpusProfile()
+{
+    const QString path = writeProfile(i18nc("@title:window", "Export Keymap for Plasma Opus"),
+                                      QStringLiteral("plasma-opus-keymap.json"),
+                                      Keymap::toOpusJson(profile(), QDateTime::currentDateTimeUtc()));
+    if (!path.isEmpty())
+        m_status->setText(i18nc("@info %1 file",
+                                "Exported to %1. Plasma Opus can import it under Preferences › Keyboard › "
+                                "Shortcuts, and Plasma Impresario can import or follow it.",
+                                path));
+}
+
+QString KeyboardGroup::writeProfile(const QString &title, const QString &suggested, const QByteArray &contents)
+{
     if (!m_context.chooseFile)
-        return;
-    const QString path
-        = m_context.chooseFile(this, i18nc("@title:window", "Export Keymap"), SettingsContext::FileMode::Save,
-                               QStringLiteral("plasma-impresario.keymap.json"));
+        return QString();
+    const QString path = m_context.chooseFile(this, title, SettingsContext::FileMode::Save, suggested);
     if (path.isEmpty())
-        return;
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(Keymap::toJson(profile())) < 0) {
+        return QString();
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(contents) < 0 || !file.commit()) {
         m_status->setText(i18nc("@info %1 file, %2 reason", "%1 could not be written: %2", path, file.errorString()));
-        return;
+        return QString();
     }
-    m_status->setText(i18nc("@info %1 file", "Exported to %1. Plasma Opus can import it.", path));
+    return path;
 }
 
 void KeyboardGroup::chooseFollowed()

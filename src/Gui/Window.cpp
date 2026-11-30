@@ -4501,18 +4501,18 @@ void MainWindow::watchSharedKeymap() {
       m_keymapWatcher->addPath(path);
     if (!file.open(QIODevice::ReadOnly))
       return;
-    const UiUtils::Keymap::ParseResult result =
-        UiUtils::Keymap::fromJson(file.readAll());
-    if (!result.profile) {
-      qWarning() << "The followed keymap" << path
-                 << "could not be read:" << result.error;
-      return;
-    }
     const auto config =
         KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
-    if (UiUtils::SettingsStore::keymapProfile(*config) == *result.profile)
+    QString error;
+    const bool changed =
+        UiUtils::SettingsStore::followKeymap(*config, file.readAll(), &error);
+    if (!error.isEmpty()) {
+      qWarning() << "The followed keymap" << path
+                 << "could not be read:" << error;
       return;
-    UiUtils::SettingsStore::importKeymap(*config, *result.profile);
+    }
+    if (!changed)
+      return;
     config->sync();
     applyVimSettings();
   };

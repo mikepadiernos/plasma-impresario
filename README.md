@@ -245,7 +245,7 @@ active account's folders are shown) ·
 | <kbd>F6</kbd> follows the screen order of panes and panels, also right to left; <kbd>Esc</kbd> returns from the reader or a panel to the list    | M04   | ![Verified][verified]         |
 | Optional mail tabs, off by default, in any shell region, horizontally or vertically, restored at the next start                                  | M08   | ![Offscreen tests][offscreen] |
 | Optional Vim keys, off by default, for the folder tree, message list and reader, with hints and a status indicator                               | M08   | ![Offscreen tests][offscreen] |
-| Keymap export, import with a preview, undo, and following a shared keymap file                                                                   | M08   | ![Offscreen tests][offscreen] |
+| Keymap export, import with a preview, undo, and following a shared keymap file, in Plasma Impresario's or Plasma Opus's format                   | M08   | ![Offscreen tests][offscreen] |
 
 The [design guide](docs/philosophy/designs.md#current-interface) describes
 the shell and panels in detail.
@@ -671,9 +671,11 @@ attachments in those drafts) ·
 - **Keyboard** turns on Vim mode: `j` and `k` move, sequences such as `gt`
   switch tabs, a hint popup lists what may follow and the status bar shows
   pending keys. **Export…**, **Import…**, **Undo Import** and **Follow
-  changes to a shared keymap file** carry the keys between installations; reading
-  [Plasma Opus](docs/integrations/plasma-opus.md#vim-mode-and-shortcuts)'s
-  keymap files waits for the two file formats to match.
+  changes to a shared keymap file** carry the keys between installations.
+  The same buttons read
+  [Plasma Opus](docs/integrations/plasma-opus.md#keymap-files)'s keymap
+  files, and **Export for Plasma Opus…** writes one it imports; the two apps
+  exchange the Vim settings, not the keys.
 - **Themes** changes how the app looks without touching the desktop. Every
   option follows Plasma until changed, and **Preview changes in the window**
   shows a change before it is saved. Its tabs are **Colours**, **Effects**,
@@ -831,7 +833,7 @@ flowchart TD
 
 [Plasma Opus](docs/integrations/plasma-opus.md) is the companion file
 manager. The two apps share themes through theme profiles and match their Vim
-mode settings, whose keymap files are not yet interchangeable, and are planned to share file dialogs and
+mode settings through each other's keymap files, and are planned to share file dialogs and
 workspace context. The [scope](docs/philosophy/scope.md) sets the product
 boundaries.
 

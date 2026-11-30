@@ -4,6 +4,8 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -371,6 +373,55 @@ private slots:
         undo->click();
         QVERIFY(!vimMode->isChecked());
         QCOMPARE(SettingsStore::value(*config(), QStringLiteral("Keyboard/VimMode")), QVariant(false));
+    }
+
+    void keymapsAreExchangedWithPlasmaOpus()
+    {
+        QString next;
+        QString suggested;
+        m_context.chooseFile = [&](QWidget *, const QString &, SettingsContext::FileMode, const QString &name) {
+            suggested = name;
+            return next;
+        };
+        QString asked;
+        m_context.confirm = [&](QWidget *, const QString &, const QString &text) {
+            asked = text;
+            return true;
+        };
+        KeyboardGroup group(m_context, nullptr);
+        auto *vimMode = child<QCheckBox>(&group, QStringLiteral("vimMode"));
+        auto *timeout = child<QSpinBox>(&group, QStringLiteral("vimTimeout"));
+        QVERIFY(vimMode && timeout);
+        timeout->setValue(1500);
+
+        next = m_directory.filePath(QStringLiteral("for-opus.json"));
+        child<QPushButton>(&group, QStringLiteral("exportOpusKeymap"))->click();
+        QCOMPARE(suggested, QStringLiteral("plasma-opus-keymap.json"));
+        QFile file(next);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+        file.close();
+        QCOMPARE(root.value(QStringLiteral("format")).toString(), QStringLiteral("plasma-opus-keymap"));
+        QCOMPARE(root.value(QStringLiteral("application")).toString(), QStringLiteral("opus-file-manager"));
+        QCOMPARE(root.value(QStringLiteral("settings")).toObject().value(QStringLiteral("KeySequenceTimeout")),
+                 QJsonValue(1500));
+
+        // A keymap exported by Plasma Opus, with its window shortcuts and settings that have no counterpart here
+        next = m_directory.filePath(QStringLiteral("from-opus.json"));
+        QFile opus(next);
+        QVERIFY(opus.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        opus.write(R"({"format":"plasma-opus-keymap","version":1,"application":"opus-file-manager",
+            "actions":{"open_gallery":["F9"]},
+            "settings":{"YaziKeyPreset":"Vim","VimNavigation":true,"KeySequenceTimeout":0}})");
+        opus.close();
+        child<QPushButton>(&group, QStringLiteral("importKeymap"))->click();
+        QVERIFY(asked.contains(QLatin1String("open_gallery")));
+        QVERIFY(asked.contains(QLatin1String("YaziKeyPreset")));
+        QVERIFY(asked.contains(QString::number(UiUtils::Keymap::MaximumTimeout)));
+        QVERIFY(vimMode->isChecked());
+        QCOMPARE(timeout->value(), UiUtils::Keymap::MaximumTimeout);
+        QCOMPARE(SettingsStore::value(*config(), QStringLiteral("Keyboard/VimMode")), QVariant(true));
+        QVERIFY(child<QPushButton>(&group, QStringLiteral("undoKeymapImport"))->isEnabled());
     }
 
     void themeOptionsProfilesAndRulesAreSaved()
