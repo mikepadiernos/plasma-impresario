@@ -217,6 +217,12 @@ private slots:
 
     void terminate();
 
+    /** @short Terminate, unless a task which arrived since this was queued still has to run
+
+    That task calls slotTaskDeleted() once it is done, which terminates then.
+    */
+    void terminateIfReady();
+
     void finalizeTermination();
 
     void syncingTimeout();
