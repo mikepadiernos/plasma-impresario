@@ -1656,6 +1656,13 @@ if(BUILD_TESTING)
             ${CMAKE_CURRENT_SOURCE_DIR}/tools/check-acceptance-map.py
             --map ${CMAKE_CURRENT_SOURCE_DIR}/docs/refinements/acceptance.md
             --ctest ${CMAKE_CTEST_COMMAND} --build-dir ${CMAKE_CURRENT_BINARY_DIR})
+        if(TARGET trojita AND UNIX AND NOT APPLE)
+            # One cold and one warm start through the benchmark harness: every mark written, settings opened, clean exit
+            add_test(NAME test_StartupBenchmark COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tools/benchmark-startup.py
+                --app $<TARGET_FILE:trojita> --runs 1 --check)
+            set_tests_properties(test_StartupBenchmark PROPERTIES TIMEOUT 300)
+        endif()
     endif()
     find_program(BASH_TEST_EXECUTABLE NAMES bash)
     if(BASH_TEST_EXECUTABLE AND UNIX AND NOT APPLE)

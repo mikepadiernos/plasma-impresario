@@ -109,7 +109,7 @@ Plan: [00 Cross-product quality](00-cross-product-quality.md). The quality
 gates themselves, the installer, command-line handling and shared helpers.
 
 ```sh
-ctest --test-dir build -R '^test_(WorkflowInventory|AcceptanceMap|LegacyPatterns|ArchitectureBoundaries.*|StartupTrace|Installer|CommandLine.*|algorithms|RingBuffer|QaimDfsIterator|prettySize|Formatting)$'
+ctest --test-dir build -R '^test_(WorkflowInventory|AcceptanceMap|LegacyPatterns|ArchitectureBoundaries.*|StartupTrace|StartupBenchmark|Installer|CommandLine.*|algorithms|RingBuffer|QaimDfsIterator|prettySize|Formatting)$'
 ```
 
 Live: `live-imap-compose.sh` for the first-start-to-reply flow and
