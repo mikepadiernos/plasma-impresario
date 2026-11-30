@@ -1,0 +1,302 @@
+# Settings reference
+
+**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
+**[Pending tasks](TODO.md)** · **[Caveats](CAVEATS.md)** ·
+**[Settings refinements](refinements/07-settings-and-notifications.md)** ·
+**[Project board](https://github.com/users/mikepadiernos/projects/4)**
+
+Every setting of Plasma Impresario, with its default, where it is stored, the
+layers at which it can be set, when a change is applied and whether it waits
+for a restart or a reconnection. The settings dialog's groups give the order.
+Written for
+[#553](https://github.com/mikepadiernos/plasma-impresario/issues/553) of
+[M13.08](ROADMAP.md#m13-interface-refinements).
+
+![Issue #553](https://img.shields.io/badge/Issue-%23553-0969da)
+![Schema: UiUtils::SettingsSchema](https://img.shields.io/badge/Schema-UiUtils%3A%3ASettingsSchema-1f883d)
+![Checked by test_SettingsReference](https://img.shields.io/badge/Checked_by-test__SettingsReference-8250df)
+
+> [!IMPORTANT]
+>
+> The tables follow the code, not the other way round. Defaults, keys, scopes,
+> apply modes and activations come from `src/UiUtils/SettingsSchema.cpp`, and
+> the Theme rows from the option list in `src/UiUtils/Theme.cpp`.
+> `test_SettingsReference` reads this page and fails when a row is missing or
+> differs from the code, so change both together.
+
+## Contents
+
+- [How to read the tables](#how-to-read-the-tables)
+- [Where settings are stored](#where-settings-are-stored)
+- [General](#general)
+- [Accounts](#accounts)
+- [Appearance](#appearance)
+- [Theme](#theme)
+- [Reading](#reading)
+- [Composition](#composition)
+- [Privacy](#privacy)
+- [Notifications](#notifications)
+- [Search](#search)
+- [Integrations](#integrations)
+- [Workspaces](#workspaces)
+- [Keyboard](#keyboard)
+- [Account connection settings](#account-connection-settings)
+
+## How to read the tables
+
+| Column       | Meaning                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setting      | What the option is called, close to its label in the dialog. Ranges of numbers are in brackets.                                                                                                             |
+| Key          | The schema key. For settings in KConfig it is also the place: `Reading/AutoMarkRead` is entry `AutoMarkRead` in group `[Reading]`.                                                                          |
+| Scope        | Where it can be set. **Application** only, or also per **account** and per **folder** on the Accounts page; the most specific value wins.                                                                   |
+| Stored in    | **KConfig**: `plasma-impresariorc`, at the key. **Profile**: the profile's older QSettings file, under the key shown, until [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554) moves it. |
+| Default      | The value used when nothing is stored. `""` is empty: an empty font or colour scheme follows Plasma.                                                                                                        |
+| Applies      | **On Save**: kept when the settings dialog is saved, and dropped by Cancel. **Immediately**: saved by its own dialog or control. **On Save, with preview**: the window can show it before Save.             |
+| Takes effect | **At once**: the window uses it after it is applied. **Restart**: at the next start. **Reconnect**: when each account connects again. The dialog notes the last two under the option.                       |
+
+## Where settings are stored
+
+| Store                                     | What it holds                                                                                                                                                   |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plasma-impresariorc` (KConfig)           | Most application settings, account and folder overrides in `[Overrides]`, Theme options, theme profiles, folder colours, workspaces, keymap, Nextcloud accounts |
+| Profile QSettings file                    | The settings marked **Profile** below, plugin choices, and the account list                                                                                     |
+| `<profile>-<account id>.conf` (QSettings) | Each account's connection, identities, offline cache and search index                                                                                           |
+| State configuration (`openStateConfig()`) | Session state, not preferences: open tabs, last settings group, column sizes, what new mail was already announced                                               |
+| KWallet or the chosen password plugin     | Passwords; never in the files above, unless the cleartext plugin is chosen                                                                                      |
+
+## General
+
+| Setting                        | Key                          | Scope       | Stored in                    | Default | Applies | Takes effect |
+| ------------------------------ | ---------------------------- | ----------- | ---------------------------- | ------- | ------- | ------------ |
+| Start minimized                | `General/StartMinimized`     | Application | Profile `gui/startMinimized` | `false` | On Save | Restart      |
+| Show system tray icon          | `General/ShowTrayIcon`       | Application | Profile `gui/showSystray`    | `true`  | On Save | At once      |
+| Keep running in the background | `Background/RunInBackground` | Application | KConfig                      | `false` | On Save | At once      |
+| Start after login              | `Background/StartAfterLogin` | Application | KConfig                      | `false` | On Save | At once      |
+
+Start after login needs running in the background, so the dialog turns it off
+with it. Saving writes or removes the autostart entry at once; the entry is
+used at the next Plasma login.
+
+## Accounts
+
+| Setting            | Key                 | Scope                | Stored in | Default | Applies | Takes effect |
+| ------------------ | ------------------- | -------------------- | --------- | ------- | ------- | ------------ |
+| Folder to start in | `Shell/StartFolder` | Application, account | KConfig   | `""`    | On Save | At once      |
+
+The Accounts page also sets account and folder **overrides** of the settings
+whose scope includes an account or a folder. They are kept in
+`[Overrides][<account id>]` and its numbered `[Folder N]` subgroups, apply on
+Save and take effect at once. The account list itself is in the profile file;
+connection settings are in [their own table](#account-connection-settings).
+
+## Appearance
+
+| Setting                                    | Key                                 | Scope       | Stored in | Default        | Applies | Takes effect |
+| ------------------------------------------ | ----------------------------------- | ----------- | --------- | -------------- | ------- | ------------ |
+| Layout: row density                        | `Appearance/RowDensity`             | Application | KConfig   | `"compact"`    | On Save | At once      |
+| Layout: focus                              | `Appearance/FocusLayout`            | Application | KConfig   | `false`        | On Save | At once      |
+| Folder sidebar                             | `Appearance/MailboxSidebarPosition` | Application | KConfig   | `"left"`       | On Save | At once      |
+| Show the header above the window's columns | `Appearance/ShowHeader`             | Application | KConfig   | `false`        | On Save | At once      |
+| Use a monochrome icon in the system tray   | `Appearance/SymbolicTrayIcon`       | Application | KConfig   | `false`        | On Save | At once      |
+| Open folders and messages in tabs          | `Tabs/Enabled`                      | Application | KConfig   | `false`        | On Save | At once      |
+| Tab bar in                                 | `Tabs/Region`                       | Application | KConfig   | `"header"`     | On Save | At once      |
+| Tab bar orientation                        | `Tabs/Orientation`                  | Application | KConfig   | `"horizontal"` | On Save | At once      |
+
+The Layout preset is stored as the two Layout entries: Compact is `compact`
+rows, Comfortable is `comfortable` rows, and Focus is comfortable rows with
+`FocusLayout` on. Row density and the sidebar side can also be changed from
+the window's menus, which save at once. Favorite tags, on the same page, are
+kept in the profile file and saved with the dialog.
+
+## Theme
+
+| Setting                            | Key                                  | Scope       | Stored in | Default                                                              | Applies               | Takes effect |
+| ---------------------------------- | ------------------------------------ | ----------- | --------- | -------------------------------------------------------------------- | --------------------- | ------------ |
+| Colour scheme                      | `Theme/ColorScheme`                  | Application | KConfig   | `""`                                                                 | On Save, with preview | At once      |
+| Accent colour                      | `Theme/AccentColor`                  | Application | KConfig   | `""`                                                                 | On Save, with preview | At once      |
+| Custom colours                     | `Theme/CustomColors`                 | Application | KConfig   | `[]`                                                                 | On Save, with preview | At once      |
+| Pane tint                          | `Theme/PaneTint`                     | Application | KConfig   | `"None"`                                                             | On Save, with preview | At once      |
+| Pane tint colour                   | `Theme/PaneTintColor`                | Application | KConfig   | `#3daee9`                                                            | On Save, with preview | At once      |
+| Pane tint strength (1 to 50)       | `Theme/PaneTintStrength`             | Application | KConfig   | `10`                                                                 | On Save, with preview | At once      |
+| Background blur                    | `Theme/BackgroundBlur`               | Application | KConfig   | `false`                                                              | On Save, with preview | At once      |
+| Window opacity (20 to 100 %)       | `Theme/WindowOpacity`                | Application | KConfig   | `100`                                                                | On Save, with preview | At once      |
+| Pane opacity (20 to 100 %)         | `Theme/PaneOpacity`                  | Application | KConfig   | `100`                                                                | On Save, with preview | At once      |
+| Panel opacity (20 to 100 %)        | `Theme/PanelOpacity`                 | Application | KConfig   | `100`                                                                | On Save, with preview | At once      |
+| Corner radius                      | `Theme/CornerRadius`                 | Application | KConfig   | `"FollowStyle"`                                                      | On Save, with preview | At once      |
+| Custom corner radius (0 to 24 px)  | `Theme/CustomCornerRadius`           | Application | KConfig   | `6`                                                                  | On Save, with preview | At once      |
+| Divider visibility                 | `Theme/Dividers`                     | Application | KConfig   | `"FollowStyle"`                                                      | On Save, with preview | At once      |
+| Reveal dividers on hover           | `Theme/RevealDividersOnHover`        | Application | KConfig   | `true`                                                               | On Save, with preview | At once      |
+| Tree lines                         | `Theme/TreeLines`                    | Application | KConfig   | `"FollowStyle"`                                                      | On Save, with preview | At once      |
+| Tree line colouring                | `Theme/TreeLineColors`               | Application | KConfig   | `"Neutral"`                                                          | On Save, with preview | At once      |
+| Tree line colour                   | `Theme/TreeLineColor`                | Application | KConfig   | `#3daee9`                                                            | On Save, with preview | At once      |
+| Tree line colours by level         | `Theme/TreeLinePalette`              | Application | KConfig   | `["#3daee9", "#27ae60", "#f67400", "#da4453", "#9b59b6", "#fdbc4b"]` | On Save, with preview | At once      |
+| Message rows or cards              | `Theme/MessageListStyle`             | Application | KConfig   | `"Rows"`                                                             | On Save, with preview | At once      |
+| Striped message list               | `Theme/StripeRows`                   | Application | KConfig   | `true`                                                               | On Save, with preview | At once      |
+| Striped folder tree                | `Theme/StripeFolderTree`             | Application | KConfig   | `false`                                                              | On Save, with preview | At once      |
+| Hover highlight                    | `Theme/HoverHighlight`               | Application | KConfig   | `true`                                                               | On Save, with preview | At once      |
+| Selection style                    | `Theme/SelectionStyle`               | Application | KConfig   | `"FollowStyle"`                                                      | On Save, with preview | At once      |
+| Folder colour style                | `Theme/FolderColorStyle`             | Application | KConfig   | `"Icon"`                                                             | On Save, with preview | At once      |
+| Folder colour rules                | `Theme/FolderColorRules`             | Application | KConfig   | `[]`                                                                 | On Save, with preview | At once      |
+| Message list font                  | `Theme/MessageListFont`              | Application | KConfig   | `""`                                                                 | On Save, with preview | At once      |
+| Folder tree font                   | `Theme/FolderTreeFont`               | Application | KConfig   | `""`                                                                 | On Save, with preview | At once      |
+| Message header font                | `Theme/MessageHeaderFont`            | Application | KConfig   | `""`                                                                 | On Save, with preview | At once      |
+| Plain-text message font            | `Theme/PlainTextFont`                | Application | KConfig   | `""`                                                                 | On Save, with preview | At once      |
+| Tab font                           | `Theme/TabFont`                      | Application | KConfig   | `""`                                                                 | On Save, with preview | At once      |
+| Status bar font                    | `Theme/StatusBarFont`                | Application | KConfig   | `""`                                                                 | On Save, with preview | At once      |
+| Spacing (50 to 200 %)              | `Theme/SpacingScale`                 | Application | KConfig   | `100`                                                                | On Save, with preview | At once      |
+| Tab shape                          | `Theme/TabShape`                     | Application | KConfig   | `"FollowStyle"`                                                      | On Save, with preview | At once      |
+| Active tab indicator               | `Theme/TabIndicator`                 | Application | KConfig   | `"Line"`                                                             | On Save, with preview | At once      |
+| Colour strength on tabs            | `Theme/TabColorStrength`             | Application | KConfig   | `"Text"`                                                             | On Save, with preview | At once      |
+| Status bar style                   | `Theme/StatusBarStyle`               | Application | KConfig   | `"FollowStyle"`                                                      | On Save, with preview | At once      |
+| Animation speed                    | `Theme/Animations`                   | Application | KConfig   | `"FollowPlasma"`                                                     | On Save, with preview | At once      |
+| Custom stylesheet in use           | `Theme/UseCustomStyleSheet`          | Application | KConfig   | `false`                                                              | On Save, with preview | At once      |
+| Custom stylesheet                  | `Theme/CustomStyleSheet`             | Application | KConfig   | `""`                                                                 | On Save, with preview | At once      |
+| Suspend effects with high contrast | `Theme/SuspendEffectsInHighContrast` | Application | KConfig   | `true`                                                               | On Save, with preview | At once      |
+
+Options left at their defaults are not stored, so that they keep following
+Plasma. A theme profile, an activity's workspace overrides and high contrast
+can each replace these values; see the
+[layering in M13.08](refinements/07-settings-and-notifications.md). Theme
+profiles (`[ThemeProfiles]`), account colours (`[AccountColors]`), folder
+colours (`[FolderColors]`) and the followed theme file are saved with the
+dialog and take effect at once.
+
+## Reading
+
+| Setting                                   | Key                        | Scope                        | Stored in                              | Default | Applies | Takes effect |
+| ----------------------------------------- | -------------------------- | ---------------------------- | -------------------------------------- | ------- | ------- | ------------ |
+| Automatically mark messages as read       | `Reading/AutoMarkRead`     | Application, account, folder | Profile `autoMarkRead/enabled`         | `true`  | On Save | At once      |
+| Seconds before marking as read            | `Reading/MarkReadDelay`    | Application, account, folder | Profile `autoMarkRead/seconds`         | `0`     | On Save | At once      |
+| Show plain text instead of HTML           | `Reading/PreferPlainText`  | Application, account, folder | Profile `gui/preferPlaintextRendering` | `true`  | On Save | At once      |
+| Default drop action in the folder sidebar | `Reading/FolderDropAction` | Application                  | Profile `gui/mboxList.dropAction`      | `"ask"` | On Save | At once      |
+
+The drop action is `ask`, `move` or `copy`. The plain-text choice applies to the
+next message opened.
+
+## Composition
+
+Composition has no schema settings of its own. Its two choices are plugin
+names kept in the profile file and switched as soon as they are picked; Cancel
+switches back to the plugin in use before.
+
+| Setting        | Stored in                     | Default            | Applies                       | Takes effect |
+| -------------- | ----------------------------- | ------------------ | ----------------------------- | ------------ |
+| Spell checking | Profile `plugin/spellchecker` | none               | Immediately, undone by Cancel | At once      |
+| Address book   | Profile `plugin/addressbook`  | `abookaddressbook` | Immediately, undone by Cancel | At once      |
+
+Identities and signatures belong to each account; see
+[account connection settings](#account-connection-settings).
+
+## Privacy
+
+| Setting                                                     | Key                          | Scope       | Stored in                                 | Default    | Applies | Takes effect |
+| ----------------------------------------------------------- | ---------------------------- | ----------- | ----------------------------------------- | ---------- | ------- | ------------ |
+| Reveal Plasma Impresario's version and platform information | `Privacy/RevealVersions`     | Application | Profile `interoperability/revealVersions` | `true`     | On Save | Reconnect    |
+| Show mail in Plasma search                                  | `PlasmaSearch/ShowMail`      | Application | KConfig                                   | `false`    | On Save | At once      |
+| What Plasma widgets may show                                | `PlasmaWidgets/Share`        | Application | KConfig                                   | `"counts"` | On Save | At once      |
+| Scan attachments before opening them                        | `MailSafety/ScanAttachments` | Application | KConfig                                   | `false`    | On Save | At once      |
+| Move mail marked as junk                                    | `MailSafety/MoveJunk`        | Application | KConfig                                   | `false`    | On Save | At once      |
+| clamd socket (not in the dialog)                            | `MailSafety/ClamdSocket`     | Application | KConfig                                   | `""`       | On Save | At once      |
+
+Revealing versions affects the IMAP `ID` command, sent when an account
+connects, and the `User-Agent` of mail written after Save. Plasma widgets may
+show `nothing`, `counts`, `senders` or `subjects`; an unknown stored value
+shows nothing. An empty clamd socket is found automatically.
+
+| Setting           | Stored in                 | Default                                                                                | Applies                       | Takes effect |
+| ----------------- | ------------------------- | -------------------------------------------------------------------------------------- | ----------------------------- | ------------ |
+| Keep passwords in | Profile `plugin/password` | `qtkeychainpassword`, or `cleartextpassword` for profiles with old cleartext passwords | Immediately, undone by Cancel | At once      |
+
+## Notifications
+
+| Setting                                   | Key                                        | Scope       | Stored in | Default | Applies     | Takes effect |
+| ----------------------------------------- | ------------------------------------------ | ----------- | --------- | ------- | ----------- | ------------ |
+| Show the unread count on the task manager | `DesktopFeedback/UnreadCountOnTaskManager` | Application | KConfig   | `true`  | On Save     | At once      |
+| Quiet while the window is active          | `Notifications/QuietWhileActive`           | Application | KConfig   | `true`  | Immediately | At once      |
+| Show sender and subject                   | `Notifications/ShowContent`                | Application | KConfig   | `true`  | Immediately | At once      |
+| Minutes between summaries (1 to 1440)     | `Notifications/SummaryMinutes`             | Application | KConfig   | `15`    | Immediately | At once      |
+
+The last three, and each account's announcement settings, are set in
+Configure Notifications, which saves when it is confirmed. Per account they are
+in `[Notifications][<account id>]`:
+
+| Setting                   | Entry              | Default               |
+| ------------------------- | ------------------ | --------------------- |
+| How new mail is announced | `Mode`             | each message (`each`) |
+| Folders announced as well | `AnnouncedFolders` | none                  |
+| Folders kept quiet        | `QuietFolders`     | none                  |
+
+How popups and sounds look is left to Plasma's own notification settings.
+
+## Search
+
+| Setting               | Key                              | Scope       | Stored in | Default       | Applies | Takes effect |
+| --------------------- | -------------------------------- | ----------- | --------- | ------------- | ------- | ------------ |
+| Search in             | `Search/DefaultPlaces`           | Application | KConfig   | `"current"`   | On Save | At once      |
+| Search with the index | `Search/UseIndex`                | Application | KConfig   | `"automatic"` | On Save | At once      |
+| Searches kept         | `Search/HistoryLimit`            | Application | KConfig   | `20`          | On Save | At once      |
+| Remember searches     | `QuickSearch/RememberSearches`   | Application | KConfig   | `true`        | On Save | At once      |
+| Suggest while typing  | `QuickSearch/SuggestWhileTyping` | Application | KConfig   | `true`        | On Save | At once      |
+
+Reset Search Settings removes the `[Search]` and `[QuickSearch]` groups on
+Save, so that the defaults apply again, and keeps the history and the indexes.
+Remembering and suggesting can also be switched from the search field's menu,
+which saves at once. Each account's offline index is listed here but stored
+with the account; see the next table.
+
+## Integrations
+
+| Setting                                           | Key                           | Scope       | Stored in | Default | Applies | Takes effect |
+| ------------------------------------------------- | ----------------------------- | ----------- | --------- | ------- | ------- | ------------ |
+| Offer to turn messages into calendar events       | `Integrations/MailToCalendar` | Application | KConfig   | `true`  | On Save | At once      |
+| Offer to save messages as notes                   | `Integrations/MailToNotes`    | Application | KConfig   | `true`  | On Save | At once      |
+| Notes folder                                      | `Integrations/NotesFolder`    | Application | KConfig   | `""`    | On Save | At once      |
+| Save notes to the folder of the current workspace | `Integrations/WorkContext`    | Application | KConfig   | `true`  | On Save | At once      |
+
+A setting whose integration is missing keeps its value and is shown disabled
+with the reason. Nextcloud accounts are kept in `[Nextcloud]` without their app
+passwords, which are in the password store; accounts from KDE Online Accounts
+are found again at each start.
+
+## Workspaces
+
+| Setting                                                      | Key                         | Scope       | Stored in | Default | Applies | Takes effect |
+| ------------------------------------------------------------ | --------------------------- | ----------- | --------- | ------- | ------- | ------------ |
+| Show a workspace's account when its activity becomes current | `Workspaces/FollowActivity` | Application | KConfig   | `true`  | On Save | At once      |
+
+The workspaces themselves (name, Plasma Activity, notes folder, appearance and
+theme profile) are a list in `[Workspaces]`, saved with the dialog.
+
+## Keyboard
+
+| Setting                                | Key                           | Scope       | Stored in | Default | Applies | Takes effect |
+| -------------------------------------- | ----------------------------- | ----------- | --------- | ------- | ------- | ------------ |
+| Use Vim-style keys                     | `Keyboard/VimMode`            | Application | KConfig   | `false` | On Save | At once      |
+| Wait for the next key (ms)             | `Keyboard/VimTimeout`         | Application | KConfig   | `1000`  | On Save | At once      |
+| Show which keys can follow             | `Keyboard/VimHints`           | Application | KConfig   | `true`  | On Save | At once      |
+| Show hints after (ms)                  | `Keyboard/VimHintDelay`       | Application | KConfig   | `400`   | On Save | At once      |
+| Follow changes to a shared keymap file | `Keyboard/FollowSharedKeymap` | Application | KConfig   | `false` | On Save | At once      |
+
+Bindings are in `[Keymap]`, with the ones replaced by the last import in
+`[KeymapBackup]`; the followed keymap file is stored with them.
+
+## Account connection settings
+
+These are account data rather than preferences, so they are not in the schema.
+They are edited in Account Settings and kept in the account's own file,
+`<profile>-<account id>.conf`. Saving Account Settings closes and reopens the
+connection of the account shown, so **Reconnects on Save** needs no further
+step.
+
+| Page         | Holds                                                                                              | Takes effect                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Identities   | Sender identities and signatures                                                                   | At once                                                          |
+| IMAP         | Server, port, encryption, user, authentication, proxy, network check, IDLE renewal, archive folder | Reconnects on Save                                               |
+| POP3         | Server, port, encryption, how long mail is kept on the server, check interval                      | Reconnects on Save                                               |
+| JMAP         | Session URL, authentication, check interval, sending through JMAP                                  | Reconnects on Save                                               |
+| Offline      | What is kept offline and for how many days, watched folders                                        | Reconnects on Save                                               |
+| Search index | Index on or off, decrypted mail, attachments and their size limit                                  | Reconnects on Save; from the Search page, at the next connection |
+| SMTP         | Server, port, encryption, authentication, how mail is sent                                         | Next message sent                                                |
+
+The account's index switches are also shown on the Search page, which says
+that they take effect when the account connects again.

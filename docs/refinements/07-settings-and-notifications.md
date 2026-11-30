@@ -13,11 +13,13 @@ owns the item list and the
 statuses are as of 2026-11-29.
 
 Legend: ![Backlog][backlog] on the project board, not started ·
+![Defined][defined] scoped, not started ·
+![Development][development] in progress ·
 ![Merged][merged] merged into `main`
 
-| Roadmap subsection                                                  | Parent issue                                                        | Board               | Items         |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------- | ------------- |
-| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Backlog][backlog] | 13, none done |
+| Roadmap subsection                                                  | Parent issue                                                        | Board                       | Items         |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ------------- |
+| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Development][development] | 13, none done |
 
 ## Goal
 
@@ -37,7 +39,9 @@ failures are visible.
 
 ## Current baseline
 
-No M13.08 work has started. Settings and workspace configuration were built in
+M13.08 work started on 2026-11-29 with the settings contract items
+[#553](https://github.com/mikepadiernos/plasma-impresario/issues/553)–[#556](https://github.com/mikepadiernos/plasma-impresario/issues/556).
+Settings and workspace configuration were built in
 [M08](../ROADMAP.md#m08-settings-and-workspace-configuration)
 ([#9](https://github.com/mikepadiernos/plasma-impresario/issues/9),
 ![Merged][merged]). The features this subsection refines:
@@ -60,7 +64,7 @@ Nothing has been checked in a real Plasma session; that is
 
 ## Refinements
 
-Every issue below is open and in the board's Backlog.
+Every issue below is open. [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553) is in Development; the others are Defined.
 
 | Refinement                                                                                                                            | Issue                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -88,17 +92,17 @@ Legend: ![Met][met] implemented and tested ·
 ![Partial][partial] implemented in part ·
 ![Gap][gap] not implemented
 
-| Rule                                                                                     | State               | Current behavior                                                                                                                                                              | Covered by                                                                                                                                                                                              |
-| ---------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Group settings by user task with little nesting                                          | ![Partial][partial] | Twelve groups in `SettingsSchema::Group`; not yet compared with the Plasma Opus settings plan                                                                                 | [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188), [#555](https://github.com/mikepadiernos/plasma-impresario/issues/555)                                                            |
-| Keep durable preferences in KConfig and session state in `openStateConfig()`             | ![Partial][partial] | Window, pane and list state use `openStateConfig()`; settings added since M08 use KConfig, but older preferences stay in the profile `QSettings`                              | [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554)                                                                                                                                   |
-| Document each setting's default, key and scope, apply mode and restart or reconnect need | ![Gap][gap]         | The schema records key, scope and default for 23 settings, with no apply mode or restart field; no settings reference exists                                                  | [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553), [#193](https://github.com/mikepadiernos/plasma-impresario/issues/193)                                                            |
-| Keep equivalent settings aligned with Plasma Opus and document differences               | ![Partial][partial] | Theme tokens, aliases and profiles are documented in [the shared design system](../integrations/plasma-opus-design-system.md); other equivalent settings are not              | [#555](https://github.com/mikepadiernos/plasma-impresario/issues/555)                                                                                                                                   |
-| Migrate additively: read old, write new, keep the user's choice                          | ![Partial][partial] | Settings that predate KConfig are read through `legacyKey`, and account migrations exist; preferences have not moved                                                          | [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554)                                                                                                                                   |
-| Respect theme, fonts, scale, color scheme, reduced motion and high contrast              | ![Partial][partial] | Plasma values are the defaults, `AnimationDurationFactor` is read and high contrast suspends effects; unverified in a Plasma session                                          | [#153](https://github.com/mikepadiernos/plasma-impresario/issues/153), [#157](https://github.com/mikepadiernos/plasma-impresario/issues/157), [M14](../ROADMAP.md#m14-real-plasma-session-verification) |
-| Layer appearance: Plasma, profile, workspace override, stylesheet                        | ![Partial][partial] | The layers apply in this order (`test_Theme::layering`, `workspaceAppearance`), but the dialog does not show which layer supplies a value                                     | [#556](https://github.com/mikepadiernos/plasma-impresario/issues/556)                                                                                                                                   |
-| Validate imported profiles and stylesheets strictly                                      | ![Met][met]         | 512 KiB profile and 64 KiB stylesheet limits, no `@`-rules or `qproperty-`, `url()` only for Qt resources, balance checks, aliases and skipped unknown options (`test_Theme`) | [#186](https://github.com/mikepadiernos/plasma-impresario/issues/186)                                                                                                                                   |
-| Test defaults, migrations, round trips, aliases and fallbacks                            | ![Partial][partial] | `test_SettingsSchema`, `test_SettingsStore` and `test_Theme` cover defaults, legacy keys, round trips and invalid profiles; preference migration is untested until it exists  | [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553), [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554)                                                            |
+| Rule                                                                                     | State               | Current behavior                                                                                                                                                                                                          | Covered by                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group settings by user task with little nesting                                          | ![Partial][partial] | Twelve groups in `SettingsSchema::Group`; not yet compared with the Plasma Opus settings plan                                                                                                                             | [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188), [#555](https://github.com/mikepadiernos/plasma-impresario/issues/555)                                                            |
+| Keep durable preferences in KConfig and session state in `openStateConfig()`             | ![Partial][partial] | Window, pane and list state use `openStateConfig()`; settings added since M08 use KConfig, but older preferences stay in the profile `QSettings`                                                                          | [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554)                                                                                                                                   |
+| Document each setting's default, key and scope, apply mode and restart or reconnect need | ![Met][met]         | The schema records key, scope, default, apply mode and restart or reconnect need; [the settings reference](../settings.md) documents every setting and `test_SettingsReference` checks it against the code                | [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553), [#193](https://github.com/mikepadiernos/plasma-impresario/issues/193)                                                            |
+| Keep equivalent settings aligned with Plasma Opus and document differences               | ![Partial][partial] | Theme tokens, aliases and profiles are documented in [the shared design system](../integrations/plasma-opus-design-system.md); other equivalent settings are not                                                          | [#555](https://github.com/mikepadiernos/plasma-impresario/issues/555)                                                                                                                                   |
+| Migrate additively: read old, write new, keep the user's choice                          | ![Partial][partial] | Settings that predate KConfig are read through `legacyKey`, and account migrations exist; preferences have not moved                                                                                                      | [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554)                                                                                                                                   |
+| Respect theme, fonts, scale, color scheme, reduced motion and high contrast              | ![Partial][partial] | Plasma values are the defaults, `AnimationDurationFactor` is read and high contrast suspends effects; unverified in a Plasma session                                                                                      | [#153](https://github.com/mikepadiernos/plasma-impresario/issues/153), [#157](https://github.com/mikepadiernos/plasma-impresario/issues/157), [M14](../ROADMAP.md#m14-real-plasma-session-verification) |
+| Layer appearance: Plasma, profile, workspace override, stylesheet                        | ![Partial][partial] | The layers apply in this order (`test_Theme::layering`, `workspaceAppearance`), but the dialog does not show which layer supplies a value                                                                                 | [#556](https://github.com/mikepadiernos/plasma-impresario/issues/556)                                                                                                                                   |
+| Validate imported profiles and stylesheets strictly                                      | ![Met][met]         | 512 KiB profile and 64 KiB stylesheet limits, no `@`-rules or `qproperty-`, `url()` only for Qt resources, balance checks, aliases and skipped unknown options (`test_Theme`)                                             | [#186](https://github.com/mikepadiernos/plasma-impresario/issues/186)                                                                                                                                   |
+| Test defaults, migrations, round trips, aliases and fallbacks                            | ![Partial][partial] | `test_SettingsSchema`, `test_SettingsStore`, `test_SettingsReference` and `test_Theme` cover defaults, legacy keys, round trips, documented values and invalid profiles; preference migration is untested until it exists | [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553), [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554)                                                            |
 
 ## Related caveats and issues
 
@@ -109,6 +113,7 @@ Legend: ![Met][met] implemented and tested ·
 
 [backlog]: https://img.shields.io/badge/Backlog-6e7781
 [defined]: https://img.shields.io/badge/Defined-57606a
+[development]: https://img.shields.io/badge/Development-9a6700
 [merged]: https://img.shields.io/badge/Merged-8250df
 [met]: https://img.shields.io/badge/Met-1a7f37
 [partial]: https://img.shields.io/badge/Partial-9a6700

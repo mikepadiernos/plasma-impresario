@@ -29,14 +29,15 @@ work a document plans · ![Limitation][limitation] limits of shipped features
 
 ## Start here
 
-| Guide                                         | What it covers                                                                      |
-| --------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [Project README](../README.md)                | What works today, screenshots, the command line, building and product direction     |
-| [Project status](../README.md#project-status) | Progress and board status of every milestone                                        |
-| [Installation](INSTALL.md)                    | Supported platforms, installer options, updates, data locations and troubleshooting |
-| [Security policy](../SECURITY.md)             | Supported versions, private vulnerability reports and security posture              |
-| [Contributing](../CONTRIBUTING.md)            | Development workflow, documentation style and the headless container                |
-| [Project instructions](../CLAUDE.md)          | Conventions for code, roadmap, board and branches                                   |
+| Guide                                         | What it covers                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [Project README](../README.md)                | What works today, screenshots, the command line, building and product direction        |
+| [Project status](../README.md#project-status) | Progress and board status of every milestone                                           |
+| [Installation](INSTALL.md)                    | Supported platforms, installer options, updates, data locations and troubleshooting    |
+| [Settings reference](settings.md)             | Every setting's default, key, scope, storage, apply mode and restart or reconnect need |
+| [Security policy](../SECURITY.md)             | Supported versions, private vulnerability reports and security posture                 |
+| [Contributing](../CONTRIBUTING.md)            | Development workflow, documentation style and the headless container                   |
+| [Project instructions](../CLAUDE.md)          | Conventions for code, roadmap, board and branches                                      |
 
 ## Plan and track
 
