@@ -875,7 +875,11 @@ void SearchIndexer::step()
     }
     if (m_position >= m_uids.size())
         endFolder();
-    m_batch.start();
+    else
+        emit progressChanged();
+    // A slot of progressChanged() may have paused the indexer
+    if (m_running)
+        m_batch.start();
 }
 
 QString SearchIndexer::downloadedText(const AbstractCache &cache, const QString &mailbox, uint uid)

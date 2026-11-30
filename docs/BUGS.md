@@ -10,14 +10,14 @@ issues, both open and fixed. Each entry links its `[bug]` issue on the
 [project board](https://github.com/users/mikepadiernos/projects/4).
 
 As of 2026-11-30, every status below matches its issue state and board
-status. Five bugs are open and in ![Backlog][backlog].
+status. Four bugs are open and in ![Backlog][backlog].
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
 [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) were found
-as test failures on 2026-11-29,
+as test failures on 2026-11-29, and
 [#558](https://github.com/mikepadiernos/plasma-impresario/issues/558) was found
-the same day while auditing settings scopes, and
-[#559](https://github.com/mikepadiernos/plasma-impresario/issues/559), a test
-failure under parallel runs, on 2026-11-30.
+the same day while auditing settings scopes.
+[#559](https://github.com/mikepadiernos/plasma-impresario/issues/559), found on
+2026-11-30, is fixed.
 
 **Legend:** status ![Open][open] · ![Fix in progress][fix-in-progress] ·
 ![Needs verification][needs-verification] fixed, not yet verified ·
@@ -38,7 +38,7 @@ failure under parallel runs, on 2026-11-30.
 | ![Open][open]   | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder | ![Backlog][backlog] |
 | ![Open][open]   | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one       | ![Backlog][backlog] |
 | ![Open][open]   | [#558](https://github.com/mikepadiernos/plasma-impresario/issues/558) | IMAP page settings for IDLE renewal and watched folders are ignored        | ![Backlog][backlog] |
-| ![Open][open]   | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | SearchIndex testProgress misses a transient progress position under load   | ![Backlog][backlog] |
+| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                      | ![Merged][merged]   |
 | ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Merged][merged]   |
 | ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations      | ![Merged][merged]   |
 | ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                          | ![Merged][merged]   |
@@ -106,18 +106,19 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 | **Actual**       | `ImapPage` writes `imapIdleRenewal` and `watchFolders` to the account's `<profile>-<id>.conf`, but `ImapAccess.cpp:400` and `Window.cpp:3441` read them from the profile. Without a profile `imapIdleRenewal` key the renewal becomes 0 ms, so IDLE is finished right after it starts and re-entered every 6 seconds (inferred from the code). |
 | **Notes**        | Found 2026-11-29 by code audit during M13 (#556); no failing test yet. Suggested fix: read both keys from the account's settings, default the renewal to 29 minutes and add offscreen tests that include a missing key.                                                                                                                        |
 
-### [bug] SearchIndex testProgress misses a transient progress position under load
-
-| Field            | Details                                                                                                                                                                                                                                                                                                          |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Issue**        | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559)                                                                                                                                                                                                                                            |
-| **Status**       | ![Backlog][backlog]                                                                                                                                                                                                                                                                                              |
-| **Reproduction** | Run the suite in parallel in the dev container, for example `ctest -j4` or the release gate. Run alone, `test_SearchIndex` passed 6 of 6 times.                                                                                                                                                                  |
-| **Expected**     | `testProgress` passes regardless of machine load.                                                                                                                                                                                                                                                                |
-| **Actual**       | `tests/Misc/test_SearchIndex.cpp:765` waits for `progress().position` to equal 2 and sees 0.                                                                                                                                                                                                                     |
-| **Notes**        | Found 2026-11-30 on `main` (`afa2f288`) and `feature/m13-refinements`. Likely cause, not confirmed: with one message per 50 ms batch, the poll misses the one batch where the position is 2, and the indexer has already moved on to the archive folder. A test-timing problem; no user-visible effect is known. |
-
 ## Fixed issues
+
+### [bug] Search index progress is not reported within a folder
+
+| Field            | Details                                                                                                                                                                                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559)                                                                                                                                                                                                                                          |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                                                              |
+| **Reproduction** | Run the suite in parallel in the dev container, for example `ctest -j4` or the release gate; `test_SearchIndex` failed intermittently and passed when run alone.                                                                                                                                               |
+| **Expected**     | The indexer reports its progress after each batch, so the **Offline Search Index** dialog's message count advances through a folder, and `testProgress` passes under any load.                                                                                                                                 |
+| **Actual**       | `SearchIndexer` emitted `progressChanged` only when a folder or pass ended, so the dialog's count stalled for a whole folder. `testProgress` polled for a position that lasts a single 50 ms batch and, under load, saw 0 at `tests/Misc/test_SearchIndex.cpp:765`.                                            |
+| **Fix**          | `SearchIndexer::step()` emits `progressChanged` after each batch and starts the next one only while the pass runs. `testProgress` records every reported state and checks the INBOX positions; without the fix it fails every time. Fixed on `fix/559-searchindex-progress`, merged into `main` in `3bb5c48b`. |
+| **Notes**        | Found as an intermittent test failure on 2026-11-30 and fixed the same day.                                                                                                                                                                                                                                    |
 
 ### [bug] Live compose check can inspect the wrong stored message
 
