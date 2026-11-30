@@ -72,6 +72,23 @@ enum class Feature {
 };
 Q_DECLARE_FLAGS(Features, Feature)
 
+/** @short When a change made in the settings dialog is used */
+enum class ApplyMode {
+    /** When the settings dialog is saved; Cancel leaves the setting as it was */
+    OnSave,
+    /** As soon as it is changed, as in the Configure Notifications dialog, which saves on its own */
+    Instant,
+};
+
+/** @short What else a saved change waits for before it does anything */
+enum class Activation {
+    None,
+    /** The next start of the application */
+    Restart,
+    /** The next connection of each account */
+    Reconnect,
+};
+
 struct Definition {
     QString key;
     Group group = Group::General;
@@ -80,6 +97,8 @@ struct Definition {
     Feature requirement = Feature::None;
     /** @short Key of the application value in the profile's QSettings, for settings which predate KConfig */
     QString legacyKey;
+    ApplyMode applyMode = ApplyMode::OnSave;
+    Activation activation = Activation::None;
 };
 
 /** @short Every known setting, grouped and in the order in which the dialog shows them */
@@ -98,6 +117,9 @@ QString configEntry(const QString &key);
 bool isAvailable(const Definition &definition, Features available);
 /** @short Why @arg feature is not available, in a sentence for the settings dialog */
 QString unavailableReason(Feature feature);
+/** @short When a saved setting with @arg activation takes effect, in a sentence for the settings dialog; empty for
+ * Activation::None */
+QString activationNote(Activation activation);
 
 /** @short @arg value converted to the type of the setting's default, or an invalid QVariant when it does not fit */
 QVariant coerce(const Definition &definition, const QVariant &value);

@@ -44,11 +44,23 @@ QList<Definition> makeDefinitions()
     const Scopes app = Scope::Application;
     const Scopes account = Scope::Application | Scope::Account;
     const Scopes folder = Scope::Application | Scope::Account | Scope::Folder;
+    const ApplyMode onSave = ApplyMode::OnSave;
+    const ApplyMode instant = ApplyMode::Instant;
+    using Names = Common::SettingsNames;
+    // docs/settings.md describes each of these; test_SettingsReference keeps the two in step
     return {
+        {QStringLiteral("General/StartMinimized"), Group::General, app, false, Feature::None, Names::guiStartMinimized,
+         onSave, Activation::Restart},
+        {QStringLiteral("General/ShowTrayIcon"), Group::General, app, true, Feature::None, Names::guiShowSystray},
+        {QStringLiteral("Background/RunInBackground"), Group::General, app, false, Feature::None, {}},
+        {QStringLiteral("Background/StartAfterLogin"), Group::General, app, false, Feature::None, {}},
         {QStringLiteral("Shell/StartFolder"), Group::Accounts, account, QString(), Feature::None, {}},
         {QStringLiteral("Appearance/RowDensity"), Group::Appearance, app, QStringLiteral("compact"), Feature::None, {}},
         {QStringLiteral("Appearance/FocusLayout"), Group::Appearance, app, false, Feature::None, {}},
         {QStringLiteral("Appearance/SymbolicTrayIcon"), Group::Appearance, app, false, Feature::None, {}},
+        {QStringLiteral("Appearance/MailboxSidebarPosition"), Group::Appearance, app, QStringLiteral("left"),
+         Feature::None, {}},
+        {QStringLiteral("Appearance/ShowHeader"), Group::Appearance, app, false, Feature::None, {}},
         {QStringLiteral("Tabs/Enabled"), Group::Appearance, app, false, Feature::None, {}},
         {QStringLiteral("Tabs/Region"), Group::Appearance, app, QStringLiteral("header"), Feature::None, {}},
         {QStringLiteral("Tabs/Orientation"), Group::Appearance, app, QStringLiteral("horizontal"), Feature::None, {}},
@@ -58,9 +70,26 @@ QList<Definition> makeDefinitions()
          Common::SettingsNames::autoMarkReadSeconds},
         {QStringLiteral("Reading/PreferPlainText"), Group::Reading, folder, true, Feature::None,
          Common::SettingsNames::guiPreferPlaintextRendering},
+        {QStringLiteral("Reading/FolderDropAction"), Group::Reading, app, QStringLiteral("ask"), Feature::None,
+         Names::mboxDropAction},
+        {QStringLiteral("Privacy/RevealVersions"), Group::Privacy, app, true, Feature::None,
+         Names::interopRevealVersions, onSave, Activation::Reconnect},
+        {QStringLiteral("PlasmaSearch/ShowMail"), Group::Privacy, app, false, Feature::None, {}},
+        {QStringLiteral("PlasmaWidgets/Share"), Group::Privacy, app, QStringLiteral("counts"), Feature::None, {}},
+        {QStringLiteral("MailSafety/ScanAttachments"), Group::Privacy, app, false, Feature::None, {}},
+        {QStringLiteral("MailSafety/MoveJunk"), Group::Privacy, app, false, Feature::None, {}},
+        {QStringLiteral("MailSafety/ClamdSocket"), Group::Privacy, app, QString(), Feature::None, {}},
+        {QStringLiteral("DesktopFeedback/UnreadCountOnTaskManager"), Group::Notifications, app, true, Feature::None,
+         {}},
+        {QStringLiteral("Notifications/QuietWhileActive"), Group::Notifications, app, true, Feature::None, {},
+         instant},
+        {QStringLiteral("Notifications/ShowContent"), Group::Notifications, app, true, Feature::None, {}, instant},
+        {QStringLiteral("Notifications/SummaryMinutes"), Group::Notifications, app, 15, Feature::None, {}, instant},
         {QStringLiteral("Search/DefaultPlaces"), Group::Search, app, QStringLiteral("current"), Feature::None, {}},
         {QStringLiteral("Search/UseIndex"), Group::Search, app, QStringLiteral("automatic"), Feature::None, {}},
         {QStringLiteral("Search/HistoryLimit"), Group::Search, app, 20, Feature::None, {}},
+        {QStringLiteral("QuickSearch/RememberSearches"), Group::Search, app, true, Feature::None, {}},
+        {QStringLiteral("QuickSearch/SuggestWhileTyping"), Group::Search, app, true, Feature::None, {}},
         {QStringLiteral("Integrations/MailToCalendar"), Group::Integrations, app, true, Feature::Calendar, {}},
         {QStringLiteral("Integrations/MailToNotes"), Group::Integrations, app, true, Feature::Notes, {}},
         {QStringLiteral("Integrations/NotesFolder"), Group::Integrations, app, QString(), Feature::None, {}},
@@ -210,6 +239,19 @@ QString unavailableReason(Feature feature)
     case Feature::Activities:
         return tr("Plasma Activities is not running, so workspaces cannot follow the current activity.");
     case Feature::None:
+        break;
+    }
+    return QString();
+}
+
+QString activationNote(Activation activation)
+{
+    switch (activation) {
+    case Activation::Restart:
+        return tr("Takes effect the next time Plasma Impresario starts.");
+    case Activation::Reconnect:
+        return tr("Takes effect when each account connects again.");
+    case Activation::None:
         break;
     }
     return QString();

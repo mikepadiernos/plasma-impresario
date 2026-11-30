@@ -167,6 +167,18 @@ QLabel *SettingsGroupPage::addNote(QFormLayout *form, const QString &text)
     return note;
 }
 
+QLabel *SettingsGroupPage::addActivationNote(QFormLayout *form, const QString &key)
+{
+    const SettingsSchema::Definition *definition = SettingsSchema::definition(key);
+    const QString text = definition ? SettingsSchema::activationNote(definition->activation) : QString();
+    if (text.isEmpty())
+        return nullptr;
+    QLabel *note = addNote(form, text);
+    note->setObjectName(QStringLiteral("activationNote"));
+    note->setProperty("settingKey", key);
+    return note;
+}
+
 KSharedConfig::Ptr SettingsGroupPage::config() const
 {
     return KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
@@ -187,6 +199,7 @@ GeneralGroup::GeneralGroup(GeneralPage *general, const SettingsContext &context,
 {
     QFormLayout *starting = addSection(i18nc("@title:group", "Starting and Closing"));
     starting->addRow(take<QCheckBox>(general, "guiStartMinimizedCheckbox"));
+    addActivationNote(starting, QStringLiteral("General/StartMinimized"));
     starting->addRow(take<QCheckBox>(general, "guiRunInBackgroundCheckbox"));
     starting->addRow(take<QCheckBox>(general, "guiStartAfterLoginCheckbox"));
     QFormLayout *desktop = addSection(i18nc("@title:group", "Desktop"));
@@ -471,13 +484,12 @@ AppearanceGroup::AppearanceGroup(FavoriteTagsPage *favoriteTags, const SettingsC
     makeSmall(presetNote);
     form->addRow(QString(), presetNote);
 
-    KConfigGroup appearance(config(), QStringLiteral("Appearance"));
     m_sidebar->addItem(i18nc("@item:inlistbox folder sidebar position", "Left"), QStringLiteral("left"));
     m_sidebar->addItem(i18nc("@item:inlistbox folder sidebar position", "Right"), QStringLiteral("right"));
     m_sidebar->setCurrentIndex(
-        std::max(0, m_sidebar->findData(appearance.readEntry("MailboxSidebarPosition", QStringLiteral("left")))));
+        std::max(0, m_sidebar->findData(application(QStringLiteral("Appearance/MailboxSidebarPosition")))));
     form->addRow(i18nc("@label:listbox", "Folder sidebar:"), m_sidebar);
-    m_header->setChecked(appearance.readEntry("ShowHeader", false));
+    m_header->setChecked(application(QStringLiteral("Appearance/ShowHeader")).toBool());
     form->addRow(QString(), m_header);
     m_symbolicTray->setChecked(application(QStringLiteral("Appearance/SymbolicTrayIcon")).toBool());
     m_symbolicTray->setToolTip(i18nc("@info:tooltip",
@@ -544,9 +556,8 @@ void AppearanceGroup::saveSettings()
                    SettingsSchema::comfortableRows(preset) ? QStringLiteral("comfortable") : QStringLiteral("compact"));
     setApplication(QStringLiteral("Appearance/FocusLayout"), SettingsSchema::focusLayout(preset));
     setApplication(QStringLiteral("Appearance/SymbolicTrayIcon"), m_symbolicTray->isChecked());
-    KConfigGroup appearance(config(), QStringLiteral("Appearance"));
-    appearance.writeEntry("MailboxSidebarPosition", m_sidebar->currentData().toString());
-    appearance.writeEntry("ShowHeader", m_header->isChecked());
+    setApplication(QStringLiteral("Appearance/MailboxSidebarPosition"), m_sidebar->currentData().toString());
+    setApplication(QStringLiteral("Appearance/ShowHeader"), m_header->isChecked());
     setApplication(QStringLiteral("Tabs/Enabled"), m_tabs->isChecked());
     setApplication(QStringLiteral("Tabs/Region"), m_tabRegion->currentData().toString());
     setApplication(QStringLiteral("Tabs/Orientation"), m_tabOrientation->currentData().toString());
@@ -602,6 +613,7 @@ PrivacyGroup::PrivacyGroup(GeneralPage *general, const SettingsContext &context,
 {
     QFormLayout *sharing = addSection(i18nc("@title:group", "What Is Shared"));
     sharing->addRow(take<QCheckBox>(general, "revealImpresarioVersions"));
+    addActivationNote(sharing, QStringLiteral("Privacy/RevealVersions"));
     sharing->addRow(take<QCheckBox>(general, "guiPlasmaSearchCheckbox"));
     sharing->addRow(take<QLabel>(general, "guiPlasmaWidgetsLabel"), take<QComboBox>(general, "guiPlasmaWidgetsBox"));
     QFormLayout *safety = addSection(i18nc("@title:group", "Safety"));
@@ -739,8 +751,8 @@ SearchGroup::SearchGroup(const SettingsContext &context, QWidget *parent)
         m_places->setCurrentIndex(std::max(0, m_places->findData(defaultOf("Search/DefaultPlaces"))));
         m_useIndex->setCurrentIndex(std::max(0, m_useIndex->findData(defaultOf("Search/UseIndex"))));
         m_historyLimit->setValue(defaultOf("Search/HistoryLimit").toInt());
-        m_remember->setChecked(true);
-        m_suggest->setChecked(true);
+        m_remember->setChecked(defaultOf("QuickSearch/RememberSearches").toBool());
+        m_suggest->setChecked(defaultOf("QuickSearch/SuggestWhileTyping").toBool());
     });
     contents()->addSpacing(contents()->spacing() * 2);
     contents()->addWidget(row({reset}));
@@ -753,9 +765,8 @@ void SearchGroup::load()
     m_places->setCurrentIndex(std::max(0, m_places->findData(application(QStringLiteral("Search/DefaultPlaces")))));
     m_useIndex->setCurrentIndex(std::max(0, m_useIndex->findData(application(QStringLiteral("Search/UseIndex")))));
     m_historyLimit->setValue(application(QStringLiteral("Search/HistoryLimit")).toInt());
-    const KConfigGroup quickSearch(config(), QStringLiteral("QuickSearch"));
-    m_remember->setChecked(quickSearch.readEntry("RememberSearches", true));
-    m_suggest->setChecked(quickSearch.readEntry("SuggestWhileTyping", true));
+    m_remember->setChecked(application(QStringLiteral("QuickSearch/RememberSearches")).toBool());
+    m_suggest->setChecked(application(QStringLiteral("QuickSearch/SuggestWhileTyping")).toBool());
 
     const QSignalBlocker blocker(m_accounts);
     m_accounts->setRowCount(0);
@@ -796,11 +807,8 @@ void SearchGroup::saveSettings()
     write(QStringLiteral("Search/DefaultPlaces"), m_places->currentData().toString());
     write(QStringLiteral("Search/UseIndex"), m_useIndex->currentData().toString());
     write(QStringLiteral("Search/HistoryLimit"), m_historyLimit->value());
-    KConfigGroup quickSearch(config(), QStringLiteral("QuickSearch"));
-    if (!m_reset || !m_remember->isChecked())
-        quickSearch.writeEntry("RememberSearches", m_remember->isChecked());
-    if (!m_reset || !m_suggest->isChecked())
-        quickSearch.writeEntry("SuggestWhileTyping", m_suggest->isChecked());
+    write(QStringLiteral("QuickSearch/RememberSearches"), m_remember->isChecked());
+    write(QStringLiteral("QuickSearch/SuggestWhileTyping"), m_suggest->isChecked());
     m_reset = false;
 
     for (int line = 0; line < m_accounts->rowCount(); ++line) {

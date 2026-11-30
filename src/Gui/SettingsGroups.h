@@ -122,6 +122,9 @@ protected:
     QFormLayout *addSection(const QString &title);
     /** @short A note under the rows of a section, in a smaller font */
     QLabel *addNote(QFormLayout *form, const QString &text);
+    /** @short A note saying that the setting @arg key waits for a restart or a reconnection; nullptr when it does not
+     */
+    QLabel *addActivationNote(QFormLayout *form, const QString &key);
     KSharedConfig::Ptr config() const;
     QVariant application(const QString &key) const;
     void setApplication(const QString &key, const QVariant &value);
