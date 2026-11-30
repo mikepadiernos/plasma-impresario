@@ -1649,6 +1649,11 @@ if(BUILD_TESTING)
         add_test(NAME test_LegacyPatterns COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tools/check-legacy-patterns.py
             --root ${CMAKE_CURRENT_SOURCE_DIR})
+        # Fails when a ctest entry belongs to no refinement area in docs/refinements/acceptance.md, or to several
+        add_test(NAME test_AcceptanceMap COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tools/check-acceptance-map.py
+            --map ${CMAKE_CURRENT_SOURCE_DIR}/docs/refinements/acceptance.md
+            --ctest ${CMAKE_CTEST_COMMAND} --build-dir ${CMAKE_CURRENT_BINARY_DIR})
     endif()
     find_program(BASH_TEST_EXECUTABLE NAMES bash)
     if(BASH_TEST_EXECUTABLE AND UNIX AND NOT APPLE)
