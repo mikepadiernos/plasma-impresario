@@ -80,6 +80,7 @@ flowchart TD
 | [Sanitizer runs](sanitizers.md)                | Sanitizer builds, findings and suppressions                            |
 | [Accessibility audit](accessibility.md)        | The M11 accessible-name, keyboard, scaling and localization checks     |
 | [End-to-end coverage](e2e-coverage.md)         | The M11 map of user workflows to the live and offscreen tests          |
+| [Workflow inventory](workflow-inventory.md)    | The M13 list of every entry point and the check that covers it         |
 | [Release gate](release-gate.md)                | The M11 release checks, how to run them and the latest result          |
 | [Release readiness](RELEASE.md)                | Release criteria, the release decision, known issues and caveat triage |
 

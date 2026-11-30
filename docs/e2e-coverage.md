@@ -14,6 +14,9 @@ tests that cover the same code without a server. The
 [desktop scenarios](#desktop-scenarios)
 ([#380](https://github.com/mikepadiernos/plasma-impresario/issues/380)) drive
 the installed application from outside. Recorded on 2026-11-28.
+The [workflow inventory](workflow-inventory.md) goes one level down, to each
+menu item, shortcut, command-line option and D-Bus method that starts a
+workflow.
 
 ![Issues #133, #134 and #380: Merged](https://img.shields.io/badge/%23133_%23134_%23380-Merged-8250df)
 ![Desktop scenarios: 9 of 9 pass](https://img.shields.io/badge/Desktop_scenarios-9%2F9_pass-1a7f37)
