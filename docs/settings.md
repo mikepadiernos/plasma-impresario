@@ -10,9 +10,12 @@ layers at which it can be set, when a change is applied and whether it waits
 for a restart or a reconnection. The settings dialog's groups give the order.
 Written for
 [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553) of
-[M13.08](ROADMAP.md#m13-interface-refinements).
+[M13.08](ROADMAP.md#m13-interface-refinements); the move of the older profile
+preferences to KConfig is
+[#554](https://github.com/mikepadiernos/plasma-impresario/issues/554).
 
 ![Issue #553](https://img.shields.io/badge/Issue-%23553-0969da)
+![Issue #554](https://img.shields.io/badge/Issue-%23554-0969da)
 ![Schema: UiUtils::SettingsSchema](https://img.shields.io/badge/Schema-UiUtils%3A%3ASettingsSchema-1f883d)
 ![Checked by test_SettingsReference](https://img.shields.io/badge/Checked_by-test__SettingsReference-8250df)
 
@@ -28,6 +31,7 @@ Written for
 
 - [How to read the tables](#how-to-read-the-tables)
 - [Where settings are stored](#where-settings-are-stored)
+- [Migration from the profile](#migration-from-the-profile)
 - [General](#general)
 - [Accounts](#accounts)
 - [Appearance](#appearance)
@@ -44,34 +48,61 @@ Written for
 
 ## How to read the tables
 
-| Column       | Meaning                                                                                                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Setting      | What the option is called, close to its label in the dialog. Ranges of numbers are in brackets.                                                                                                             |
-| Key          | The schema key. For settings in KConfig it is also the place: `Reading/AutoMarkRead` is entry `AutoMarkRead` in group `[Reading]`.                                                                          |
-| Scope        | Where it can be set. **Application** only, or also per **account** and per **folder** on the Accounts page; the most specific value wins.                                                                   |
-| Stored in    | **KConfig**: `plasma-impresariorc`, at the key. **Profile**: the profile's older QSettings file, under the key shown, until [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554) moves it. |
-| Default      | The value used when nothing is stored. `""` is empty: an empty font or colour scheme follows Plasma.                                                                                                        |
-| Applies      | **On Save**: kept when the settings dialog is saved, and dropped by Cancel. **Immediately**: saved by its own dialog or control. **On Save, with preview**: the window can show it before Save.             |
-| Takes effect | **At once**: the window uses it after it is applied. **Restart**: at the next start. **Reconnect**: when each account connects again. The dialog notes the last two under the option.                       |
+| Column       | Meaning                                                                                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setting      | What the option is called, close to its label in the dialog. Ranges of numbers are in brackets.                                                                                                                                                                                                      |
+| Key          | The schema key. For settings in KConfig it is also the place: `Reading/AutoMarkRead` is entry `AutoMarkRead` in group `[Reading]`.                                                                                                                                                                   |
+| Scope        | Where it can be set. **Application** only, or also per **account** and per **folder** on the Accounts page; the most specific value wins.                                                                                                                                                            |
+| Stored in    | **KConfig**: `plasma-impresariorc`, at the key. **KConfig, migrated from** a key: the same, copied once from that key of the profile's older QSettings file; see [Migration from the profile](#migration-from-the-profile). **Profile**: still in the profile's QSettings file, under the key shown. |
+| Default      | The value used when nothing is stored. `""` is empty: an empty font or colour scheme follows Plasma.                                                                                                                                                                                                 |
+| Applies      | **On Save**: kept when the settings dialog is saved, and dropped by Cancel. **Immediately**: saved by its own dialog or control. **On Save, with preview**: the window can show it before Save.                                                                                                      |
+| Takes effect | **At once**: the window uses it after it is applied. **Restart**: at the next start. **Reconnect**: when each account connects again. The dialog notes the last two under the option.                                                                                                                |
 
 ## Where settings are stored
 
-| Store                                     | What it holds                                                                                                                                                   |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `plasma-impresariorc` (KConfig)           | Most application settings, account and folder overrides in `[Overrides]`, Theme options, theme profiles, folder colours, workspaces, keymap, Nextcloud accounts |
-| Profile QSettings file                    | The settings marked **Profile** below, plugin choices, and the account list                                                                                     |
-| `<profile>-<account id>.conf` (QSettings) | Each account's connection, identities, offline cache and search index                                                                                           |
-| State configuration (`openStateConfig()`) | Session state, not preferences: open tabs, last settings group, column sizes, what new mail was already announced                                               |
-| KWallet or the chosen password plugin     | Passwords; never in the files above, unless the cleartext plugin is chosen                                                                                      |
+| Store                                     | What it holds                                                                                                                                                                                                                             |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plasma-impresariorc` (KConfig)           | Every preference in the tables below unless marked **Profile**, account and folder overrides in `[Overrides]`, Theme options, theme profiles, folder colours, workspaces, keymap, Nextcloud accounts, migration markers in `[Migrations]` |
+| Profile QSettings file                    | Plugin choices, the account list, identities, favorite tags, shortcuts, window geometry and pane sizes, and the copies of preferences kept for older versions                                                                             |
+| `<profile>-<account id>.conf` (QSettings) | Each account's connection, identities, offline cache and search index                                                                                                                                                                     |
+| State configuration (`openStateConfig()`) | Session state, not preferences: open tabs, last settings group, column sizes, what new mail was already announced                                                                                                                         |
+| KWallet or the chosen password plugin     | Passwords; never in the files above, unless the cleartext plugin is chosen                                                                                                                                                                |
+
+## Migration from the profile
+
+Preferences which older versions kept in the profile's QSettings file are
+copied to `plasma-impresariorc` once, when the main window starts, before
+anything reads them. Every schema setting with a **migrated from** key takes
+part.
+
+| Rule             | Behaviour                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Marker           | Entry `ProfilePreferences` of `[Migrations]`, version `1`. Once it is recorded the migration does not run again.                 |
+| Values copied    | Only values the profile actually holds. A setting never changed is left out of KConfig and keeps following its default.          |
+| Existing values  | A value already in KConfig wins and is not replaced.                                                                             |
+| Invalid values   | A value which cannot be read as the setting's type, such as text for a number, is skipped and the default applies.               |
+| The profile file | Left as it was, so an older version started afterwards still finds its settings. Nothing writes these keys to the profile again. |
+| Resetting        | A setting reset to its default after the migration does not come back from the profile.                                          |
+| Several profiles | `plasma-impresariorc` is shared by every profile, so the first profile started after the upgrade supplies the migrated values.   |
+
+The rest of the profile file stays where it is for now:
+
+| Kind                       | Keys                                                                                                                                                                | Why it stays                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Replaced, read only        | `gui/msgList.showThreading`, `gui/msgList.hideRead`                                                                                                                 | Read as a fallback for profiles which predate their replacements   |
+| Preferences tied to an API | `gui/onSystrayClose` (the answer to "don't ask again"), `favorite_tags`, `ShortcutHandler/Shortcuts`, `plugin/*`                                                    | Arrays, or read by the plugin and shortcut frameworks directly     |
+| Window and session state   | `settings.version`, the `gui/sizeInMainWin*` groups (geometry, window state, splitters, list header, sidebar side, pane sizes), `gui/completeMessageWidgetGeometry` | State rather than preferences; a later move to `openStateConfig()` |
+| Account data               | The account list, `identities`, `composer/noIdentity`; each account's own file                                                                                      | Account data, not preferences                                      |
+| Credentials and trust      | `ssl.trustedPublicKeys`, the password plugin's storage                                                                                                              | Kept with the credentials                                          |
 
 ## General
 
-| Setting                        | Key                          | Scope       | Stored in                    | Default | Applies | Takes effect |
-| ------------------------------ | ---------------------------- | ----------- | ---------------------------- | ------- | ------- | ------------ |
-| Start minimized                | `General/StartMinimized`     | Application | Profile `gui/startMinimized` | `false` | On Save | Restart      |
-| Show system tray icon          | `General/ShowTrayIcon`       | Application | Profile `gui/showSystray`    | `true`  | On Save | At once      |
-| Keep running in the background | `Background/RunInBackground` | Application | KConfig                      | `false` | On Save | At once      |
-| Start after login              | `Background/StartAfterLogin` | Application | KConfig                      | `false` | On Save | At once      |
+| Setting                        | Key                          | Scope       | Stored in                                   | Default | Applies | Takes effect |
+| ------------------------------ | ---------------------------- | ----------- | ------------------------------------------- | ------- | ------- | ------------ |
+| Start minimized                | `General/StartMinimized`     | Application | KConfig, migrated from `gui/startMinimized` | `false` | On Save | Restart      |
+| Show system tray icon          | `General/ShowTrayIcon`       | Application | KConfig, migrated from `gui/showSystray`    | `true`  | On Save | At once      |
+| Keep running in the background | `Background/RunInBackground` | Application | KConfig                                     | `false` | On Save | At once      |
+| Start after login              | `Background/StartAfterLogin` | Application | KConfig                                     | `false` | On Save | At once      |
 
 Start after login needs running in the background, so the dialog turns it off
 with it. Saving writes or removes the autostart entry at once; the entry is
@@ -91,22 +122,26 @@ connection settings are in [their own table](#account-connection-settings).
 
 ## Appearance
 
-| Setting                                    | Key                                 | Scope       | Stored in | Default        | Applies | Takes effect |
-| ------------------------------------------ | ----------------------------------- | ----------- | --------- | -------------- | ------- | ------------ |
-| Layout: row density                        | `Appearance/RowDensity`             | Application | KConfig   | `"compact"`    | On Save | At once      |
-| Layout: focus                              | `Appearance/FocusLayout`            | Application | KConfig   | `false`        | On Save | At once      |
-| Folder sidebar                             | `Appearance/MailboxSidebarPosition` | Application | KConfig   | `"left"`       | On Save | At once      |
-| Show the header above the window's columns | `Appearance/ShowHeader`             | Application | KConfig   | `false`        | On Save | At once      |
-| Use a monochrome icon in the system tray   | `Appearance/SymbolicTrayIcon`       | Application | KConfig   | `false`        | On Save | At once      |
-| Open folders and messages in tabs          | `Tabs/Enabled`                      | Application | KConfig   | `false`        | On Save | At once      |
-| Tab bar in                                 | `Tabs/Region`                       | Application | KConfig   | `"header"`     | On Save | At once      |
-| Tab bar orientation                        | `Tabs/Orientation`                  | Application | KConfig   | `"horizontal"` | On Save | At once      |
+| Setting                                            | Key                                 | Scope       | Stored in                                                   | Default        | Applies     | Takes effect |
+| -------------------------------------------------- | ----------------------------------- | ----------- | ----------------------------------------------------------- | -------------- | ----------- | ------------ |
+| Layout: row density                                | `Appearance/RowDensity`             | Application | KConfig                                                     | `"compact"`    | On Save     | At once      |
+| Layout: focus                                      | `Appearance/FocusLayout`            | Application | KConfig                                                     | `false`        | On Save     | At once      |
+| Folder sidebar                                     | `Appearance/MailboxSidebarPosition` | Application | KConfig                                                     | `"left"`       | On Save     | At once      |
+| Show the header above the window's columns         | `Appearance/ShowHeader`             | Application | KConfig                                                     | `false`        | On Save     | At once      |
+| Use a monochrome icon in the system tray           | `Appearance/SymbolicTrayIcon`       | Application | KConfig                                                     | `false`        | On Save     | At once      |
+| Open folders and messages in tabs                  | `Tabs/Enabled`                      | Application | KConfig                                                     | `false`        | On Save     | At once      |
+| Tab bar in                                         | `Tabs/Region`                       | Application | KConfig                                                     | `"header"`     | On Save     | At once      |
+| Tab bar orientation                                | `Tabs/Orientation`                  | Application | KConfig                                                     | `"horizontal"` | On Save     | At once      |
+| Arrangement of the list and the reader (View menu) | `Appearance/Layout`                 | Application | KConfig, migrated from `gui/mainWindow.layout`              | `"compact"`    | Immediately | At once      |
+| Show only subscribed folders (View menu)           | `MailboxList/ShowOnlySubscribed`    | Application | KConfig, migrated from `gui/mailboxList.showOnlySubscribed` | `false`        | Immediately | At once      |
 
 The Layout preset is stored as the two Layout entries: Compact is `compact`
 rows, Comfortable is `comfortable` rows, and Focus is comfortable rows with
 `FocusLayout` on. Row density and the sidebar side can also be changed from
-the window's menus, which save at once. Favorite tags, on the same page, are
-kept in the profile file and saved with the dialog.
+the window's menus, which save at once. The arrangement is `compact` (list
+above the reader), `wide` (side by side) or `one-at-time`, and with the
+subscribed-folders filter is set only from the View menu. Favorite tags, on the
+same page, are kept in the profile file and saved with the dialog.
 
 ## Theme
 
@@ -163,15 +198,18 @@ dialog and take effect at once.
 
 ## Reading
 
-| Setting                                   | Key                        | Scope                        | Stored in                              | Default | Applies | Takes effect |
-| ----------------------------------------- | -------------------------- | ---------------------------- | -------------------------------------- | ------- | ------- | ------------ |
-| Automatically mark messages as read       | `Reading/AutoMarkRead`     | Application, account, folder | Profile `autoMarkRead/enabled`         | `true`  | On Save | At once      |
-| Seconds before marking as read            | `Reading/MarkReadDelay`    | Application, account, folder | Profile `autoMarkRead/seconds`         | `0`     | On Save | At once      |
-| Show plain text instead of HTML           | `Reading/PreferPlainText`  | Application, account, folder | Profile `gui/preferPlaintextRendering` | `true`  | On Save | At once      |
-| Default drop action in the folder sidebar | `Reading/FolderDropAction` | Application                  | Profile `gui/mboxList.dropAction`      | `"ask"` | On Save | At once      |
+| Setting                                   | Key                        | Scope                        | Stored in                                             | Default | Applies     | Takes effect |
+| ----------------------------------------- | -------------------------- | ---------------------------- | ----------------------------------------------------- | ------- | ----------- | ------------ |
+| Automatically mark messages as read       | `Reading/AutoMarkRead`     | Application, account, folder | KConfig, migrated from `autoMarkRead/enabled`         | `true`  | On Save     | At once      |
+| Seconds before marking as read            | `Reading/MarkReadDelay`    | Application, account, folder | KConfig, migrated from `autoMarkRead/seconds`         | `0`     | On Save     | At once      |
+| Show plain text instead of HTML           | `Reading/PreferPlainText`  | Application, account, folder | KConfig, migrated from `gui/preferPlaintextRendering` | `true`  | On Save     | At once      |
+| Message colours (reader's context menu)   | `Reading/ContentColors`    | Application                  | KConfig, migrated from `gui/msgView.colorScheme`      | `0`     | Immediately | At once      |
+| Default drop action in the folder sidebar | `Reading/FolderDropAction` | Application                  | KConfig, migrated from `gui/mboxList.dropAction`      | `"ask"` | On Save     | At once      |
 
 The drop action is `ask`, `move` or `copy`. The plain-text choice applies to the
-next message opened.
+next message opened. Message colours are `0` (Plasma's colours, which the
+message may override), `1` (Plasma's colours adjusted for contrast) or `2`
+(black on white); another number falls back to `0`.
 
 ## Composition
 
@@ -189,14 +227,14 @@ Identities and signatures belong to each account; see
 
 ## Privacy
 
-| Setting                                                     | Key                          | Scope       | Stored in                                 | Default    | Applies | Takes effect |
-| ----------------------------------------------------------- | ---------------------------- | ----------- | ----------------------------------------- | ---------- | ------- | ------------ |
-| Reveal Plasma Impresario's version and platform information | `Privacy/RevealVersions`     | Application | Profile `interoperability/revealVersions` | `true`     | On Save | Reconnect    |
-| Show mail in Plasma search                                  | `PlasmaSearch/ShowMail`      | Application | KConfig                                   | `false`    | On Save | At once      |
-| What Plasma widgets may show                                | `PlasmaWidgets/Share`        | Application | KConfig                                   | `"counts"` | On Save | At once      |
-| Scan attachments before opening them                        | `MailSafety/ScanAttachments` | Application | KConfig                                   | `false`    | On Save | At once      |
-| Move mail marked as junk                                    | `MailSafety/MoveJunk`        | Application | KConfig                                   | `false`    | On Save | At once      |
-| clamd socket (not in the dialog)                            | `MailSafety/ClamdSocket`     | Application | KConfig                                   | `""`       | On Save | At once      |
+| Setting                                                     | Key                          | Scope       | Stored in                                                | Default    | Applies | Takes effect |
+| ----------------------------------------------------------- | ---------------------------- | ----------- | -------------------------------------------------------- | ---------- | ------- | ------------ |
+| Reveal Plasma Impresario's version and platform information | `Privacy/RevealVersions`     | Application | KConfig, migrated from `interoperability/revealVersions` | `true`     | On Save | Reconnect    |
+| Show mail in Plasma search                                  | `PlasmaSearch/ShowMail`      | Application | KConfig                                                  | `false`    | On Save | At once      |
+| What Plasma widgets may show                                | `PlasmaWidgets/Share`        | Application | KConfig                                                  | `"counts"` | On Save | At once      |
+| Scan attachments before opening them                        | `MailSafety/ScanAttachments` | Application | KConfig                                                  | `false`    | On Save | At once      |
+| Move mail marked as junk                                    | `MailSafety/MoveJunk`        | Application | KConfig                                                  | `false`    | On Save | At once      |
+| clamd socket (not in the dialog)                            | `MailSafety/ClamdSocket`     | Application | KConfig                                                  | `""`       | On Save | At once      |
 
 Revealing versions affects the IMAP `ID` command, sent when an account
 connects, and the `User-Agent` of mail written after Save. Plasma widgets may
@@ -230,13 +268,14 @@ How popups and sounds look is left to Plasma's own notification settings.
 
 ## Search
 
-| Setting               | Key                              | Scope       | Stored in | Default       | Applies | Takes effect |
-| --------------------- | -------------------------------- | ----------- | --------- | ------------- | ------- | ------------ |
-| Search in             | `Search/DefaultPlaces`           | Application | KConfig   | `"current"`   | On Save | At once      |
-| Search with the index | `Search/UseIndex`                | Application | KConfig   | `"automatic"` | On Save | At once      |
-| Searches kept         | `Search/HistoryLimit`            | Application | KConfig   | `20`          | On Save | At once      |
-| Remember searches     | `QuickSearch/RememberSearches`   | Application | KConfig   | `true`        | On Save | At once      |
-| Suggest while typing  | `QuickSearch/SuggestWhileTyping` | Application | KConfig   | `true`        | On Save | At once      |
+| Setting                               | Key                              | Scope       | Stored in                                   | Default       | Applies     | Takes effect |
+| ------------------------------------- | -------------------------------- | ----------- | ------------------------------------------- | ------------- | ----------- | ------------ |
+| Search in                             | `Search/DefaultPlaces`           | Application | KConfig                                     | `"current"`   | On Save     | At once      |
+| Search with the index                 | `Search/UseIndex`                | Application | KConfig                                     | `"automatic"` | On Save     | At once      |
+| Searches kept                         | `Search/HistoryLimit`            | Application | KConfig                                     | `20`          | On Save     | At once      |
+| Remember searches                     | `QuickSearch/RememberSearches`   | Application | KConfig                                     | `true`        | On Save     | At once      |
+| Suggest while typing                  | `QuickSearch/SuggestWhileTyping` | Application | KConfig                                     | `true`        | On Save     | At once      |
+| Raw IMAP search (search field's menu) | `QuickSearch/AllowRawSearch`     | Application | KConfig, migrated from `gui/allowRawSearch` | `false`       | Immediately | At once      |
 
 Reset Search Settings removes the `[Search]` and `[QuickSearch]` groups on
 Save, so that the defaults apply again, and keeps the history and the indexes.
