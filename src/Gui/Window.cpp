@@ -5125,6 +5125,14 @@ SettingsContext MainWindow::settingsContext() {
     for (const auto &activity : activities)
       context.activities.append({activity.first, activity.second});
   }
+  if (!AppearanceManager::instance()->workspaceAppearanceDisabled()) {
+    const auto workspaces = UiUtils::SettingsStore::workspaces(
+        *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")));
+    if (const auto *workspace = UiUtils::Workspaces::active(
+            workspaces, m_activities ? m_activities->current() : QString(),
+            m_accounts->activeAccount()))
+      context.activeWorkspace = workspace->id;
+  }
   using UiUtils::SettingsSchema::Feature;
   if (KApplicationTrader::preferredService(QStringLiteral("text/calendar")))
     context.available |= Feature::Calendar;

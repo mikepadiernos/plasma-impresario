@@ -182,6 +182,8 @@ void SettingsDialog::addApplicationGroups()
     registerPage(favoriteTags, m_settings);
 
     const SettingsContext &context = *m_context;
+    ThemeGroup *themes = nullptr;
+    WorkspacesGroup *workspaces = nullptr;
     const QList<std::tuple<SettingsGroupPage *, QString, QString>> groups {
         {new GeneralGroup(general, context, this), i18nc("@title:group of settings", "General"),
             QStringLiteral("preferences-system")},
@@ -189,7 +191,7 @@ void SettingsDialog::addApplicationGroups()
             QStringLiteral("system-users")},
         {new AppearanceGroup(favoriteTags, context, this), i18nc("@title:group of settings", "Appearance"),
             QStringLiteral("preferences-desktop-theme-global")},
-        {new ThemeGroup(context, this), i18nc("@title:group of settings", "Themes"),
+        {themes = new ThemeGroup(context, this), i18nc("@title:group of settings", "Themes"),
             QStringLiteral("preferences-desktop-color")},
         {new ReadingGroup(general, context, this), i18nc("@title:group of settings", "Reading"),
             QStringLiteral("mail-read")},
@@ -203,11 +205,16 @@ void SettingsDialog::addApplicationGroups()
             QStringLiteral("edit-find")},
         {new IntegrationsGroup(context, this), i18nc("@title:group of settings", "Integrations"),
             QStringLiteral("applications-office")},
-        {new WorkspacesGroup(context, this), i18nc("@title:group of settings", "Workspaces"),
+        {workspaces = new WorkspacesGroup(context, this), i18nc("@title:group of settings", "Workspaces"),
             QStringLiteral("activities")},
         {new KeyboardGroup(context, this), i18nc("@title:group of settings", "Keyboard"),
             QStringLiteral("preferences-desktop-keyboard")},
     };
+    // A workspace's option reset on the Themes page is saved with the Workspaces group, which would write it back
+    themes->setWorkspaces([workspaces]() { return workspaces->workspaces(); },
+                          [workspaces](const UiUtils::Workspaces::Workspace &changed) {
+                              workspaces->updateWorkspace(changed);
+                          });
 
     const QString last = KSharedConfig::openStateConfig()->group(QStringLiteral("SettingsDialog"))
                              .readEntry("LastGroup", QString());

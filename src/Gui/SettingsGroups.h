@@ -55,6 +55,8 @@ struct SettingsContext {
     };
     QList<Activity> activities;
     bool activitiesAvailable = false;
+    /** @short The id of the workspace whose appearance applies now; empty for none */
+    QString activeWorkspace;
     /** @short Integrations which are set up on this computer */
     UiUtils::SettingsSchema::Features available;
     /** @short Single-key shortcuts of the window, which Vim mode may shadow */
@@ -299,6 +301,11 @@ class WorkspacesGroup : public SettingsGroupPage
     Q_OBJECT
 public:
     WorkspacesGroup(const SettingsContext &context, QWidget *parent);
+
+    /** @short The workspaces as the page shows them, with changes not saved yet */
+    const QList<UiUtils::Workspaces::Workspace> &workspaces() const;
+    /** @short Replace the workspace with the id of @arg workspace, as another page changed it */
+    void updateWorkspace(const UiUtils::Workspaces::Workspace &workspace);
 
 protected:
     void saveSettings() override;

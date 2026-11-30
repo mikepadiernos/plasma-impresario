@@ -1342,6 +1342,20 @@ void WorkspacesGroup::storeEditor()
     m_problems->setVisible(!problems.isEmpty());
 }
 
+const QList<Workspaces::Workspace> &WorkspacesGroup::workspaces() const
+{
+    return m_workspaces;
+}
+
+void WorkspacesGroup::updateWorkspace(const Workspaces::Workspace &changed)
+{
+    for (Workspaces::Workspace &workspace : m_workspaces) {
+        if (workspace.id == changed.id)
+            workspace = changed;
+    }
+    showWorkspace();
+}
+
 void WorkspacesGroup::saveSettings()
 {
     SettingsStore::setWorkspaces(*config(), m_workspaces);

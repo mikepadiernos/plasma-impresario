@@ -34,6 +34,7 @@ namespace Theme = UiUtils::Theme;
 namespace ThemeProfiles = UiUtils::ThemeProfiles;
 namespace FolderColors = UiUtils::FolderColors;
 namespace SettingsStore = UiUtils::SettingsStore;
+namespace Workspaces = UiUtils::Workspaces;
 using UiUtils::SettingsSchema::Group;
 
 namespace {
@@ -150,6 +151,7 @@ ThemeGroup::ThemeGroup(const SettingsContext &context, QWidget *parent)
         m_values.insert(it.key(), it.value());
     m_profiles = SettingsStore::themeProfiles(*config());
     m_followed = SettingsStore::followedTheme(*config());
+    m_workspaces = SettingsStore::workspaces(*config());
 
     auto *intro = noteLabel(i18nc("@info",
                                   "Every option follows Plasma until it is changed, and changes "
@@ -190,6 +192,7 @@ ThemeGroup::ThemeGroup(const SettingsContext &context, QWidget *parent)
 
     connect(reset, &QPushButton::clicked, this, &ThemeGroup::resetToPlasma);
     connect(m_livePreview, &QCheckBox::toggled, this, &ThemeGroup::preview);
+    addMarkers();
     showValues();
     fillProfiles();
 }
@@ -831,6 +834,7 @@ void ThemeGroup::showValues()
     m_loading = false;
     updateDependent();
     updateContrast();
+    updateMarkers();
 }
 
 void ThemeGroup::readWidgets()
@@ -883,6 +887,7 @@ void ThemeGroup::onChanged()
     }
     updateDependent();
     updateContrast();
+    updateMarkers();
     if (m_livePreview->isChecked())
         preview();
 }
@@ -987,9 +992,210 @@ void ThemeGroup::saveSettings()
     SettingsStore::setFollowedTheme(*config(), m_followed);
     for (auto it = m_accountColors.constBegin(); it != m_accountColors.constEnd(); ++it)
         SettingsStore::setAccountColor(*config(), it.key(), it->first->isChecked() ? it->second->color() : QColor());
+    if (m_workspacesChanged && !m_updateWorkspace)
+        SettingsStore::setWorkspaces(*config(), m_workspaces);
+    m_workspacesChanged = false;
     m_problems->setText(problems.join(QLatin1Char('\n')));
     m_problems->setVisible(!problems.isEmpty());
     m_saved = true;
+}
+
+void ThemeGroup::setWorkspaces(std::function<QList<Workspaces::Workspace>()> workspaces,
+                               std::function<void(const Workspaces::Workspace &)> update)
+{
+    m_workspaceSource = std::move(workspaces);
+    m_updateWorkspace = std::move(update);
+    if (m_workspaceSource)
+        m_workspaces = m_workspaceSource();
+    updateMarkers();
+}
+
+void ThemeGroup::showEvent(QShowEvent *event)
+{
+    // The Workspaces group may have changed the active workspace's overrides
+    if (m_workspaceSource) {
+        m_workspaces = m_workspaceSource();
+        updateMarkers();
+    }
+    SettingsGroupPage::showEvent(event);
+}
+
+const Workspaces::Workspace *ThemeGroup::activeWorkspace() const
+{
+    if (m_context.activeWorkspace.isEmpty())
+        return nullptr;
+    for (const Workspaces::Workspace &workspace : m_workspaces) {
+        if (workspace.id == m_context.activeWorkspace)
+            return &workspace;
+    }
+    return nullptr;
+}
+
+Theme::Layers ThemeGroup::layers() const
+{
+    Theme::Values global = m_values;
+    global.insert(QStringLiteral("FolderColorRules"), FolderColors::entries(m_rules));
+    return Workspaces::appearance(activeWorkspace(), m_profiles, global).layers;
+}
+
+void ThemeGroup::addMarkers()
+{
+    // Options edited by more than one widget are marked under the one that leads them
+    QHash<QString, QWidget *> anchors = m_editors;
+    anchors.insert(QStringLiteral("AccentColor"), m_accentSource);
+    anchors.insert(QStringLiteral("CustomColors"), m_contrast);
+    anchors.insert(QStringLiteral("FolderColorRules"), m_ruleList);
+    const QList<QFormLayout *> forms = findChildren<QFormLayout *>();
+    for (auto it = anchors.constBegin(); it != anchors.constEnd(); ++it) {
+        QFormLayout *form = nullptr;
+        int row = -1;
+        for (QWidget *widget = it.value(); widget && !form; widget = widget->parentWidget()) {
+            for (QFormLayout *candidate : forms) {
+                QFormLayout::ItemRole role;
+                candidate->getWidgetPosition(widget, &row, &role);
+                if (row >= 0) {
+                    form = candidate;
+                    break;
+                }
+            }
+        }
+        if (!form)
+            continue;
+        Marker marker;
+        marker.form = form;
+        marker.row = new QWidget;
+        marker.row->setObjectName(QLatin1String("themeMarker-") + it.key());
+        auto *rows = new QVBoxLayout(marker.row);
+        rows->setContentsMargins(0, 0, 0, 0);
+        auto *line = new QHBoxLayout;
+        marker.source = noteLabel(QString());
+        marker.source->setObjectName(QLatin1String("themeSource-") + it.key());
+        marker.reset = button(QLatin1String("themeReset-") + it.key(), QStringLiteral("edit-undo"),
+                              i18nc("@action:button remove the value of one appearance layer", "Reset"));
+        marker.reset->setFlat(true);
+        line->addWidget(marker.source, 1);
+        line->addWidget(marker.reset);
+        rows->addLayout(line);
+        marker.suspended = noteLabel(i18nc("@info", "Suspended while a high-contrast colour scheme is in use."));
+        marker.suspended->setObjectName(QLatin1String("themeSuspended-") + it.key());
+        marker.suspended->setAccessibleName(
+            i18nc("@info:whatsthis %1 is an appearance option", "%1 is suspended", optionLabel(it.key())));
+        marker.suspended->setAccessibleDescription(i18nc("@info",
+                                                         "Effects are turned off with a high-contrast colour "
+                                                         "scheme, as the high-contrast option asks."));
+        rows->addWidget(marker.suspended);
+        form->insertRow(row + 1, QString(), marker.row);
+        const QString entry = it.key();
+        connect(marker.reset, &QPushButton::clicked, this, [this, entry]() { resetOption(entry); });
+        m_markers.insert(entry, marker);
+    }
+}
+
+void ThemeGroup::updateMarkers()
+{
+    if (m_markers.isEmpty())
+        return;
+    const Theme::Layers current = layers();
+    const Workspaces::Workspace *workspace = activeWorkspace();
+    const QString workspaceName = workspace ? workspace->name : QString();
+    const ThemeProfiles::Profile *profile = workspace ? ThemeProfiles::find(m_profiles, workspace->themeProfile) : nullptr;
+    const QString profileName = profile ? profile->name : QString();
+    const auto layerName = [&workspaceName, &profileName](Theme::Source source) {
+        switch (source) {
+        case Theme::Source::Plasma:
+            break;
+        case Theme::Source::Global:
+            return i18nc("@info appearance layer", "Global theme profile");
+        case Theme::Source::Profile:
+            return i18nc("@info appearance layer, %1 is a workspace, %2 a theme profile",
+                         "Workspace override: %1, theme profile %2", workspaceName, profileName);
+        case Theme::Source::Workspace:
+            return i18nc("@info appearance layer, %1 is a workspace", "Workspace override: %1", workspaceName);
+        }
+        return i18nc("@info appearance layer", "Plasma defaults");
+    };
+    const bool suspended
+        = Theme::effectsSuspended(Theme::resolve(current), AppearanceManager::instance()->highContrast());
+    for (auto it = m_markers.constBegin(); it != m_markers.constEnd(); ++it) {
+        const QString label = optionLabel(it.key());
+        const Theme::Source source = Theme::source(current, it.key());
+        const bool overridden = source != Theme::Source::Plasma;
+        QString layer = layerName(source);
+        if (overridden && Theme::styleSheetEntries().contains(it.key()))
+            layer = i18nc("@info appearance layer, %1 is the layer holding the stylesheet",
+                          "Custom stylesheet, from %1", layer);
+        const QString below = layerName(Theme::source(Theme::withoutValue(current, it.key()), it.key()));
+        it->source->setText(i18nc("@info %1 is an appearance layer", "Source: %1", layer));
+        it->source->setAccessibleName(i18nc("@info:whatsthis %1 is an appearance option", "Source of %1", label));
+        it->source->setAccessibleDescription(
+            source == Theme::Source::Global
+                ? i18nc("@info %1 is an appearance option", "%1 is set here, for every workspace.", label)
+                : i18nc("@info %1 is an appearance option, %2 a workspace",
+                        "While workspace %2 is active, its value of %1 replaces the one set here.", label,
+                        workspaceName));
+        it->reset->setAccessibleName(
+            i18nc("@action:button %1 is an appearance option, %2 a layer", "Reset %1 in %2", label, layer));
+        it->reset->setToolTip(i18nc("@info:tooltip %1 and %2 are appearance layers",
+                                    "Remove this value from %1; the value of %2 applies then", layer, below));
+        it->source->setVisible(overridden);
+        it->reset->setVisible(overridden);
+        const bool optionSuspended = suspended && Theme::suspendedEntries().contains(it.key());
+        it->suspended->setVisible(optionSuspended);
+        it->form->setRowVisible(it->row, overridden || optionSuspended);
+    }
+}
+
+void ThemeGroup::changeWorkspace(const std::function<void(Workspaces::Workspace &)> &change)
+{
+    for (Workspaces::Workspace &workspace : m_workspaces) {
+        if (workspace.id != m_context.activeWorkspace)
+            continue;
+        change(workspace);
+        m_workspacesChanged = true;
+        if (m_updateWorkspace)
+            m_updateWorkspace(workspace);
+    }
+}
+
+void ThemeGroup::resetOption(const QString &entry)
+{
+    readWidgets();
+    switch (Theme::source(layers(), entry)) {
+    case Theme::Source::Plasma:
+        return;
+    case Theme::Source::Global:
+        m_values.insert(entry, Theme::option(entry)->defaultValue);
+        // Show the value which applies now
+        showValues();
+        break;
+    case Theme::Source::Profile:
+        if (layers().partialProfile) {
+            // The workspace takes this option from the profile no longer
+            changeWorkspace([&entry](Workspaces::Workspace &workspace) { workspace.selectedAppearance.removeAll(entry); });
+        } else if (const Workspaces::Workspace *workspace = activeWorkspace()) {
+            const ThemeProfiles::Profile *shared = ThemeProfiles::find(m_profiles, workspace->themeProfile);
+            // The profile is shared: other workspaces and exported files may use it
+            if (shared && m_context.confirm
+                && !m_context.confirm(this, i18nc("@title:window", "Reset Option"),
+                                      i18nc("@info %1 is an appearance option, %2 a theme profile",
+                                            "Remove %1 from the theme profile %2? Every workspace using the profile "
+                                            "changes.",
+                                            optionLabel(entry), shared->name)))
+                return;
+            // A profile holds every option it covers, so the default stands for a value removed
+            for (ThemeProfiles::Profile &profile : m_profiles) {
+                if (profile.id == workspace->themeProfile)
+                    profile.values.insert(entry, Theme::option(entry)->defaultValue);
+            }
+        }
+        break;
+    case Theme::Source::Workspace:
+        changeWorkspace([&entry](Workspaces::Workspace &workspace) { workspace.appearanceOverrides.remove(entry); });
+        break;
+    }
+    updateMarkers();
+    if (m_livePreview->isChecked())
+        preview();
 }
 
 const ThemeProfiles::Profile *ThemeGroup::selectedProfile() const
@@ -1009,6 +1215,8 @@ void ThemeGroup::fillProfiles()
         if (profile.id == current)
             m_profileList->setCurrentItem(item);
     }
+    // The active workspace may use a profile which changed
+    updateMarkers();
 }
 
 void ThemeGroup::addProfile(ThemeProfiles::Profile profile)

@@ -20,6 +20,7 @@
 #include <KSharedConfig>
 
 #include "Common/SettingsNames.h"
+#include "Gui/AppearanceManager.h"
 #include "Gui/SettingsGroups.h"
 #include "Gui/ThemeGroup.h"
 #include "UiUtils/Keymap.h"
@@ -409,6 +410,145 @@ private slots:
         const auto rules = SettingsStore::folderColors(*config()).rules;
         QCOMPARE(rules.size(), 1);
         QCOMPARE(rules.first().pattern, QStringLiteral("Lists"));
+    }
+
+    void themeMarkersShowLayersAndReset()
+    {
+        // The global theme profile, a workspace's theme profile and its overrides
+        auto cfg = config();
+        SettingsStore::setTheme(*cfg, {{QStringLiteral("Dividers"), QStringLiteral("Thin")},
+                                       {QStringLiteral("CornerRadius"), QStringLiteral("Medium")},
+                                       {QStringLiteral("BackgroundBlur"), true},
+                                       {QStringLiteral("UseCustomStyleSheet"), true},
+                                       {QStringLiteral("CustomStyleSheet"), QStringLiteral("QLabel { color: red; }")}});
+        SettingsStore::setThemeProfiles(*cfg, {{QStringLiteral("p"),
+                                                QStringLiteral("Calm"),
+                                                {{QStringLiteral("Dividers"), QStringLiteral("Hidden")},
+                                                 {QStringLiteral("StripeRows"), false}}}});
+        UiUtils::Workspaces::Workspace work;
+        work.id = QStringLiteral("w");
+        work.name = QStringLiteral("Office");
+        work.accounts = {QStringLiteral("work")};
+        work.appearance = UiUtils::Workspaces::Workspace::Appearance::Selected;
+        work.themeProfile = QStringLiteral("p");
+        work.selectedAppearance = {QStringLiteral("Dividers"), QStringLiteral("CornerRadius")};
+        work.appearanceOverrides = {{QStringLiteral("CornerRadius"), QStringLiteral("Large")}};
+        SettingsStore::setWorkspaces(*cfg, {work});
+        cfg->sync();
+        m_context.activeWorkspace = QStringLiteral("w");
+        m_context.confirm = [](QWidget *, const QString &, const QString &) { return true; };
+
+        ThemeGroup group(m_context, nullptr);
+        child<QCheckBox>(&group, QStringLiteral("livePreview"))->setChecked(false);
+        const auto source = [&group](const char *entry) {
+            return child<QLabel>(&group, QLatin1String("themeSource-") + QLatin1String(entry));
+        };
+        const auto reset = [&group](const char *entry) {
+            return child<QPushButton>(&group, QLatin1String("themeReset-") + QLatin1String(entry));
+        };
+        // Every layer is named in text, with an accessible description, and Plasma's values are not marked
+        QVERIFY(source("CornerRadius")->text().contains(QLatin1String("Workspace override: Office")));
+        QVERIFY(!source("CornerRadius")->accessibleDescription().isEmpty());
+        QVERIFY(reset("CornerRadius")->accessibleName().contains(QLatin1String("Office")));
+        QVERIFY(source("Dividers")->text().contains(QLatin1String("theme profile Calm")));
+        QVERIFY(source("BackgroundBlur")->text().contains(QLatin1String("Global theme profile")));
+        QVERIFY(source("CustomStyleSheet")->text().contains(QLatin1String("Custom stylesheet")));
+        QVERIFY(source("StripeRows")->isHidden());
+        QVERIFY(reset("StripeRows")->isHidden());
+        QVERIFY(child<QLabel>(&group, QStringLiteral("themeSuspended-BackgroundBlur"))->isHidden());
+
+        // Down one layer at a time: the workspace's override, the option it selected from its profile, then the
+        // global value
+        reset("CornerRadius")->click();
+        QVERIFY(source("CornerRadius")->text().contains(QLatin1String("theme profile Calm")));
+        reset("CornerRadius")->click();
+        QVERIFY(source("CornerRadius")->text().contains(QLatin1String("Global theme profile")));
+        QCOMPARE(child<QComboBox>(&group, QStringLiteral("theme-CornerRadius"))->currentData().toString(),
+                 QStringLiteral("Medium"));
+        reset("CornerRadius")->click();
+        QVERIFY(source("CornerRadius")->isHidden());
+        QCOMPARE(child<QComboBox>(&group, QStringLiteral("theme-CornerRadius"))->currentData().toString(),
+                 QStringLiteral("FollowStyle"));
+        // The profile's value, then the global one shows through
+        reset("Dividers")->click();
+        QVERIFY(source("Dividers")->text().contains(QLatin1String("Global theme profile")));
+
+        QSettings unused;
+        group.save(unused);
+        // The selected options were deselected; the shared profile is unchanged
+        work = SettingsStore::workspaces(*config()).constFirst();
+        QVERIFY(work.appearanceOverrides.isEmpty());
+        QVERIFY(work.selectedAppearance.isEmpty());
+        QCOMPARE(UiUtils::Theme::value(SettingsStore::themeProfiles(*config()).constFirst().values,
+                                       QStringLiteral("Dividers"))
+                     .toString(),
+                 QStringLiteral("Hidden"));
+        const UiUtils::Theme::Values saved = SettingsStore::theme(*config());
+        QCOMPARE(UiUtils::Theme::value(saved, QStringLiteral("CornerRadius")).toString(), QStringLiteral("FollowStyle"));
+        QCOMPARE(UiUtils::Theme::value(saved, QStringLiteral("Dividers")).toString(), QStringLiteral("Thin"));
+
+        // With the whole profile, a reset returns the profile's value to Plasma's, after asking
+        work.appearance = UiUtils::Workspaces::Workspace::Appearance::All;
+        SettingsStore::setWorkspaces(*config(), {work});
+        config()->sync();
+        bool asked = false;
+        m_context.confirm = [&asked](QWidget *, const QString &, const QString &) { return asked = true; };
+        ThemeGroup whole(m_context, nullptr);
+        auto *stripes = child<QLabel>(&whole, QStringLiteral("themeSource-StripeRows"));
+        QVERIFY(stripes->text().contains(QLatin1String("theme profile Calm")));
+        child<QPushButton>(&whole, QStringLiteral("themeReset-StripeRows"))->click();
+        QVERIFY(asked);
+        QVERIFY(stripes->isHidden());
+        whole.save(unused);
+        QCOMPARE(UiUtils::Theme::value(SettingsStore::themeProfiles(*config()).constFirst().values,
+                                       QStringLiteral("StripeRows")),
+                 QVariant(true));
+    }
+
+    void themeResetSurvivesTheWorkspacesSave()
+    {
+        UiUtils::Workspaces::Workspace work;
+        work.id = QStringLiteral("w");
+        work.name = QStringLiteral("Office");
+        work.appearance = UiUtils::Workspaces::Workspace::Appearance::All;
+        work.appearanceOverrides = {{QStringLiteral("Dividers"), QStringLiteral("Hidden")}};
+        SettingsStore::setWorkspaces(*config(), {work});
+        config()->sync();
+        m_context.activeWorkspace = QStringLiteral("w");
+
+        // Wired as the dialog does, and saved in its order: the Themes group first
+        ThemeGroup themes(m_context, nullptr);
+        WorkspacesGroup workspaces(m_context, nullptr);
+        themes.setWorkspaces([&workspaces]() { return workspaces.workspaces(); },
+                             [&workspaces](const UiUtils::Workspaces::Workspace &changed) {
+                                 workspaces.updateWorkspace(changed);
+                             });
+        child<QPushButton>(&themes, QStringLiteral("themeReset-Dividers"))->click();
+        QVERIFY(workspaces.workspaces().constFirst().appearanceOverrides.isEmpty());
+        QSettings unused;
+        themes.save(unused);
+        workspaces.save(unused);
+        QVERIFY(SettingsStore::workspaces(*config()).constFirst().appearanceOverrides.isEmpty());
+    }
+
+    void themeMarkersSaySuspendedInHighContrast()
+    {
+        auto cfg = config();
+        SettingsStore::setTheme(*cfg, {{QStringLiteral("BackgroundBlur"), true}});
+        cfg->sync();
+        auto *appearance = AppearanceManager::instance();
+        appearance->apply({{QStringLiteral("ColorScheme"), QStringLiteral("BreezeHighContrast")}}, {});
+        QVERIFY(appearance->highContrast());
+        {
+            ThemeGroup group(m_context, nullptr);
+            auto *suspended = child<QLabel>(&group, QStringLiteral("themeSuspended-BackgroundBlur"));
+            QVERIFY(suspended && !suspended->isHidden());
+            QVERIFY(!suspended->text().isEmpty());
+            QVERIFY(!suspended->accessibleDescription().isEmpty());
+            // Options which stay in effect are not marked
+            QVERIFY(child<QLabel>(&group, QStringLiteral("themeSuspended-Dividers"))->isHidden());
+        }
+        appearance->apply(UiUtils::Theme::defaults(), {});
     }
 
 private:

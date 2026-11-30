@@ -7,6 +7,8 @@
 #include "UiUtils/FolderColors.h"
 #include "UiUtils/Theme.h"
 #include "UiUtils/ThemeProfiles.h"
+#include "UiUtils/Workspaces.h"
+#include <functional>
 
 class KColorButton;
 class KFontRequester;
@@ -34,8 +36,15 @@ public:
     /** @short A short name of the appearance option stored as @arg entry, for lists of options */
     static QString optionLabel(const QString &entry);
 
+    /** @short Follow the workspaces of the dialog's Workspaces group, which @arg workspaces gives, and hand a
+    workspace changed here to @arg update, so that the group saves it; without them the page reads and saves the
+    workspaces itself */
+    void setWorkspaces(std::function<QList<UiUtils::Workspaces::Workspace>()> workspaces,
+                       std::function<void(const UiUtils::Workspaces::Workspace &workspace)> update);
+
 protected:
     void saveSettings() override;
+    void showEvent(QShowEvent *event) override;
 
 private:
     QWidget *colorsPage();
@@ -77,6 +86,29 @@ private:
     void checkStyleSheet();
     void importStyleSheet();
     void exportStyleSheet();
+
+    const UiUtils::Workspaces::Workspace *activeWorkspace() const;
+    /** @short The layers of the appearance with the options as the page shows them as the global ones */
+    UiUtils::Theme::Layers layers() const;
+    void addMarkers();
+    void updateMarkers();
+    /** @short Remove the value of @arg entry from the layer it comes from, so that the value below applies */
+    void resetOption(const QString &entry);
+    void changeWorkspace(const std::function<void(UiUtils::Workspaces::Workspace &)> &change);
+
+    /** @short Which layer an option's value comes from, under its editor */
+    struct Marker {
+        QFormLayout *form = nullptr;
+        QWidget *row = nullptr;
+        QLabel *source = nullptr;
+        QLabel *suspended = nullptr;
+        QPushButton *reset = nullptr;
+    };
+    QHash<QString, Marker> m_markers;
+    QList<UiUtils::Workspaces::Workspace> m_workspaces;
+    std::function<QList<UiUtils::Workspaces::Workspace>()> m_workspaceSource;
+    std::function<void(const UiUtils::Workspaces::Workspace &)> m_updateWorkspace;
+    bool m_workspacesChanged = false;
 
     UiUtils::Theme::Values m_values;
     QList<UiUtils::ThemeProfiles::Profile> m_profiles;
