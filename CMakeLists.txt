@@ -416,6 +416,7 @@ endif()
 # stay free of desktop services; test_ArchitectureBoundaries keeps it that way.
 set(libDesktopServices_SOURCES
     ${path_UiUtils}/BackgroundRunning.cpp
+    ${path_UiUtils}/CommandLine.cpp
     ${path_UiUtils}/DesktopFeedback.cpp
     ${path_UiUtils}/DestructiveActions.cpp
     ${path_UiUtils}/FileSearch.cpp
