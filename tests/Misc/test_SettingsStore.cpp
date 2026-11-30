@@ -420,6 +420,41 @@ private slots:
         QCOMPARE(SettingsStore::followedProfile(*config), QString());
     }
 
+    void followingAKeymapReadsBothFormats()
+    {
+        auto config = open(freshPath());
+        Keymap::Bindings custom = Keymap::defaultBindings();
+        custom.insert(QStringLiteral("move.down"), QStringLiteral("J"));
+        SettingsStore::setBindings(*config, custom);
+        SettingsStore::setApplication(*config, QStringLiteral("Keyboard/VimHintDelay"), 700);
+
+        // A Plasma Opus keymap changes the settings it has and leaves the others and the keys alone
+        const QByteArray opus = R"({"format":"plasma-opus-keymap","version":1,"application":"opus-file-manager",
+            "actions":{"open_gallery":["F9"]},"settings":{"VimNavigation":true,"KeySequenceTimeout":0}})";
+        QString error;
+        QVERIFY(SettingsStore::followKeymap(*config, opus, &error));
+        QVERIFY(error.isEmpty());
+        Keymap::Profile now = SettingsStore::keymapProfile(*config);
+        QVERIFY(now.vimMode);
+        QCOMPARE(now.timeout, Keymap::MaximumTimeout);
+        QCOMPARE(now.hintDelay, 700);
+        QCOMPARE(now.bindings, custom);
+        QVERIFY(SettingsStore::canRestoreKeymap(*config));
+
+        // The same file again changes nothing, so the settings from before the first import can still be restored
+        QVERIFY(!SettingsStore::followKeymap(*config, opus, &error));
+        QVERIFY(SettingsStore::restoreKeymap(*config));
+        QVERIFY(!SettingsStore::keymapProfile(*config).vimMode);
+
+        // This application's own keymaps are followed as before, and anything else is reported
+        Keymap::Profile own = SettingsStore::keymapProfile(*config);
+        own.timeout = 2500;
+        QVERIFY(SettingsStore::followKeymap(*config, Keymap::toJson(own), &error));
+        QCOMPARE(SettingsStore::keymapProfile(*config).timeout, 2500);
+        QVERIFY(!SettingsStore::followKeymap(*config, "not a keymap", &error));
+        QVERIFY(!error.isEmpty());
+    }
+
     void tabsPersistInTheState()
     {
         const QString path = freshPath();
