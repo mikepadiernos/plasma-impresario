@@ -8,28 +8,29 @@
 
 This page is the source of truth for the workload measurements and budgets of
 large folders, long conversations, bulk changes, attachments, the offline
-search index and background header loading. The measurements were recorded on
-2026-11-27 and 2026-11-28 for
+search index, background header loading and startup. The measurements were
+recorded from 2026-11-27 to 2026-11-30 for
 [#131](https://github.com/mikepadiernos/plasma-impresario/issues/131),
 [#52](https://github.com/mikepadiernos/plasma-impresario/issues/52),
-[#357](https://github.com/mikepadiernos/plasma-impresario/issues/357) and
-[#379](https://github.com/mikepadiernos/plasma-impresario/issues/379). Limits
+[#357](https://github.com/mikepadiernos/plasma-impresario/issues/357),
+[#379](https://github.com/mikepadiernos/plasma-impresario/issues/379) and
+[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145). Limits
 found here are tracked as the
 [performance caveat](CAVEATS.md#performance-and-resource-use)
 ([#506](https://github.com/mikepadiernos/plasma-impresario/issues/506)).
 
 Legend: ![Within budget][within-budget] stays inside its time and
 responsiveness budgets · ![Limitation][limitation] known limitation, see
-[caveats](CAVEATS.md) · ![Not measured][not-measured] no measurement yet ·
-![Backlog][backlog] project board status
+[caveats](CAVEATS.md) · ![Not measured][not-measured] no measurement yet
 
 > [!NOTE]
 >
 > These are measurements in a Debug configuration, which this project compiles
 > with `-O2` and assertions on, in a Linux container: of the IMAP model against
-> fake servers, and of the whole window against a local Dovecot server. They are
-> not measurements of a remote server, a Release build or a Plasma session. Use
-> them to compare changes and to spot growth, not as user-facing timings.
+> fake servers, and of the whole window against a local Dovecot server. Only
+> [startup](#startup) was also measured in a Release build. They are not
+> measurements of a remote server or a Plasma session. Use them to compare
+> changes and to spot growth, not as user-facing timings.
 
 ## Contents
 
@@ -40,6 +41,7 @@ responsiveness budgets · ![Limitation][limitation] known limitation, see
 - [Live server](#live-server)
 - [Search index](#search-index)
 - [Background header loading](#background-header-loading)
+- [Startup](#startup)
 - [Findings](#findings)
 - [Budgets](#budgets)
 - [Not measured yet](#not-measured-yet)
@@ -254,6 +256,74 @@ answer, and anything the user asks for in the meantime goes first.
 > [background header loading caveat](CAVEATS.md#background-header-loading)
 > ([#509](https://github.com/mikepadiernos/plasma-impresario/issues/509)).
 
+## Startup
+
+Measured on 2026-11-30 for
+[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) with
+`tools/benchmark-startup.py`, 10 runs per mode, in the
+[environment](#environment) above: once in the Debug build and once in a Release
+build compiled with `-O3 -DNDEBUG`.
+
+```bash
+cmake --build build --target trojita
+python3 tools/benchmark-startup.py --app build/plasma-impresario            # 10 cold and 10 warm runs
+python3 tools/benchmark-startup.py --app build/plasma-impresario --budgets  # fail when over budget
+```
+
+The harness starts the application offscreen with an isolated home folder,
+which holds one IMAP account that starts offline, and a private D-Bus session
+bus, so that no network is used and no running instance is reused. With
+`IMPRESARIO_STARTUP_TRACE` set, the application appends timing marks
+(`src/UiUtils/StartupTrace.h`); with `IMPRESARIO_STARTUP_TRACE_EXIT=1` as
+well, it opens the settings twice once the window responds, then quits. Times
+run from just before the process is started, on the monotonic clock the marks
+share, so the harness runs on Linux only. `test_StartupBenchmark` runs one cold
+and one warm start in the suite and fails when a mark is missing or the
+application does not exit.
+
+| Term                   | Meaning                                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Cold                   | A fresh profile for every run: no cache, saved state or window layout                                            |
+| Warm                   | One profile reused after a priming run, which is not counted                                                     |
+| Ready                  | The first event-loop pass after the window is first shown, when it would answer input                            |
+| Operating-system cache | Warm in every run: `/proc/sys/vm/drop_caches` cannot be written in the container, so disk reads are not measured |
+
+Medians of 10 runs:
+
+| Phase                               | Debug, cold | Debug, warm | Release, cold | Release, warm |
+| ----------------------------------- | ----------- | ----------- | ------------- | ------------- |
+| Process start to `main()`           | 235 ms      | 238 ms      | 237 ms        | 237 ms        |
+| Process start to window constructed | 432 ms      | 404 ms      | 437 ms        | 400 ms        |
+| Process start to window ready       | 446 ms      | 420 ms      | 451 ms        | 415 ms        |
+| Settings, first open to ready       | 30 ms       | 31 ms       | 30 ms         | 31 ms         |
+| Settings, second open to ready      | 21 ms       | 21 ms       | 21 ms         | 21 ms         |
+| Whole run, start to exit            | 567 ms      | 519 ms      | 568 ms        | 516 ms        |
+| Resident memory, window ready       | 150.0 MB    | 145.6 MB    | 148.7 MB      | 145.7 MB      |
+| Resident memory, settings opened    | 155.3 MB    | 155.9 MB    | 155.2 MB      | 154.6 MB      |
+
+Every run reached a ready window within 15% of its median: from 437 to 472 ms
+cold and 406 to 425 ms warm in Debug, and from 438 to 518 ms cold and 409 to
+437 ms warm in Release.
+
+Where the time goes:
+
+- **Before `main()`, about 235 ms.** The binary loads 461 shared libraries and
+  applies about 230,000 symbol relocations before any of its own code runs.
+  Loading QtWebEngine and the libraries it needs takes about 183 ms on its own
+  in a fresh process, the KDE Frameworks about 62 ms and QtWidgets about 7 ms.
+  This is why the Release build is no faster.
+- **Building the main window, about 165 to 195 ms.** Warm runs are about 30 ms
+  faster here; the difference is probably the caches a first start writes into
+  the home folder, such as fontconfig's, which a cold profile lacks.
+- **Showing the window and answering input, under 15 ms** offscreen. Painting
+  in a Plasma session is not measured.
+- **The settings dialog** is ready about 30 ms after it is requested, and about
+  21 ms the second time.
+
+No change was made against this baseline. The settings dialog is already fast,
+so loading its pages on demand would save little; the largest cost is loading
+QtWebEngine at startup, described under [findings](#findings).
+
 ## Findings
 
 - ![Within budget][within-budget] Sync, conversations, bulk flag changes and
@@ -266,6 +336,15 @@ answer, and anything the user asks for in the meantime goes first.
   loading](#background-header-loading) keeps each event-loop pass under 25 ms
   and loads the 500 recent headers of a 50,000-message folder in about 0.3 s
   after the folder is open.
+- ![Within budget][within-budget] [Startup](#startup) reaches a responding
+  window in about 0.42 to 0.45 s offscreen, in Debug and Release alike, and
+  opens the settings in about 30 ms.
+- ![Limitation][limitation] **QtWebEngine is loaded before the application
+  starts.** Loading it takes about 0.18 s of the roughly 0.24 s spent before
+  `main()`, although only the message reader and the message source view use
+  it, and only once a message is shown. Loading it later is a design change,
+  not a tuning step: `main()` registers the reader's URL scheme with it before
+  the application object exists, as QtWebEngine requires.
 - ![Limitation][limitation] **Removals grow with the square of the size.** Each
   removed message renumbers every message after it. One `EXPUNGE` at a time
   keeps the window responding, because each response is a separate pass, but
@@ -307,16 +386,25 @@ The budgets are several times the measured values so that slower machines and
 loaded CI runners pass; they catch large regressions, not small ones. The
 search index budgets are listed under [search index](#search-index).
 
+`tools/benchmark-startup.py --budgets` fails when a median of its runs is over
+one of these:
+
+| Startup measurement            | Budget   |
+| ------------------------------ | -------- |
+| Process start to window ready  | 2,000 ms |
+| Settings, first open to ready  | 500 ms   |
+| Settings, second open to ready | 250 ms   |
+| Resident memory, window ready  | 300 MB   |
+
 ## Not measured yet
 
-| Area                                 | Status                        | Plan                                                                                                        |
-| ------------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Network latency                      | ![Not measured][not-measured] | Repeat the [live workloads](#live-server) with added latency, or against a remote test server               |
-| A Release build                      | ![Not measured][not-measured] | Repeat the same workloads in a Release build                                                                |
-| Painting the message list and reader | ![Not measured][not-measured] | Measure with the GUI drawing, in a Plasma session                                                           |
-| Startup time                         | ![Not measured][not-measured] | Planned in M13 ([#145](https://github.com/mikepadiernos/plasma-impresario/issues/145), ![Backlog][backlog]) |
+| Area                                 | Status                        | Plan                                                                                                      |
+| ------------------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Network latency                      | ![Not measured][not-measured] | Repeat the [live workloads](#live-server) with added latency, or against a remote test server             |
+| A Release build                      | ![Not measured][not-measured] | Repeat the workloads in a Release build; only [startup](#startup) has been measured in one                |
+| Painting the message list and reader | ![Not measured][not-measured] | Measure with the GUI drawing, in a Plasma session                                                         |
+| Startup from an emptied disk cache   | ![Not measured][not-measured] | Run the [startup benchmark](#startup) as root outside a container, or after a reboot, in a Plasma session |
 
-[backlog]: https://img.shields.io/badge/Backlog-6e7781
 [limitation]: https://img.shields.io/badge/Limitation-bc4c00
 [not-measured]: https://img.shields.io/badge/Not_measured-6e7781
 [within-budget]: https://img.shields.io/badge/Within_budget-1a7f37

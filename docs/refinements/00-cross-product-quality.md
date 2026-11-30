@@ -113,9 +113,9 @@ inventory's [gaps](../workflow-inventory.md#gaps) are the starting list for
 ### Acceptance and regression map
 
 [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143):
-the [acceptance map](acceptance.md) assigns each of the 260 ctest entries to
+the [acceptance map](acceptance.md) assigns each of the 262 ctest entries to
 one of the eleven refinement areas, gives each area a `ctest -R` command and
-its live checks, and records the latest results. On 2026-11-30, 256 of the 259
+its live checks, and records the latest results. On 2026-11-30, 258 of the 261
 entries run passed; the 3 failures are the open bugs
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539),
 [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) and
@@ -126,6 +126,29 @@ script.
 
 `test_AcceptanceMap` fails when a ctest entry belongs to no area or to more
 than one, so new tests have to be placed in an area.
+
+### Startup benchmark
+
+[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145):
+`tools/benchmark-startup.py` starts the application offscreen with an isolated
+profile, reads the timing marks it writes when `IMPRESARIO_STARTUP_TRACE` is
+set, and reports cold and warm starts, the first responding window and the
+settings dialog opened twice. The [baseline](../performance.md#startup) of
+2026-11-30, medians of 10 runs:
+
+| Measurement                   | Debug, cold | Debug, warm | Release, cold | Release, warm |
+| ----------------------------- | ----------- | ----------- | ------------- | ------------- |
+| Process start to window ready | 446 ms      | 420 ms      | 451 ms        | 415 ms        |
+| Settings, first open          | 30 ms       | 31 ms       | 30 ms         | 31 ms         |
+| Settings, second open         | 21 ms       | 21 ms       | 21 ms         | 21 ms         |
+
+About 235 ms of each start passes before `main()`, mostly loading
+QtWebEngine; that is now a
+[performance limitation](../CAVEATS.md#performance-and-resource-use).
+`test_StartupBenchmark` runs one cold and one warm start in the suite, and
+`--budgets` fails a run over the [startup budgets](../performance.md#budgets).
+No improvement was made against the baseline: the settings dialog is already
+fast, and deferring QtWebEngine is a design change.
 
 ## Related caveats and issues
 

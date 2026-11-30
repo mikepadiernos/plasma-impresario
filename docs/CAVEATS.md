@@ -3524,9 +3524,15 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   down from about 56 s and 16 s before the window stopped updating its actions
   and scroll position for every changed message
   ([live server](performance.md#live-server)).
+- ![Limitation][limitation] Starting takes about 0.42 to 0.45 s to a
+  responding window offscreen, in Debug and Release builds alike, and the
+  settings open in about 30 ms ([startup](performance.md#startup)). About
+  0.18 s of each start is spent loading QtWebEngine before the application's
+  own code runs, although only the message reader and source view need it.
 - ![Limitation][limitation] The measurements use fake IMAP servers and a local
-  Dovecot server in a Linux container, in a Debug configuration compiled with
-  `-O2`; network latency, a Release build and a Plasma session are not
+  Dovecot server in a Linux container, mostly in a Debug configuration compiled
+  with `-O2`; only startup was also measured in a Release build. Network
+  latency, startup from an emptied disk cache and a Plasma session are not
   measured.
 
 **Workarounds:**
@@ -3545,8 +3551,12 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - Filter large lists incrementally, in chunks between event-loop passes.
 - Stream large attachments to a temporary file instead of keeping them in
   memory.
-- Repeat the measurements in a Release build, with network latency, and in a
-  Plasma session with the GUI painting.
+- Load QtWebEngine only when a message is first shown: move the web views and
+  the reader's URL scheme registration behind a plugin or a helper library
+  loaded on demand, and compare with `tools/benchmark-startup.py`.
+- Repeat the workload measurements in a Release build, with network latency,
+  and in a Plasma session with the GUI painting; run the startup benchmark
+  from an emptied disk cache.
 
 #### Sanitizers and data races
 

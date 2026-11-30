@@ -50,15 +50,17 @@ Live checks start disposable servers with synthetic accounts and data; see
 
 ## Latest results
 
-Recorded on 2026-11-30 on `feature/m13-refinements`, built from `2d7f0773` in
+Recorded on 2026-11-30 on `feature/m13-refinements`, built from `bbcbe7e1`
+with the startup benchmark of
+[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) in
 the development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and
 KDE Frameworks 6.32.0. The full offscreen run,
-`ctest -j4 -E Cryptography_PGP`, ran 259 of the 260 entries: 256 passed and 3
+`ctest -j4 -E Cryptography_PGP`, ran 261 of the 262 entries: 258 passed and 3
 failed, all three open bugs.
 
 | Area                                                                                       | Offscreen tests      | Live checks                               | Result                   |
 | ------------------------------------------------------------------------------------------ | -------------------- | ----------------------------------------- | ------------------------ |
-| [M13.01: Cross-product quality](#m1301-cross-product-quality)                              | 18 of 18             | Compose 9 of 9, workloads 1 of 1          | ![Pass][pass]            |
+| [M13.01: Cross-product quality](#m1301-cross-product-quality)                              | 20 of 20             | Compose 9 of 9, workloads 1 of 1          | ![Pass][pass]            |
 | [M13.02: Shell and interaction](#m1302-shell-and-interaction)                              | 30 of 31             | Panels 1 of 1                             | ![Known failures][known] |
 | [M13.03: Accounts, sync and storage](#m1303-accounts-sync-and-storage)                     | 66 of 67             | Accounts 4 of 4, POP3 5 of 5, JMAP 6 of 6 | ![Known failures][known] |
 | [M13.04: Mail organization and triage](#m1304-mail-organization-and-triage)                | 30 of 30             | Operations 1 of 1, compose 9 of 9         | ![Pass][pass]            |
