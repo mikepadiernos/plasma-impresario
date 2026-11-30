@@ -6,7 +6,7 @@
 **[Contributing](../CONTRIBUTING.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
-This hub is the index of every current document, as of 2026-11-29. Each topic
+This hub is the index of every current document, as of 2026-11-30. Each topic
 has one source of truth; other documents link to it instead of repeating it.
 
 **Legend:** ![Backlog][backlog] or ![Defined][defined] board status of the
@@ -29,14 +29,15 @@ work a document plans · ![Limitation][limitation] limits of shipped features
 
 ## Start here
 
-| Guide                                         | What it covers                                                                      |
-| --------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [Project README](../README.md)                | What works today, screenshots, the command line, building and product direction     |
-| [Project status](../README.md#project-status) | Progress and board status of every milestone                                        |
-| [Installation](INSTALL.md)                    | Supported platforms, installer options, updates, data locations and troubleshooting |
-| [Security policy](../SECURITY.md)             | Supported versions, private vulnerability reports and security posture              |
-| [Contributing](../CONTRIBUTING.md)            | Development workflow, documentation style and the headless container                |
-| [Project instructions](../CLAUDE.md)          | Conventions for code, roadmap, board and branches                                   |
+| Guide                                         | What it covers                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [Project README](../README.md)                | Highlights, screenshots, installing, building and product direction                  |
+| [Features](FEATURES.md)                       | What works today by area, with milestones, verification, limits and the command line |
+| [Project status](../README.md#project-status) | Progress and board status of every milestone                                         |
+| [Installation](INSTALL.md)                    | Supported platforms, installer options, updates, data locations and troubleshooting  |
+| [Security policy](../SECURITY.md)             | Supported versions, private vulnerability reports and security posture               |
+| [Contributing](../CONTRIBUTING.md)            | Development workflow, documentation style and the headless container                 |
+| [Project instructions](../CLAUDE.md)          | Conventions for code, roadmap, board and branches                                    |
 
 ## Plan and track
 
@@ -182,7 +183,7 @@ flowchart TD
 > Trojitá is the primary parity reference and Kontact the secondary one. Rows
 > marked ![Planned][planned] are targets, not current behavior; the
 > [interface design](philosophy/designs.md#current-interface) guide and the
-> [project README](../README.md#implemented-today) describe what works today.
+> [features](FEATURES.md) describe what works today.
 
 ## Screenshots
 

@@ -341,7 +341,8 @@ new counts, including background accounts, and resynchronizes the open folder.
 **View › Unified Inbox** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd>) lists
 the INBOX of every account in one message list, sorted on the client, with the
 scope shown as _Unified Inbox_ and each account's state in its tooltip. **View ›
-Unified Inbox Accounts** leaves accounts out; at least one stays included.
+Unified Spam** does the same for each account's Junk or Spam folder. **View ›
+Unified Accounts** leaves accounts out of both; at least one stays included.
 Two-line rows name each message's account, and the status line names accounts
 that are offline or unavailable while their cached messages stay listed.
 Reading, flagging, moving, deleting, replying, forwarding and notifications use
