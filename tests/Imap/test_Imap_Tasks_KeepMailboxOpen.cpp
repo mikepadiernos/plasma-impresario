@@ -303,6 +303,32 @@ void ImapKeepMailboxOpenTest::testMailboxGoneWhileWaiting()
     cClient(t.mk("SELECT c\r\n"));
 }
 
+/** @short A request which needs no mailbox and arrives while the old mailbox is about to be left is still sent
+
+Before the fix, the switch queued the hand-over to the replacement, and the request which arrived in the meantime made
+the queued hand-over fail an assertion, or, without assertions, wait forever.
+*/
+void ImapKeepMailboxOpenTest::testRequestWhileReplacementIsQueued()
+{
+    initialMessages(3);
+    cEmpty();
+    QPointer<KeepMailboxOpenTask> keep = keepTask();
+    QVERIFY(keep);
+    model->switchToMailbox(idxB);
+    // Before the event loop runs the queued hand-over
+    model->createMailbox(QStringLiteral("d"));
+    QVERIFY(keep->shouldExit);
+    QCOMPARE(keep->dependingTasksNoMailbox.size(), 1);
+    settle();
+    cClient(t.mk("CREATE d\r\n"));
+    cServer(t.last() + " OK created\r\n");
+    settle();
+    // The new mailbox is listed, and the old one is left for the switch once the request is done
+    const QByteArray list = t.mk("LIST \"\" d\r\n");
+    cClient(list + t.mk("SELECT b\r\n"));
+    QVERIFY(!keep || keep->isFinished());
+}
+
 /** @short Going offline closes the socket when the server never answers the LOGOUT
 
 Before the fix, the close was scheduled after the return statement in Parser::logout(), so it never happened.
