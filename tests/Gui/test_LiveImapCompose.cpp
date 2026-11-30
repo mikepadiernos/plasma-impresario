@@ -817,7 +817,8 @@ private slots:
         QVERIFY(buttons);
         profile.setFailing(true);
         QVERIFY(QMetaObject::invokeMethod(composer, "send"));
-        QTRY_COMPARE_WITH_TIMEOUT(dialogs.errors.size(), 1, 20000);
+        QTRY_VERIFY_WITH_TIMEOUT(!dialogs.errors.isEmpty(), 20000);
+        QVERIFY2(dialogs.errors.size() == 1, qPrintable(dialogs.errors.join(QLatin1Char('\n'))));
         QVERIFY2(dialogs.errors.first().contains(QLatin1String("synthetic refusal")), qPrintable(dialogs.errors.first()));
         QVERIFY(composer);
         QTRY_VERIFY(buttons->isEnabled());
