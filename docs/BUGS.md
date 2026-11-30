@@ -30,23 +30,23 @@ found as test failures on 2026-11-29 and are in ![Backlog][backlog].
 
 ## Status
 
-| Status          | Issue                                                                 | Bug                                                                        | Board                   |
-| --------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------- |
-| ![Open][open]   | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill  | ![Backlog][backlog]     |
-| ![Open][open]   | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder | ![Backlog][backlog]     |
-| ![Open][open]   | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one       | ![Backlog][backlog]     |
-| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                      | ![Completed][completed] |
-| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Merged][merged]       |
-| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations      | ![Merged][merged]       |
-| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                          | ![Merged][merged]       |
-| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response             | ![Merged][merged]       |
-| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                          | ![Merged][merged]       |
-| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                          | ![Merged][merged]       |
-| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity           | ![Merged][merged]       |
-| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                           | ![Merged][merged]       |
-| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                               | ![Merged][merged]       |
-| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon             | ![Merged][merged]       |
-| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                         | ![Merged][merged]       |
+| Status          | Issue                                                                 | Bug                                                                        | Board               |
+| --------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------- |
+| ![Open][open]   | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill  | ![Backlog][backlog] |
+| ![Open][open]   | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder | ![Backlog][backlog] |
+| ![Open][open]   | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one       | ![Backlog][backlog] |
+| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                      | ![Merged][merged]   |
+| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Merged][merged]   |
+| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations      | ![Merged][merged]   |
+| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                          | ![Merged][merged]   |
+| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response             | ![Merged][merged]   |
+| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                          | ![Merged][merged]   |
+| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                          | ![Merged][merged]   |
+| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity           | ![Merged][merged]   |
+| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                           | ![Merged][merged]   |
+| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                               | ![Merged][merged]   |
+| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon             | ![Merged][merged]   |
+| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                         | ![Merged][merged]   |
 
 Limitations of implemented features are tracked in [caveats](CAVEATS.md), and
 unconfirmed scenarios in [edge cases](EDGE.md).
@@ -96,15 +96,15 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 
 ### [bug] Search index progress is not reported within a folder
 
-| Field            | Details                                                                                                                                                                                                                                                                      |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Issue**        | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559)                                                                                                                                                                                                        |
-| **Status**       | ![Completed][completed]                                                                                                                                                                                                                                                      |
-| **Reproduction** | Run the suite in parallel in the dev container, for example `ctest -j4` or the release gate; `test_SearchIndex` failed intermittently and passed when run alone.                                                                                                             |
-| **Expected**     | The indexer reports its progress after each batch, so the **Offline Search Index** dialog's message count advances through a folder, and `testProgress` passes under any load.                                                                                               |
-| **Actual**       | `SearchIndexer` emitted `progressChanged` only when a folder or pass ended, so the dialog's count stalled for a whole folder. `testProgress` polled for a position that lasts a single 50 ms batch and, under load, saw 0 at `tests/Misc/test_SearchIndex.cpp:765`.          |
-| **Fix**          | `SearchIndexer::step()` emits `progressChanged` after each batch and starts the next one only while the pass runs. `testProgress` records every reported state and checks the INBOX positions; without the fix it fails every time. Fixed on `fix/559-searchindex-progress`. |
-| **Notes**        | Found as an intermittent test failure on 2026-11-30 and fixed the same day.                                                                                                                                                                                                  |
+| Field            | Details                                                                                                                                                                                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559)                                                                                                                                                                                                                                          |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                                                              |
+| **Reproduction** | Run the suite in parallel in the dev container, for example `ctest -j4` or the release gate; `test_SearchIndex` failed intermittently and passed when run alone.                                                                                                                                               |
+| **Expected**     | The indexer reports its progress after each batch, so the **Offline Search Index** dialog's message count advances through a folder, and `testProgress` passes under any load.                                                                                                                                 |
+| **Actual**       | `SearchIndexer` emitted `progressChanged` only when a folder or pass ended, so the dialog's count stalled for a whole folder. `testProgress` polled for a position that lasts a single 50 ms batch and, under load, saw 0 at `tests/Misc/test_SearchIndex.cpp:765`.                                            |
+| **Fix**          | `SearchIndexer::step()` emits `progressChanged` after each batch and starts the next one only while the pass runs. `testProgress` records every reported state and checks the INBOX positions; without the fix it fails every time. Fixed on `fix/559-searchindex-progress`, merged into `main` in `3bb5c48b`. |
+| **Notes**        | Found as an intermittent test failure on 2026-11-30 and fixed the same day.                                                                                                                                                                                                                                    |
 
 ### [bug] Live compose check can inspect the wrong stored message
 
