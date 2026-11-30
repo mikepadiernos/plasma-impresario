@@ -756,17 +756,33 @@ void SearchIndexTest::testProgress()
     QCOMPARE(m_indexer->progress().folders, 0);
     QVERIFY(m_indexer->progress().mailbox.isEmpty());
     m_indexer->setTimings(0, 50, 1);
+    // Record every reported state rather than polling for one that lasts a
+    // single batch, which a loaded machine can miss
+    QList<SearchIndexer::Progress> reported;
+    QObject context;
+    connect(m_indexer.get(), &SearchIndexer::progressChanged, &context,
+            [&]() { reported << m_indexer->progress(); });
     QSignalSpy finished(m_indexer.get(), &SearchIndexer::finished);
     m_indexer->update();
     QCOMPARE(m_indexer->progress().folders, 2);
     QCOMPARE(m_indexer->progress().folder, 1);
-    QTRY_COMPARE_WITH_TIMEOUT(m_indexer->progress().mailbox, inbox, 2000);
-    QCOMPARE(m_indexer->progress().messages, 3);
-    QTRY_COMPARE_WITH_TIMEOUT(m_indexer->progress().position, 2, 2000);
-    // The archive holds one message, so it is done within one batch
-    QTRY_COMPARE_WITH_TIMEOUT(m_indexer->progress().folder, 2, 2000);
     QVERIFY(finished.wait(5000));
     QCOMPARE(m_indexer->progress().folders, 0);
+
+    // Each batch within a folder is reported, so a progress bar follows it
+    QList<int> inboxPositions;
+    for (const SearchIndexer::Progress &progress : std::as_const(reported)) {
+        if (progress.mailbox != inbox)
+            continue;
+        QCOMPARE(progress.folder, 1);
+        QCOMPARE(progress.folders, 2);
+        QCOMPARE(progress.messages, 3);
+        inboxPositions << progress.position;
+    }
+    QCOMPARE(inboxPositions, (QList<int>{1, 2}));
+    // The archive holds one message, so it is done within one batch
+    QVERIFY(std::any_of(reported.cbegin(), reported.cend(),
+                        [](const SearchIndexer::Progress &progress) { return progress.folder == 2; }));
 }
 
 void SearchIndexTest::testPauseAndResume()
