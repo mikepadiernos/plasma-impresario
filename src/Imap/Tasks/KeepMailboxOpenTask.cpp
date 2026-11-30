@@ -214,7 +214,7 @@ void KeepMailboxOpenTask::addDependentTask(ImapTask *task)
         slotFetchRequestedParts();
 
         if (! hasPendingInternalActions() && (! synchronizeConn || synchronizeConn->isFinished())) {
-            QTimer::singleShot(0, this, &KeepMailboxOpenTask::terminate);
+            QTimer::singleShot(0, this, &KeepMailboxOpenTask::terminateIfReady);
         }
 
         const auto abortable = abortableTasks;
@@ -297,6 +297,12 @@ void KeepMailboxOpenTask::slotTaskDeleted(QObject *object)
     }
     // It's possible that we can start more tasks at this time...
     activateTasks();
+}
+
+void KeepMailboxOpenTask::terminateIfReady()
+{
+    if (isReadyToTerminate())
+        terminate();
 }
 
 void KeepMailboxOpenTask::terminate()

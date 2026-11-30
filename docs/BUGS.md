@@ -16,8 +16,9 @@ status. Four bugs are open and in ![Backlog][backlog].
 as test failures on 2026-11-29, and
 [#558](https://github.com/mikepadiernos/plasma-impresario/issues/558) was found
 the same day while auditing settings scopes.
-[#559](https://github.com/mikepadiernos/plasma-impresario/issues/559), found on
-2026-11-30, is fixed.
+[#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) and
+[#561](https://github.com/mikepadiernos/plasma-impresario/issues/561), found on
+2026-11-30, are fixed.
 
 **Legend:** status ![Open][open] · ![Fix in progress][fix-in-progress] ·
 ![Needs verification][needs-verification] fixed, not yet verified ·
@@ -38,6 +39,7 @@ the same day while auditing settings scopes.
 | ![Open][open]   | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder | ![Backlog][backlog] |
 | ![Open][open]   | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one       | ![Backlog][backlog] |
 | ![Open][open]   | [#558](https://github.com/mikepadiernos/plasma-impresario/issues/558) | IMAP page settings for IDLE renewal and watched folders are ignored        | ![Backlog][backlog] |
+| ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection          | ![Merged][merged]   |
 | ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                      | ![Merged][merged]   |
 | ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Merged][merged]   |
 | ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations      | ![Merged][merged]   |
@@ -107,6 +109,18 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 | **Notes**        | Found 2026-11-29 by code audit during M13 (#556); no failing test yet. Suggested fix: read both keys from the account's settings, default the renewal to 29 minutes and add offscreen tests that include a missing key.                                                                                                                        |
 
 ## Fixed issues
+
+### [bug] A request made while switching folders aborts the IMAP connection
+
+| Field            | Details                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561)                                                                                                                                                                                                                                                                                                                                                           |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Reproduction** | Switch to another folder and, before the event loop runs, start a request which needs no folder, such as creating a folder. `test_LiveImapCompose` hit it intermittently in `newMailRulesAndNotifications` and `readerExtrasAndNavigation`.                                                                                                                                                                                     |
+| **Expected**     | The request is sent, and the old folder is then left for the new one.                                                                                                                                                                                                                                                                                                                                                           |
+| **Actual**       | `KeepMailboxOpenTask::addDependentTask()` queued `terminate()` when the replacement arrived with nothing pending. A request added before the queued call ran failed `Q_ASSERT(dependingTasksNoMailbox.isEmpty())` at `KeepMailboxOpenTask.cpp:319`; without assertions it was handed to a connection that never activated it.                                                                                                   |
+| **Fix**          | The queued call is `terminateIfReady()`, which checks `isReadyToTerminate()` again; a task which arrived in the meantime runs, and `slotTaskDeleted()` terminates once it ends. `test_Imap_Tasks_KeepMailboxOpen::testRequestWhileReplacementIsQueued` creates a folder right after a switch; without the fix it fails the assertion every time. Fixed on `fix/keepmailbox-queued-terminate`, merged into `main` in `37ff1aa6`. |
+| **Notes**        | Found on 2026-11-30 while adding live checks for [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), and fixed the same day.                                                                                                                                                                                                                                                                                 |
 
 ### [bug] Search index progress is not reported within a folder
 
