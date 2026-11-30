@@ -996,14 +996,16 @@ Caveat: [Accessibility and theming](CAVEATS.md#accessibility-and-theming).
 
 Caveat: [Settings and workspaces](CAVEATS.md#settings-and-workspaces).
 
-| Scenario                                                                                                                                            | Coverage                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| A folder value wins over its account, an account value over the application, and settings skip layers they do not allow or values of the wrong type | ![Offscreen tests][offscreen] `test_SettingsSchema`                          |
-| Optional features are off by default and legacy profile keys still apply                                                                            | ![Offscreen tests][offscreen] `test_SettingsSchema`, `test_SettingsStore`    |
-| Account and folder overrides persist, stay apart between accounts, follow folder renames and are removed when the last folder value is cleared      | ![Offscreen tests][offscreen] `test_SettingsStore`, `test_SettingsDialog`    |
-| An unavailable calendar, notes folder or Activity Manager disables its settings with the reason and keeps their values                              | ![Offscreen tests][offscreen] `test_SettingsDialog`, `test_SettingsStore`    |
-| Workspaces are added, edited and saved; removed accounts leave them                                                                                 | ![Offscreen tests][offscreen] `test_SettingsDialog`, `test_SettingsStore`    |
-| Plasma Activities switching the shown account in a Plasma 6 session                                                                                 | ![Not validated][not-validated] ([#496](CAVEATS.md#settings-and-workspaces)) |
+| Scenario                                                                                                                                                     | Coverage                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| A folder value wins over its account, an account value over the application, and settings skip layers they do not allow or values of the wrong type          | ![Offscreen tests][offscreen] `test_SettingsSchema`                          |
+| Optional features are off by default and preferences keep their schema defaults                                                                              | ![Offscreen tests][offscreen] `test_SettingsSchema`, `test_SettingsStore`    |
+| Profile preferences move to KConfig once: an empty profile, values already in KConfig, invalid values, a reset after the move and the profile left unchanged | ![Offscreen tests][offscreen] `test_SettingsStore`                           |
+| An upgrade with several profiles, each with different values for the same preference                                                                         | ![Not validated][not-validated] ([#496](CAVEATS.md#settings-and-workspaces)) |
+| Account and folder overrides persist, stay apart between accounts, follow folder renames and are removed when the last folder value is cleared               | ![Offscreen tests][offscreen] `test_SettingsStore`, `test_SettingsDialog`    |
+| An unavailable calendar, notes folder or Activity Manager disables its settings with the reason and keeps their values                                       | ![Offscreen tests][offscreen] `test_SettingsDialog`, `test_SettingsStore`    |
+| Workspaces are added, edited and saved; removed accounts leave them                                                                                          | ![Offscreen tests][offscreen] `test_SettingsDialog`, `test_SettingsStore`    |
+| Plasma Activities switching the shown account in a Plasma 6 session                                                                                          | ![Not validated][not-validated] ([#496](CAVEATS.md#settings-and-workspaces)) |
 
 #### Mail tabs
 

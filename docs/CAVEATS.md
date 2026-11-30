@@ -93,7 +93,7 @@ the resolved ones.
 | [Nextcloud files and share links](#nextcloud-files-and-share-links)                         | [#515](https://github.com/mikepadiernos/plasma-impresario/issues/515) | ![Backlog][backlog]         | ![Limitation][limitation] | File actions and the share check before sending need the server to be reachable, transfers are held in memory while their window is open, **Insert Links** uses existing public links only, and the KDE Online Accounts backend is compile-verified only                                                                                                                                                                         |
 | [Accessibility and theming](#accessibility-and-theming)                                     | [#472](https://github.com/mikepadiernos/plasma-impresario/issues/472) | ![Backlog][backlog]         | ![Limitation][limitation] | Icons, state colors and contrast follow Plasma's theme and the main controls have accessible names, but nothing is checked with a screen reader, a high-contrast scheme or in a Plasma session, and there are no translations yet                                                                                                                                                                                                |
 | [Themes and appearance](#themes-and-appearance)                                             | [#502](https://github.com/mikepadiernos/plasma-impresario/issues/502) | ![Backlog][backlog]         | ![Limitation][limitation] | Turning translucency on or off applies when the window next opens, a widget style change drops the appearance proxy until restart, cards need the two-line layout and the symbolic tray icon has no count                                                                                                                                                                                                                        |
-| [Settings and workspaces](#settings-and-workspaces)                                         | [#496](https://github.com/mikepadiernos/plasma-impresario/issues/496) | ![Backlog][backlog]         | ![Limitation][limitation] | Activities are read over D-Bus only, workspaces do not scope contacts, index changes wait for a reconnect and start folders apply on account switches                                                                                                                                                                                                                                                                            |
+| [Settings and workspaces](#settings-and-workspaces)                                         | [#496](https://github.com/mikepadiernos/plasma-impresario/issues/496) | ![Backlog][backlog]         | ![Limitation][limitation] | Activities are read over D-Bus only, workspaces do not scope contacts, index changes wait for a reconnect, start folders apply on account switches and profiles share their preferences                                                                                                                                                                                                                                          |
 | [Mail tabs](#mail-tabs)                                                                     | [#497](https://github.com/mikepadiernos/plasma-impresario/issues/497) | ![Backlog][backlog]         | ![Limitation][limitation] | Restored message tabs show their folder until opened, a vertical tab bar in the header or footer makes the strip tall, and reconfiguring Next Tab drops Ctrl+Tab                                                                                                                                                                                                                                                                 |
 | [Vim mode and shared shortcuts](#vim-mode-and-shared-shortcuts)                             | [#498](https://github.com/mikepadiernos/plasma-impresario/issues/498) | ![Backlog][backlog]         | ![Limitation][limitation] | Vim keys cannot tell editable content in the HTML reader, Vim bindings are not KActions and the pending keys show in the status bar                                                                                                                                                                                                                                                                                              |
 | [Local data and opened attachments](#local-data-and-opened-attachments)                     | [#458](https://github.com/mikepadiernos/plasma-impresario/issues/458) | ![Backlog][backlog]         | ![Security][security]     | The cache and opened attachments are kept user-only, and opened copies are removed after a day, but the application does not encrypt the cache, and files created between starts are tightened at the next start                                                                                                                                                                                                                 |
@@ -3118,11 +3118,23 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Limitation][limitation] The settings are tested offscreen; the Activity
   Manager and a Plasma session are not exercised. That is
   [M14](ROADMAP.md#m14-real-plasma-session-verification).
+- ![Resolved][resolved] Preferences which older versions kept in the profile
+  are copied to `plasma-impresariorc` once and read only from there
+  ([#554](https://github.com/mikepadiernos/plasma-impresario/issues/554);
+  [Migration from the profile](settings.md#migration-from-the-profile)).
+- ![Limitation][limitation] `plasma-impresariorc` is shared by every profile.
+  After an upgrade the first profile started supplies the migrated values, and
+  from then on all profiles share them.
+- ![Limitation][limitation] Window geometry and pane sizes, favorite tags,
+  shortcuts, plugin choices and the answer to the close-to-tray question are
+  still kept in the profile's QSettings file.
 
 **Workarounds:**
 
 - Start the Activity Manager (it runs in every Plasma session) before relying
   on workspaces that follow activities.
+- After an upgrade with several profiles, start the profile whose preferences
+  should be kept first, or set the preferences again after the upgrade.
 - Use the account's address book settings to keep contacts apart; a workspace
   does not filter them.
 - After changing which accounts are indexed, take the account offline and
@@ -3137,6 +3149,10 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - Start or stop indexing at once when the setting changes.
 - Apply the start folder of the shown account at startup when no folder is
   restored.
+- Move window geometry and pane sizes to `openStateConfig()`, and favorite tags
+  and the close-to-tray answer to `plasma-impresariorc`.
+- Give each profile its own preferences file if profiles need different
+  preferences.
 - Try activities and workspaces in a Plasma 6 session
   ([M14](ROADMAP.md#m14-real-plasma-session-verification)).
 
