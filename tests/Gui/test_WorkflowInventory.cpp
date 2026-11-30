@@ -6,7 +6,7 @@
 #include "Gui/ShortcutHandler/ShortcutHandler.h"
 #include "Gui/Window.h"
 #include "Imap/Model/SystemNetworkWatcher.h"
-#include "UiUtils/BackgroundRunning.h"
+#include "UiUtils/CommandLine.h"
 #include "UiUtils/SettingsStore.h"
 #include "configure.cmake.h"
 #include "static_plugins.h"
@@ -140,23 +140,18 @@ void collectLeaves(QMenu *menu, const QString &path, QHash<QString, QString> &le
     }
 }
 
-/** Long option names of every QCommandLineOption in main.cpp */
+/** Long option names of every command-line option */
 QSet<QString> commandLineOptions()
 {
     QSet<QString> options;
-    const QStringList lines = readSource(QStringLiteral("src/Gui/main.cpp")).split(QLatin1Char('\n'));
-    static const QRegularExpression name(QStringLiteral("QLatin1String\\(\"([^\"]+)\"\\)"));
-    for (const QString &line : lines) {
-        if (!line.contains(QLatin1String("QCommandLineOption ")))
-            continue;
-        auto it = name.globalMatch(line);
-        while (it.hasNext()) {
-            const QString option = it.next().captured(1);
-            if (option.size() > 1)
-                options.insert(QLatin1String("--") + option);
+    const auto all = UiUtils::CommandLine::options();
+    for (const QCommandLineOption &option : all) {
+        const QStringList names = option.names();
+        for (const QString &name : names) {
+            if (name.size() > 1)
+                options.insert(QLatin1String("--") + name);
         }
     }
-    options.insert(QLatin1String("--") + UiUtils::BackgroundRunning::backgroundOption());
     return options;
 }
 
@@ -303,6 +298,8 @@ private slots:
         static const QRegularExpression testSlot(QStringLiteral(R"(^(test_\w+)::(\w+)$)"));
         const QString scenarios = readSource(QStringLiteral("tools/e2e/scenarios.py"));
         QVERIFY(!scenarios.isEmpty());
+        const QString cmake = readSource(QStringLiteral("CMakeLists.txt"));
+        QVERIFY(!cmake.isEmpty());
         QSet<QString> usedManualChecks;
         QStringList missing;
         for (const Row &row : std::as_const(m_rows)) {
@@ -315,6 +312,8 @@ private slots:
                     QString function = check.mid(9);
                     function.replace(QLatin1Char('-'), QLatin1Char('_'));
                     found = scenarios.contains(QLatin1String("def scenario_") + function + QLatin1Char('('));
+                } else if (check.startsWith(QLatin1String("ctest:"))) {
+                    found = cmake.contains(QLatin1String("add_test(NAME ") + check.mid(6) + QLatin1Char(' '));
                 } else if (const auto match = testSlot.match(check); match.hasMatch()) {
                     found = testSlotExists(match.captured(1), match.captured(2));
                 }
