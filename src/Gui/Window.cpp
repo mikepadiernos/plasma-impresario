@@ -265,6 +265,11 @@ MainWindow::MainWindow(QSettings *settings)
       m_ignoreStoredPassword(false), m_settings(settings),
       m_pluginManager(nullptr), m_msgActionHandler(this),
       m_networkErrorMessageBox(nullptr) {
+  // Preferences which predate KConfig move there before anything reads them
+  Imap::migrateSettings(m_settings);
+  UiUtils::SettingsStore::migrateProfile(
+      *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
+      *m_settings);
   setAttribute(Qt::WA_AlwaysShowToolTips);
   m_searchAcrossController = std::make_unique<SearchAcrossController>(this);
   m_desktop = new DesktopIntegration(this);
@@ -345,12 +350,9 @@ MainWindow::MainWindow(QSettings *settings)
 
   m_focusLayout =
       UiUtils::SettingsStore::value(
-          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
-          m_settings, QStringLiteral("Appearance/FocusLayout"))
+          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Appearance/FocusLayout"))
           .toBool();
   createWidgets();
-
-  Imap::migrateSettings(m_settings);
 
   m_senderIdentities = new Composer::SenderIdentitiesModel(this);
   m_senderIdentities->loadFromSettings(*m_settings);
@@ -512,11 +514,13 @@ MainWindow::MainWindow(QSettings *settings)
 
   CALL_LATER_NOARG(this, recoverDrafts);
 
+  const QString savedLayout =
+      UiUtils::SettingsStore::appValue(QStringLiteral("Appearance/Layout"))
+          .toString();
   if (m_actionLayoutWide->isEnabled() &&
-      m_settings->value(Common::SettingsNames::guiMainWindowLayout) ==
-          Common::SettingsNames::guiMainWindowLayoutWide) {
+      savedLayout == Common::SettingsNames::guiMainWindowLayoutWide) {
     m_actionLayoutWide->trigger();
-  } else if (m_settings->value(Common::SettingsNames::guiMainWindowLayout) ==
+  } else if (savedLayout ==
              Common::SettingsNames::guiMainWindowLayoutOneAtTime) {
     m_actionLayoutOneAtTime->trigger();
   } else {
@@ -2051,9 +2055,7 @@ void MainWindow::createActions() {
   m_readerActions->setReplyAction(m_replyButton->defaultAction());
   m_readerActions->setForwardAction(m_forwardAsAttachment);
   m_readerActions->setPreferPlainText(
-      m_settings
-          ->value(Common::SettingsNames::guiPreferPlaintextRendering,
-                  QVariant(true))
+      UiUtils::SettingsStore::appValue(QStringLiteral("Reading/PreferPlainText"))
           .toBool());
   m_messageWidget->setActionBar(m_readerActions);
 #endif
@@ -2105,9 +2107,8 @@ void MainWindow::createActions() {
           m_messageWidget->messageView, &MessageView::zoomOriginal);
   connect(m_readerActions, &ReaderActionBar::preferPlainTextToggled, this,
           [this](bool preferPlainText) {
-            m_settings->setValue(
-                Common::SettingsNames::guiPreferPlaintextRendering,
-                preferPlainText);
+            UiUtils::SettingsStore::setAppValue(
+                QStringLiteral("Reading/PreferPlainText"), preferPlainText);
             m_messageWidget->messageView->reloadMessage();
           });
   connect(m_readerActions, &ReaderActionBar::attachmentsRequested, this,
@@ -2626,7 +2627,7 @@ void MainWindow::createWidgets() {
   connect(qApp, &QCoreApplication::aboutToQuit, this,
           &MainWindow::flushUiState);
 
-  mboxTree = new MailBoxTreeView(nullptr, m_settings);
+  mboxTree = new MailBoxTreeView(nullptr);
   mboxTree->setAccessibleName(i18nc("@info:accessible", "Folders"));
   mboxTree->setItemDelegate(new DensityDelegate(mboxTree));
   mboxTree->setDesiredExpansion(expandedMailboxes());
@@ -2696,7 +2697,8 @@ void MainWindow::createWidgets() {
   msgListWidget->tree->setContextMenuPolicy(Qt::CustomContextMenu);
   msgListWidget->tree->setAlternatingRowColors(true);
   msgListWidget->setRawSearchEnabled(
-      m_settings->value(Common::SettingsNames::guiAllowRawSearch).toBool());
+      UiUtils::SettingsStore::appValue(QStringLiteral("QuickSearch/AllowRawSearch"))
+          .toBool());
   connect(msgListWidget, &MessageListWidget::rawSearchSettingChanged, this,
           &MainWindow::saveRawStateSetting);
 
@@ -2976,6 +2978,8 @@ void MainWindow::createWidgets() {
 void MainWindow::setupModels(bool reconnect) {
   if (reconnect) {
     m_imapAccess->reloadConfiguration();
+    m_imapAccess->setRevealVersions(UiUtils::SettingsStore::appValue(
+        QStringLiteral("Privacy/RevealVersions")).toBool());
     m_imapAccess->doConnect();
     monitorAccount(m_accounts->activeAccount());
   }
@@ -3415,7 +3419,7 @@ void MainWindow::keepPrivateFilesTidy() {
 
 void MainWindow::slotToggleSysTray() {
   m_desktop->applyTraySetting(
-      m_settings->value(Common::SettingsNames::guiShowSystray, QVariant(true))
+      UiUtils::SettingsStore::appValue(QStringLiteral("General/ShowTrayIcon"))
           .toBool());
 }
 
@@ -3476,8 +3480,7 @@ void MainWindow::handleTrayIconChange() {
   state.showCount = numbersValid;
   state.symbolic =
       UiUtils::SettingsStore::value(
-          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
-          m_settings, QStringLiteral("Appearance/SymbolicTrayIcon"))
+          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Appearance/SymbolicTrayIcon"))
           .toBool();
   m_desktop->updateTray(state);
 }
@@ -4397,7 +4400,7 @@ void MainWindow::applyApplicationSettings() {
     m_shellHeader->toggleAction()->setChecked(
         appearance.readEntry("ShowHeader", false));
   const bool focus =
-      UiUtils::SettingsStore::value(*config, m_settings,
+      UiUtils::SettingsStore::value(*config,
                                     QStringLiteral("Appearance/FocusLayout"))
           .toBool();
   if (focus != m_focusLayout) {
@@ -4457,7 +4460,7 @@ void MainWindow::followActivity(const QString &activityId) {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   if (!activityId.isEmpty() &&
-      UiUtils::SettingsStore::value(*config, m_settings,
+      UiUtils::SettingsStore::value(*config,
                                     QStringLiteral("Workspaces/FollowActivity"))
           .toBool()) {
     const QString accountId = UiUtils::Workspaces::accountForActivity(
@@ -4477,7 +4480,7 @@ void MainWindow::watchSharedKeymap() {
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   const bool follow =
       UiUtils::SettingsStore::value(
-          *config, m_settings, QStringLiteral("Keyboard/FollowSharedKeymap"))
+          *config, QStringLiteral("Keyboard/FollowSharedKeymap"))
           .toBool();
   const QString path =
       follow ? UiUtils::SettingsStore::followedProfile(*config) : QString();
@@ -4570,7 +4573,7 @@ void MainWindow::applyVimSettings() {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   auto setting = [&config, this](const char *key) {
-    return UiUtils::SettingsStore::value(*config, m_settings,
+    return UiUtils::SettingsStore::value(*config,
                                          QLatin1String(key));
   };
   const bool enabled = setting("Keyboard/VimMode").toBool();
@@ -4594,7 +4597,7 @@ void MainWindow::applyProductivitySettings() {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   auto setting = [&config, this](const char *key) {
-    return UiUtils::SettingsStore::value(*config, m_settings,
+    return UiUtils::SettingsStore::value(*config,
                                          QLatin1String(key));
   };
   m_actionMessageToCalendar->setVisible(
@@ -4611,11 +4614,11 @@ QString MainWindow::notesFolder() const {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   const QString folder =
-      UiUtils::SettingsStore::value(*config, m_settings,
+      UiUtils::SettingsStore::value(*config,
                                     QStringLiteral("Integrations/NotesFolder"))
           .toString();
   if (!m_activities ||
-      !UiUtils::SettingsStore::value(*config, m_settings,
+      !UiUtils::SettingsStore::value(*config,
                                      QStringLiteral("Integrations/WorkContext"))
            .toBool())
     return folder;
@@ -4825,7 +4828,7 @@ void MainWindow::applyTabSettings() {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   const bool enabled = UiUtils::SettingsStore::value(
-                           *config, m_settings, QStringLiteral("Tabs/Enabled"))
+                           *config, QStringLiteral("Tabs/Enabled"))
                            .toBool();
   const bool wasEnabled = std::exchange(m_tabsEnabled, enabled);
   for (QAction *action :
@@ -4868,11 +4871,11 @@ void MainWindow::placeTabBar() {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   Region region = UiUtils::MailTabs::regionFromConfigName(
-      UiUtils::SettingsStore::value(*config, m_settings,
+      UiUtils::SettingsStore::value(*config,
                                     QStringLiteral("Tabs/Region"))
           .toString());
   const Qt::Orientation orientation =
-      UiUtils::SettingsStore::value(*config, m_settings,
+      UiUtils::SettingsStore::value(*config,
                                     QStringLiteral("Tabs/Orientation"))
                   .toString() == QLatin1String("vertical")
           ? Qt::Vertical
@@ -5127,8 +5130,7 @@ SettingsContext MainWindow::settingsContext() {
     context.available |= Feature::Calendar;
   const QString notesFolder =
       UiUtils::SettingsStore::value(
-          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
-          m_settings, QStringLiteral("Integrations/NotesFolder"))
+          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Integrations/NotesFolder"))
           .toString();
   if (!notesFolder.isEmpty() && QFileInfo(notesFolder).isDir())
     context.available |= Feature::Notes;
@@ -5191,7 +5193,6 @@ SettingsContext MainWindow::settingsContext() {
              std::function<void(const QString &)> done) {
         m_nextcloud->removeAccount(id, parent, std::move(done));
       };
-  context.legacy = m_settings;
   return context;
 }
 
@@ -7060,6 +7061,8 @@ void MainWindow::connectBackgroundAccounts() {
     if (!access->isConfigured() || access->imapModel())
       continue;
     access->reloadConfiguration();
+    access->setRevealVersions(UiUtils::SettingsStore::appValue(
+        QStringLiteral("Privacy/RevealVersions")).toBool());
     access->doConnect();
     monitorAccount(accountId);
   }
@@ -7115,8 +7118,7 @@ void MainWindow::switchAccount(const QString &accountId) {
   }
   const QString startFolder =
       UiUtils::SettingsStore::value(
-          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
-          m_settings, QStringLiteral("Shell/StartFolder"), accountId)
+          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Shell/StartFolder"), accountId)
           .toString();
   if (!startFolder.isEmpty())
     goToMailbox(startFolder);
@@ -10229,8 +10231,8 @@ void MainWindow::slotSubscribeCurrentMailbox() {
 
 void MainWindow::slotShowOnlySubscribed() {
   if (m_actionShowOnlySubscribed->isEnabled()) {
-    m_settings->setValue(
-        Common::SettingsNames::guiMailboxListShowOnlySubscribed,
+    UiUtils::SettingsStore::setAppValue(
+        QStringLiteral("MailboxList/ShowOnlySubscribed"),
         m_actionShowOnlySubscribed->isChecked());
     prettyMboxModel->setShowOnlySubscribed(
         m_actionShowOnlySubscribed->isChecked());
@@ -11849,9 +11851,8 @@ void MainWindow::slotCapabilitiesUpdated(const QStringList &capabilities) {
       capabilities.contains(QStringLiteral("LIST-EXTENDED")));
   m_actionShowOnlySubscribed->setChecked(
       m_actionShowOnlySubscribed->isEnabled() &&
-      m_settings
-          ->value(Common::SettingsNames::guiMailboxListShowOnlySubscribed,
-                  false)
+      UiUtils::SettingsStore::appValue(
+          QStringLiteral("MailboxList/ShowOnlySubscribed"))
           .toBool());
   m_actionSubscribeMailbox->setEnabled(m_actionShowOnlySubscribed->isEnabled());
 
@@ -12240,8 +12241,9 @@ void MainWindow::slotLayoutCompact() {
   placeEmbeddedPanels();
 
   m_layoutMode = LAYOUT_COMPACT;
-  m_settings->setValue(Common::SettingsNames::guiMainWindowLayout,
-                       Common::SettingsNames::guiMainWindowLayoutCompact);
+  UiUtils::SettingsStore::setAppValue(
+      QStringLiteral("Appearance/Layout"),
+      Common::SettingsNames::guiMainWindowLayoutCompact);
   applySizesAndState();
 }
 
@@ -12263,8 +12265,9 @@ void MainWindow::slotLayoutWide() {
   placeEmbeddedPanels();
 
   m_layoutMode = LAYOUT_WIDE;
-  m_settings->setValue(Common::SettingsNames::guiMainWindowLayout,
-                       Common::SettingsNames::guiMainWindowLayoutWide);
+  UiUtils::SettingsStore::setAppValue(
+      QStringLiteral("Appearance/Layout"),
+      Common::SettingsNames::guiMainWindowLayoutWide);
   applySizesAndState();
 }
 
@@ -12283,8 +12286,9 @@ void MainWindow::slotLayoutOneAtTime() {
   m_shellCoordinator->updateRegions(false);
 
   m_layoutMode = LAYOUT_ONE_AT_TIME;
-  m_settings->setValue(Common::SettingsNames::guiMainWindowLayout,
-                       Common::SettingsNames::guiMainWindowLayoutOneAtTime);
+  UiUtils::SettingsStore::setAppValue(
+      QStringLiteral("Appearance/Layout"),
+      Common::SettingsNames::guiMainWindowLayoutOneAtTime);
   applySizesAndState();
 }
 
@@ -12779,7 +12783,7 @@ QVariant MainWindow::messageSetting(const QString &key,
     accountId = currentAccountId();
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
-  return UiUtils::SettingsStore::value(*config, m_settings, key, accountId,
+  return UiUtils::SettingsStore::value(*config, key, accountId,
                                        folder);
 }
 
@@ -13634,7 +13638,8 @@ void MainWindow::flushUiState() {
 }
 
 void MainWindow::saveRawStateSetting(bool enabled) {
-  m_settings->setValue(Common::SettingsNames::guiAllowRawSearch, enabled);
+  UiUtils::SettingsStore::setAppValue(
+      QStringLiteral("QuickSearch/AllowRawSearch"), enabled);
 }
 
 void MainWindow::applySizesAndState() {

@@ -24,8 +24,9 @@ namespace UiUtils {
 /** @short Where the settings of UiUtils::SettingsSchema are kept
 
 Application values are in the application's KConfig file, an entry per setting in the group named by the key, such
-as AutoMarkRead in group Reading. Settings which predate KConfig keep their application value in the profile's
-QSettings instead, under the definition's legacyKey, so that older versions keep reading them.
+as AutoMarkRead in group Reading. Settings which predate KConfig were kept in the profile's QSettings under the
+definition's legacyKey; migrateProfile() copies them to KConfig once, and they are neither read nor written there
+afterwards.
 
 Account and folder values are in group Overrides, a subgroup per account and in it a numbered subgroup per folder
 which names its folder in entry Name; folder names are not used as group names, as they may contain any character.
@@ -34,11 +35,33 @@ namespace SettingsStore {
 
 using SettingsSchema::Values;
 
+/** @short The version of the profile migration that migrateProfile() performs */
+constexpr int profileMigrationVersion = 1;
+
+/** @short Copy the preferences which predate KConfig from @arg profile to @arg config, once
+
+Each definition with a legacyKey whose value is set in @arg profile and not yet in @arg config is copied, so a value
+already in KConfig always wins. The profile's entries are left in place for older versions. The migration is recorded
+as entry ProfilePreferences of group Migrations; once it is recorded, later calls do nothing, so a setting reset to
+its default does not come back from the profile. Returns the keys which were copied.
+*/
+QStringList migrateProfile(KConfigBase &config, const QSettings &profile);
+/** @short The version of the profile migration recorded in @arg config, or 0 */
+int profileMigration(const KConfigBase &config);
+
 /** @short The application value of @arg key, or an invalid QVariant when it is not set */
-QVariant application(const KConfigBase &config, const QSettings *legacy, const QString &key);
+QVariant application(const KConfigBase &config, const QString &key);
 /** @short Store @arg value as the application value of @arg key; an invalid value removes it */
-void setApplication(KConfigBase &config, QSettings *legacy, const QString &key, const QVariant &value);
-Values applicationValues(const KConfigBase &config, const QSettings *legacy);
+void setApplication(KConfigBase &config, const QString &key, const QVariant &value);
+Values applicationValues(const KConfigBase &config);
+
+/** @short The value of @arg key in the application's configuration, plasma-impresariorc, or its default
+
+For code without a KConfig of its own, such as the IMAP library.
+*/
+QVariant appValue(const QString &key);
+/** @short Store @arg value as the application value of @arg key in plasma-impresariorc */
+void setAppValue(const QString &key, const QVariant &value);
 
 Values accountValues(const KConfigBase &config, const QString &accountId);
 /** @short Store @arg value for @arg accountId; an invalid value removes the override */
@@ -57,11 +80,10 @@ void renameFolder(
     KConfigBase &config, const QString &accountId, const QString &from, const QString &to, QChar separator);
 
 /** @short Every layer of the settings for @arg folder of @arg accountId; empty strings leave layers out */
-SettingsSchema::Layers layers(
-    const KConfigBase &config, const QSettings *legacy, const QString &accountId, const QString &folder);
+SettingsSchema::Layers layers(const KConfigBase &config, const QString &accountId, const QString &folder);
 /** @short The value of @arg key for @arg folder of @arg accountId */
-QVariant value(const KConfigBase &config, const QSettings *legacy, const QString &key, const QString &accountId = {},
-    const QString &folder = {});
+QVariant value(
+    const KConfigBase &config, const QString &key, const QString &accountId = {}, const QString &folder = {});
 
 QList<Workspaces::Workspace> workspaces(const KConfigBase &config);
 void setWorkspaces(KConfigBase &config, const QList<Workspaces::Workspace> &workspaces);

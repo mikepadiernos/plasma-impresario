@@ -62,9 +62,8 @@ public:
     /** Creates a view bound to a single message profile.
      * @param parent Parent widget.
      * @param profile Per-message WebEngine profile.
-     * @param profileSettings Message-view settings.
      */
-    EmbeddedWebView(QWidget *parent, WebEngineMessageProfile *profile, QSettings *profileSettings);
+    EmbeddedWebView(QWidget *parent, WebEngineMessageProfile *profile);
     QSize sizeHint() const;
     QWidget *scrollParent() const;
     /** @returns The page that loads IMAP message parts. */
@@ -105,7 +104,6 @@ private:
     int m_autoScrollPixels;
     int m_staticWidth;
     QString m_customCss;
-    QSettings *m_settings;
 protected:
     ColorScheme m_colorScheme;
 };

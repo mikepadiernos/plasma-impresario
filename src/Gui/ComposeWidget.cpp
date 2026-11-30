@@ -88,6 +88,7 @@
 #include "JmapSyncer.h"
 #include "UiUtils/IconLoader.h"
 #include "UiUtils/ServerDiscovery.h"
+#include "UiUtils/SettingsStore.h"
 
 namespace
 {
@@ -272,7 +273,8 @@ ComposeWidget::ComposeWidget(MainWindow *mainWindow, std::shared_ptr<Composer::A
             [this](QLineEdit *, const QString &notice) { m_headerNotice->showInfo(notice); });
 
     if (interactiveComposer()) {
-        interactiveComposer()->setReportImpresarioVersions(m_settings->value(Common::SettingsNames::interopRevealVersions, true).toBool());
+        interactiveComposer()->setReportImpresarioVersions(
+                UiUtils::SettingsStore::appValue(QStringLiteral("Privacy/RevealVersions")).toBool());
         ui->attachmentsView->setComposer(interactiveComposer());
     }
     m_attachmentSources = new ComposeAttachmentSources(this, m_mainWindow, interactiveComposer(), m_handoffNotice,

@@ -503,21 +503,19 @@ bool FavoriteTagsPage::passwordFailures(QString &message) const
 namespace {
 
 /** The application value of the schema setting @arg key, or its default from the schema when it is not set */
-QVariant schemaValue(const QSettings &s, const char *key)
+QVariant schemaValue(const char *key)
 {
-    const auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
-    return UiUtils::SettingsStore::value(*config, &s, QLatin1String(key));
+    return UiUtils::SettingsStore::appValue(QLatin1String(key));
 }
 
-void setSchemaValue(QSettings &s, const char *key, const QVariant &value)
+void setSchemaValue(const char *key, const QVariant &value)
 {
-    const auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
-    UiUtils::SettingsStore::setApplication(*config, &s, QLatin1String(key), value);
+    UiUtils::SettingsStore::setAppValue(QLatin1String(key), value);
 }
 
 }
 
-GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &s):
+GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &):
     QScrollArea(parent), Ui_GeneralPage(), m_parent(parent)
 {
     Ui_GeneralPage::setupUi(this);
@@ -559,11 +557,11 @@ GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &s):
     m_parent->setOriginalPlugins(passwordPlugin, addressbookPlugin, spellcheckerPlugin);
 
 
-    markReadCheckbox->setChecked(schemaValue(s, "Reading/AutoMarkRead").toBool());
-    markReadSeconds->setValue(schemaValue(s, "Reading/MarkReadDelay").toInt());
+    markReadCheckbox->setChecked(schemaValue("Reading/AutoMarkRead").toBool());
+    markReadSeconds->setValue(schemaValue("Reading/MarkReadDelay").toInt());
     connect(markReadCheckbox, &QAbstractButton::toggled, markReadSeconds, &QWidget::setEnabled);
 
-    auto mboxDropAction = schemaValue(s, "Reading/FolderDropAction").toString();
+    auto mboxDropAction = schemaValue("Reading/FolderDropAction").toString();
 
     connect(mboxDropActionCheckbox, &QAbstractButton::toggled, mboxDropActionBox, &QWidget::setEnabled);
     if (mboxDropAction != QStringLiteral("ask"))
@@ -576,8 +574,8 @@ GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &s):
     if (mboxDropAction == QStringLiteral("copy"))
         mboxDropActionBox->setCurrentIndex(mboxDropActionBox->count() - 1);
 
-    guiSystrayCheckbox->setChecked(schemaValue(s, "General/ShowTrayIcon").toBool());
-    guiStartMinimizedCheckbox->setChecked(schemaValue(s, "General/StartMinimized").toBool());
+    guiSystrayCheckbox->setChecked(schemaValue("General/ShowTrayIcon").toBool());
+    guiStartMinimizedCheckbox->setChecked(schemaValue("General/StartMinimized").toBool());
     {
         const auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
         guiRunInBackgroundCheckbox->setChecked(UiUtils::BackgroundRunning::runsInBackground(*config));
@@ -609,8 +607,8 @@ GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &s):
     }
 
     // Read through the schema, so that a missing value shows the default which the reader uses
-    preferPlaintextCheckbox->setChecked(schemaValue(s, "Reading/PreferPlainText").toBool());
-    revealImpresarioVersions->setChecked(schemaValue(s, "Privacy/RevealVersions").toBool());
+    preferPlaintextCheckbox->setChecked(schemaValue("Reading/PreferPlainText").toBool());
+    revealImpresarioVersions->setChecked(schemaValue("Privacy/RevealVersions").toBool());
 
     connect(passwordBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, &GeneralPage::passwordPluginChanged);
 
@@ -815,16 +813,16 @@ bool IdentitiesPage::passwordFailures(QString &message) const
     return false;
 }
 
-void GeneralPage::save(QSettings &s)
+void GeneralPage::save(QSettings &)
 {
-    setSchemaValue(s, "Reading/AutoMarkRead", markReadCheckbox->isChecked());
-    setSchemaValue(s, "Reading/MarkReadDelay", markReadSeconds->value());
-    setSchemaValue(s, "Reading/FolderDropAction",
+    setSchemaValue("Reading/AutoMarkRead", markReadCheckbox->isChecked());
+    setSchemaValue("Reading/MarkReadDelay", markReadSeconds->value());
+    setSchemaValue("Reading/FolderDropAction",
             mboxDropActionCheckbox->isChecked() ? mboxDropActionBox->currentData() : QStringLiteral("ask"));
-    setSchemaValue(s, "Reading/PreferPlainText", preferPlaintextCheckbox->isChecked());
-    setSchemaValue(s, "General/ShowTrayIcon", guiSystrayCheckbox->isChecked());
-    setSchemaValue(s, "General/StartMinimized", guiStartMinimizedCheckbox->isChecked());
-    setSchemaValue(s, "Privacy/RevealVersions", revealImpresarioVersions->isChecked());
+    setSchemaValue("Reading/PreferPlainText", preferPlaintextCheckbox->isChecked());
+    setSchemaValue("General/ShowTrayIcon", guiSystrayCheckbox->isChecked());
+    setSchemaValue("General/StartMinimized", guiStartMinimizedCheckbox->isChecked());
+    setSchemaValue("Privacy/RevealVersions", revealImpresarioVersions->isChecked());
     {
         namespace Background = UiUtils::BackgroundRunning;
         const auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));

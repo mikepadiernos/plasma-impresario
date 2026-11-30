@@ -211,7 +211,7 @@ private:
     Spinner *m_loadingSpinner;
     QSettings *m_settings;
     std::function<QVariant(const QString &, const QModelIndex &)> m_settingResolver;
-    QVariant readingSetting(const QString &key, const QString &legacyKey, const QVariant &fallback) const;
+    QVariant readingSetting(const QString &key) const;
     Plugins::PluginManager *m_pluginManager;
     TagHandler m_taghandler;
     QSet<QWebEngineView*> m_loadingItems;

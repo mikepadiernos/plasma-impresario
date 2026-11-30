@@ -186,12 +186,12 @@ KSharedConfig::Ptr SettingsGroupPage::config() const
 
 QVariant SettingsGroupPage::application(const QString &key) const
 {
-    return SettingsStore::value(*config(), m_context.legacy, key);
+    return SettingsStore::value(*config(), key);
 }
 
 void SettingsGroupPage::setApplication(const QString &key, const QVariant &value)
 {
-    SettingsStore::setApplication(*config(), m_context.legacy, key, value);
+    SettingsStore::setApplication(*config(), key, value);
 }
 
 GeneralGroup::GeneralGroup(GeneralPage *general, const SettingsContext &context, QWidget *parent)
@@ -363,7 +363,7 @@ void AccountsGroup::showOverrides()
     const QString folder = m_scope->currentData().toString();
     const Layer layer = folder.isEmpty() ? Layer::Account : Layer::Folder;
     SettingsSchema::Layers layers;
-    layers.application = SettingsStore::applicationValues(*config(), m_context.legacy);
+    layers.application = SettingsStore::applicationValues(*config());
     layers.account = values({accountId, QString()});
     if (!folder.isEmpty())
         layers.folder = values({accountId, folder});

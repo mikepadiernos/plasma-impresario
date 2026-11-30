@@ -88,10 +88,6 @@ struct SettingsContext {
     /** @short Disconnect a Nextcloud account and revoke its app password; @arg done gets a warning or nothing */
     std::function<void(QWidget *parent, const QString &id, std::function<void(const QString &warning)> done)>
         disconnectNextcloud;
-
-    /** @short The profile's settings, where settings which predate KConfig keep
-     * their application value */
-    QSettings *legacy = nullptr;
 };
 
 /** @short A group of the application settings, shown as one page of the

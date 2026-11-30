@@ -35,12 +35,13 @@
 #include "Imap/Model/MailboxFinder.h"
 #include "Imap/Model/DragAndDrop.h"
 #include "UiUtils/IconLoader.h"
+#include "UiUtils/SettingsStore.h"
 
 namespace Gui {
 
-MailBoxTreeView::MailBoxTreeView(QWidget *parent, QSettings *settings)
+MailBoxTreeView::MailBoxTreeView(QWidget *parent)
     : QTreeView(parent)
-    , m_mailboxFinder(nullptr), m_settings(settings)
+    , m_mailboxFinder(nullptr)
 {
     setUniformRowHeights(true);
     setContextMenuPolicy(Qt::CustomContextMenu);
@@ -109,7 +110,7 @@ void MailBoxTreeView::setModel(QAbstractItemModel *model)
 /** @short Returns the user's default action from Qt::DropAction or Qt::IgnoreAction if not set */
 Qt::DropAction MailBoxTreeView::defaultDropAction()
 {
-    auto mboxDropAction = m_settings->value(Common::SettingsNames::mboxDropAction, QVariant(QStringLiteral("ask"))).toString();
+    const QString mboxDropAction = UiUtils::SettingsStore::appValue(QStringLiteral("Reading/FolderDropAction")).toString();
     if (mboxDropAction == QStringLiteral("move")) {
         return Qt::MoveAction;
     } else if (mboxDropAction == QStringLiteral("copy")) {

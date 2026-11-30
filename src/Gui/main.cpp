@@ -253,8 +253,8 @@ int main(int argc, char **argv)
             startInBackground, showMainWindow, *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")));
     if (hideWindow) {
         // The tray icon and notifications work without the window; opening the application again shows it
-    } else if ( settings.value(Common::SettingsNames::guiStartMinimized, QVariant(false)).toBool() ) {
-        if ( !settings.value(Common::SettingsNames::guiShowSystray, QVariant(true)).toBool() ) {
+    } else if (UiUtils::SettingsStore::appValue(QStringLiteral("General/StartMinimized")).toBool()) {
+        if (!UiUtils::SettingsStore::appValue(QStringLiteral("General/ShowTrayIcon")).toBool()) {
             win.show();
             win.setWindowState(Qt::WindowMinimized);
         }
