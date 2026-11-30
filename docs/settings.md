@@ -191,7 +191,27 @@ same page, are kept in the profile file and saved with the dialog.
 Options left at their defaults are not stored, so that they keep following
 Plasma. A theme profile, an activity's workspace overrides and high contrast
 can each replace these values; see the
-[layering in M13.08](refinements/07-settings-and-notifications.md). Theme
+[layering in M13.08](refinements/07-settings-and-notifications.md).
+
+Each option not at Plasma's value shows its source under its editor, in the
+order Plasma Opus shares: **Plasma defaults**, **Global theme profile** (these
+settings, which applying or following a profile writes into), **Workspace
+override** (the active workspace's own value, or the option it takes from its
+theme profile) and **Custom stylesheet** (with the layer that holds it).
+**Reset** removes that one layer's value, and the source then shows the layer
+below:
+
+- A global value returns to Plasma's.
+- A workspace's own value is removed from the workspace.
+- An option a workspace selects from its profile is deselected for that
+  workspace; the profile is unchanged.
+- A value of a profile the workspace uses whole returns to Plasma's in that
+  profile, after a confirmation, as other workspaces may use it.
+
+Workspace changes are saved with the Workspaces group. With a high-contrast
+colour scheme and **Suspend effects with high contrast** on, blur,
+translucency, tints, corner radii, tab colours and the stylesheet say they are
+suspended. Theme
 profiles (`[ThemeProfiles]`), account colours (`[AccountColors]`), folder
 colours (`[FolderColors]`) and the followed theme file are saved with the
 dialog and take effect at once.
