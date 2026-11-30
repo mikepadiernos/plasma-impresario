@@ -1578,8 +1578,9 @@ if(BUILD_TESTING)
                     focusCyclesThroughShellRegions focusSkipsHiddenAndCollapsedPanes
                     findSavedFilesOpensTheDialog goToFolderActionsWithoutFolders checkMailAndNextUnreadFolder destructiveActionsOffline quickActionsOffline
                     messageListFiltersOffline shortcutOverviewAndSelectionOffline powerUserProcessingOffline
-                    groupingAndRelevanceOffline folderViewStateOffline unifiedInboxOffline unifiedInboxIsRestored
+                    groupingAndRelevanceOffline folderViewStateOffline unifiedInboxOffline unifiedInboxIsRestored unifiedSpamIsRestored
                     identitiesFollowTheAccount composerSendsWithItsOwnAccount composerChoosesItsAccount
+                    composerQueuesOfflineMessageInOutbox
                     newAccountsStartWithoutIdentities
                     oauthAccountsOfferSignIn)
                 add_test(NAME test_MainWindowAccounts_${account_case} COMMAND test_MainWindowAccounts ${account_case})
@@ -1947,7 +1948,8 @@ if(BUILD_TESTING)
             add_dependencies(test_PlasmaWidgetViews PlasmaImpresarioWidgets)
             if(NOT CMAKE_CROSSCOMPILING)
                 add_test(NAME test_PlasmaWidgetViews COMMAND test_PlasmaWidgetViews -import ${CMAKE_BINARY_DIR}/bin)
-                set_tests_properties(test_PlasmaWidgetViews PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+                # The QML disk cache would otherwise be written to the real ~/.cache
+                set_tests_properties(test_PlasmaWidgetViews PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QML_DISABLE_DISK_CACHE=1")
             endif()
         endif()
     endif()

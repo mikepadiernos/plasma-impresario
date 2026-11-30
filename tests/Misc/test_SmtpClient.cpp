@@ -75,6 +75,8 @@ public:
     /** Like Accept, but upgrades the connection on STARTTLS with an untrusted
        certificate */
     StartTls,
+    /** Like Accept, but refuses any recipient at refused.example.com */
+    RefuseRecipient,
   };
 
   explicit FakeSmtpServer(Behavior behavior) : m_behavior(behavior) {
@@ -113,6 +115,10 @@ private:
           } else if (command == "MAIL" && m_behavior == Behavior::DropOnMail) {
             socket->abort();
             return;
+          } else if (command == "RCPT" &&
+                     m_behavior == Behavior::RefuseRecipient &&
+                     line.contains("@refused.example.com")) {
+            socket->write("550 5.1.1 No such user here\r\n");
           } else if (command == "MAIL" || command == "RCPT") {
             socket->write("250 2.1.0 OK\r\n");
           } else if (command == "DATA") {
@@ -215,6 +221,30 @@ private slots:
     QTest::qWait(300);
     QCOMPARE(sent.size(), 1);
     QVERIFY(errors.isEmpty());
+  }
+
+  void refusedRecipientSendsNothing() {
+    FakeSmtpServer server(FakeSmtpServer::Behavior::RefuseRecipient);
+    MSA::SMTP smtp(nullptr, QStringLiteral("127.0.0.1"), server.port(), false,
+                   false, false, QString());
+    QSignalSpy sent(&smtp, &MSA::AbstractMSA::sent);
+    QSignalSpy errors(&smtp, &MSA::AbstractMSA::error);
+
+    // Delivering to only some recipients would leave the rest without the
+    // message and without a way to tell which got it
+    smtp.sendMail(QByteArrayLiteral("from@example.com"),
+                  {QByteArrayLiteral("rcpt@example.com"),
+                   QByteArrayLiteral("nobody@refused.example.com"),
+                   QByteArrayLiteral("other@example.com")},
+                  QByteArrayLiteral("Subject: test\r\n\r\nbody\r\n"));
+    QVERIFY(errors.wait(10000));
+    QTest::qWait(300);
+    QCOMPARE(errors.size(), 1);
+    const QString error = errors.first().first().toString();
+    QVERIFY2(error.contains(QLatin1String("No such user here")),
+             qPrintable(error));
+    QVERIFY(sent.isEmpty());
+    QVERIFY(server.messages.isEmpty());
   }
 
   void connectionRefusedReportsOneError() {

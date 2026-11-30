@@ -243,10 +243,13 @@ private slots:
 
         Gui::MainWindow window(&profile.settings);
         QList<Confirmation> asked;
-        window.setConfirmationPrompt([&asked](Confirmation kind, const QString &, const QString &) {
+        // The next question is answered with Cancel
+        bool decline = false;
+        window.setConfirmationPrompt([&asked, &decline](Confirmation kind, const QString &, const QString &) {
             asked << kind;
             UiUtils::DestructiveActions::ConfirmationAnswer answer;
-            answer.accepted = true;
+            answer.accepted = !decline;
+            decline = false;
             return answer;
         });
         window.resize(1400, 900);
@@ -321,11 +324,21 @@ private slots:
                                      .data(Imap::Mailbox::RoleMessageIsMarkedNotJunk).toBool(), 15000);
         QVERIFY2(!barShowsError(bar), qPrintable(barState(bar)));
 
-        // Delete Permanently asks, then removes the message from the server without going through Trash
+        // Delete Permanently asks, and Cancel leaves the message on the server
         QTRY_VERIFY_WITH_TIMEOUT(clickMessage(messages, QStringLiteral("Synthetic purge")), 15000);
         QTRY_VERIFY_WITH_TIMEOUT(deletePermanently->isEnabled(), 10000);
+        decline = true;
         deletePermanently->trigger();
         QCOMPARE(asked, QList<Confirmation>{Confirmation::DeletePermanently});
+        QTest::qWait(1000);
+        QCOMPARE(storedMessages(inbox), 4);
+        QCOMPARE(storedDeleted(inbox), 0);
+        QVERIFY(findMessage(messages, QStringLiteral("Synthetic purge")).isValid());
+        QVERIFY2(!barShowsError(bar), qPrintable(barState(bar)));
+
+        // Answered with Delete, it removes the message from the server without going through Trash
+        deletePermanently->trigger();
+        QCOMPARE(asked, QList<Confirmation>(2, Confirmation::DeletePermanently));
         QTRY_COMPARE_WITH_TIMEOUT(storedMessages(inbox), 3, 15000);
         QCOMPARE(storedMessages(trash), 2);
         QTRY_VERIFY2_WITH_TIMEOUT(!bar->isHidden() && bar->text().contains(QLatin1String("Permanently deleted 1 message")),
@@ -341,8 +354,17 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(storedDeleted(inbox), 1, 15000);
         QCOMPARE(storedMessages(inbox), 3);
         QCOMPARE(storedMessages(trash), 2);
+        // Cancel keeps the marked message
+        decline = true;
         QVERIFY(QMetaObject::invokeMethod(&window, "slotExpunge"));
-        QCOMPARE(asked.size(), 2);
+        QCOMPARE(asked.size(), 3);
+        QCOMPARE(asked.last(), Confirmation::Expunge);
+        QTest::qWait(1000);
+        QCOMPARE(storedMessages(inbox), 3);
+        QCOMPARE(storedDeleted(inbox), 1);
+        QVERIFY(findMessage(messages, QStringLiteral("Synthetic expunge")).isValid());
+        QVERIFY(QMetaObject::invokeMethod(&window, "slotExpunge"));
+        QCOMPARE(asked.size(), 4);
         QCOMPARE(asked.last(), Confirmation::Expunge);
         QTRY_COMPARE_WITH_TIMEOUT(storedMessages(inbox), 2, 15000);
         QCOMPARE(storedDeleted(inbox), 0);
@@ -353,12 +375,12 @@ private slots:
 
         // Empty Trash and Empty Junk ask, then leave both folders empty; the other folders keep their messages
         emptyTrash->trigger();
-        QCOMPARE(asked.size(), 3);
+        QCOMPARE(asked.size(), 5);
         QCOMPARE(asked.last(), Confirmation::EmptyFolder);
         QTRY_COMPARE_WITH_TIMEOUT(storedMessages(trash), 0, 15000);
         QTRY_VERIFY_WITH_TIMEOUT(emptyJunk->isEnabled(), 10000);
         emptyJunk->trigger();
-        QCOMPARE(asked.size(), 4);
+        QCOMPARE(asked.size(), 6);
         QCOMPARE(asked.last(), Confirmation::EmptyFolder);
         QTRY_COMPARE_WITH_TIMEOUT(storedMessages(junk), 0, 15000);
         QCOMPARE(storedMessages(inbox), 2);
@@ -393,7 +415,7 @@ private slots:
 
         QVERIFY2(!barShowsError(bar), qPrintable(barState(bar)));
         QVERIFY2(dialogs.errors.isEmpty(), qPrintable(dialogs.errors.join(QLatin1String(" | "))));
-        QCOMPARE(asked.size(), 4);
+        QCOMPARE(asked.size(), 6);
     }
 };
 

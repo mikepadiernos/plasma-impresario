@@ -844,6 +844,18 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT((composer = visibleComposer()), 10000);
         fill(composer, QStringLiteral("Synthetic saved draft"));
         const QString draft = directory.filePath(QStringLiteral("saved.draft"));
+        // Cancel keeps the message open as it was, and so does closing the file dialog after Save
+        for (const QMessageBox::StandardButton answer : {QMessageBox::Cancel, QMessageBox::Save}) {
+            dialogs.draftAnswer = answer;
+            dialogs.nextFile.clear();
+            QVERIFY(!composer->close());
+            QVERIFY(composer);
+            QVERIFY(composer->isVisible());
+            QCOMPARE(composer->findChild<QLineEdit *>(QStringLiteral("subject"))->text(),
+                QStringLiteral("Synthetic saved draft"));
+            QVERIFY(!QFile::exists(draft));
+        }
+        QVERIFY2(dialogs.errors.isEmpty(), qPrintable(dialogs.errors.join(QLatin1Char('\n'))));
         dialogs.draftAnswer = QMessageBox::Save;
         dialogs.nextFile = draft;
         composer->close();

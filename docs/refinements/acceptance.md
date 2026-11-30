@@ -150,7 +150,7 @@ Folders, tags, the message list, selection, unread counts, quick actions and
 bulk operations.
 
 ```sh
-ctest --test-dir build -R '^test_(MailBoxTreeView|MailboxNavigation|TagListWidget|FavoriteTagsModel|MessageRows|MsgListViewSelection|MsgListViewTeardown|MessageSelectionRestorer|SelectionAfterRemoval|UnreadFolders|RecentFolders|SpecialFolder|QuickFilters|PrettyMsgListFilters|GroupingMsgListModel|UnifiedMsgListModel|DestructiveActions|ViewStateStore|Imap_CopyAndFlagOperations|Imap_ViewStatePreservation|MainWindowAccounts_(goToFolderActionsWithoutFolders|checkMailAndNextUnreadFolder|destructiveActionsOffline|quickActionsOffline|messageListFiltersOffline|powerUserProcessingOffline|folderViewStateOffline|unifiedInbox.*)|MainWindowShell_sidebarShowsUnreadCounts)$'
+ctest --test-dir build -R '^test_(MailBoxTreeView|MailboxNavigation|TagListWidget|FavoriteTagsModel|MessageRows|MsgListViewSelection|MsgListViewTeardown|MessageSelectionRestorer|SelectionAfterRemoval|UnreadFolders|RecentFolders|SpecialFolder|QuickFilters|PrettyMsgListFilters|GroupingMsgListModel|UnifiedMsgListModel|DestructiveActions|ViewStateStore|Imap_CopyAndFlagOperations|Imap_ViewStatePreservation|MainWindowAccounts_(goToFolderActionsWithoutFolders|checkMailAndNextUnreadFolder|destructiveActionsOffline|quickActionsOffline|messageListFiltersOffline|powerUserProcessingOffline|folderViewStateOffline|unifiedInbox.*|unifiedSpamIsRestored)|MainWindowShell_sidebarShowsUnreadCounts)$'
 ```
 
 Live: `live-imap-operations.sh` for Expunge, Empty Trash, Empty Junk and
