@@ -190,7 +190,7 @@ session.
 - ![Done][done] **Installer:** package-manager selection follows the
   distribution identity and fails for unsupported or missing managers instead
   of selecting an unrelated one. `install.sh` supports dependency-only checks
-  (`--check-deps`), build-only runs (`--build-only`) and explicit renderer
+  (`--check-deps`, now `--check`), build-only runs (`--build-only`) and explicit renderer
   selection (`--with-webengine`, `--without-webengine`). Its mock suite and
   real temporary-prefix renderer-free and WebEngine installations passed on
   CachyOS.

@@ -979,7 +979,8 @@ None recorded; the limitations in #444 are resolved.
   arrived are skipped, so the first use after connecting may skip some.
 - ![Limitation][limitation] The Unified Inbox
   ([#223](https://github.com/mikepadiernos/plasma-impresario/issues/223)) lists
-  the INBOX of each included account only. It has no server-side threads,
+  the INBOX of each included account, and Unified Spam lists each account's
+  Junk/Spam folder when available. These views have no server-side threads,
   and the Conversation group is unavailable there, but local Group By modes
   such as Sender and Subject are available. Drag and drop, quick search and
   Show Related remain unavailable there, and sorting is on the client rather
@@ -1006,9 +1007,9 @@ None recorded; the limitations in #444 are resolved.
   to Columns to choose and resize columns.
 - Use Reload All Folders to pick up new folders, and expand a branch so that
   Go to Next Unread Folder can visit it.
-- In the Unified Inbox, move or copy the messages of one account at a time,
-  and open an account's INBOX for server-threaded conversations or folder-only
-  tools such as quick search and Show Related.
+- In the Unified Inbox or Unified Spam, move or copy the messages of one
+  account at a time, and open an account's folder for server-threaded
+  conversations or folder-only tools such as quick search and Show Related.
 
 **Proposed improvements:**
 

@@ -27,7 +27,7 @@ date.
 This review covers milestone delivery from **M01 through M12** and compares:
 
 - planned milestone outcomes in the [roadmap](../ROADMAP.md),
-- implemented behavior in the project [README](../../README.md#implemented-today),
+- implemented behavior in the project [features list](../FEATURES.md),
 - known limits in [caveats](../CAVEATS.md),
 - pending environment gaps in [TODO](../TODO.md),
 - quality evidence in [performance](../performance.md) and

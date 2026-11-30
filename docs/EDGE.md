@@ -530,20 +530,21 @@ parentheses are the expected behavior.
   account (headers hidden); Go to Next Unread Folder with no other unread
   folder, from a folder of another account, past `\Noselect` containers, into
   unlisted branches (skipped) and with counts still loading (skipped).
-- **Unified Inbox:** ![Offscreen tests][offscreen] `test_UnifiedMsgListModel`,
-  `test_MainWindowAccounts` (including `unifiedInboxOffline`, which covers
+- **Unified Inbox and Unified Spam:** ![Offscreen tests][offscreen]
+  `test_UnifiedMsgListModel`, `test_MainWindowAccounts` (including
+  `unifiedInboxOffline`, which covers
   [#532](BUGS.md#bug-threading-options-are-unavailable-in-some-message-list-configurations));
-  ![Not validated][not-validated] live server. An
-  account without an INBOX or whose folders have not been listed yet (no rows
-  until they are), an account added, renamed or removed while it is shown, every
-  account left out but one (last one cannot be unchecked), offline and failed
-  accounts (cached rows kept, named in the status line), a selection spanning
-  accounts for Move To or Copy To (refused) and for flagging or deleting (split
-  per account), Delete Permanently across accounts (one confirmation), Undo
-  after switching accounts, sorting by a column while shown, Group By sender and
-  subject while changing row density and message-row layout, Conversation group
-  disabled there, filters set in a folder (applied), and restarting while it is
-  shown.
+  ![Not validated][not-validated] live server. An account without an INBOX or
+  without a Junk/Spam folder, or whose folders have not been listed yet (no rows
+  until they are), switching between Unified Inbox and Unified Spam, an account
+  added, renamed or removed while shown, every account left out but one (last
+  one cannot be unchecked), offline and failed accounts (cached rows kept, named
+  in the status line), a selection spanning accounts for Move To or Copy To
+  (refused) and for flagging or deleting (split per account), Delete Permanently
+  across accounts (one confirmation), Undo after switching accounts, sorting by
+  a column while shown, Group By sender and subject while changing row density
+  and message-row layout, Conversation group disabled there, filters set in a
+  folder (applied), and restarting while shown.
 - **Shortcuts:** ![Not validated][not-validated]. The <kbd>?</kbd> shortcut on
   keyboard layouts where it needs Shift or AltGr, shortcuts changed in the
   settings while the overview is open, actions of the standalone message window

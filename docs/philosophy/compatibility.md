@@ -9,7 +9,7 @@ requirements `CMakeLists.txt` declares today and the evidence recorded for them.
 It is not a claim of full reader or desktop-session support.
 
 - [Current CMake requirements](#current-cmake-requirements) were re-verified
-  against `CMakeLists.txt` as of 2026-11-29.
+  against `CMakeLists.txt` and `install.sh` as of 2026-11-30.
 - [Initial target and observed environment](#initial-target-and-observed-environment)
   and the [package audit](#cmake-and-cachyos-package-audit) are a dated record
   from the completion of the
@@ -74,11 +74,12 @@ option is turned off:
 
 > [!NOTE]
 >
-> On `pacman`, `install.sh` installs the required KF6 desktop components
-> (`kcolorscheme`, `kconfig`, `kcoreaddons`, `ki18n`, `kio`, `kwidgetsaddons`
-> and `kwindowsystem`) and offers `knotifications` among its optional packages.
-> KFileMetaData, Akonadi Calendar and KAccounts are not in its package lists;
-> install them manually to enable those features.
+> `./install.sh --install-deps` installs the required KF6 desktop components
+> and offers a package for every optional feature above where the
+> distribution's name is known; `./install.sh --deps` lists them. After
+> configuring, the installer reports each feature as on or off with the
+> package that is missing. See
+> [optional features](../INSTALL.md#optional-features).
 
 ## Initial target and observed environment
 
@@ -102,21 +103,22 @@ point at the milestone that now owns the check.
 
 ### Installer package managers
 
-`install.sh` selects a package manager from `ID` and `ID_LIKE` in
-`/etc/os-release` and fails rather than choosing an unrelated one. Package names
-and repository availability vary between releases. On unsupported distributions,
-install dependencies manually and run `./install.sh --no-deps`; `--check-deps`
-checks dependency packages without installing or building. See
-[installation](../INSTALL.md).
+`install.sh` installs packages only with `--install-deps`. It selects a
+package manager from `ID` and `ID_LIKE` in `/etc/os-release` and fails rather
+than choosing an unrelated one; `./install.sh --deps` prints the packages for
+the machine it runs on. Package names and repository availability vary between
+releases. On unsupported distributions, install the components it lists
+yourself and run the installer without `--install-deps`; `--check` configures
+without building and reports what is missing. See
+[installation](../INSTALL.md#requirements-by-distribution).
 
-| Distribution family                       | Package manager          | Status                                    | Notes                                             |
-| ----------------------------------------- | ------------------------ | ----------------------------------------- | ------------------------------------------------- |
-| CachyOS                                   | `pacman`                 | ![Verified][verified]                     | The only verified target                          |
-| Arch, CachyOS, Manjaro                    | `paru`, `yay` or `pamac` | ![Needs verification][needs-verification] | Installer branch exists; unverified               |
-| Arch and Manjaro                          | `pacman`                 | ![Needs verification][needs-verification] | Same package list as CachyOS; unverified          |
-| Debian and Ubuntu                         | `apt-get`                | ![Needs verification][needs-verification] | Installer branch exists; package list not audited |
-| Fedora, RHEL, CentOS, Rocky and AlmaLinux | `dnf`                    | ![Needs verification][needs-verification] | Installer branch exists; package list not audited |
-| openSUSE, SUSE and SLES                   | `zypper`                 | ![Needs verification][needs-verification] | Installer branch exists; package list not audited |
+| Distribution family                               | Package manager | Status                                    | Notes                                                                             |
+| ------------------------------------------------- | --------------- | ----------------------------------------- | --------------------------------------------------------------------------------- |
+| CachyOS                                           | `pacman`        | ![Verified][verified]                     | Package names installed by the earlier installer; the rewrite is mock-tested      |
+| Arch, Manjaro, EndeavourOS and Garuda             | `pacman`        | ![Needs verification][needs-verification] | Same package list as CachyOS; AUR packages such as `mimetic` are left to the user |
+| Fedora, RHEL, CentOS, Rocky, AlmaLinux and Nobara | `dnf`           | ![Needs verification][needs-verification] | Names match the Fedora 44 dev container; not run through the installer            |
+| Debian, Ubuntu, KDE neon, Linux Mint and Pop!_OS  | `apt-get`       | ![Needs verification][needs-verification] | Akonadi and KDE Online Accounts packages are not mapped                           |
+| openSUSE, SUSE and SLES                           | `zypper`        | ![Needs verification][needs-verification] | PIM, crypto and QtKeychain packages are not mapped                                |
 
 ## Dependencies and limitations
 
@@ -152,14 +154,16 @@ disabled.
 > numbered separately from the Qt 6.12.0 libraries it was built against and is
 > not a typo.
 
-The installer also installs `pkgconf` 3.0.11, `qt6-tools` 6.12.0 and
+The earlier installer also installed `pkgconf` 3.0.11, `qt6-tools` 6.12.0 and
 `qt6-declarative` 6.12.0. These are not direct components of the root CMake Qt
 requirement; `qt6-declarative` belongs to the WebEngine dependency chain and
-now also provides Qt Quick for the optional Plasma widgets.
+also provides Qt Quick for the optional Plasma widgets, for which today's
+installer offers it.
 
 > [!NOTE]
 >
-> The installer does not pin or validate package versions. The versions above
+> The installer does not pin package versions; CMake checks the minimums
+> while configuring, and the installer names packages that are too old. The versions above
 > are observations from the tested rolling CachyOS repositories, not
 > constraints; the CMake package summary is the source for effective minimums.
 
@@ -172,13 +176,10 @@ now also provides Qt Quick for the optional Plasma widgets.
 | Akonadi address book     | KPim6AkonadiContactCore                     | `akonadi` and `akonadi-contacts` 26.08.3 were installed and detected.          |
 | Handbook generation      | KF6DocTools 6.26.0 or newer                 | `kdoctools` 6.32.0 was installed and detected.                                 |
 
-On `pacman`, optional packages missing from the configured repositories are
-skipped with a warning. Package lists for other managers have not been audited.
-
-> [!WARNING]
->
-> On `pacman`, installing missing packages runs `pacman -Syu`, which also
-> upgrades the system.
+With `--install-deps`, optional packages missing from the configured
+repositories are skipped with a warning. The installer runs
+`pacman -S --needed` and does not upgrade the system; the M01 audit above was
+made with the earlier installer, which ran `pacman -Syu`.
 
 ### Runtime limitations
 

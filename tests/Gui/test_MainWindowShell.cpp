@@ -355,6 +355,20 @@ private slots:
     QCOMPARE(headers.at(0)->text(), QStringLiteral("Work"));
     QCOMPARE(headers.at(1)->text(), QStringLiteral("Home"));
     QCOMPARE(headers.at(2)->text(), QStringLiteral("Archive"));
+    auto *unifiedInbox =
+        sidebar->findChild<QToolButton *>(QStringLiteral("unifiedInboxHeader"));
+    auto *unifiedSpam =
+        sidebar->findChild<QToolButton *>(QStringLiteral("unifiedSpamHeader"));
+    QVERIFY(unifiedInbox);
+    QVERIFY(unifiedSpam);
+    QVERIFY(unifiedInbox->isVisible());
+    QVERIFY(unifiedSpam->isVisible());
+    QCOMPARE(unifiedInbox->layoutDirection(), Qt::RightToLeft);
+    QCOMPARE(unifiedSpam->layoutDirection(), Qt::RightToLeft);
+    QVERIFY(unifiedInbox->styleSheet().contains(
+        QStringLiteral("text-align: left")));
+    QVERIFY(unifiedSpam->styleSheet().contains(
+        QStringLiteral("text-align: left")));
     // The folders follow the active account's header
     auto *sidebarLayout = sidebar->layout();
     QCOMPARE(sidebarLayout->indexOf(folders),
@@ -364,8 +378,12 @@ private slots:
     QVERIFY(
         headers.at(2)->toolTip().contains(QStringLiteral("Rejected password")));
     QVERIFY(!headers.at(1)->toolTip().contains(QLatin1Char(':')));
-    for (QToolButton *header : headers)
+    for (QToolButton *header : headers) {
       QCOMPARE(header->focusPolicy(), Qt::StrongFocus);
+      QCOMPARE(header->layoutDirection(), Qt::RightToLeft);
+      QVERIFY(
+          header->styleSheet().contains(QStringLiteral("text-align: left")));
+    }
 
     // A status change keeps the header widgets, so that keyboard focus stays
     // where it is

@@ -1638,6 +1638,13 @@ if(BUILD_TESTING)
             ${CMAKE_CURRENT_SOURCE_DIR}/tools/check-legacy-patterns.py
             --root ${CMAKE_CURRENT_SOURCE_DIR})
     endif()
+    find_program(BASH_TEST_EXECUTABLE NAMES bash)
+    if(BASH_TEST_EXECUTABLE AND UNIX AND NOT APPLE)
+        # install.sh against mock build tools and package managers; needs GNU coreutils
+        add_test(NAME test_Installer COMMAND ${BASH_TEST_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_install.sh)
+        set_tests_properties(test_Installer PROPERTIES TIMEOUT 300)
+    endif()
     if(WITH_DESKTOP AND UNIX AND NOT APPLE)
         find_program(GTK_UPDATE_ICON_CACHE_TEST_EXECUTABLE NAMES gtk-update-icon-cache)
         if(Python3_Interpreter_FOUND AND GTK_UPDATE_ICON_CACHE_TEST_EXECUTABLE AND NOT CMAKE_CROSSCOMPILING)

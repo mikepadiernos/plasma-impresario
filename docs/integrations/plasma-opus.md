@@ -156,7 +156,7 @@ the opt-in KRunner provider in M06.01 and search settings in M08.
   The query syntax follows Plasma Opus M21 where it fits mail and reads its
   `content:`, `contents:` and `tags:`; its parser is built into Plasma Opus
   rather than published, so it is not reused. The
-  [README](../../README.md#searching-and-saved-searches) lists the shared and
+  [features list](../FEATURES.md#searching-and-saved-searches) gives the shared and
   mail-only terms.
 - **Verify:** Test with Baloo indexing on, off and excluding the save location,
   with and without Plasma Opus as the default file manager, and with found,
