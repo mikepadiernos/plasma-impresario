@@ -9,11 +9,13 @@ This log is the source of truth for confirmed user-visible bugs and reliability
 issues, both open and fixed. Each entry links its `[bug]` issue on the
 [project board](https://github.com/users/mikepadiernos/projects/4).
 
-As of 2026-11-29, every status below matches its issue state and board
-status. Three bugs are open,
+As of 2026-11-30, every status below matches its issue state and board
+status. Four bugs are open, all found as test failures and in
+![Backlog][backlog]:
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
-[#541](https://github.com/mikepadiernos/plasma-impresario/issues/541); all were
-found as test failures on 2026-11-29 and are in ![Backlog][backlog].
+[#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) on
+2026-11-29 and [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559)
+on 2026-11-30.
 
 **Legend:** status ![Open][open] · ![Fix in progress][fix-in-progress] ·
 ![Needs verification][needs-verification] fixed, not yet verified ·
@@ -33,6 +35,7 @@ found as test failures on 2026-11-29 and are in ![Backlog][backlog].
 | ![Open][open]   | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill  | ![Backlog][backlog] |
 | ![Open][open]   | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder | ![Backlog][backlog] |
 | ![Open][open]   | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one       | ![Backlog][backlog] |
+| ![Open][open]   | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | SearchIndex testProgress misses a transient progress position under load   | ![Backlog][backlog] |
 | ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Merged][merged]   |
 | ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations      | ![Merged][merged]   |
 | ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                          | ![Merged][merged]   |
@@ -88,6 +91,17 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 | **Expected**     | The SVG is installed and no `icon-theme.cache` is created.                                                                                                                               |
 | **Actual**       | `tests/test_icon_install.py:50` finds an `icon-theme.cache` in the staged theme directory.                                                                                               |
 | **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Related to [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241), which added the cache refresh. |
+
+### [bug] SearchIndex testProgress misses a transient progress position under load
+
+| Field            | Details                                                                                                                                                                                                                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559)                                                                                                                                                                                                                                            |
+| **Status**       | ![Backlog][backlog]                                                                                                                                                                                                                                                                                              |
+| **Reproduction** | Run the suite in parallel in the dev container, for example `ctest -j4` or the release gate. Run alone, `test_SearchIndex` passed 6 of 6 times.                                                                                                                                                                  |
+| **Expected**     | `testProgress` passes regardless of machine load.                                                                                                                                                                                                                                                                |
+| **Actual**       | `tests/Misc/test_SearchIndex.cpp:765` waits for `progress().position` to equal 2 and sees 0.                                                                                                                                                                                                                     |
+| **Notes**        | Found 2026-11-30 on `main` (`afa2f288`) and `feature/m13-refinements`. Likely cause, not confirmed: with one message per 50 ms batch, the poll misses the one batch where the position is 2, and the indexer has already moved on to the archive folder. A test-timing problem; no user-visible effect is known. |
 
 ## Fixed issues
 
