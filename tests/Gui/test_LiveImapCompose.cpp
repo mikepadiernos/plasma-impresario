@@ -30,6 +30,7 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KLocalizedString>
 #include <QAbstractButton>
@@ -143,6 +144,7 @@ public:
         , settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat)
     {
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -1081,6 +1083,7 @@ private slots:
         // An empty profile; the container has no Secret Service, so the password is kept by the clear-text plugin
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.sync();
         const QString sentFile = directory.filePath(QStringLiteral("sent.eml"));

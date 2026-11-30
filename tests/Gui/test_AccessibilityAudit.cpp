@@ -11,6 +11,7 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KLocalizedString>
 #include <KPageWidget>
@@ -196,6 +197,7 @@ private slots:
         m_settings->setValue(Common::SettingsNames::imapMethodKey, Common::SettingsNames::methodSSL);
         m_settings->setValue(Common::SettingsNames::imapStartMode, Common::SettingsNames::netOffline);
         m_settings->setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         m_settings->setValue(Common::SettingsNames::msaMethodKey, Common::SettingsNames::methodSMTP);
     }
 

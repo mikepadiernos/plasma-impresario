@@ -5,7 +5,6 @@
 #include <QColor>
 #include <QFile>
 #include <QRegularExpression>
-#include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -147,7 +146,7 @@ private slots:
             if (def.legacyKey.isEmpty())
                 QCOMPARE(row.stored, QStringLiteral("KConfig"));
             else
-                QCOMPARE(row.stored, QStringLiteral("Profile `%1`").arg(def.legacyKey));
+                QCOMPARE(row.stored, QStringLiteral("KConfig, migrated from `%1`").arg(def.legacyKey));
         }
     }
 
@@ -204,15 +203,14 @@ private slots:
 
     void legacySettingsShowTheirDefaults()
     {
-        // The settings dialog shows a profile setting which was never saved at the default which the reader uses
+        // The settings dialog shows a migrated setting which was never saved at the default which the reader uses
         const KConfig config(m_directory.filePath(QStringLiteral("legacy-rc")), KConfig::SimpleConfig);
-        QSettings legacy(m_directory.filePath(QStringLiteral("legacy.ini")), QSettings::IniFormat);
         for (const Definition &def : SettingsSchema::definitions()) {
             if (def.legacyKey.isEmpty())
                 continue;
-            QCOMPARE(SettingsStore::value(config, &legacy, def.key), def.defaultValue);
+            QCOMPARE(SettingsStore::value(config, def.key), def.defaultValue);
         }
-        QCOMPARE(SettingsStore::value(config, &legacy, QStringLiteral("Reading/PreferPlainText")), QVariant(true));
+        QCOMPARE(SettingsStore::value(config, QStringLiteral("Reading/PreferPlainText")), QVariant(true));
     }
 
     void activationNotesAreWritten()

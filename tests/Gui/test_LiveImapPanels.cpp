@@ -32,6 +32,7 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -170,6 +171,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -599,7 +601,7 @@ private slots:
         barButton("readerZoomReset")->click();
         QTRY_VERIFY(!shownViews().isEmpty() && qFuzzyCompare(shownViews().constFirst()->zoomFactor(), 1.0));
         barButton("readerPlainText")->click();
-        QVERIFY(!settings.value(Common::SettingsNames::guiPreferPlaintextRendering).toBool());
+        QVERIFY(!UiUtils::SettingsStore::appValue(QStringLiteral("Reading/PreferPlainText")).toBool());
         shownText->clear();
         QTRY_VERIFY_WITH_TIMEOUT(readShown().contains(QLatin1String("HTML version")), 15000);
         QCOMPARE(details->message().data(Imap::Mailbox::RoleMessageSubject).toString(), QStringLiteral("Release digest"));

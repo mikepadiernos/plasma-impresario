@@ -48,6 +48,7 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -92,6 +93,7 @@ void configureOffline(QSettings &settings, const QString &host)
 void seedTwoAccounts(const QTemporaryDir &directory, QSettings &settings)
 {
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1"), QStringLiteral("account-2")});
     settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
     settings.setValue(QStringLiteral("accounts/next"), 3);
@@ -195,6 +197,7 @@ private slots:
         QSettings settings(directory.filePath(QStringLiteral("legacy.ini")), QSettings::IniFormat);
         configureOffline(settings, QStringLiteral("legacy.example.test"));
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         Gui::MainWindow window(&settings);
         QCOMPARE(window.imapAccess()->server(), QStringLiteral("legacy.example.test"));
         QCOMPARE(window.accountSettings()->value(Common::SettingsNames::imapHostKey).toString(),

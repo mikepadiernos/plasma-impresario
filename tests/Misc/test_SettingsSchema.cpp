@@ -47,7 +47,7 @@ private slots:
         QCOMPARE(configGroup(QStringLiteral("Reading/AutoMarkRead")), QStringLiteral("Reading"));
         QCOMPARE(configEntry(QStringLiteral("Reading/AutoMarkRead")), QStringLiteral("AutoMarkRead"));
         // The dialog shows the Reading group's settings together
-        QCOMPARE(definitions(Group::Reading).size(), 4);
+        QCOMPARE(definitions(Group::Reading).size(), 5);
     }
 
     void applyModesAndActivations()
@@ -61,9 +61,15 @@ private slots:
         QVERIFY(activationNote(Activation::None).isEmpty());
         QVERIFY(!activationNote(Activation::Restart).isEmpty());
         QVERIFY(!activationNote(Activation::Reconnect).isEmpty());
-        // Settings which predate KConfig keep their profile keys until they are migrated
+        // Settings which predate KConfig name the profile keys they are migrated from
         QCOMPARE(definition(QStringLiteral("General/ShowTrayIcon"))->legacyKey, Common::SettingsNames::guiShowSystray);
         QCOMPARE(definition(QStringLiteral("Reading/FolderDropAction"))->legacyKey, Common::SettingsNames::mboxDropAction);
+        QCOMPARE(definition(QStringLiteral("Appearance/Layout"))->legacyKey, Common::SettingsNames::guiMainWindowLayout);
+        QCOMPARE(definition(QStringLiteral("MailboxList/ShowOnlySubscribed"))->legacyKey,
+                 Common::SettingsNames::guiMailboxListShowOnlySubscribed);
+        QCOMPARE(definition(QStringLiteral("Reading/ContentColors"))->legacyKey, Common::SettingsNames::msgViewColorScheme);
+        QCOMPARE(definition(QStringLiteral("QuickSearch/AllowRawSearch"))->legacyKey,
+                 Common::SettingsNames::guiAllowRawSearch);
         // Only the per-folder reading settings can be overridden
         QCOMPARE(keys(Scope::Folder),
                  (QStringList{QStringLiteral("Reading/AutoMarkRead"), QStringLiteral("Reading/MarkReadDelay"),

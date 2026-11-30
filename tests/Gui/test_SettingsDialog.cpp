@@ -67,8 +67,6 @@ private slots:
     void init()
     {
         clearConfig();
-        m_legacy = std::make_unique<QSettings>(m_directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
-        m_legacy->clear();
         m_work = std::make_unique<QSettings>(m_directory.filePath(QStringLiteral("work.ini")), QSettings::IniFormat);
         m_work->clear();
         m_context = SettingsContext();
@@ -81,7 +79,6 @@ private slots:
         m_context.accountSettings = [this](const QString &accountId) {
             return accountId == QLatin1String("work") ? m_work.get() : nullptr;
         };
-        m_context.legacy = m_legacy.get();
     }
 
     void accountOverridesAreSavedAndRemoved()
@@ -117,7 +114,7 @@ private slots:
         QCOMPARE(SettingsStore::folderValues(*config(), QStringLiteral("work"), QStringLiteral("Lists"))
                      .value(QStringLiteral("Reading/PreferPlainText")),
                  QVariant(true));
-        QCOMPARE(SettingsStore::value(*config(), m_legacy.get(), QStringLiteral("Reading/AutoMarkRead"),
+        QCOMPARE(SettingsStore::value(*config(), QStringLiteral("Reading/AutoMarkRead"),
                                       QStringLiteral("home")),
                  QVariant(true));
 
@@ -153,8 +150,8 @@ private slots:
         notes->setChecked(true);
         QSettings unused;
         group.save(unused);
-        QCOMPARE(SettingsStore::value(*config(), nullptr, QStringLiteral("Integrations/MailToNotes")), QVariant(true));
-        QCOMPARE(SettingsStore::value(*config(), nullptr, QStringLiteral("Integrations/NotesFolder")).toString(), chosen);
+        QCOMPARE(SettingsStore::value(*config(), QStringLiteral("Integrations/MailToNotes")), QVariant(true));
+        QCOMPARE(SettingsStore::value(*config(), QStringLiteral("Integrations/NotesFolder")).toString(), chosen);
 
         m_context.available = UiUtils::SettingsSchema::Feature::Calendar;
         IntegrationsGroup available(m_context, nullptr);
@@ -228,7 +225,7 @@ private slots:
         QSettings unused;
         group.save(unused);
         QVERIFY(m_work->value(Common::SettingsNames::searchIndexKey).toBool());
-        QCOMPARE(SettingsStore::value(*config(), nullptr, QStringLiteral("Search/DefaultPlaces")).toString(),
+        QCOMPARE(SettingsStore::value(*config(), QStringLiteral("Search/DefaultPlaces")).toString(),
                  QStringLiteral("all"));
 
         // Reset asks first, and then leaves the defaults unset
@@ -367,12 +364,12 @@ private slots:
         QVERIFY(confirmed);
         QVERIFY(vimMode->isChecked());
         QCOMPARE(child<QSpinBox>(&group, QStringLiteral("vimTimeout"))->value(), 1500);
-        QCOMPARE(SettingsStore::value(*config(), nullptr, QStringLiteral("Keyboard/VimMode")), QVariant(true));
+        QCOMPARE(SettingsStore::value(*config(), QStringLiteral("Keyboard/VimMode")), QVariant(true));
         QVERIFY(undo->isEnabled());
 
         undo->click();
         QVERIFY(!vimMode->isChecked());
-        QCOMPARE(SettingsStore::value(*config(), nullptr, QStringLiteral("Keyboard/VimMode")), QVariant(false));
+        QCOMPARE(SettingsStore::value(*config(), QStringLiteral("Keyboard/VimMode")), QVariant(false));
     }
 
     void themeOptionsProfilesAndRulesAreSaved()
@@ -416,7 +413,6 @@ private slots:
 
 private:
     QTemporaryDir m_directory;
-    std::unique_ptr<QSettings> m_legacy;
     std::unique_ptr<QSettings> m_work;
     SettingsContext m_context;
 };

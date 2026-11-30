@@ -27,6 +27,7 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KLocalizedString>
 #include <QAction>
@@ -70,6 +71,7 @@ void configureOffline(QSettings &settings, const QString &host)
 void seedTwoAccounts(const QTemporaryDir &directory, QSettings &settings)
 {
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     settings.setValue(
         QStringLiteral("accounts/ids"), QStringList { QStringLiteral("account-1"), QStringLiteral("account-2") });
     settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -301,13 +303,18 @@ private slots:
 
     void unsavedSettingsShowTheirDefaults()
     {
-        // A profile setting which was never saved shows the default which the reader uses, so that saving the dialog
+        // A setting which was never saved shows the default which the reader uses, so that saving the dialog
         // unchanged keeps it; plain text used to show unchecked and was turned off by such a save
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         seedTwoAccounts(directory, settings);
         QVERIFY(!settings.contains(Common::SettingsNames::guiPreferPlaintextRendering));
+        // The application settings are shared by every test here
+        auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+        UiUtils::SettingsStore::setApplication(*config, QStringLiteral("Reading/PreferPlainText"), QVariant());
+        UiUtils::SettingsStore::setApplication(*config, QStringLiteral("Privacy/RevealVersions"), QVariant());
+        QVERIFY(!UiUtils::SettingsStore::application(*config, QStringLiteral("Reading/PreferPlainText")).isValid());
         Gui::MainWindow window(&settings);
         QVERIFY(handleDialog([&]() { QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection); },
             [&](QDialog *dialog) {
@@ -325,7 +332,9 @@ private slots:
                 QCOMPARE(noted, (QStringList{QStringLiteral("General/StartMinimized"), QStringLiteral("Privacy/RevealVersions")}));
                 save(dialog);
             }));
-        QCOMPARE(settings.value(Common::SettingsNames::guiPreferPlaintextRendering), QVariant(true));
+        QCOMPARE(UiUtils::SettingsStore::appValue(QStringLiteral("Reading/PreferPlainText")), QVariant(true));
+        // Preferences are kept in KConfig only; the profile is left as it was
+        QVERIFY(!settings.contains(Common::SettingsNames::guiPreferPlaintextRendering));
     }
 
     void accountSettingsEditOnlyTheActiveAccount()

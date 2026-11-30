@@ -50,6 +50,7 @@
 #include <QSettings>
 #include <QTextEdit>
 #include <QSignalSpy>
+#include <QScopeGuard>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStandardPaths>
@@ -83,6 +84,7 @@ void seedTwoAccounts(
     const QTemporaryDir &directory, QSettings &settings,
     Imap::AccountProtocol secondProtocol = Imap::AccountProtocol::Imap) {
   settings.setValue(Common::SettingsNames::guiShowSystray, false);
+  UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
   settings.setValue(
       QStringLiteral("accounts/ids"),
       QStringList{QStringLiteral("account-1"), QStringLiteral("account-2")});
@@ -181,6 +183,7 @@ QString seedLegacyLayout(QSettings &settings, const QString &layoutKey,
                          bool treeOnRight) {
   configureOffline(settings, QStringLiteral("work.example.test"));
   settings.setValue(Common::SettingsNames::guiShowSystray, false);
+  UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
   settings.setValue(Common::SettingsNames::settingsVersion, 2);
   const QString group = layoutKey.arg(QString::number(
       QGuiApplication::primaryScreen()->availableGeometry().width()));
@@ -766,6 +769,14 @@ private slots:
                        QSettings::IniFormat);
     settings.setValue(Common::SettingsNames::guiMainWindowLayout,
                       Common::SettingsNames::guiMainWindowLayoutWide);
+    // The layout is an application setting, shared by every test here
+    UiUtils::SettingsStore::setAppValue(
+        QStringLiteral("Appearance/Layout"),
+        Common::SettingsNames::guiMainWindowLayoutWide);
+    const auto resetLayout = qScopeGuard([] {
+      UiUtils::SettingsStore::setAppValue(QStringLiteral("Appearance/Layout"),
+                                          QVariant());
+    });
     const QString group = seedLegacyLayout(
         settings, Common::SettingsNames::guiSizesInMainWinWhenWide, outer,
         QByteArray(), true);
@@ -801,6 +812,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
                                        Common::SettingsNames::methodSENDMAIL);
@@ -851,6 +863,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
                                        Common::SettingsNames::methodSENDMAIL);
@@ -906,6 +919,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     QVERIFY(window.nextcloudTransfers());
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
@@ -939,6 +953,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
                                        Common::SettingsNames::methodSENDMAIL);
@@ -985,6 +1000,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
                                        Common::SettingsNames::methodSENDMAIL);
@@ -1045,6 +1061,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
                                        Common::SettingsNames::methodSENDMAIL);
@@ -1123,6 +1140,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     auto config =
         KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
     QVERIFY(UiUtils::DesktopFeedback::showsUnreadCount(*config));
@@ -1143,6 +1161,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     auto config =
         KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
     Gui::MainWindow window(&settings);
@@ -1160,14 +1179,14 @@ private slots:
     QTemporaryDir notes;
     QVERIFY(notes.isValid());
     UiUtils::SettingsStore::setApplication(
-        *config, &settings, QStringLiteral("Integrations/NotesFolder"),
+        *config, QStringLiteral("Integrations/NotesFolder"),
         notes.path());
     config->sync();
     QVERIFY(QMetaObject::invokeMethod(&window, "applyProductivitySettings"));
     QVERIFY(note->isVisible());
 
     UiUtils::SettingsStore::setApplication(
-        *config, &settings, QStringLiteral("Integrations/MailToNotes"), false);
+        *config, QStringLiteral("Integrations/MailToNotes"), false);
     config->sync();
     QVERIFY(QMetaObject::invokeMethod(&window, "applyProductivitySettings"));
     QVERIFY(!note->isVisible());
