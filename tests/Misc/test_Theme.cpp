@@ -165,6 +165,74 @@ private slots:
         QCOMPARE(values.size(), Theme::options().size());
     }
 
+    void layerSources()
+    {
+        using Source = Theme::Source;
+        // Plasma's defaults, the global theme profile, a workspace's profile and overrides, and the custom stylesheet
+        Theme::Layers layers;
+        layers.global = {{QStringLiteral("PaneTint"), QStringLiteral("AllPanes")},
+                         {QStringLiteral("Dividers"), QStringLiteral("Thin")},
+                         {QStringLiteral("BackgroundBlur"), false},
+                         {QStringLiteral("UseCustomStyleSheet"), true},
+                         {QStringLiteral("CustomStyleSheet"), QStringLiteral("QLabel { color: red; }")}};
+        QCOMPARE(Theme::source(layers, QStringLiteral("PaneTint")), Source::Global);
+        // A value at its default is not stored, so it is Plasma's
+        QCOMPARE(Theme::source(layers, QStringLiteral("BackgroundBlur")), Source::Plasma);
+        QCOMPARE(Theme::source(layers, QStringLiteral("CustomStyleSheet")), Source::Global);
+
+        layers.profile = {{QStringLiteral("Dividers"), QStringLiteral("Hidden")},
+                          {QStringLiteral("CornerRadius"), QStringLiteral("Large")},
+                          {QStringLiteral("StripeRows"), true},
+                          {QStringLiteral("UseCustomStyleSheet"), true},
+                          {QStringLiteral("CustomStyleSheet"), QStringLiteral("QLabel { color: blue; }")}};
+        layers.overrides = {{QStringLiteral("CornerRadius"), QStringLiteral("Small")},
+                            {QStringLiteral("MessageListStyle"), QStringLiteral("Cards")}};
+        // A profile stores every option it covers: its values at the defaults are Plasma's
+        QCOMPARE(Theme::source(layers, QStringLiteral("StripeRows")), Source::Plasma);
+        // ... and it returns what it leaves out to the default
+        QCOMPARE(Theme::source(layers, QStringLiteral("PaneTint")), Source::Plasma);
+        QCOMPARE(Theme::source(layers, QStringLiteral("Dividers")), Source::Profile);
+        QCOMPARE(Theme::source(layers, QStringLiteral("CornerRadius")), Source::Workspace);
+        QCOMPARE(Theme::source(layers, QStringLiteral("MessageListStyle")), Source::Workspace);
+        QCOMPARE(Theme::source(layers, QStringLiteral("CustomStyleSheet")), Source::Profile);
+
+        // Each reset removes the value of one layer only, and the layer below applies
+        Theme::Layers reset = Theme::withoutValue(layers, QStringLiteral("CornerRadius"));
+        QCOMPARE(reset.global, layers.global);
+        QCOMPARE(reset.profile, layers.profile);
+        QCOMPARE(Theme::source(reset, QStringLiteral("CornerRadius")), Source::Profile);
+        QCOMPARE(Theme::resolve(reset).value(QStringLiteral("CornerRadius")).toString(), QStringLiteral("Large"));
+        reset = Theme::withoutValue(reset, QStringLiteral("CornerRadius"));
+        QCOMPARE(Theme::source(reset, QStringLiteral("CornerRadius")), Source::Plasma);
+        QCOMPARE(Theme::resolve(reset).value(QStringLiteral("CornerRadius")).toString(), QStringLiteral("FollowStyle"));
+        QCOMPARE(reset.overrides.size(), 1);
+
+        // Without the profile's stylesheet, the global one is on top again
+        reset = Theme::withoutValue(layers, QStringLiteral("CustomStyleSheet"));
+        QCOMPARE(reset.global, layers.global);
+        QCOMPARE(Theme::source(reset, QStringLiteral("CustomStyleSheet")), Source::Global);
+        QCOMPARE(Theme::resolve(reset).value(QStringLiteral("CustomStyleSheet")).toString(),
+                 QStringLiteral("QLabel { color: red; }"));
+        reset = Theme::withoutValue(reset, QStringLiteral("CustomStyleSheet"));
+        QCOMPARE(Theme::source(reset, QStringLiteral("CustomStyleSheet")), Source::Plasma);
+        QVERIFY(Theme::resolve(reset).value(QStringLiteral("CustomStyleSheet")).toString().isEmpty());
+
+        // A partial profile leaves the global values of the options it does not hold
+        layers.partialProfile = true;
+        layers.profile = {{QStringLiteral("Dividers"), QStringLiteral("Hidden")}};
+        QCOMPARE(Theme::source(layers, QStringLiteral("PaneTint")), Source::Global);
+        QCOMPARE(Theme::source(layers, QStringLiteral("Dividers")), Source::Profile);
+        reset = Theme::withoutValue(layers, QStringLiteral("Dividers"));
+        QCOMPARE(Theme::source(reset, QStringLiteral("Dividers")), Source::Global);
+        QCOMPARE(Theme::resolve(reset).value(QStringLiteral("Dividers")).toString(), QStringLiteral("Thin"));
+
+        // Nothing to remove from Plasma's defaults
+        reset = Theme::withoutValue(layers, QStringLiteral("StripeRows"));
+        QCOMPARE(reset.global, layers.global);
+        QCOMPARE(reset.profile, layers.profile);
+        QCOMPARE(reset.overrides, layers.overrides);
+    }
+
     void highContrastSuspendsEffects()
     {
         const Theme::Values values{{QStringLiteral("BackgroundBlur"), true},
@@ -592,7 +660,12 @@ private slots:
         // Selected options only; the others keep their global values
         work.appearance = Workspaces::Workspace::Appearance::Selected;
         work.selectedAppearance = {QStringLiteral("MessageListStyle")};
-        values = Theme::resolve(Workspaces::appearance(&work, profiles, global).layers);
+        resolved = Workspaces::appearance(&work, profiles, global);
+        // The selected options are reported as the profile's, not as overrides
+        QVERIFY(resolved.layers.partialProfile);
+        QCOMPARE(Theme::source(resolved.layers, QStringLiteral("MessageListStyle")), Theme::Source::Profile);
+        QCOMPARE(Theme::source(resolved.layers, QStringLiteral("PaneTint")), Theme::Source::Global);
+        values = Theme::resolve(resolved.layers);
         QCOMPARE(values.value(QStringLiteral("MessageListStyle")).toString(), QStringLiteral("Cards"));
         QCOMPARE(values.value(QStringLiteral("Dividers")).toString(), QStringLiteral("FollowStyle"));
         QCOMPARE(values.value(QStringLiteral("CornerRadius")).toString(), QStringLiteral("FollowStyle"));

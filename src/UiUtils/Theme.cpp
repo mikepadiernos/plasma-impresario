@@ -352,7 +352,10 @@ Values resolve(const Layers &layers)
         }
     };
     apply(layers.global, {});
-    if (!layers.profile.isEmpty()) {
+    if (layers.partialProfile) {
+        // Selected options only, which a workspace may override; the others keep their values
+        apply(layers.profile, overrideEntries());
+    } else if (!layers.profile.isEmpty()) {
         // A profile holds every option it covers, so its missing entries are back
         // at their defaults
         const Values base = defaults();
@@ -367,6 +370,53 @@ Values resolve(const Layers &layers)
         }
     }
     apply(layers.overrides, overrideEntries());
+    return result;
+}
+
+Source source(const Layers &layers, const QString &entry)
+{
+    const auto holds = [&entry](const Values &layer) {
+        const auto it = layer.constFind(entry);
+        return it != layer.constEnd() && validate(entry, it.value()).has_value();
+    };
+    if (overrideEntries().contains(entry) && holds(layers.overrides))
+        return Source::Workspace;
+    if (layers.partialProfile) {
+        if (overrideEntries().contains(entry) && holds(layers.profile))
+            return Source::Profile;
+    } else if (!layers.profile.isEmpty() && profileEntries().contains(entry)) {
+        const bool styleSheet = styleSheetEntries().contains(entry);
+        const bool profileStyleSheet
+            = !value(layers.profile, QStringLiteral("CustomStyleSheet")).toString().trimmed().isEmpty();
+        // Without a stylesheet of its own, the profile leaves the global one on top
+        if (!styleSheet || profileStyleSheet) {
+            const Option *def = option(entry);
+            return holds(layers.profile) && value(layers.profile, entry) != def->defaultValue ? Source::Profile
+                                                                                           : Source::Plasma;
+        }
+    }
+    const Option *def = option(entry);
+    if (def && holds(layers.global) && value(layers.global, entry) != def->defaultValue)
+        return Source::Global;
+    return Source::Plasma;
+}
+
+Layers withoutValue(const Layers &layers, const QString &entry)
+{
+    Layers result = layers;
+    switch (source(layers, entry)) {
+    case Source::Plasma:
+        break;
+    case Source::Global:
+        result.global.remove(entry);
+        break;
+    case Source::Profile:
+        result.profile.remove(entry);
+        break;
+    case Source::Workspace:
+        result.overrides.remove(entry);
+        break;
+    }
     return result;
 }
 
