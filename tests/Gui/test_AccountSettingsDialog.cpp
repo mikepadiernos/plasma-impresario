@@ -299,6 +299,35 @@ private slots:
         }
     }
 
+    void unsavedSettingsShowTheirDefaults()
+    {
+        // A profile setting which was never saved shows the default which the reader uses, so that saving the dialog
+        // unchanged keeps it; plain text used to show unchecked and was turned off by such a save
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        QVERIFY(!settings.contains(Common::SettingsNames::guiPreferPlaintextRendering));
+        Gui::MainWindow window(&settings);
+        QVERIFY(handleDialog([&]() { QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection); },
+            [&](QDialog *dialog) {
+                auto *plainText = dialog->findChild<QCheckBox *>(QStringLiteral("preferPlaintextCheckbox"));
+                QVERIFY(plainText);
+                QVERIFY(plainText->isChecked());
+                auto *versions = dialog->findChild<QCheckBox *>(QStringLiteral("revealImpresarioVersions"));
+                QVERIFY(versions);
+                QVERIFY(versions->isChecked());
+                // Settings which wait for a restart or a reconnection say so
+                QStringList noted;
+                for (const QLabel *note : dialog->findChildren<QLabel *>(QStringLiteral("activationNote")))
+                    noted << note->property("settingKey").toString();
+                noted.sort();
+                QCOMPARE(noted, (QStringList{QStringLiteral("General/StartMinimized"), QStringLiteral("Privacy/RevealVersions")}));
+                save(dialog);
+            }));
+        QCOMPARE(settings.value(Common::SettingsNames::guiPreferPlaintextRendering), QVariant(true));
+    }
+
     void accountSettingsEditOnlyTheActiveAccount()
     {
         QTemporaryDir directory;

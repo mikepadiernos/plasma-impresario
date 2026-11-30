@@ -1599,7 +1599,7 @@ if(BUILD_TESTING)
                     addingAnAccountOpensItsAccountSettings clientSecretStaysOutOfTheSettings
                     searchIndexIsChosenPerAccount searchIndexAttachmentsAreChosenPerAccount
                     searchIndexPrivacyIsKeptPerAccount memoryOnlyCacheLeavesNoIndex startAfterLoginNeedsBackgroundRunning
-                    plasmaSearchIsOptIn pop3AccountsHaveTheirOwnSettings jmapAccountsHaveTheirOwnSettings
+                    plasmaSearchIsOptIn unsavedSettingsShowTheirDefaults pop3AccountsHaveTheirOwnSettings jmapAccountsHaveTheirOwnSettings
                     jmapAccountsSynchronizeWithTheServer gmailKeepsItsOwnSentCopiesAndArchiveIsAutomatic)
                 add_test(NAME test_AccountSettingsDialog_${settings_case} COMMAND test_AccountSettingsDialog ${settings_case})
                 set_tests_properties(test_AccountSettingsDialog_${settings_case} PROPERTIES
@@ -1929,6 +1929,10 @@ if(BUILD_TESTING)
         target_link_libraries(test_AutomationSettings PRIVATE DesktopServices KF6::ConfigCore)
         impresario_test(Misc SettingsStore)
         target_link_libraries(test_SettingsStore PRIVATE DesktopServices UiUtils KF6::ConfigCore)
+        impresario_test(Misc SettingsReference)
+        target_link_libraries(test_SettingsReference PRIVATE DesktopServices UiUtils KF6::ConfigCore)
+        # The test reads docs/settings.md from the source tree
+        target_compile_definitions(test_SettingsReference PRIVATE IMPRESARIO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         if(WITH_WEBENGINE)
             impresario_test(Gui MessageView)
             target_link_libraries(test_MessageView PRIVATE AppVersion DesktopGui IPC Plugins UiUtils KF6::I18n ${STATIC_PLUGINS})

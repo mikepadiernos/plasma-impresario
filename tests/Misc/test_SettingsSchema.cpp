@@ -47,7 +47,27 @@ private slots:
         QCOMPARE(configGroup(QStringLiteral("Reading/AutoMarkRead")), QStringLiteral("Reading"));
         QCOMPARE(configEntry(QStringLiteral("Reading/AutoMarkRead")), QStringLiteral("AutoMarkRead"));
         // The dialog shows the Reading group's settings together
-        QCOMPARE(definitions(Group::Reading).size(), 3);
+        QCOMPARE(definitions(Group::Reading).size(), 4);
+    }
+
+    void applyModesAndActivations()
+    {
+        // Settings apply when the dialog is saved, unless they say otherwise
+        QCOMPARE(definition(QStringLiteral("Reading/AutoMarkRead"))->applyMode, ApplyMode::OnSave);
+        QCOMPARE(definition(QStringLiteral("Reading/AutoMarkRead"))->activation, Activation::None);
+        QCOMPARE(definition(QStringLiteral("Notifications/SummaryMinutes"))->applyMode, ApplyMode::Instant);
+        QCOMPARE(definition(QStringLiteral("General/StartMinimized"))->activation, Activation::Restart);
+        QCOMPARE(definition(QStringLiteral("Privacy/RevealVersions"))->activation, Activation::Reconnect);
+        QVERIFY(activationNote(Activation::None).isEmpty());
+        QVERIFY(!activationNote(Activation::Restart).isEmpty());
+        QVERIFY(!activationNote(Activation::Reconnect).isEmpty());
+        // Settings which predate KConfig keep their profile keys until they are migrated
+        QCOMPARE(definition(QStringLiteral("General/ShowTrayIcon"))->legacyKey, Common::SettingsNames::guiShowSystray);
+        QCOMPARE(definition(QStringLiteral("Reading/FolderDropAction"))->legacyKey, Common::SettingsNames::mboxDropAction);
+        // Only the per-folder reading settings can be overridden
+        QCOMPARE(keys(Scope::Folder),
+                 (QStringList{QStringLiteral("Reading/AutoMarkRead"), QStringLiteral("Reading/MarkReadDelay"),
+                              QStringLiteral("Reading/PreferPlainText")}));
     }
 
     void defaultsKeepOptionalFeaturesOff()
