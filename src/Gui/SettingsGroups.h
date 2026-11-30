@@ -353,6 +353,9 @@ private:
     UiUtils::Keymap::Profile profile() const;
     void importProfile();
     void exportProfile();
+    void exportOpusProfile();
+    /** @short Asks where to save @arg contents and saves them; returns the file, or nothing when not saved */
+    QString writeProfile(const QString &title, const QString &suggested, const QByteArray &contents);
     void chooseFollowed();
 
     QCheckBox *m_vimMode;
