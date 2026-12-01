@@ -4281,10 +4281,27 @@ void MainWindow::slotCheckMail() {
   if (current.isValid() && imapModel() && imapModel()->isNetworkAvailable())
     imapModel()->resyncMailbox(current);
   scheduleAccountUnreadRefresh();
-  showStatusMessage(
-      checked ? i18ncp("@info:status", "Checking %1 account for new mail",
-                       "Checking %1 accounts for new mail", checked)
-              : i18nc("@info:status", "No account is online"));
+  if (checked) {
+    showStatusMessage(i18ncp("@info:status", "Checking %1 account for new mail",
+                             "Checking %1 accounts for new mail", checked));
+    return;
+  }
+  // Every account works offline, so say so where it stays until dismissed
+  const auto goOnline = [this]() {
+    for (Imap::ImapAccess *access : std::as_const(m_accountAccess)) {
+      if (auto *watcher = qobject_cast<Imap::Mailbox::NetworkWatcher *>(
+              access->networkWatcher()))
+        watcher->setNetworkOnline();
+    }
+  };
+  m_notificationBar->showWarning(
+      i18nc("@info", "No account is online, so no mail was checked."),
+      {{i18nc("@action:button", "Go Online"),
+        QStringLiteral("network-connect"), QStringLiteral("checkMailGoOnline"),
+        goOnline},
+       {i18nc("@action:button", "Show Activity…"),
+        QStringLiteral("view-history"), QStringLiteral("checkMailShowActivity"),
+        [this]() { showActivity(); }}});
 }
 
 void MainWindow::slotMoveToFolder() { pickFolder(Imap::Mailbox::MOVE); }
@@ -5234,6 +5251,7 @@ SettingsContext MainWindow::settingsContext() {
   }
 
   context.configureNotifications = [this]() { configureNotifications(); };
+  context.plasmaNotificationSettings = plasmaNotificationSettingsLauncher(this);
   context.manageSearchIndex = [this](QWidget *parent) {
     showSearchIndexOver(parent);
   };

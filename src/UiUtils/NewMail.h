@@ -47,7 +47,10 @@ struct Settings {
     bool quietWhileActive = true;
     /** Whether notifications show senders and subjects; otherwise only counts and folders */
     bool showContent = true;
+    /** Minutes between summaries, from minSummaryMinutes to maxSummaryMinutes */
     int summaryMinutes = 15;
+    static constexpr int minSummaryMinutes = 1;
+    static constexpr int maxSummaryMinutes = 24 * 60;
 
     Mode mode(const QString &accountId) const;
     /** Whether new mail of @arg folder in @arg accountId is announced: the INBOX by default, other folders when on */

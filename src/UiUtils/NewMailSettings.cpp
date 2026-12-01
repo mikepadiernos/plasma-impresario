@@ -57,7 +57,8 @@ NewMail::Settings load(const KConfigBase &config)
     const KConfigGroup group = config.group(QLatin1String(groupName));
     settings.quietWhileActive = group.readEntry("QuietWhileActive", settings.quietWhileActive);
     settings.showContent = group.readEntry("ShowContent", settings.showContent);
-    settings.summaryMinutes = std::clamp(group.readEntry("SummaryMinutes", settings.summaryMinutes), 1, 24 * 60);
+    settings.summaryMinutes = std::clamp(group.readEntry("SummaryMinutes", settings.summaryMinutes),
+        NewMail::Settings::minSummaryMinutes, NewMail::Settings::maxSummaryMinutes);
     const QStringList groups = group.groupList();
     for (const QString &name : groups) {
         if (!name.startsWith(QLatin1String("Account ")))

@@ -56,7 +56,8 @@ NotificationsDialog::NotificationsDialog(const Accounts &accounts, const UiUtils
     m_mode->addItem(i18nc("@item:inlistbox notification mode", "Nothing"), static_cast<int>(Mode::Off));
     m_folders->setPlaceholderText(i18nc("@info:placeholder", "One folder per line, such as Lists/KDE"));
     m_folders->setTabChangesFocus(true);
-    m_summaryMinutes->setRange(1, 240);
+    m_summaryMinutes->setRange(
+        UiUtils::NewMail::Settings::minSummaryMinutes, UiUtils::NewMail::Settings::maxSummaryMinutes);
     m_summaryMinutes->setSuffix(i18nc("@item:valuesuffix minutes", " min"));
     m_summaryMinutes->setValue(m_settings.summaryMinutes);
     m_quietWhileActive->setChecked(m_settings.quietWhileActive);

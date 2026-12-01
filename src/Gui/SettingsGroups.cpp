@@ -19,11 +19,14 @@
 #include <QSaveFile>
 #include <QSettings>
 #include <QSpinBox>
+#include <QStandardPaths>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
 #include <KConfigGroup>
+#include <KIO/CommandLauncherJob>
+#include <KIO/JobUiDelegateFactory>
 #include <KLocalizedString>
 
 #include "Common/SettingsNames.h"
@@ -637,7 +640,8 @@ NotificationsGroup::NotificationsGroup(GeneralPage *general, const SettingsConte
     : SettingsGroupPage(Group::Notifications, context, parent)
 {
     QFormLayout *form = addSection(i18nc("@title:group", "New Mail"));
-    form->addRow(take<QCheckBox>(general, "guiUnreadCountCheckbox"));
+    if (general)
+        form->addRow(take<QCheckBox>(general, "guiUnreadCountCheckbox"));
     auto *configure = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("preferences-desktop-notification")),
                                       i18nc("@action:button", "Configure Notifications…"));
     configure->setObjectName(QStringLiteral("configureNotifications"));
@@ -648,11 +652,48 @@ NotificationsGroup::NotificationsGroup(GeneralPage *general, const SettingsConte
     });
     form->addRow(row({configure}));
     addNote(form,
-            i18nc("@info",
-                  "Which accounts and folders announce new mail, "
-                  "quiet hours and the sound are chosen in "
-                  "Configure Notifications."));
+        i18nc("@info",
+            "Configure Notifications chooses which accounts and folders announce new mail, how often "
+            "summaries come, whether to wait while the window is in use and whether senders and "
+            "subjects are shown."));
+
+    QFormLayout *desktop = addSection(i18nc("@title:group", "Popups and Sounds"));
+    auto *plasma = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("preferences-desktop-notification-bell")),
+        i18nc("@action:button", "Plasma Notification Settings…"));
+    plasma->setObjectName(QStringLiteral("plasmaNotificationSettings"));
+    plasma->setEnabled(bool(context.plasmaNotificationSettings));
+    connect(plasma, &QPushButton::clicked, this, [this]() {
+        if (m_context.plasmaNotificationSettings)
+            m_context.plasmaNotificationSettings();
+    });
+    desktop->addRow(row({plasma}));
+    addNote(desktop, i18nc("@info", "Popups, sounds and Do Not Disturb are set in Plasma's notification settings."));
+    QLabel *reason = addNote(desktop,
+        i18nc("@info",
+            "Plasma's notification settings cannot be opened from here because "
+            "kcmshell6 is not installed. Open them in System Settings instead."));
+    reason->setObjectName(QStringLiteral("plasmaNotificationSettingsReason"));
+    reason->setVisible(!plasma->isEnabled());
     contents()->addStretch();
+}
+
+QStringList plasmaNotificationSettingsArguments()
+{
+    // kcm_notifications opens on the application whose notifyrc file has this name
+    return {
+        QStringLiteral("kcm_notifications"), QStringLiteral("--args"), QStringLiteral("--notifyrc plasma-impresario")};
+}
+
+std::function<void()> plasmaNotificationSettingsLauncher(QWidget *window)
+{
+    const QString kcmshell = QStandardPaths::findExecutable(QStringLiteral("kcmshell6"));
+    if (kcmshell.isEmpty())
+        return {};
+    return [kcmshell, window = QPointer<QWidget>(window)]() {
+        auto *job = new KIO::CommandLauncherJob(kcmshell, plasmaNotificationSettingsArguments());
+        job->setUiDelegate(KIO::createDefaultJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, window.data()));
+        job->start();
+    };
 }
 
 void NotificationsGroup::saveSettings()

@@ -63,6 +63,8 @@ struct SettingsContext {
     QList<QKeySequence> shortcuts;
 
     std::function<void()> configureNotifications;
+    /** @short Open Plasma's notification settings for this application; unset when they cannot be opened */
+    std::function<void()> plasmaNotificationSettings;
     std::function<void(QWidget *parent)> manageSearchIndex;
     std::function<void()> clearSearchHistory;
     /** @short Ask a yes-or-no question; true for yes */
@@ -231,11 +233,21 @@ protected:
     void saveSettings() override;
 };
 
+/** @short The command line of kcmshell6 which opens Plasma's notification settings for this application */
+QStringList plasmaNotificationSettingsArguments();
+
+/** @short Opens Plasma's notification settings for this application through kcmshell6
+
+Empty when kcmshell6 is not installed, which leaves the button disabled.
+*/
+std::function<void()> plasmaNotificationSettingsLauncher(QWidget *window);
+
 /** @short The unread count and the notifications of new mail */
 class NotificationsGroup : public SettingsGroupPage
 {
     Q_OBJECT
 public:
+    /** Without @arg general, as in tests, the page leaves out the unread count */
     NotificationsGroup(GeneralPage *general, const SettingsContext &context, QWidget *parent);
 
 protected:
