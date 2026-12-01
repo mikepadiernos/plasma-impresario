@@ -286,7 +286,7 @@ an analyzer, `PLASMA_GUIDELINE_CLAZY_CHECKS` replaces clazy's check list, and
 set the analyzer's limits per unit. Units it could not finish are in
 `build-guideline-checks/fanalyzer-incomplete.txt`.
 
-[badge-issue]: https://img.shields.io/badge/%23483-Review-2f81f7
+[badge-issue]: https://img.shields.io/badge/%23483-Completed-2da44e
 [badge-date]: https://img.shields.io/badge/recorded-2026--12--01-1d99f3
 [badge-pvs]: https://img.shields.io/badge/PVS--Studio-not_run-6e7781
 [convention]: https://img.shields.io/badge/Convention-0969da
