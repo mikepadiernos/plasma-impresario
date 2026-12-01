@@ -10,16 +10,16 @@ This page is the source of truth for the M13.08 plan: its goal, acceptance
 criteria and current baseline. The [roadmap](../ROADMAP.md#m13-refinements)
 owns the item list and the
 [project board](https://github.com/users/mikepadiernos/projects/4) owns status;
-statuses are as of 2026-11-29.
+statuses are as of 2026-12-01.
 
 Legend: ![Backlog][backlog] on the project board, not started ·
 ![Defined][defined] scoped, not started ·
 ![Development][development] in progress ·
 ![Merged][merged] merged into `main`
 
-| Roadmap subsection                                                  | Parent issue                                                        | Board                       | Items         |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ------------- |
-| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Development][development] | 13, none done |
+| Roadmap subsection                                                  | Parent issue                                                        | Board                       | Items      |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ---------- |
+| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Development][development] | 13, 6 done |
 
 ## Goal
 
@@ -75,7 +75,7 @@ Nothing has been checked in a real Plasma session; that is
 
 ## Refinements
 
-[#553](https://github.com/mikepadiernos/plasma-impresario/issues/553)–[#555](https://github.com/mikepadiernos/plasma-impresario/issues/555) are Completed and closed, and [#556](https://github.com/mikepadiernos/plasma-impresario/issues/556) is in Review; the others are open and Defined.
+[#553](https://github.com/mikepadiernos/plasma-impresario/issues/553)–[#556](https://github.com/mikepadiernos/plasma-impresario/issues/556), [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188) and [#189](https://github.com/mikepadiernos/plasma-impresario/issues/189) are Completed and closed, [#190](https://github.com/mikepadiernos/plasma-impresario/issues/190) is in Review and [#191](https://github.com/mikepadiernos/plasma-impresario/issues/191) is in Development; the others are open and Defined.
 
 | Refinement                                                                                                                            | Issue                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |

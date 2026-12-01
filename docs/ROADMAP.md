@@ -77,7 +77,7 @@ status, with the pull request that merged the milestone.
 | [M10](#m10-reliability-sync-and-notification-quality)     | Reliability, sync and notification quality     | [#11](https://github.com/mikepadiernos/plasma-impresario/issues/11)   | ![12 of 12 done](https://img.shields.io/badge/12%2F12-100%25-1a7f37) | ![Merged][merged]: merged in [PR #510](https://github.com/mikepadiernos/plasma-impresario/pull/510)                                                |
 | [M11](#m11-release-readiness-and-polish)                  | Release readiness and polish                   | [#12](https://github.com/mikepadiernos/plasma-impresario/issues/12)   | ![10 of 10 done](https://img.shields.io/badge/10%2F10-100%25-1a7f37) | ![Merged][merged]: merged in [PR #513](https://github.com/mikepadiernos/plasma-impresario/pull/513)                                                |
 | [M12](#m12-nextcloud-and-digital-asset-management)        | Nextcloud and digital asset management         | [#31](https://github.com/mikepadiernos/plasma-impresario/issues/31)   | ![7 of 7 done](https://img.shields.io/badge/7%2F7-100%25-1a7f37)     | ![Merged][merged]: merged in [PR #516](https://github.com/mikepadiernos/plasma-impresario/pull/516)                                                |
-| [M13](#m13-refinements)                                   | Refinements                                    | [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)   | ![16 of 92 done](https://img.shields.io/badge/16%2F92-17%25-9a6700)  | ![Development][development]                                                                                                                        |
+| [M13](#m13-refinements)                                   | Refinements                                    | [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)   | ![19 of 92 done](https://img.shields.io/badge/19%2F92-21%25-9a6700)  | ![Development][development]                                                                                                                        |
 | [M14](#m14-real-plasma-session-verification)              | Real Plasma session verification               | [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319) | ![0 of 5 done](https://img.shields.io/badge/0%2F5-0%25-6e7781)       | ![Defined][defined]                                                                                                                                |
 | [M15](#m15-microsoft-accounts-and-exchange)               | Microsoft accounts and Exchange                | [#388](https://github.com/mikepadiernos/plasma-impresario/issues/388) | ![0 of 24 done](https://img.shields.io/badge/0%2F24-0%25-6e7781)     | ![Backlog][backlog]: blocked on [#396](https://github.com/mikepadiernos/plasma-impresario/issues/396), see [TODO](TODO.md#m15-microsoft-milestone) |
 
@@ -1140,7 +1140,7 @@ Permissions and transfers [#56](https://github.com/mikepadiernos/plasma-impresar
 ### M13: Refinements
 
 **Status:** ![Development][development]
-![16 of 92 done](https://img.shields.io/badge/16%2F92-17%25-9a6700) ·
+![19 of 92 done](https://img.shields.io/badge/19%2F92-21%25-9a6700) ·
 **Parent issue:** [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)
 
 **Project:** M13 milestone [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)
@@ -1301,8 +1301,8 @@ criteria.
 
   **Project:** Settings and notifications [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27)
 
-  - [ ] Refine settings organization, defaults, workspace preferences, notifications, status output, and background-task feedback [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188)
-  - [ ] Make global, account, and folder settings distinguishable and explain inherited defaults [#189](https://github.com/mikepadiernos/plasma-impresario/issues/189)
+  - [x] Refine settings organization, defaults, workspace preferences, notifications, status output, and background-task feedback [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188)
+  - [x] Make global, account, and folder settings distinguishable and explain inherited defaults [#189](https://github.com/mikepadiernos/plasma-impresario/issues/189)
   - [ ] Keep settings searchable and validate persistence, reset behavior, and unavailable integration states [#190](https://github.com/mikepadiernos/plasma-impresario/issues/190)
   - [ ] Offer per-account and per-folder notification controls with privacy-conscious message previews [#191](https://github.com/mikepadiernos/plasma-impresario/issues/191)
   - [ ] Surface sync, rule, and background-task failures with actionable details rather than silent status changes [#192](https://github.com/mikepadiernos/plasma-impresario/issues/192)
@@ -1324,7 +1324,7 @@ criteria.
         defaults, scopes and apply modes, record intentional differences, and
         align labels and grouping with the Plasma Opus settings refinements
         where the concepts match [#555](https://github.com/mikepadiernos/plasma-impresario/issues/555)
-  - [ ] Show which appearance layer supplies each theme value (Plasma, theme
+  - [x] Show which appearance layer supplies each theme value (Plasma, theme
         profile, workspace override or custom stylesheet) and reset a value to
         the layer below [#556](https://github.com/mikepadiernos/plasma-impresario/issues/556)
 
