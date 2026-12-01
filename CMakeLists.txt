@@ -198,7 +198,7 @@ else()
     set(CMAKE_CXX_FLAGS "-Wall -Wsign-compare ${CMAKE_CXX_FLAGS}")
 endif()
 
-# Sanitizer builds for testing, for example -DIMPRESARIO_SANITIZERS="address;undefined"; see docs/sanitizers.md
+# Sanitizer builds for testing, for example -DIMPRESARIO_SANITIZERS="address;undefined"; see docs/quality/sanitizers.md
 set(IMPRESARIO_SANITIZERS "" CACHE STRING "Sanitizers to build with, such as address;undefined or thread (GCC or Clang)")
 if(IMPRESARIO_SANITIZERS)
     if(MSVC)
@@ -213,7 +213,7 @@ endif()
 # Compiler and linker hardening for GCC and Clang builds: a position-independent
 # executable, full RELRO, a non-executable stack, stack protection and, in
 # optimized builds without sanitizers, _FORTIFY_SOURCE. Flags a packager already
-# passes are kept. See docs/security-review.md#binary-hardening.
+# passes are kept. See docs/quality/security-review.md#binary-hardening.
 option(IMPRESARIO_HARDENING "Build with compiler and linker hardening (GCC or Clang)" ON)
 if(IMPRESARIO_HARDENING AND NOT MSVC)
     include(CheckPIESupported)
@@ -1486,7 +1486,7 @@ if(BUILD_TESTING)
         target_link_libraries(test_AccessibilityAudit PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ConfigCore KF6::I18n KF6::WidgetsAddons ${STATIC_PLUGINS})
         add_executable(test_WorkflowInventory tests/Gui/test_WorkflowInventory.cpp)
         target_link_libraries(test_WorkflowInventory PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
-        # The test reads docs/workflow-inventory.md and the test sources it names from the source tree
+        # The test reads docs/quality/workflow-inventory.md and the test sources it names from the source tree
         target_compile_definitions(test_WorkflowInventory PRIVATE IMPRESARIO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         if(WITH_DBUS)
             target_compile_definitions(test_WorkflowInventory PRIVATE IMPRESARIO_WITH_DBUS)
@@ -2038,7 +2038,7 @@ if(BUILD_TESTING)
         target_link_libraries(test_SettingsStore PRIVATE DesktopServices UiUtils KF6::ConfigCore)
         impresario_test(Misc SettingsReference)
         target_link_libraries(test_SettingsReference PRIVATE DesktopServices UiUtils KF6::ConfigCore)
-        # The test reads docs/settings.md from the source tree
+        # The test reads docs/reference/settings.md from the source tree
         target_compile_definitions(test_SettingsReference PRIVATE IMPRESARIO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         if(WITH_WEBENGINE)
             impresario_test(Gui MessageView)

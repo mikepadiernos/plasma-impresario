@@ -237,7 +237,7 @@ installer.
 | ------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | KDE Plasma 6 on Wayland, Linux x86_64       | ![Verified][verified] build and install; ![Needs verification][needs-verification] session | The release target. Built, tested and installed on CachyOS; use in a real Plasma session is checked in M14 ([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)).                                                                                                 |
 | Linux aarch64                               | ![Verified][verified] build and tests                                                      | The full test suite and the installer's mock suite run offscreen in the headless Fedora 44 [dev container](../CONTRIBUTING.md#building-outside-plasma). No desktop session has been tried.                                                                                          |
-| Arch, Debian and Ubuntu, Fedora, openSUSE   | ![Verified][verified] package names; ![Needs verification][needs-verification] full builds | The installer's package names resolve on each; see [requirements by distribution](#requirements-by-distribution) and [environments](environments.md#distributions).                                                                                                                 |
+| Arch, Debian and Ubuntu, Fedora, openSUSE   | ![Verified][verified] package names; ![Needs verification][needs-verification] full builds | The installer's package names resolve on each; see [requirements by distribution](#requirements-by-distribution) and [environments](quality/environments.md#distributions).                                                                                                         |
 | Ubuntu 24.04 and later                      | ![Needs verification][needs-verification]                                                  | These releases restrict unprivileged user namespaces, which the QtWebEngine renderer sandbox uses; the installer adds a [profile](#renderer-sandbox-on-ubuntu) for them. Untried on Ubuntu; checked in M14 ([#512](https://github.com/mikepadiernos/plasma-impresario/issues/512)). |
 | KDE Plasma 6 on X11                         | ![Limitation][limitation]                                                                  | Not a release target. It may work, but problems specific to X11 are not fixed.                                                                                                                                                                                                      |
 | KDE Plasma 5 and earlier                    | ![Unsupported][unsupported]                                                                | The build needs Qt 6 and KDE Frameworks 6.                                                                                                                                                                                                                                          |
@@ -299,7 +299,7 @@ runs on; `--install-deps` installs the missing ones.
   6.26.0 minimum, and so does Ubuntu 26.04 with 6.24, so CMake stops there at
   configuration even though every package name resolves; see
   [M11 renderer sandbox check](TODO.md#m11-renderer-sandbox-check-moved-to-m14)
-  and [environments](environments.md#distributions).
+  and [environments](quality/environments.md#distributions).
 - **Optional packages** that are neither installed nor in the configured
   repositories are skipped with a warning; the features they enable stay off.
 - **Unknown distributions.** `--deps` lists the components to install by
@@ -321,7 +321,7 @@ left out with `--without-webengine`.
 Only the `pacman` names have been installed on a desktop, and the `dnf` names
 build the dev container. The `apt-get` and `zypper` names were checked against
 each distribution's repositories, without a full build; see
-[environments](environments.md#distributions).
+[environments](quality/environments.md#distributions).
 
 </details>
 
@@ -576,7 +576,7 @@ Builds made by the installer or by hand are hardened by default: the
 stack protection, full RELRO and `_FORTIFY_SOURCE` for GCC and Clang.
 `-DIMPRESARIO_HARDENING=OFF` turns them off, for example when a distribution
 package supplies its own flags. The
-[security review](security-review.md#binary-hardening) lists the flags and how
+[security review](quality/security-review.md#binary-hardening) lists the flags and how
 they were checked.
 
 ## Development checks
@@ -602,8 +602,9 @@ python3 tests/test_installed_identity.py "$PREFIX" share
 On hosts without Plasma, use the headless dev container described in
 [building outside Plasma](../CONTRIBUTING.md#building-outside-plasma). The
 [compatibility baseline](philosophy/compatibility.md) records tested
-environments, and [end-to-end coverage](e2e-coverage.md#how-to-run) the live
-tests against disposable IMAP, POP3, JMAP and Nextcloud servers. Live account
+environments, and
+[end-to-end coverage](quality/e2e-coverage.md#how-to-run) the live tests
+against disposable IMAP, POP3, JMAP and Nextcloud servers. Live account
 and desktop workflows remain subject to
 [pending verification](TODO.md#pending-verification).
 

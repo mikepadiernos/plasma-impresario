@@ -1,8 +1,8 @@
 # Workflow inventory
 
-**[Documentation hub](README.md)** · **[Roadmap: M13](ROADMAP.md#m13-refinements)** ·
-**[Cross-product quality](refinements/00-cross-product-quality.md)** ·
-**[End-to-end coverage](e2e-coverage.md)** · **[Caveats](CAVEATS.md)** ·
+**[Documentation hub](../README.md)** · **[Roadmap: M13](../ROADMAP.md#m13-refinements)** ·
+**[Cross-product quality](../refinements/00-cross-product-quality.md)** ·
+**[End-to-end coverage](e2e-coverage.md)** · **[Caveats](../CAVEATS.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
 This page lists every way a person or another program can start a workflow in
@@ -270,7 +270,7 @@ Positional `mailto:` and `mid:` URLs are listed under
 The `MailStatus1` and `krunner1` rows are ![Logic][logic]: the tests call the
 bridges over a private peer-to-peer bus with stand-in handlers, not the
 handlers the main window installs. Plasma's own KRunner and widget hosts are
-part of the [M14 session verification](TODO.md#m14-real-plasma-session-verification).
+part of the [M14 session verification](../TODO.md#m14-real-plasma-session-verification).
 
 ## Other surfaces
 
@@ -357,7 +357,7 @@ the user's folders with their permissions.
 ### M08
 
 **Command line.** With no window running, start with each option in
-[Command line](FEATURES.md#command-line) and check the documented effect. Then
+[Command line](../FEATURES.md#command-line) and check the documented effect. Then
 repeat the `--compose`, `--attach`, `--message-id` and `--nextcloud-share`
 cases with a window of the same profile running, and check that the running
 window handles them and comes to the front. `--version` prints the version and

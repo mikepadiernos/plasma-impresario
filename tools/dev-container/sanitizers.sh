@@ -7,7 +7,7 @@
 #
 # The build directory defaults to build-asan. PLASMA_SANITIZERS changes the
 # sanitizers (address;undefined), PLASMA_SANITIZER_JOBS the build jobs (2) and
-# PLASMA_SANITIZER_LIVE=0 skips the live tests. See docs/sanitizers.md.
+# PLASMA_SANITIZER_LIVE=0 skips the live tests. See docs/quality/sanitizers.md.
 
 set -eu
 

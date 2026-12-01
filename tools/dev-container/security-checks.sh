@@ -3,7 +3,7 @@
 # default build, then clang-tidy's security and bug-prone checks, cppcheck and
 # flawfinder. Missing hardening or an analyzer that cannot run fails the
 # checks; analyzer findings are reported for review, because most of them need
-# a person to judge them. See docs/security-review.md.
+# a person to judge them. See docs/quality/security-review.md.
 #
 # Usage: tools/dev-container/run.sh sh tools/dev-container/security-checks.sh
 #

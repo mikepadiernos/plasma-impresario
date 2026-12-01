@@ -288,7 +288,7 @@ private slots:
      * Expects a loopback IMAPS server on PLASMA_TEST_IMAPS_PORT with the user workload@example.test, using the
      * synthetic password, seeded by tools/dev-container/seed-workload-mail.py with the sizes in PLASMA_TEST_WORKLOAD_*.
      * PLASMA_TEST_MAILDIR is that user's Maildir and PLASMA_TEST_DOVEADM runs doveadm against that server, as another
-     * client would change the mailbox. See tools/dev-container/live-imap-workloads.sh and docs/performance.md.
+     * client would change the mailbox. See tools/dev-container/live-imap-workloads.sh and docs/quality/performance.md.
      */
     void realWorldWorkloads()
     {
@@ -304,7 +304,7 @@ private slots:
         const int mib = sizeFromEnvironment("PLASMA_TEST_WORKLOAD_MIB", 20);
         const int unread = size / 10;
         const int removed = size / 5;
-        // Generous limits for a loaded container; docs/performance.md records the measured times
+        // Generous limits for a loaded container; docs/quality/performance.md records the measured times
         const int timeout = 180000;
 
         QTemporaryDir directory;

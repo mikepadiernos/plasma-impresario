@@ -1,9 +1,9 @@
 # Environments and configurations
 
-**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
-**[Pending tasks](TODO.md)** · **[Bugs](BUGS.md)** ·
-**[Caveats](CAVEATS.md)** · **[Edge cases](EDGE.md)** ·
-**[Installation](INSTALL.md)** · **[Accessibility audit](accessibility.md)** ·
+**[Documentation hub](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
+**[Pending tasks](../TODO.md)** · **[Bugs](../BUGS.md)** ·
+**[Caveats](../CAVEATS.md)** · **[Edge cases](../EDGE.md)** ·
+**[Installation](../INSTALL.md)** · **[Accessibility audit](accessibility.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
 ![Issue #147][badge-issue] ![Recorded 2026-11-30][badge-date]
@@ -13,18 +13,18 @@ This page is the source of truth for which accessibility, translation, display
 scaling, optional-dependency and distribution configurations have been checked,
 how, and which have not. It records the review for
 [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) on 2026-11-30. Real Plasma sessions are checked in
-[M14](ROADMAP.md#m14-real-plasma-session-verification); nothing on this page
+[M14](../ROADMAP.md#m14-real-plasma-session-verification); nothing on this page
 claims behavior in one.
 
 **Legend:** ![Verified][verified] checked and working ·
 ![Fixed][fixed] a problem found by this review and fixed ·
-![Limitation][limitation] known limitation, see [caveats](CAVEATS.md) ·
+![Limitation][limitation] known limitation, see [caveats](../CAVEATS.md) ·
 ![Not validated][not-validated] not tried
 
 > [!NOTE]
 >
 > All checks ran in Linux containers on aarch64: the headless Fedora 44
-> [dev container](../CONTRIBUTING.md#building-outside-plasma) with Qt 6.11.2
+> [dev container](../../CONTRIBUTING.md#building-outside-plasma) with Qt 6.11.2
 > and KDE Frameworks 6.32, offscreen (`QT_QPA_PLATFORM=offscreen`), and clean
 > distribution images for the package checks. They show what the code does
 > with Qt's platform abstractions, not how it looks or sounds on a desktop.
@@ -57,7 +57,7 @@ claims behavior in one.
 | `test_AccessibilityAudit`, `test_Accessibility`                | `QT_SCALE_FACTOR` 1, 1.25, 1.5, 1.75, 2, 3 | ![Verified][verified] every run passes                                                                                                                                                  |
 | `test_AccessibilityAudit`, `test_Accessibility`, layout checks | Right to left (`-reverse`)                 | ![Verified][verified] pass                                                                                                                                                              |
 | `test_MainWindowAccounts`, each slot in its own process        | Right to left (`-reverse`)                 | ![Fixed][fixed] one test assumed left-to-right arrow keys for collapsing a group; all slots pass except the known [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) |
-| Screen reader, Breeze High Contrast, keyboard-only use         | Plasma session                             | ![Not validated][not-validated] [M14](ROADMAP.md#m14-real-plasma-session-verification)                                                                                                  |
+| Screen reader, Breeze High Contrast, keyboard-only use         | Plasma session                             | ![Not validated][not-validated] [M14](../ROADMAP.md#m14-real-plasma-session-verification)                                                                                               |
 
 In a right-to-left layout the message list keeps `QTreeView`'s mirrored keys:
 Right collapses a group and Left expands it, as in other KDE applications. The
@@ -85,7 +85,7 @@ rather than a product fault.
   with `LANGUAGE` set to `de`, `ar` and `ja`, but that shows only that the
   layouts do not break; it does not show that translations are loaded.
 - The limitation and its recommendation are in the
-  [accessibility caveat](CAVEATS.md#accessibility-and-theming)
+  [accessibility caveat](../CAVEATS.md#accessibility-and-theming)
   ([#472](https://github.com/mikepadiernos/plasma-impresario/issues/472)).
 
 ## Display scaling
@@ -127,7 +127,7 @@ Fixed in the build without Qt WebEngine:
 - ![Limitation][limitation] The embedded panels sit beside the reader and are
   not created without it, so **View > Embedded Panels** is absent. The
   installer already calls this build incomplete; see
-  [the caveat](CAVEATS.md#limitations-without-a-caveat-issue).
+  [the caveat](../CAVEATS.md#limitations-without-a-caveat-issue).
 
 ## Distributions
 
@@ -164,10 +164,10 @@ distribution other than Fedora 44 and CachyOS has built the application yet.
 
 | Environment                                          | Status                          | Where it is checked                                                   |
 | ---------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------- |
-| A real Plasma 6 session, on Wayland or X11           | ![Not validated][not-validated] | [M14](ROADMAP.md#m14-real-plasma-session-verification)                |
-| Orca, Breeze High Contrast and keyboard-only use     | ![Not validated][not-validated] | [M14](ROADMAP.md#m14-real-plasma-session-verification)                |
-| Fractional scaling by the compositor                 | ![Not validated][not-validated] | [M14](ROADMAP.md#m14-real-plasma-session-verification)                |
-| x86_64 beyond CachyOS                                | ![Not validated][not-validated] | [M14](ROADMAP.md#m14-real-plasma-session-verification)                |
+| A real Plasma 6 session, on Wayland or X11           | ![Not validated][not-validated] | [M14](../ROADMAP.md#m14-real-plasma-session-verification)             |
+| Orca, Breeze High Contrast and keyboard-only use     | ![Not validated][not-validated] | [M14](../ROADMAP.md#m14-real-plasma-session-verification)             |
+| Fractional scaling by the compositor                 | ![Not validated][not-validated] | [M14](../ROADMAP.md#m14-real-plasma-session-verification)             |
+| x86_64 beyond CachyOS                                | ![Not validated][not-validated] | [M14](../ROADMAP.md#m14-real-plasma-session-verification)             |
 | Ubuntu's renderer sandbox profile                    | ![Not validated][not-validated] | [#512](https://github.com/mikepadiernos/plasma-impresario/issues/512) |
 | Full builds on Arch, Debian, Ubuntu and openSUSE     | ![Not validated][not-validated] | Package names only, above                                             |
 | Intermediate optional-dependency combinations        | ![Not validated][not-validated] | Only all on and all off are built                                     |

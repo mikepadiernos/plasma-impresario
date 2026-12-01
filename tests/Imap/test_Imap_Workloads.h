@@ -14,7 +14,7 @@
 
 Each workload reports its time, the longest single pass through the event loop
 (how long the window would stop responding), and the change in resident memory.
-See docs/performance.md for the results and how to run them.
+See docs/quality/performance.md for the results and how to run them.
 
 IMPRESARIO_WORKLOAD_SCALE multiplies the sizes (default 1). With
 IMPRESARIO_WORKLOAD_BUDGETS=1 the time budgets are enforced; otherwise they are

@@ -36,7 +36,7 @@
 
 #include <memory>
 
-/** @short Keeps docs/workflow-inventory.md in step with the application
+/** @short Keeps docs/quality/workflow-inventory.md in step with the application
 
 The page has one row for each way to start a workflow. This test opens the main
 window offscreen and compares the rows with the menu bar, the shortcut registry,
@@ -203,8 +203,8 @@ class WorkflowInventoryTest : public QObject
 private slots:
     void initTestCase()
     {
-        const QString text = readSource(QStringLiteral("docs/workflow-inventory.md"));
-        QVERIFY2(!text.isEmpty(), "docs/workflow-inventory.md could not be read");
+        const QString text = readSource(QStringLiteral("docs/quality/workflow-inventory.md"));
+        QVERIFY2(!text.isEmpty(), "docs/quality/workflow-inventory.md could not be read");
         static const QRegularExpression heading(
             QStringLiteral(R"(^### (M\d\d)\s*$)"), QRegularExpression::MultilineOption);
         auto headings = heading.globalMatch(text);

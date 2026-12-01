@@ -271,7 +271,7 @@ Implemented in [M08](../ROADMAP.md#m08-settings-and-workspace-configuration)
 Written for
 [#555](https://github.com/mikepadiernos/plasma-impresario/issues/555) of
 [M13.08](../ROADMAP.md#m13-refinements). Plasma Impresario's side comes from
-the [settings reference](../settings.md). Plasma Opus's side comes from its
+the [settings reference](../reference/settings.md). Plasma Opus's side comes from its
 [keyboard documentation](https://github.com/mikepadiernos/plasma-opus/blob/main/docs/keyboard.md)
 and its settings schema, `src/core/opusfilemanager.kcfg`, on its `main` branch
 as of 2026-11-29. The equivalence is in meaning only: neither app reads the
@@ -290,7 +290,7 @@ other's configuration, and values travel only through the files described in
 > **OK** or **Apply** in its settings dialog, a `KConfigDialog`. Its
 > workspaces can also apply an attached theme profile and appearance. Plasma
 > Impresario's scope and apply mode are given per row, with the meanings in
-> [How to read the tables](../settings.md#how-to-read-the-tables).
+> [How to read the tables](../reference/settings.md#how-to-read-the-tables).
 
 Each table lists only settings with a counterpart, then the ones that belong
 to one app. The **Difference** column says why a difference is kept; **Same**
@@ -316,12 +316,12 @@ choices and defaults for these options, all of application scope that apply
 The spacing scale is one of them: `SpacingScale`, 50 to 200 percent of
 Plasma's widget style, default `100`, in both. The options that differ:
 
-| Setting               | Plasma Impresario                                                                                    | Default                             | Plasma Opus                                    | Default | Difference                                                                                                                                              |
-| --------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Font of the main list | `Theme/MessageListFont`                                                                              | `""`                                | `Themes/FileListFont`                          | `""`    | Named after each app's main list. Theme profiles translate the name.                                                                                    |
-| Stripe the main list  | `Theme/StripeRows`                                                                                   | `true`                              | `Themes/StripeDetailsRows`                     | `false` | The message list has always alternated its rows, and the default keeps that. Profiles translate the name and carry the value.                           |
-| Workspace appearance  | A theme profile and overrides per workspace in `[Workspaces]`                                        | None                                | `WorkspaceSettings/WorkspaceDefaultAppearance` | `true`  | Plasma Impresario stores the appearance with each workspace; Plasma Opus also has a default for whether new workspaces apply theirs.                    |
-| Mail only             | `Theme/MessageListStyle`, `Theme/StripeFolderTree`, `Theme/MessageHeaderFont`, `Theme/PlainTextFont` | See [Themes](../settings.md#themes) | None                                           | None    | Rows or cards, the folder tree's stripes and the reader's fonts have no file manager counterpart and are left out of profiles exported for Plasma Opus. |
+| Setting               | Plasma Impresario                                                                                    | Default                                       | Plasma Opus                                    | Default | Difference                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Font of the main list | `Theme/MessageListFont`                                                                              | `""`                                          | `Themes/FileListFont`                          | `""`    | Named after each app's main list. Theme profiles translate the name.                                                                                    |
+| Stripe the main list  | `Theme/StripeRows`                                                                                   | `true`                                        | `Themes/StripeDetailsRows`                     | `false` | The message list has always alternated its rows, and the default keeps that. Profiles translate the name and carry the value.                           |
+| Workspace appearance  | A theme profile and overrides per workspace in `[Workspaces]`                                        | None                                          | `WorkspaceSettings/WorkspaceDefaultAppearance` | `true`  | Plasma Impresario stores the appearance with each workspace; Plasma Opus also has a default for whether new workspaces apply theirs.                    |
+| Mail only             | `Theme/MessageListStyle`, `Theme/StripeFolderTree`, `Theme/MessageHeaderFont`, `Theme/PlainTextFont` | See [Themes](../reference/settings.md#themes) | None                                           | None    | Rows or cards, the folder tree's stripes and the reader's fonts have no file manager counterpart and are left out of profiles exported for Plasma Opus. |
 
 The [shared design system](plasma-opus-design-system.md) defines the tokens,
 their aliases and the profile format.
@@ -420,11 +420,11 @@ The Plasma Impresario settings in KConfig are of application scope and apply
 
 ### Desktop integration
 
-| Setting                  | Plasma Impresario                                              | Default                                           | Plasma Opus                            | Default | Difference                                                                                                                             |
-| ------------------------ | -------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Results in Plasma Search | `PlasmaSearch/ShowMail`                                        | `false`                                           | `KRunner/RunnerEnabled`                | `true`  | Senders and subjects are private, so Plasma Impresario offers mail only when asked; Plasma Opus offers saved workspaces and Favorites. |
-| Notifications            | `Notifications/*`, per account `[Notifications]`               | See [Notifications](../settings.md#notifications) | `Notifications/Notify*`                | `true`  | Each app announces its own events: new mail, or finished file tasks.                                                                   |
-| KDE Online Accounts      | Nextcloud accounts in `[Nextcloud]`, found again at each start | None                                              | `OnlineAccounts/OnlineAccountsEnabled` | `false` | Plasma Impresario reads only Nextcloud accounts, to insert share links; Plasma Opus can browse every account's folders.                |
+| Setting                  | Plasma Impresario                                              | Default                                                     | Plasma Opus                            | Default | Difference                                                                                                                             |
+| ------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Results in Plasma Search | `PlasmaSearch/ShowMail`                                        | `false`                                                     | `KRunner/RunnerEnabled`                | `true`  | Senders and subjects are private, so Plasma Impresario offers mail only when asked; Plasma Opus offers saved workspaces and Favorites. |
+| Notifications            | `Notifications/*`, per account `[Notifications]`               | See [Notifications](../reference/settings.md#notifications) | `Notifications/Notify*`                | `true`  | Each app announces its own events: new mail, or finished file tasks.                                                                   |
+| KDE Online Accounts      | Nextcloud accounts in `[Nextcloud]`, found again at each start | None                                                        | `OnlineAccounts/OnlineAccountsEnabled` | `false` | Plasma Impresario reads only Nextcloud accounts, to insert share links; Plasma Opus can browse every account's folders.                |
 
 ### Grouping and labels
 

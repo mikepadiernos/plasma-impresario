@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run the M11 release gate on the checked-out commit: formatting, supported
 # dependency versions, a reproducible rebuild, the test suite with coverage, and
-# static analysis. See docs/release-gate.md.
+# static analysis. See docs/quality/release-gate.md.
 #
 # Usage: tools/dev-container/run.sh sh tools/dev-container/release-gate.sh [ctest-args...]
 #

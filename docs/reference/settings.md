@@ -1,8 +1,8 @@
 # Settings reference
 
-**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
-**[Pending tasks](TODO.md)** · **[Caveats](CAVEATS.md)** ·
-**[Settings refinements](refinements/07-settings-and-notifications.md)** ·
+**[Documentation hub](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
+**[Pending tasks](../TODO.md)** · **[Caveats](../CAVEATS.md)** ·
+**[Settings refinements](../refinements/07-settings-and-notifications.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
 Every setting of Plasma Impresario, with its default, where it is stored, the
@@ -10,7 +10,7 @@ layers at which it can be set, when a change is applied and whether it waits
 for a restart or a reconnection. The settings dialog's groups give the order.
 Written for
 [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553) of
-[M13.08](ROADMAP.md#m13-refinements); the move of the older profile
+[M13.08](../ROADMAP.md#m13-refinements); the move of the older profile
 preferences to KConfig is
 [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554).
 
@@ -191,7 +191,7 @@ same page, are kept in the profile file and saved with the dialog.
 Options left at their defaults are not stored, so that they keep following
 Plasma. A theme profile, an activity's workspace overrides and high contrast
 can each replace these values; see the
-[layering in M13.08](refinements/07-settings-and-notifications.md).
+[layering in M13.08](../refinements/07-settings-and-notifications.md).
 
 Each option not at Plasma's value shows its source under its editor, in the
 order Plasma Opus shares: **Plasma defaults**, **Global theme profile** (these
@@ -339,7 +339,7 @@ theme profile) are a list in `[Workspaces]`, saved with the dialog.
 Bindings are in `[Keymap]`, with the ones replaced by the last import in
 `[KeymapBackup]`; the followed keymap file is stored with them. Import and
 following also read Plasma Opus keymap files, and **Export for Plasma Opus…**
-writes one; see [Keymap files](integrations/plasma-opus.md#keymap-files).
+writes one; see [Keymap files](../integrations/plasma-opus.md#keymap-files).
 
 ## Account connection settings
 

@@ -1035,7 +1035,7 @@ policy.
 **Status:** ![Merged][merged]
 ![12 of 12 done](https://img.shields.io/badge/12%2F12-100%25-1a7f37) ·
 **Parent issue:** [#11](https://github.com/mikepadiernos/plasma-impresario/issues/11) ·
-merged in [PR #510](https://github.com/mikepadiernos/plasma-impresario/pull/510) · gate result in [stabilization gate](stabilization-gate.md)
+merged in [PR #510](https://github.com/mikepadiernos/plasma-impresario/pull/510) · gate result in [stabilization gate](quality/stabilization-gate.md)
 
 **Project:** M10 milestone [#11](https://github.com/mikepadiernos/plasma-impresario/issues/11) ·
 Connection and recovery [#51](https://github.com/mikepadiernos/plasma-impresario/issues/51) ·

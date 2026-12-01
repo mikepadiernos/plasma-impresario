@@ -124,7 +124,7 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 For an installed build and its options, see the
 [installation guide](docs/INSTALL.md). To repeat the binary hardening and
 security analyzer checks, run `tools/dev-container/security-checks.sh`; the
-[security review](docs/security-review.md#how-to-repeat) explains its reports.
+[security review](docs/quality/security-review.md#how-to-repeat) explains its reports.
 
 When you add a ctest entry, add it to one refinement area's `ctest -R` command
 in the [acceptance map](docs/refinements/acceptance.md); `test_AcceptanceMap`
@@ -136,8 +136,8 @@ development container; it fails when a test writes outside `~/.qttest` or
 connects beyond loopback.
 
 Format the C++ files you change with the project style, which the
-[release gate](docs/release-gate.md) checks. There is no CMake target for it;
-run `clang-format` directly:
+[release gate](docs/quality/release-gate.md) checks. There is no CMake target
+for it; run `clang-format` directly:
 
 ```sh
 clang-format -i --style=file:tools/release/clang-format src/path/to/file.cpp
@@ -205,8 +205,8 @@ tools/dev-container/vnc.sh
 | `live-imap-operations.sh` | Seeds INBOX, Trash, Junk and a Projects folder, then runs `test_LiveImapOperations`: moves a message to Trash and undoes it, deletes one permanently, marks one as deleted and expunges it, moves one to Junk and back with **Move messages marked as junk to the Junk folder** on, empties Trash and Junk, and renames the open folder, checking each result in the server's mail files. |
 | `live-pop3.sh`            | Starts the same Dovecot with POP3 on, then runs `test_LivePop3`: refuses an untrusted certificate, downloads two messages over TLS and once more over STLS without fetching them twice, removes mail from the server after download, and reports a wrong password.                                                                                                                        |
 | `live-clamd.sh`           | Starts ClamAV's `clamd` with a one-line test signature, then runs the live case of `test_ClamdScanner`: a clean file, the signature split across small chunks, and a stream over the size limit. No signature database is downloaded.                                                                                                                                                     |
-| `e2e-scenarios.sh`        | Installs the build, seeds the same mailbox and drives the installed application through scripted desktop scenarios over AT-SPI on a virtual display. A comma-separated second argument picks scenarios. See [desktop scenarios](docs/e2e-coverage.md#desktop-scenarios).                                                                                                                  |
-| `release-gate.sh`         | Runs the release gate: formatting, dependency versions, a reproducible build, the tests with coverage and static analysis. It takes about 50 minutes; arguments go to `ctest`, and no live server is needed. See the [release gate](docs/release-gate.md).                                                                                                                                |
+| `e2e-scenarios.sh`        | Installs the build, seeds the same mailbox and drives the installed application through scripted desktop scenarios over AT-SPI on a virtual display. A comma-separated second argument picks scenarios. See [desktop scenarios](docs/quality/e2e-coverage.md#desktop-scenarios).                                                                                                          |
+| `release-gate.sh`         | Runs the release gate: formatting, dependency versions, a reproducible build, the tests with coverage and static analysis. It takes about 50 minutes; arguments go to `ctest`, and no live server is needed. See the [release gate](docs/quality/release-gate.md).                                                                                                                        |
 | `vnc.sh`                  | Runs the application on a virtual display with the same seeded mailbox. Connect to `vnc://localhost:5901` with the password `synthvnc`; set `VNC_PORT` for another port. Quit the application, or press <kbd>Ctrl</kbd>+<kbd>C</kbd>, to stop.                                                                                                                                            |
 
 > [!NOTE]
@@ -231,16 +231,17 @@ The Markdown in `README.md`, `CONTRIBUTING.md` and `docs/` (except the
 [`docs/old`](docs/old/README.md) archive) shares one look. Keep new and edited
 pages consistent with it.
 
-| Element         | Convention                                                                                                                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Page layout** | Title, a nav bar of bold links joined by " · ", one or two sentences on what the page is the source of truth for (with an "as of" date when it shows statuses), a legend, and Contents for long pages     |
-| **Color**       | [shields.io](https://shields.io) badges, GitHub alerts and Mermaid diagrams. No emoji, and no LaTeX `$\color{…}$` text, which many viewers cannot render                                                  |
-| **Badges**      | Reference style, such as `![Merged][merged]`, with the definitions at the end of the file in alphabetical order. Use the shared palette below                                                             |
-| **Alerts**      | `NOTE` for context, `TIP` for shortcuts, `IMPORTANT` for rules, `WARNING` for risk of wrong results or data exposure, `CAUTION` for destructive or security-sensitive actions. Use a few per page at most |
-| **Diagrams**    | `flowchart TD`, with no `%%{init}%%`, `classDef`, inline HTML or hex colors; the viewer applies its theme                                                                                                 |
-| **Text**        | Sentence-case headings, American spelling and prose wrapped at about 80 columns. Menu paths in bold with " › ", such as **View › Layout**; keys in `<kbd>`; code, paths and settings keys in backticks    |
-| **Issues**      | Link `#123` as `[#123](https://github.com/mikepadiernos/plasma-impresario/issues/123)` in tables and on first mention in a section; a bare `#123` does not link in repository files                       |
-| **Anchors**     | Other pages link to many headings. When renaming one, fix every inbound link                                                                                                                              |
+| Element         | Convention                                                                                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Files**       | Top-level tracking documents in `docs/` are uppercase, such as `ROADMAP.md` and `TODO.md`. Every other page goes in a lowercase subfolder by topic: `quality/`, `philosophy/`, `integrations/`, `parity/`, `refinements/`, `reviews/` |
+| **Page layout** | Title, a nav bar of bold links joined by " · ", one or two sentences on what the page is the source of truth for (with an "as of" date when it shows statuses), a legend, and Contents for long pages                                 |
+| **Color**       | [shields.io](https://shields.io) badges, GitHub alerts and Mermaid diagrams. No emoji, and no LaTeX `$\color{…}$` text, which many viewers cannot render                                                                              |
+| **Badges**      | Reference style, such as `![Merged][merged]`, with the definitions at the end of the file in alphabetical order. Use the shared palette below                                                                                         |
+| **Alerts**      | `NOTE` for context, `TIP` for shortcuts, `IMPORTANT` for rules, `WARNING` for risk of wrong results or data exposure, `CAUTION` for destructive or security-sensitive actions. Use a few per page at most                             |
+| **Diagrams**    | `flowchart TD`, with no `%%{init}%%`, `classDef`, inline HTML or hex colors; the viewer applies its theme                                                                                                                             |
+| **Text**        | Sentence-case headings, American spelling and prose wrapped at about 80 columns. Menu paths in bold with " › ", such as **View › Layout**; keys in `<kbd>`; code, paths and settings keys in backticks                                |
+| **Issues**      | Link `#123` as `[#123](https://github.com/mikepadiernos/plasma-impresario/issues/123)` in tables and on first mention in a section; a bare `#123` does not link in repository files                                                   |
+| **Anchors**     | Other pages link to many headings. When renaming one, fix every inbound link                                                                                                                                                          |
 
 <details>
 <summary>Shared badge palette</summary>

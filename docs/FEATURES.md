@@ -535,7 +535,7 @@ attachments in those drafts) ·
 | Toolbar buttons with a menu show an accent corner marker; the tray can use a symbolic icon                                                                              | M09   | ![Offscreen tests][offscreen]             |
 | Project code uses Plasma Impresario names; `PLASMA_IMPRESARIO_PROFILE` chooses the profile                                                                              | M09   | ![Offscreen tests][offscreen]             |
 | High-contrast schemes suspend effects; layouts stay readable from 800x600 to 2560x1440, with large text and at 200%                                                     | M09   | ![Offscreen tests][offscreen]             |
-| Accessible names, keyboard-only workflows, localization and scaled displays pass an [audit](accessibility.md)                                                           | M11   | ![Offscreen tests][offscreen]             |
+| Accessible names, keyboard-only workflows, localization and scaled displays pass an [audit](quality/accessibility.md)                                                   | M11   | ![Offscreen tests][offscreen]             |
 
 > [!WARNING]
 >
@@ -617,15 +617,15 @@ QtKeychain as the password plugin.
 | The last 30 days of headers load first; older headers follow in small batches that wait for your actions and the outbox                             | M10   | ![Verified][verified]                     |
 | Background loading fetches at most 5,000 headers from the server per sync; cached headers do not count, and a missing header is fetched again once  | M12+  | ![Offscreen tests][offscreen]             |
 | The offline search index follows CONDSTORE and QRESYNC updates and rebuilds after UIDVALIDITY changes or corruption                                 | M10   | ![Offscreen tests][offscreen]             |
-| Large folders, long threads, bulk actions and attachments are measured against [workload budgets](performance.md#budgets)                           | M10   | ![Verified][verified]                     |
-| The test suite and live scripts run clean under [AddressSanitizer and UndefinedBehaviorSanitizer](sanitizers.md)                                    | M10   | ![Verified][verified]                     |
-| Every core workflow, from account setup to reply, compose, search, rules and recovery, maps to a [test](e2e-coverage.md)                            | M11   | ![Verified][verified]                     |
-| Nine [scripted scenarios](e2e-coverage.md#desktop-scenarios) drive the installed app through AT-SPI on a virtual display, with screenshots          | M11   | ![Verified][verified]                     |
-| Formatting, dependency versions, a reproducible build, the tests with coverage and static analysis pass the [release gate](release-gate.md)         | M11   | ![Verified][verified]                     |
+| Large folders, long threads, bulk actions and attachments are measured against [workload budgets](quality/performance.md#budgets)                   | M10   | ![Verified][verified]                     |
+| The test suite and live scripts run clean under [AddressSanitizer and UndefinedBehaviorSanitizer](quality/sanitizers.md)                            | M10   | ![Verified][verified]                     |
+| Every core workflow, from account setup to reply, compose, search, rules and recovery, maps to a [test](quality/e2e-coverage.md)                    | M11   | ![Verified][verified]                     |
+| Nine [scripted scenarios](quality/e2e-coverage.md#desktop-scenarios) drive the installed app through AT-SPI on a virtual display, with screenshots  | M11   | ![Verified][verified]                     |
+| Formatting, dependency versions, a reproducible build, the tests with coverage and static analysis pass the [release gate](quality/release-gate.md) | M11   | ![Verified][verified]                     |
 | [Release criteria](RELEASE.md), known issues, a triage of every open caveat, and install, upgrade and security guidance                             | M11   | ![Verified][verified]                     |
 | On Ubuntu 24.04 and later the installer adds an [AppArmor profile](INSTALL.md#renderer-sandbox-on-ubuntu) instead of disabling the renderer sandbox | M11   | ![Needs verification][needs-verification] |
 
-M10 is the [stabilization gate](stabilization-gate.md) before broader
+M10 is the [stabilization gate](quality/stabilization-gate.md) before broader
 product expansion; the header limit came with
 [PR #528](https://github.com/mikepadiernos/plasma-impresario/pull/528).
 

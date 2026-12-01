@@ -1,8 +1,8 @@
 # Security review
 
-**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
-**[Pending tasks](TODO.md)** · **[Caveats](CAVEATS.md)** ·
-**[Edge cases](EDGE.md)** · **[Security policy](../SECURITY.md)** ·
+**[Documentation hub](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
+**[Pending tasks](../TODO.md)** · **[Caveats](../CAVEATS.md)** ·
+**[Edge cases](../EDGE.md)** · **[Security policy](../../SECURITY.md)** ·
 **[Release gate](release-gate.md)** · **[Sanitizer runs](sanitizers.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
@@ -12,7 +12,7 @@
 This page is the source of truth for the static analysis, binary hardening,
 dependency and secret checks of
 [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) in
-[M13.01](ROADMAP.md#m13-refinements), run on 2026-11-30. It records what each
+[M13.01](../ROADMAP.md#m13-refinements), run on 2026-11-30. It records what each
 tool found, what was fixed, which findings are false positives, what was
 deferred and the risks that remain.
 
@@ -59,7 +59,7 @@ deferred and the risks that remain.
 ## Environment and tools
 
 All checks ran in the headless Fedora 44
-[dev container](../CONTRIBUTING.md#building-outside-plasma) on aarch64, against
+[dev container](../../CONTRIBUTING.md#building-outside-plasma) on aarch64, against
 the default build type (RelWithDebInfo) with every optional feature the image
 provides, including OpenPGP through Mimetic and GpgME.
 
@@ -232,9 +232,9 @@ keys are generated at build time.
 - **Untested environments.** Hardening was checked on Fedora 44 aarch64 with
   GCC only: not with Clang, not on x86 and not in distribution packages, which
   use their own flags. Real Plasma sessions are
-  [M14](ROADMAP.md#m14-real-plasma-session-verification).
+  [M14](../ROADMAP.md#m14-real-plasma-session-verification).
 
-The [security and data protection](CAVEATS.md#security-and-data-protection)
+The [security and data protection](../CAVEATS.md#security-and-data-protection)
 caveats list the product's other limitations.
 
 ## How to repeat

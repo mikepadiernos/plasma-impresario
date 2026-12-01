@@ -1,11 +1,11 @@
 # End-to-end workflow coverage
 
-**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
-**[Release readiness](RELEASE.md)** · **[Pending tasks](TODO.md)** ·
-**[Caveats](CAVEATS.md)** · **[Stabilization gate](stabilization-gate.md)** ·
+**[Documentation hub](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
+**[Release readiness](../RELEASE.md)** · **[Pending tasks](../TODO.md)** ·
+**[Caveats](../CAVEATS.md)** · **[Stabilization gate](stabilization-gate.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
-This page is the [M11](ROADMAP.md#m11-release-readiness-and-polish) map of
+This page is the [M11](../ROADMAP.md#m11-release-readiness-and-polish) map of
 user workflows to the tests that drive them from start to finish
 ([#133](https://github.com/mikepadiernos/plasma-impresario/issues/133),
 [#134](https://github.com/mikepadiernos/plasma-impresario/issues/134)). Each
@@ -16,7 +16,7 @@ tests that cover the same code without a server. The
 the installed application from outside. Recorded on 2026-11-28.
 The [workflow inventory](workflow-inventory.md) goes one level down, to each
 menu item, shortcut, command-line option and D-Bus method that starts a
-workflow, and the [acceptance map](refinements/acceptance.md) groups every test
+workflow, and the [acceptance map](../refinements/acceptance.md) groups every test
 by refinement area with its latest result.
 
 ![Issues #133, #134 and #380: Merged](https://img.shields.io/badge/%23133_%23134_%23380-Merged-8250df)
@@ -87,7 +87,7 @@ flowchart TD
 
 | Test                      | Script                                        | Slots                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test_LiveImap`           | None; set `PLASMA_TEST_IMAPS_PORT`            | `authenticationFailureAndRecovery`; see [live verification](TODO.md#live-verification-environment)                                                                                                                                                                                                                                                                                |
+| `test_LiveImap`           | None; set `PLASMA_TEST_IMAPS_PORT`            | `authenticationFailureAndRecovery`; see [live verification](../TODO.md#live-verification-environment)                                                                                                                                                                                                                                                                             |
 | `test_LiveImapAccounts`   | `tools/dev-container/live-imap-accounts.sh`   | `accountsConnectAndSwitchIndependently`, `newProfilesKeepPasswordsOutOfSettings`, `sleepClosesTheConnectionAndWakingReconnects`, `repliesSendFromTheMessagesAccount`                                                                                                                                                                                                              |
 | `test_LiveImapCompose`    | `tools/dev-container/live-imap-compose.sh`    | `readingFlowToResponses`, `composeSendAndRecover`, `bccAndHeaderSafety`, `filesFromOtherApplications`, `remoteFiles`, `firstStartToReply`, `newMailRulesAndNotifications`, `responsesFromTheWindow`, `readerExtrasAndNavigation`                                                                                                                                                  |
 | `test_LiveImapOperations` | `tools/dev-container/live-imap-operations.sh` | `destructiveActions`: Expunge, Empty Trash, Empty Junk and Rename Folder                                                                                                                                                                                                                                                                                                          |
@@ -199,11 +199,11 @@ except `setup` starts from that profile. Output goes to `build-e2e/`, or to
 
 Taken by the scenarios from invented mail; plain Qt, not Plasma.
 
-| Reading with the attachments panel                     | Remote content blocked                                                     |
-| ------------------------------------------------------ | -------------------------------------------------------------------------- |
-| ![Reading a message](screenshots/scenario-reading.png) | ![Remote content blocked](screenshots/scenario-remote-content-blocked.png) |
-| **Quick search**                                       | **Composer**                                                               |
-| ![Quick search](screenshots/scenario-search.png)       | ![Composer](screenshots/scenario-composer.png)                             |
+| Reading with the attachments panel                        | Remote content blocked                                                        |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ![Reading a message](../screenshots/scenario-reading.png) | ![Remote content blocked](../screenshots/scenario-remote-content-blocked.png) |
+| **Quick search**                                          | **Composer**                                                                  |
+| ![Quick search](../screenshots/scenario-search.png)       | ![Composer](../screenshots/scenario-composer.png)                             |
 
 ### Found while running the scenarios
 
@@ -217,19 +217,19 @@ Taken by the scenarios from invented mail; plain Qt, not Plasma.
   `test_TagListWidget`.
 - ![Not covered][not-covered] **The reader overflows sideways.** It shows a
   horizontal scroll bar and clips the right end of the header at both window
-  sizes used. Recorded in [edge cases](EDGE.md#interface-and-embedded-panels)
+  sizes used. Recorded in [edge cases](../EDGE.md#interface-and-embedded-panels)
   to check with Breeze in a Plasma session.
 - ![Not covered][not-covered] **The window returns to its earlier size** when
   the first message opens after a resize, under Xvfb and Openbox. The runner
   resizes it again; recorded in
-  [edge cases](EDGE.md#interface-and-embedded-panels) to check in a Plasma
+  [edge cases](../EDGE.md#interface-and-embedded-panels) to check in a Plasma
   session.
 
 ## How to run
 
 Each script starts its own throwaway server and deletes it on exit. The IMAP,
 POP3 and clamd scripts run inside the
-[development container](../CONTRIBUTING.md):
+[development container](../../CONTRIBUTING.md):
 
 ```sh
 tools/dev-container/run.sh sh tools/dev-container/live-imap-compose.sh
@@ -266,17 +266,17 @@ detecting real malware.
 - ![Not covered][not-covered] Real providers. Server discovery, OAuth sign-in
   and provider quirks are tested offscreen only; checks with real accounts wait
   for the
-  [M14 Plasma session verification](TODO.md#m14-real-plasma-session-verification).
-  See the [provider setup caveat](CAVEATS.md#provider-setup-and-gmail)
+  [M14 Plasma session verification](../TODO.md#m14-real-plasma-session-verification).
+  See the [provider setup caveat](../CAVEATS.md#provider-setup-and-gmail)
   ([#473](https://github.com/mikepadiernos/plasma-impresario/issues/473)).
 - ![Not covered][not-covered] Hosted Nextcloud providers and the KDE Online
   Accounts backend. The live test uses a disposable Nextcloud 34 server and
   accounts connected with app passwords; see the
-  [Nextcloud files and share links caveat](CAVEATS.md#nextcloud-files-and-share-links)
+  [Nextcloud files and share links caveat](../CAVEATS.md#nextcloud-files-and-share-links)
   ([#515](https://github.com/mikepadiernos/plasma-impresario/issues/515)).
 - ![Not covered][not-covered] SMTP delivery. The live tests send through a
   local sendmail script; see the
-  [composing and sending caveat](CAVEATS.md#composing-and-sending)
+  [composing and sending caveat](../CAVEATS.md#composing-and-sending)
   ([#450](https://github.com/mikepadiernos/plasma-impresario/issues/450)).
 - ![Not covered][not-covered] Plasma's notification server, tray and KWallet.
   The live test replaces desktop notifications with a recording notifier, the

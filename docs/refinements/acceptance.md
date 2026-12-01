@@ -4,8 +4,8 @@
 **[Roadmap: M13](../ROADMAP.md#m13-refinements)** ·
 **[Refinements](README.md)** ·
 **[Cross-product quality](00-cross-product-quality.md)** ·
-**[Workflow inventory](../workflow-inventory.md)** ·
-**[End-to-end coverage](../e2e-coverage.md)**
+**[Workflow inventory](../quality/workflow-inventory.md)** ·
+**[End-to-end coverage](../quality/e2e-coverage.md)**
 
 This map gives each M13 refinement area the offscreen tests and live checks
 that guard it, the commands that rerun them, and their latest result. It is the
@@ -45,15 +45,15 @@ tools/check-acceptance-map.py --map docs/refinements/acceptance.md \
 ```
 
 Live checks start disposable servers with synthetic accounts and data; see
-[how to run](../e2e-coverage.md#how-to-run) and the
-[live test slots](../e2e-coverage.md#live-test-slots).
+[how to run](../quality/e2e-coverage.md#how-to-run) and the
+[live test slots](../quality/e2e-coverage.md#live-test-slots).
 
 ## Latest results
 
 Recorded on 2026-11-30 on `feature/m13-refinements`, built from `7b1c1f7e`
 with the security fixes of
 [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) and the
-new [hardening flags](../security-review.md#binary-hardening) in the
+new [hardening flags](../quality/security-review.md#binary-hardening) in the
 development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and KDE
 Frameworks 6.32.0. The full offscreen run, `ctest -j4 -E Cryptography_PGP`,
 ran 266 of the 267 entries: 263 passed and 3 failed, all three open bugs. The
@@ -121,8 +121,8 @@ ctest --test-dir build -R '^test_(WorkflowInventory|AcceptanceMap|LegacyPatterns
 
 Live: `live-imap-compose.sh` for the first-start-to-reply flow and
 `live-imap-workloads.sh` for large mailboxes, measured in
-[performance](../performance.md). Release checks beyond tests are in the
-[release gate](../release-gate.md).
+[performance](../quality/performance.md). Release checks beyond tests are in the
+[release gate](../quality/release-gate.md).
 
 ### M13.02: Shell and interaction
 
@@ -206,7 +206,7 @@ scenarios check that remote content in hostile mail stays blocked.
 
 `test_Cryptography_PGP` is excluded in the container, where GpgME reports two
 decryptions as failed, as recorded in the
-[release gate](../release-gate.md); it is
+[release gate](../quality/release-gate.md); it is
 [residual risk](../CAVEATS.md#release-gate-scope) until it runs elsewhere.
 
 ### M13.08: Settings and notifications

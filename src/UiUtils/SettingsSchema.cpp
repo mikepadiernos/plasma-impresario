@@ -47,7 +47,7 @@ QList<Definition> makeDefinitions()
     const ApplyMode onSave = ApplyMode::OnSave;
     const ApplyMode instant = ApplyMode::Instant;
     using Names = Common::SettingsNames;
-    // docs/settings.md describes each of these; test_SettingsReference keeps the two in step
+    // docs/reference/settings.md describes each of these; test_SettingsReference keeps the two in step
     return {
         {QStringLiteral("General/StartMinimized"), Group::General, app, false, Feature::None, Names::guiStartMinimized,
          onSave, Activation::Restart},

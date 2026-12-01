@@ -112,15 +112,15 @@ the resolved ones.
 These cross-cutting limitations have no `[caveat]` issue. The security rows are
 detailed under [Security and data protection](#security-and-data-protection).
 
-| Kind                      | Area              | Current constraint                                                                                                                                                                                                                            |
-| ------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![Limitation][limitation] | Product identity  | The product is renamed to Plasma Impresario ([#221](https://github.com/mikepadiernos/plasma-impresario/issues/221)), but the application remains based on Trojitá and the product redesign is not complete                                    |
-| ![Limitation][limitation] | Message rendering | Qt WebEngine is required for the default reader; a renderer-free build cannot display message contents and has no embedded panels, though list navigation works ([environments](environments.md#optional-dependencies))                       |
-| ![Security][security]     | Credentials       | QtKeychain is optional; new profiles default to it, but profiles with saved cleartext passwords keep the cleartext plugin, which stores secrets in `QSettings` ([details](#security-and-data-protection))                                     |
-| ![Security][security]     | Transport         | Cleartext IMAP remains selectable; account configuration determines whether TLS is used ([details](#security-and-data-protection))                                                                                                            |
-| ![Planned][planned]       | Integrations      | Microsoft accounts and Exchange ([M15](ROADMAP.md#m15-microsoft-accounts-and-exchange)) and cross-app workspace refinements ([M13](ROADMAP.md#m13-refinements)) remain planned                                                                |
-| ![Limitation][limitation] | Compatibility     | The [baseline](philosophy/compatibility.md) records an initial CachyOS target and partial build evidence; no full reader or desktop-session support matrix has been verified                                                                  |
-| ![Limitation][limitation] | Quality evidence  | Workloads are measured only against fake servers in a Debug build ([performance](performance.md)); accessibility is [audited offscreen](accessibility.md) but not with a screen reader; nothing has been checked in a real Plasma session yet |
+| Kind                      | Area              | Current constraint                                                                                                                                                                                                                                            |
+| ------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Limitation][limitation] | Product identity  | The product is renamed to Plasma Impresario ([#221](https://github.com/mikepadiernos/plasma-impresario/issues/221)), but the application remains based on Trojitá and the product redesign is not complete                                                    |
+| ![Limitation][limitation] | Message rendering | Qt WebEngine is required for the default reader; a renderer-free build cannot display message contents and has no embedded panels, though list navigation works ([environments](quality/environments.md#optional-dependencies))                               |
+| ![Security][security]     | Credentials       | QtKeychain is optional; new profiles default to it, but profiles with saved cleartext passwords keep the cleartext plugin, which stores secrets in `QSettings` ([details](#security-and-data-protection))                                                     |
+| ![Security][security]     | Transport         | Cleartext IMAP remains selectable; account configuration determines whether TLS is used ([details](#security-and-data-protection))                                                                                                                            |
+| ![Planned][planned]       | Integrations      | Microsoft accounts and Exchange ([M15](ROADMAP.md#m15-microsoft-accounts-and-exchange)) and cross-app workspace refinements ([M13](ROADMAP.md#m13-refinements)) remain planned                                                                                |
+| ![Limitation][limitation] | Compatibility     | The [baseline](philosophy/compatibility.md) records an initial CachyOS target and partial build evidence; no full reader or desktop-session support matrix has been verified                                                                                  |
+| ![Limitation][limitation] | Quality evidence  | Workloads are measured only against fake servers in a Debug build ([performance](quality/performance.md)); accessibility is [audited offscreen](quality/accessibility.md) but not with a screen reader; nothing has been checked in a real Plasma session yet |
 
 ### Accounts and sign-in
 
@@ -1476,7 +1476,7 @@ None recorded; the limitations in #444 are resolved.
   find only what is rebuilt, and decrypted text returns only as messages are
   opened again. The full FTS5 integrity check is not run on its own
   ([#357](https://github.com/mikepadiernos/plasma-impresario/issues/357),
-  [measurements](performance.md#search-index)).
+  [measurements](quality/performance.md#search-index)).
 - ![Limitation][limitation] **Offline Search Index…** shows the shown account
   only, and lists only the folders its offline cache knows. A folder is
   **Partly indexed** while some of its cached messages have no headers on this
@@ -1774,7 +1774,7 @@ None recorded; the limitations in #444 are resolved.
   received during the last 30 days, newest first, then the rest from the
   newest down. Anything the user asks for, and a message waiting in the
   outbox, goes first. Each event-loop pass stays under 25 ms
-  ([measurements](performance.md#background-header-loading)).
+  ([measurements](quality/performance.md#background-header-loading)).
 - ![Limitation][limitation] Only the folder that is open in each account is
   filled; other folders load their headers when they are opened, as before.
 - ![Limitation][limitation] Loading waits while network access is set to
@@ -2962,7 +2962,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   keyboard. The message list, quick search, folder tree, network access and
   main menu controls have accessible names, and a test checks that every
   visible focusable control in the main window has one.
-- ![Resolved][resolved] The [M11 audit](accessibility.md) extends that check
+- ![Resolved][resolved] The [M11 audit](quality/accessibility.md) extends that check
   to every settings page and tab and to 13 other dialogs, and names the
   controls it found unnamed. It also checks that no enabled shortcut is
   ambiguous, that Tab reaches every visible control, and that the checks pass
@@ -2978,7 +2978,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   which holds 1,810 strings. The 1,451 strings inherited from Trojitá load
   their 44 `trojita_qt` catalogs, which cover at most 59% of them, so a
   translated locale shows a mixed interface
-  ([environments](environments.md#translations)).
+  ([environments](quality/environments.md#translations)).
 - ![Limitation][limitation] Small icons built from sources other than the
   theme are not converted to symbolic ones; there is no `SymbolicIcon::wrap`.
 - ![Limitation][limitation] The protocol log inserts each entry's source label
@@ -2990,7 +2990,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   ([M09.08](ROADMAP.md#m09-themes-and-branding-foundation)).
 - ![Resolved][resolved] The audit passes offscreen at scale factors from 1
   to 3 and right to left, and the layout checks pass at device pixel ratios
-  1.25 and 1.5 as well ([environments](environments.md)).
+  1.25 and 1.5 as well ([environments](quality/environments.md)).
 - ![Limitation][limitation] The tests use Qt's accessibility interfaces
   offscreen. Nothing is tried with a screen reader such as Orca, with Breeze
   High Contrast, with a right-to-left translation or in a Plasma session. That
@@ -3131,7 +3131,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Resolved][resolved] Preferences which older versions kept in the profile
   are copied to `plasma-impresariorc` once and read only from there
   ([#554](https://github.com/mikepadiernos/plasma-impresario/issues/554);
-  [Migration from the profile](settings.md#migration-from-the-profile)).
+  [Migration from the profile](reference/settings.md#migration-from-the-profile)).
 - ![Limitation][limitation] `plasma-impresariorc` is shared by every profile.
   After an upgrade the first profile started supplies the migrated values, and
   from then on all profiles share them.
@@ -3512,7 +3512,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Resolved][resolved] Syncing a large folder, long conversations, bulk read
   and flag changes, and messages with many attachments grow about linearly
   with their size and stay well inside their budgets; the measurements are in
-  [performance and resource use](performance.md).
+  [performance and resource use](quality/performance.md).
 - ![Resolved][resolved] Removing many messages no longer grows with the
   square of the folder size
   ([#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)): the list
@@ -3521,7 +3521,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   `VANISHED` range and about 2.6 s one `EXPUNGE` at a time, with the window
   responding. Against a local Dovecot server, another client removing 10,000
   of 50,000 messages takes about 0.1 s in the window
-  ([removals](performance.md#removals)).
+  ([removals](quality/performance.md#removals)).
 - ![Limitation][limitation] One `VANISHED` response naming scattered messages
   is still applied in a single pass that grows with the number of separate
   runs times the folder size: every fifth message takes about 35 ms at 50,000
@@ -3535,10 +3535,10 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   opening the folder takes about 0.6 s and the Unread quick filter about 0.1 s,
   down from about 56 s and 16 s before the window stopped updating its actions
   and scroll position for every changed message
-  ([live server](performance.md#live-server)).
+  ([live server](quality/performance.md#live-server)).
 - ![Limitation][limitation] Starting takes about 0.42 to 0.45 s to a
   responding window offscreen, in Debug and Release builds alike, and the
-  settings open in about 30 ms ([startup](performance.md#startup)). About
+  settings open in about 30 ms ([startup](quality/performance.md#startup)). About
   0.18 s of each start is spent loading QtWebEngine before the application's
   own code runs, although only the message reader and source view need it.
 - ![Limitation][limitation] The measurements use fake IMAP servers and a local
@@ -3584,7 +3584,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Resolved][resolved] The test suite and every live Dovecot and POP3 test
   pass under AddressSanitizer, LeakSanitizer and UndefinedBehaviorSanitizer
   with no report. The findings, all fixed, and the third-party suppressions
-  with their reasons are in [sanitizer runs](sanitizers.md).
+  with their reasons are in [sanitizer runs](quality/sanitizers.md).
 - ![Limitation][limitation] ThreadSanitizer has not been run. It needs Qt to
   be built with it, and the dev container uses Fedora's Qt and has no
   `libtsan`. Data races in work on other threads, GpgME verification and
@@ -3611,14 +3611,14 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 
 - **Applies to:** The release gate
   ([#482](https://github.com/mikepadiernos/plasma-impresario/issues/482),
-  [release gate](release-gate.md))
+  [release gate](quality/release-gate.md))
 
 **Current behavior:**
 
 - ![Resolved][resolved] `tools/dev-container/release-gate.sh` checks
   formatting, dependency versions, a reproducible build, the suite with
   coverage and static analysis, and passed on 2026-11-28
-  ([result](release-gate.md#result)).
+  ([result](quality/release-gate.md#result)).
 - ![Limitation][limitation] No hosted CI runs the gate. It runs by hand in the
   development container, so a change can break formatting, the analysis
   baseline or reproducibility unnoticed until the next run.
@@ -3633,9 +3633,9 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 **Workarounds:**
 
 - Run the gate on the exact commit to be tagged, and record the result in
-  [release gate](release-gate.md).
-- Run the [stabilization gate](stabilization-gate.md) after larger changes to
-  catch test failures between releases.
+  [release gate](quality/release-gate.md).
+- Run the [stabilization gate](quality/stabilization-gate.md) after larger
+  changes to catch test failures between releases.
 - Run `test_Cryptography_PGP` on a Plasma machine whose GpgME decrypts the
   test messages.
 
@@ -3776,10 +3776,10 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 
 Current behavior: builds are hardened by default, and
 `tools/dev-container/security-checks.sh` checks binary hardening and runs
-clang-tidy, cppcheck and flawfinder. The [security review](security-review.md)
+clang-tidy, cppcheck and flawfinder. The [security review](quality/security-review.md)
 of 2026-11-30 records their findings, the dependency and secret checks, and
 the residual risks. The checks are not part of the
-[release gate](release-gate.md) yet, the dependency review is manual and
+[release gate](quality/release-gate.md) yet, the dependency review is manual and
 nothing has been fuzzed.
 
 ### Safe operating guidance

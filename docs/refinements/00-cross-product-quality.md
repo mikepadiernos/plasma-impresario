@@ -50,14 +50,14 @@ test results of every refinement area. The quality tooling it builds on:
 - **Sanitizers:** the `IMPRESARIO_SANITIZERS` CMake option builds with
   AddressSanitizer and UndefinedBehaviorSanitizer, and both test sets have run
   under them with the suppressions in `tests/`
-  ([sanitizer runs](../sanitizers.md)). The option also accepts `thread`, and
-  `tests/tsan.supp` exists, but
-  [ThreadSanitizer has not been run](../sanitizers.md#threadsanitizer).
+  ([sanitizer runs](../quality/sanitizers.md)). The option also accepts
+  `thread`, and `tests/tsan.supp` exists, but
+  [ThreadSanitizer has not been run](../quality/sanitizers.md#threadsanitizer).
 - **Earlier milestone records:** workload measurements in
-  [Performance and resource use](../performance.md), the M11
-  [accessibility audit](../accessibility.md),
-  [end-to-end workflow coverage](../e2e-coverage.md) and the
-  [release gate](../release-gate.md).
+  [Performance and resource use](../quality/performance.md), the M11
+  [accessibility audit](../quality/accessibility.md),
+  [end-to-end workflow coverage](../quality/e2e-coverage.md) and the
+  [release gate](../quality/release-gate.md).
 
 Nothing has been checked in a real Plasma session; that is
 [M14: Real Plasma session verification](../ROADMAP.md#m14-real-plasma-session-verification)
@@ -94,7 +94,7 @@ Every issue below is open except
 ### Workflow inventory
 
 [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144):
-the [workflow inventory](../workflow-inventory.md) lists all 156 entry points,
+the [workflow inventory](../quality/workflow-inventory.md) lists all 156 entry points,
 from 87 menu-bar rows to 20 D-Bus methods, with the strongest check for each:
 
 | Depth  | Rows | Meaning                                                   |
@@ -107,7 +107,7 @@ from 87 menu-bar rows to 20 D-Bus methods, with the strongest check for each:
 `test_WorkflowInventory` fails when a menu item, off-menu shortcut action,
 command-line option or D-Bus method has no row, when a row is stale, or when a
 named test slot, ctest entry, desktop scenario or manual check does not exist. The
-inventory's [gaps](../workflow-inventory.md#gaps) are the starting list for
+inventory's [gaps](../quality/workflow-inventory.md#gaps) are the starting list for
 [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143).
 
 ### Acceptance and regression map
@@ -133,7 +133,7 @@ than one, so new tests have to be placed in an area.
 `tools/benchmark-startup.py` starts the application offscreen with an isolated
 profile, reads the timing marks it writes when `IMPRESARIO_STARTUP_TRACE` is
 set, and reports cold and warm starts, the first responding window and the
-settings dialog opened twice. The [baseline](../performance.md#startup) of
+settings dialog opened twice. The [baseline](../quality/performance.md#startup) of
 2026-11-30, medians of 10 runs:
 
 | Measurement                   | Debug, cold | Debug, warm | Release, cold | Release, warm |
@@ -146,17 +146,17 @@ About 235 ms of each start passes before `main()`, mostly loading
 QtWebEngine; that is now a
 [performance limitation](../CAVEATS.md#performance-and-resource-use).
 `test_StartupBenchmark` runs one cold and one warm start in the suite, and
-`--budgets` fails a run over the [startup budgets](../performance.md#budgets).
+`--budgets` fails a run over the [startup budgets](../quality/performance.md#budgets).
 No improvement was made against the baseline: the settings dialog is already
 fast, and deferring QtWebEngine is a design change.
 
 ### Mail operation outcomes
 
 [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146):
-the [mail operation outcomes](../operations-coverage.md) page maps each
+the [mail operation outcomes](../quality/operations-coverage.md) page maps each
 operation that changes mail to the tests of its success, cancellation, partial
 failure, failure, recovery and persistence, and ranks the
-[gaps](../operations-coverage.md#gaps) left. Testing found and fixed three bugs:
+[gaps](../quality/operations-coverage.md#gaps) left. Testing found and fixed three bugs:
 
 - A move whose removal the server refused was shown as done, and Retry would
   have copied the messages twice; flags shown before the server's answer are
@@ -180,7 +180,7 @@ renumbers when a row is next asked for, and a `VANISHED` response removes each
 run of adjacent messages at once. One `VANISHED` range of 10,000 of 50,000
 messages now takes about 2 ms instead of 444 ms, and another client removing
 10,000 of 50,000 messages on the live server takes about 0.1 s in the window
-instead of 6.2 s. The [removals](../performance.md#removals) section has the
+instead of 6.2 s. The [removals](../quality/performance.md#removals) section has the
 measurements; scattered removals in one response remain a
 [limitation](../CAVEATS.md#performance-and-resource-use). The
 `scattered-vanished` workload covers that worst case, and every workload now
@@ -189,7 +189,7 @@ uses the 250 ms pass budget.
 ### Environments and configurations
 
 [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147): the
-[environments](../environments.md) page records which configurations were
+[environments](../quality/environments.md) page records which configurations were
 checked, how, and which were not. All checks ran in containers, offscreen.
 
 - **Accessibility.** The audit passes at six scale factors and right to left;
@@ -211,12 +211,12 @@ checked, how, and which were not. All checks ran in containers, offscreen.
   the 6.26 minimum.
 
 Screen readers, high contrast, X11 and full builds outside Fedora are
-[not tested](../environments.md#environments-not-tested); real sessions are M14.
+[not tested](../quality/environments.md#environments-not-tested); real sessions are M14.
 
 ### Security review
 
 [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148): the
-[security review](../security-review.md) records the static analysis, binary
+[security review](../quality/security-review.md) records the static analysis, binary
 hardening, dependency and secret checks, and the risks that remain. The checks
 find some classes of defects; they do not show that the app is secure.
 
@@ -239,7 +239,7 @@ find some classes of defects; they do not show that the app is secure.
 
 Message data in panel tooltips and status banners is now plain text, but 136
 other tooltip sites were not audited, and nothing was fuzzed; see the
-[residual risks](../security-review.md#residual-risks).
+[residual risks](../quality/security-review.md#residual-risks).
 
 ## Related caveats and issues
 

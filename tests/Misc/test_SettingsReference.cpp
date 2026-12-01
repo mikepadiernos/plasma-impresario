@@ -32,10 +32,10 @@ struct Row {
     QString effect;
 };
 
-/** Rows of docs/settings.md whose second cell is a schema key, by key */
+/** Rows of docs/reference/settings.md whose second cell is a schema key, by key */
 QHash<QString, Row> referenceRows(QStringList *duplicates)
 {
-    QFile file(QStringLiteral(IMPRESARIO_SOURCE_DIR "/docs/settings.md"));
+    QFile file(QStringLiteral(IMPRESARIO_SOURCE_DIR "/docs/reference/settings.md"));
     if (!file.open(QIODevice::ReadOnly))
         return {};
     static const QRegularExpression keyCell(QStringLiteral("^`([A-Za-z]+/[A-Za-z]+)`$"));
@@ -134,10 +134,10 @@ private slots:
     {
         QStringList duplicates;
         const QHash<QString, Row> rows = referenceRows(&duplicates);
-        QVERIFY2(!rows.isEmpty(), "docs/settings.md could not be read");
+        QVERIFY2(!rows.isEmpty(), "docs/reference/settings.md could not be read");
         QVERIFY2(duplicates.isEmpty(), qPrintable(duplicates.join(QStringLiteral(", "))));
         for (const Definition &def : SettingsSchema::definitions()) {
-            QVERIFY2(rows.contains(def.key), qPrintable(def.key + QStringLiteral(" is missing from docs/settings.md")));
+            QVERIFY2(rows.contains(def.key), qPrintable(def.key + QStringLiteral(" is missing from docs/reference/settings.md")));
             const Row &row = rows.value(def.key);
             QCOMPARE(row.defaultValue, written(def.defaultValue));
             QCOMPARE(row.scope, scopeText(def.scopes));
@@ -156,7 +156,7 @@ private slots:
         const QHash<QString, Row> rows = referenceRows(&duplicates);
         for (const Theme::Option &option : Theme::options()) {
             const QString key = QLatin1String(Theme::Group) + QLatin1Char('/') + option.entry;
-            QVERIFY2(rows.contains(key), qPrintable(key + QStringLiteral(" is missing from docs/settings.md")));
+            QVERIFY2(rows.contains(key), qPrintable(key + QStringLiteral(" is missing from docs/reference/settings.md")));
             const Row &row = rows.value(key);
             QCOMPARE(row.defaultValue, written(option.defaultValue));
             QCOMPARE(row.scope, QStringLiteral("Application"));

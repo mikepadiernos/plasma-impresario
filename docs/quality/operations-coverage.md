@@ -1,9 +1,9 @@
 # Mail operation outcomes
 
-**[Documentation hub](README.md)** · **[Roadmap: M13](ROADMAP.md#m13-refinements)** ·
-**[Cross-product quality](refinements/00-cross-product-quality.md)** ·
-**[Acceptance map](refinements/acceptance.md)** ·
-**[End-to-end coverage](e2e-coverage.md)** · **[Edge cases](EDGE.md#mail-operations)**
+**[Documentation hub](../README.md)** · **[Roadmap: M13](../ROADMAP.md#m13-refinements)** ·
+**[Cross-product quality](../refinements/00-cross-product-quality.md)** ·
+**[Acceptance map](../refinements/acceptance.md)** ·
+**[End-to-end coverage](e2e-coverage.md)** · **[Edge cases](../EDGE.md#mail-operations)**
 
 This page records how the mail operations that change data are tested when
 they succeed, are cancelled, partly fail, fail, recover and persist
@@ -271,7 +271,7 @@ disposable servers of the [live scripts](e2e-coverage.md#live-test-slots).
   answers while it closes; live `readingFlowToResponses` ends with that reply.
 - **Two test slots never ran.** `test_MainWindowAccounts::unifiedSpamIsRestored`
   and `composerQueuesOfflineMessageInOutbox` existed but had no ctest entry;
-  both now run in the suite and in the [acceptance map](refinements/acceptance.md).
+  both now run in the suite and in the [acceptance map](../refinements/acceptance.md).
 - **One test wrote into the home folder.** `test_PlasmaWidgetViews` let QML
   write its compiled cache into `~/.cache`; it now runs with
   `QML_DISABLE_DISK_CACHE=1`.
@@ -323,7 +323,7 @@ Two limits of the tests themselves:
   originals is checked through the task, not by pressing Retry in the
   notification.
 - `test_LiveImap` has no live script, so its sign-in failure and recovery slot
-  is not run; see the [acceptance map](refinements/acceptance.md#latest-results).
+  is not run; see the [acceptance map](../refinements/acceptance.md#latest-results).
 
 ## How to run
 

@@ -1,8 +1,8 @@
 # Performance and resource use
 
-**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
-**[Pending tasks](TODO.md)** · **[Bugs](BUGS.md)** ·
-**[Caveats](CAVEATS.md)** · **[Edge cases](EDGE.md)** ·
+**[Documentation hub](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
+**[Pending tasks](../TODO.md)** · **[Bugs](../BUGS.md)** ·
+**[Caveats](../CAVEATS.md)** · **[Edge cases](../EDGE.md)** ·
 **[Stabilization gate](stabilization-gate.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
@@ -17,12 +17,13 @@ recorded from 2026-11-27 to 2026-11-30 for
 [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) and
 [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18). Limits
 found here are tracked as the
-[performance caveat](CAVEATS.md#performance-and-resource-use)
+[performance caveat](../CAVEATS.md#performance-and-resource-use)
 ([#506](https://github.com/mikepadiernos/plasma-impresario/issues/506)).
 
 Legend: ![Within budget][within-budget] stays inside its time and
 responsiveness budgets · ![Limitation][limitation] known limitation, see
-[caveats](CAVEATS.md) · ![Not measured][not-measured] no measurement yet
+[caveats](../CAVEATS.md) · ![Not measured][not-measured] no measurement yet ·
+![Backlog][backlog] project board status
 
 > [!NOTE]
 >
@@ -294,7 +295,7 @@ answer, and anything the user asks for in the meantime goes first.
 > fetched from the server, and a message the server leaves out of its answer is
 > asked for once more during the same synchronization. It has not been
 > repeated since. See the
-> [background header loading caveat](CAVEATS.md#background-header-loading)
+> [background header loading caveat](../CAVEATS.md#background-header-loading)
 > ([#509](https://github.com/mikepadiernos/plasma-impresario/issues/509)).
 
 ## Startup
@@ -401,7 +402,7 @@ QtWebEngine at startup, described under [findings](#findings).
   2.3 times its decoded size while it is open.
 
 Details, workarounds and proposed improvements are in the
-[performance caveat](CAVEATS.md#performance-and-resource-use).
+[performance caveat](../CAVEATS.md#performance-and-resource-use).
 
 ## Budgets
 

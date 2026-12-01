@@ -66,7 +66,7 @@ PHASES = [
     ("Settings, second open", "settings-again-requested", "settings-again-ready"),
 ]
 
-# Medians allowed with --budgets, several times the baseline in docs/performance.md so that slower machines pass
+# Medians allowed with --budgets, several times the baseline in docs/quality/performance.md so that slower machines pass
 BUDGETS = {
     "Process start to window ready": 2000,
     "Settings, first open": 500,

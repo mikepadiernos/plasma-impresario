@@ -1,17 +1,17 @@
 # Release gate
 
-**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
-**[Release readiness](RELEASE.md)** · **[Pending tasks](TODO.md)** ·
-**[Caveats](CAVEATS.md)** · **[Stabilization gate](stabilization-gate.md)** ·
+**[Documentation hub](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
+**[Release readiness](../RELEASE.md)** · **[Pending tasks](../TODO.md)** ·
+**[Caveats](../CAVEATS.md)** · **[Stabilization gate](stabilization-gate.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
 This page is the source of truth for the
-[M11](ROADMAP.md#m11-release-readiness-and-polish) checks a release candidate
+[M11](../ROADMAP.md#m11-release-readiness-and-polish) checks a release candidate
 has to pass before it is tagged
 ([#482](https://github.com/mikepadiernos/plasma-impresario/issues/482)):
 formatting, supported dependency versions, a reproducible build, the full test
 suite with a coverage report, and static analysis without unreviewed findings.
-Passing it is release criterion [R5](RELEASE.md#release-criteria). It records
+Passing it is release criterion [R5](../RELEASE.md#release-criteria). It records
 the result of 2026-11-28 and the review of every accepted finding.
 
 Legend: ![Pass][pass] passes · ![Excluded][excluded] left out, with the
@@ -146,8 +146,8 @@ are grouped below.
 ## Residual risk
 
 These limits are recorded in the
-[release gate scope caveat](CAVEATS.md#release-gate-scope) and the
-[sanitizers caveat](CAVEATS.md#sanitizers-and-data-races).
+[release gate scope caveat](../CAVEATS.md#release-gate-scope) and the
+[sanitizers caveat](../CAVEATS.md#sanitizers-and-data-races).
 
 | Risk                                                                                        | Status                 | Tracked in                                                            |
 | ------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------- |
@@ -156,7 +156,7 @@ These limits are recorded in the
 | 761 inherited files are outside the formatting check                                        | ![Residual risk][risk] | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) |
 | `test_Cryptography_PGP` is left out in the container                                        | ![Residual risk][risk] | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) |
 | Data races are not checked; ThreadSanitizer needs a Qt built for it                         | ![Residual risk][risk] | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507) |
-| Nothing here runs in a Plasma session                                                       | ![Residual risk][risk] | [M14](ROADMAP.md#m14-real-plasma-session-verification)                |
+| Nothing here runs in a Plasma session                                                       | ![Residual risk][risk] | [M14](../ROADMAP.md#m14-real-plasma-session-verification)             |
 
 [baseline]: https://img.shields.io/badge/Baseline-0969da
 [excluded]: https://img.shields.io/badge/Excluded-6e7781

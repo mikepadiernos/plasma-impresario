@@ -3,7 +3,7 @@
 # Guidelines checks and clazy's Qt checks at the levels KDE recommends, over
 # the same default build that security-checks.sh reads. The checks fail only
 # when an analyzer cannot run; findings are counted per check and per source
-# tree for classification. See docs/static-analysis.md.
+# tree for classification. See docs/quality/static-analysis.md.
 #
 # Usage: tools/dev-container/run.sh sh tools/dev-container/guideline-checks.sh
 #
