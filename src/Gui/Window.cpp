@@ -10530,9 +10530,12 @@ void MainWindow::slotSearchRequested(const QStringList &searchConditions) {
     return;
   }
   leaveSearchAcross();
-  Imap::Mailbox::ThreadingMsgListModel *threadingMsgListModel =
-      qobject_cast<Imap::Mailbox::ThreadingMsgListModel *>(
-          m_imapAccess->threadingMsgListModel());
+  auto *threadingMsgListModel =
+      m_imapAccess ? qobject_cast<Imap::Mailbox::ThreadingMsgListModel *>(
+                         m_imapAccess->threadingMsgListModel())
+                   : nullptr;
+  if (!threadingMsgListModel)
+    return;
   threadingMsgListModel->setUserSearchingSortingPreference(
       searchConditions, threadingMsgListModel->currentSortCriterium(),
       threadingMsgListModel->currentSortOrder());

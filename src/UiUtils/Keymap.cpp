@@ -78,14 +78,15 @@ ParseResult fromOpusJson(const QJsonObject &root, const Profile &base)
     for (auto it = settings.constBegin(); it != settings.constEnd(); ++it) {
         const QString name = it.key();
         const QJsonValue value = it.value();
+        std::optional<int> number;
         if (name == QLatin1String(opusVimMode) && value.isBool()) {
             profile.vimMode = value.toBool();
         } else if (name == QLatin1String(opusHints) && value.isBool()) {
             profile.hints = value.toBool();
-        } else if (name == QLatin1String(opusHintDelay) && wholeNumber(value, 0, MaximumHintDelay)) {
-            profile.hintDelay = *wholeNumber(value, 0, MaximumHintDelay);
-        } else if (name == QLatin1String(opusTimeout) && wholeNumber(value, 0, opusMaximumTimeout)) {
-            const int timeout = *wholeNumber(value, 0, opusMaximumTimeout);
+        } else if (name == QLatin1String(opusHintDelay) && (number = wholeNumber(value, 0, MaximumHintDelay))) {
+            profile.hintDelay = *number;
+        } else if (name == QLatin1String(opusTimeout) && (number = wholeNumber(value, 0, opusMaximumTimeout))) {
+            const int timeout = *number;
             // 0 waits for Escape in Plasma Opus; the longest timeout here comes closest
             profile.timeout = timeout == 0 ? MaximumTimeout : std::clamp(timeout, MinimumTimeout, MaximumTimeout);
             if (profile.timeout != timeout)
