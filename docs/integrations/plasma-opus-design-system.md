@@ -336,8 +336,8 @@ Run it from the host with a configured build directory:
 tools/dev-container/plasma-opus-interop.sh build-container ../plasma-opus origin/main
 ```
 
-Recorded on 2026-12-01 against Plasma Opus `dc34d2e` (`origin/main`): 19 of 19
-cases pass. The test is skipped when `PLASMA_OPUS_INTEROP` is not set, so the
+Recorded on 2026-12-01 against Plasma Opus `dc34d2e` (`origin/main`): all 8
+cases pass, 17 rows with the validation files, in three runs. The test is skipped when `PLASMA_OPUS_INTEROP` is not set, so the
 regular suite does not need a Plasma Opus checkout.
 
 ### Deliberate exceptions

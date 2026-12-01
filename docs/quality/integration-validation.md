@@ -10,12 +10,15 @@ integration that can be tried without a Plasma session
 ([#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)): mail
 providers, Nextcloud, desktop handoffs and Plasma Opus, run together against
 one build. It lists what ran, where, and what remains for
-[M14](../ROADMAP.md#m14-real-plasma-session-verification). Recorded on
+[M14](../ROADMAP.md#m14-real-plasma-session-verification). Counts are test
+slots, one per test function, as in the
+[acceptance map](../refinements/acceptance.md#latest-results). Recorded on
 2026-12-01 at `c76ebe67` on `feature/m13-refinements`.
 
 ![Issue #19](https://img.shields.io/badge/%2319-M13-2f81f7)
-![Live checks: 41 of 41 pass](https://img.shields.io/badge/Live_checks-41%2F41_pass-1a7f37)
-![Plasma Opus exchange: 19 of 19 pass](https://img.shields.io/badge/Plasma_Opus_exchange-19%2F19_pass-1a7f37)
+![Live slots: 23 of 23 pass](https://img.shields.io/badge/Live_slots-23%2F23_pass-1a7f37)
+![Desktop scenarios: 10 of 10 pass](https://img.shields.io/badge/Desktop_scenarios-10%2F10_pass-1a7f37)
+![Plasma Opus exchange: 8 of 8 pass](https://img.shields.io/badge/Plasma_Opus_exchange-8%2F8_pass-1a7f37)
 ![Plasma session: M14](https://img.shields.io/badge/Plasma_session-M14-6e7781)
 
 Legend: ![Pass][pass] passes · ![Not covered][not-covered] needs a Plasma
@@ -38,15 +41,15 @@ session, a real provider or a real account; see
 
 ## Results
 
-| Integration                     | Check                                                                                                              | Environment                                  | Result                             |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- | ---------------------------------- |
-| IMAP, panels                    | `test_LiveImapPanels`: details, contact, related messages and attachments follow live messages                     | Dovecot, offscreen                           | ![Pass][pass] 3 of 3               |
-| POP3                            | `test_LivePop3`: TLS and STARTTLS downloads, removal after download, untrusted certificates and wrong passwords    | Dovecot, offscreen                           | ![Pass][pass] 7 of 7               |
-| JMAP                            | `test_LiveJmap`: special folders, changes both ways, incremental sync, sending and wrong passwords                 | Stalwart `v0.11.8`, offscreen                | ![Pass][pass] 8 of 8               |
-| Nextcloud                       | `test_LiveNextcloud`: app passwords, permissions, saving attachments, shares, full storage and unreachable servers | Nextcloud, offscreen                         | ![Pass][pass] 13 of 13             |
-| Desktop handoffs                | `integrations` scenario: `--attach` with a `mailto:`, `--message-id` after **Search Servers**, `--nextcloud-share` | Installed app on Xvfb and Openbox, AT-SPI    | ![Pass][pass]                      |
-| Desktop, tray and notifications | The other nine [desktop scenarios](e2e-coverage.md#scenarios)                                                      | Installed app on Xvfb and Openbox, stand-ins | ![Pass][pass] 9 of 9               |
-| Plasma Opus themes and keymaps  | `test_PlasmaOpusInterop` against Plasma Opus's own `ThemeProfiles` and `KeymapFile`                                | Plasma Opus `dc34d2e`, offscreen             | ![Pass][pass] 19 of 19, three runs |
+| Integration                     | Check                                                                                                              | Environment                                  | Result                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- | -------------------------------- |
+| IMAP, panels                    | `test_LiveImapPanels`: details, contact, related messages and attachments follow live messages                     | Dovecot, offscreen                           | ![Pass][pass] 1 of 1             |
+| POP3                            | `test_LivePop3`: TLS and STARTTLS downloads, removal after download, untrusted certificates and wrong passwords    | Dovecot, offscreen                           | ![Pass][pass] 5 of 5             |
+| JMAP                            | `test_LiveJmap`: special folders, changes both ways, incremental sync, sending and wrong passwords                 | Stalwart `v0.11.8`, offscreen                | ![Pass][pass] 6 of 6             |
+| Nextcloud                       | `test_LiveNextcloud`: app passwords, permissions, saving attachments, shares, full storage and unreachable servers | Nextcloud, offscreen                         | ![Pass][pass] 11 of 11           |
+| Desktop handoffs                | `integrations` scenario: `--attach` with a `mailto:`, `--message-id` after **Search Servers**, `--nextcloud-share` | Installed app on Xvfb and Openbox, AT-SPI    | ![Pass][pass]                    |
+| Desktop, tray and notifications | The other nine [desktop scenarios](e2e-coverage.md#scenarios)                                                      | Installed app on Xvfb and Openbox, stand-ins | ![Pass][pass] 9 of 9             |
+| Plasma Opus themes and keymaps  | `test_PlasmaOpusInterop` against Plasma Opus's own `ThemeProfiles` and `KeymapFile`                                | Plasma Opus `dc34d2e`, offscreen             | ![Pass][pass] 8 of 8, three runs |
 
 `live-jmap.sh` pins Stalwart `v0.11.8`, the default of `STALWART_IMAGE`; the
 `latest` image, version 1.2, does not work with the test's configuration.

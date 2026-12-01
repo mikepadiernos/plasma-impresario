@@ -50,49 +50,50 @@ Live checks start disposable servers with synthetic accounts and data; see
 
 ## Latest results
 
-Recorded on 2026-11-30 on `feature/m13-refinements`, built from `7b1c1f7e`
-with the security fixes of
-[#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) and the
-new [hardening flags](../quality/security-review.md#binary-hardening) in the
-development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and KDE
-Frameworks 6.32.0. The full offscreen run, `ctest -j4 -E Cryptography_PGP`,
-ran 266 of the 267 entries: 263 passed and 3 failed, all three open bugs. The
-new `test_SectionHeader` is in M13.02. The accounts, operations, panels,
-compose, search and POP3 live checks were run again on this build; the others
-are from `a74f9910` on 2026-11-30. On `489d43fd`, one search run failed
+Recorded on 2026-12-01 on `feature/m13-refinements`, built from `19c3e27d`
+with the [hardening flags](../quality/security-review.md#binary-hardening) in
+the development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and
+KDE Frameworks 6.32.0. The full offscreen run, `ctest -j2 -E Cryptography_PGP`,
+ran 268 of the 269 entries: 265 passed and 3 failed, all three open bugs. The
+new `test_PlasmaOpusInterop` is in M13.01; without `PLASMA_OPUS_INTEROP` it is
+skipped and counts as passed. The panels, POP3, JMAP and Nextcloud live checks,
+the desktop scenarios and the Plasma Opus exchange were run on this build for
+the [combined integration validation](../quality/integration-validation.md);
+the others are from `7b1c1f7e` and `a74f9910` on 2026-11-30. On `489d43fd`, one search run failed
 `explainsSearchesTheServerCannotRun` in its second pass without ESEARCH and
 passed when repeated; it has not failed since.
 
-| Area                                                                                       | Offscreen tests      | Live checks                               | Result                   |
-| ------------------------------------------------------------------------------------------ | -------------------- | ----------------------------------------- | ------------------------ |
-| [M13.01: Cross-product quality](#m1301-cross-product-quality)                              | 20 of 20             | Compose 9 of 9, workloads 1 of 1          | ![Pass][pass]            |
-| [M13.02: Shell and interaction](#m1302-shell-and-interaction)                              | 33 of 34             | Panels 1 of 1                             | ![Known failures][known] |
-| [M13.03: Accounts, sync and storage](#m1303-accounts-sync-and-storage)                     | 66 of 67             | Accounts 4 of 4, POP3 5 of 5, JMAP 6 of 6 | ![Known failures][known] |
-| [M13.04: Mail organization and triage](#m1304-mail-organization-and-triage)                | 31 of 31             | Operations 1 of 1, compose 9 of 9         | ![Pass][pass]            |
-| [M13.05: Reading, composition and attachments](#m1305-reading-composition-and-attachments) | 29 of 29             | Compose 9 of 9, panels 1 of 1             | ![Pass][pass]            |
-| [M13.06: Search, sorting and automation](#m1306-search-sorting-and-automation)             | 28 of 28             | Search 11 of 11, compose 9 of 9           | ![Pass][pass]            |
-| [M13.07: Security and privacy](#m1307-security-and-privacy)                                | 15 of 15, 1 left out | ClamAV 1 of 1, desktop 9 of 9             | ![Excluded][excluded]    |
-| [M13.08: Settings and notifications](#m1308-settings-and-notifications)                    | 17 of 17             | Compose 9 of 9, desktop 9 of 9            | ![Pass][pass]            |
-| [M13.09: Desktop, services and assets](#m1309-desktop-services-and-assets)                 | 20 of 21             | Nextcloud 11 of 11, desktop 9 of 9        | ![Known failures][known] |
-| [M13.10: Calendar and contacts](#m1310-calendar-and-contacts)                              | 3 of 3               | Panels 1 of 1                             | ![Pass][pass]            |
-| [M13.11: Notes, journal and workspaces](#m1311-notes-journal-and-workspaces)               | 2 of 2               | None                                      | ![Pass][pass]            |
+| Area                                                                                       | Offscreen tests      | Live checks                                          | Result                   |
+| ------------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------- | ------------------------ |
+| [M13.01: Cross-product quality](#m1301-cross-product-quality)                              | 21 of 21             | Compose 9 of 9, workloads 1 of 1, Plasma Opus 8 of 8 | ![Pass][pass]            |
+| [M13.02: Shell and interaction](#m1302-shell-and-interaction)                              | 33 of 34             | Panels 1 of 1                                        | ![Known failures][known] |
+| [M13.03: Accounts, sync and storage](#m1303-accounts-sync-and-storage)                     | 66 of 67             | Accounts 4 of 4, POP3 5 of 5, JMAP 6 of 6            | ![Known failures][known] |
+| [M13.04: Mail organization and triage](#m1304-mail-organization-and-triage)                | 31 of 31             | Operations 1 of 1, compose 9 of 9                    | ![Pass][pass]            |
+| [M13.05: Reading, composition and attachments](#m1305-reading-composition-and-attachments) | 29 of 29             | Compose 9 of 9, panels 1 of 1                        | ![Pass][pass]            |
+| [M13.06: Search, sorting and automation](#m1306-search-sorting-and-automation)             | 28 of 28             | Search 11 of 11, compose 9 of 9                      | ![Pass][pass]            |
+| [M13.07: Security and privacy](#m1307-security-and-privacy)                                | 15 of 15, 1 left out | ClamAV 1 of 1, desktop 10 of 10                      | ![Excluded][excluded]    |
+| [M13.08: Settings and notifications](#m1308-settings-and-notifications)                    | 17 of 17             | Compose 9 of 9, desktop 10 of 10                     | ![Pass][pass]            |
+| [M13.09: Desktop, services and assets](#m1309-desktop-services-and-assets)                 | 20 of 21             | Nextcloud 11 of 11, desktop 10 of 10                 | ![Known failures][known] |
+| [M13.10: Calendar and contacts](#m1310-calendar-and-contacts)                              | 3 of 3               | Panels 1 of 1                                        | ![Pass][pass]            |
+| [M13.11: Notes, journal and workspaces](#m1311-notes-journal-and-workspaces)               | 2 of 2               | None                                                 | ![Pass][pass]            |
 
 Live results:
 
-| Live check                                                | Slots    | Result              |
-| --------------------------------------------------------- | -------- | ------------------- |
-| `tools/dev-container/live-imap-compose.sh`                | 9 of 9   | ![Pass][pass]       |
-| `tools/dev-container/live-imap-accounts.sh`               | 4 of 4   | ![Pass][pass]       |
-| `tools/dev-container/live-imap-operations.sh`             | 1 of 1   | ![Pass][pass]       |
-| `tools/dev-container/live-imap-panels.sh`                 | 1 of 1   | ![Pass][pass]       |
-| `tools/dev-container/live-imap-search.sh`                 | 11 of 11 | ![Pass][pass]       |
-| `tools/dev-container/live-imap-workloads.sh`              | 1 of 1   | ![Pass][pass]       |
-| `tools/dev-container/live-pop3.sh`                        | 5 of 5   | ![Pass][pass]       |
-| `tools/dev-container/live-jmap.sh`, Stalwart 0.11.8       | 6 of 6   | ![Pass][pass]       |
-| `tools/dev-container/live-nextcloud.sh`, Nextcloud 34.0.6 | 11 of 11 | ![Pass][pass]       |
-| `tools/dev-container/live-clamd.sh`                       | 1 of 1   | ![Pass][pass]       |
-| `tools/dev-container/e2e-scenarios.sh`, desktop scenarios | 9 of 9   | ![Pass][pass]       |
-| `test_LiveImap::authenticationFailureAndRecovery`         | 0 of 1   | ![Not run][not-run] |
+| Live check                                                          | Slots    | Result              |
+| ------------------------------------------------------------------- | -------- | ------------------- |
+| `tools/dev-container/live-imap-compose.sh`                          | 9 of 9   | ![Pass][pass]       |
+| `tools/dev-container/live-imap-accounts.sh`                         | 4 of 4   | ![Pass][pass]       |
+| `tools/dev-container/live-imap-operations.sh`                       | 1 of 1   | ![Pass][pass]       |
+| `tools/dev-container/live-imap-panels.sh`                           | 1 of 1   | ![Pass][pass]       |
+| `tools/dev-container/live-imap-search.sh`                           | 11 of 11 | ![Pass][pass]       |
+| `tools/dev-container/live-imap-workloads.sh`                        | 1 of 1   | ![Pass][pass]       |
+| `tools/dev-container/live-pop3.sh`                                  | 5 of 5   | ![Pass][pass]       |
+| `tools/dev-container/live-jmap.sh`, Stalwart 0.11.8                 | 6 of 6   | ![Pass][pass]       |
+| `tools/dev-container/live-nextcloud.sh`, Nextcloud 34.0.6           | 11 of 11 | ![Pass][pass]       |
+| `tools/dev-container/live-clamd.sh`                                 | 1 of 1   | ![Pass][pass]       |
+| `tools/dev-container/e2e-scenarios.sh`, desktop scenarios           | 10 of 10 |                     |
+| `tools/dev-container/plasma-opus-interop.sh`, Plasma Opus `dc34d2e` | 8 of 8   | ![Pass][pass]       |
+| `test_LiveImap::authenticationFailureAndRecovery`                   | 0 of 1   | ![Not run][not-run] |
 
 `test_LiveImap` has no script; it needs an IMAPS server whose port is given in
 `PLASMA_TEST_IMAPS_PORT`, as in the
@@ -116,7 +117,7 @@ Plan: [00 Cross-product quality](00-cross-product-quality.md). The quality
 gates themselves, the installer, command-line handling and shared helpers.
 
 ```sh
-ctest --test-dir build -R '^test_(WorkflowInventory|AcceptanceMap|LegacyPatterns|ArchitectureBoundaries.*|StartupTrace|StartupBenchmark|Installer|CommandLine.*|algorithms|RingBuffer|QaimDfsIterator|prettySize|Formatting)$'
+ctest --test-dir build -R '^test_(WorkflowInventory|AcceptanceMap|LegacyPatterns|ArchitectureBoundaries.*|StartupTrace|StartupBenchmark|Installer|CommandLine.*|PlasmaOpusInterop|algorithms|RingBuffer|QaimDfsIterator|prettySize|Formatting)$'
 ```
 
 Live: `live-imap-compose.sh` for the first-start-to-reply flow and
