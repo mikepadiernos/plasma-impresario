@@ -27,6 +27,7 @@
 #include <utility>
 
 #include "MessageListWidget.h"
+#include "SectionHeader.h"
 
 namespace {
 
@@ -131,7 +132,7 @@ namespace Gui {
 
 SavedSearchFolders::SavedSearchFolders(QWidget *parent)
     : QWidget(parent)
-    , m_header(new QToolButton(this))
+    , m_header(new SectionHeader(this))
     , m_view(new SavedSearchView(this))
     , m_menu(new QMenu(this))
 {
@@ -142,9 +143,7 @@ SavedSearchFolders::SavedSearchFolders(QWidget *parent)
 
     m_header->setObjectName(QStringLiteral("savedSearchHeader"));
     m_header->setText(i18nc("@title sidebar section of saved searches", "Saved Searches"));
-    m_header->setAutoRaise(true);
-    m_header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_header->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_header->setExpandable(true);
     m_header->setCheckable(true);
     m_header->setChecked(panelState().readEntry("Expanded", true));
     connect(m_header, &QToolButton::toggled, this, [this](bool expanded) {
@@ -458,7 +457,7 @@ void SavedSearchFolders::updateItem(QTreeWidgetItem *item)
 void SavedSearchFolders::updateHeader()
 {
     const bool open = m_header->isChecked();
-    m_header->setIcon(open ? themedIcon(QStringLiteral("go-down")) : themedIcon(QStringLiteral("go-next")));
+    m_header->setExpanded(open);
     m_header->setAccessibleDescription(open ? i18nc("@info:accessibility saved searches", "Saved searches shown")
                                             : i18nc("@info:accessibility saved searches", "Saved searches hidden"));
 }

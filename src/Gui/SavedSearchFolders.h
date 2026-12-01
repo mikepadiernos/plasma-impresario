@@ -17,6 +17,8 @@ class QTreeWidgetItem;
 
 namespace Gui {
 
+class SectionHeader;
+
 /** @short The saved searches of every account, shown as virtual folders below the folder tree
 
 Each row is a saved search, with the number of unread and of all messages which it found when it last ran. Activating
@@ -94,7 +96,7 @@ private:
     /** Takes the order of the rows after they were dragged */
     void takeViewOrder();
 
-    QToolButton *m_header;
+    SectionHeader *m_header;
     QTreeWidget *m_view;
     QList<UiUtils::SavedSearch> m_searches;
     QStringList m_owners;

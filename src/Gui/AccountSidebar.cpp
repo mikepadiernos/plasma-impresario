@@ -17,6 +17,7 @@
 
 #include "Common/AccountRegistry.h"
 #include "Common/AccountStatus.h"
+#include "Gui/SectionHeader.h"
 #include "UiUtils/IconLoader.h"
 
 namespace {
@@ -25,16 +26,10 @@ const char attentionProperty[] = "accountNeedsAttention";
 const char nameProperty[] = "accountName";
 const char statusTipProperty[] = "accountStatusTip";
 
-void configureHeaderButton(QToolButton *button) {
-  button->setAutoRaise(true);
-  button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-  // Keep section-header parity with Plasma Opus: text starts at the left,
-  // indicator icon sits at the far right.
-  button->setLayoutDirection(Qt::RightToLeft);
-  button->setStyleSheet(
-      QStringLiteral("QToolButton { text-align: left; padding: 4px 8px; }"));
-  button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-  button->setFocusPolicy(Qt::StrongFocus);
+/** An account name as a button title, so that an ampersand is shown rather
+ * than taken as a mnemonic */
+QString literalTitle(QString text) {
+  return text.replace(QLatin1Char('&'), QLatin1String("&&"));
 }
 
 QString headerAccount(const QToolButton *header) {
@@ -45,15 +40,14 @@ QString headerAccount(const QToolButton *header) {
 namespace Gui {
 
 AccountSidebar::AccountSidebar(QWidget *folders, QWidget *parent)
-    : QWidget(parent), m_unifiedInbox(new QToolButton(this)),
-      m_unifiedSpam(new QToolButton(this)), m_folders(folders),
+    : QWidget(parent), m_unifiedInbox(new SectionHeader(this)),
+      m_unifiedSpam(new SectionHeader(this)), m_folders(folders),
       m_layout(new QVBoxLayout(this)) {
   setObjectName(QStringLiteral("accountSidebar"));
   m_layout->setContentsMargins(0, 0, 0, 0);
   m_layout->setSpacing(0);
 
   m_unifiedInbox->setObjectName(QStringLiteral("unifiedInboxHeader"));
-  configureHeaderButton(m_unifiedInbox);
   m_unifiedInbox->setCheckable(true);
   m_unifiedInbox->setIcon(
       UiUtils::SymbolicIcon::fromTheme(QStringLiteral("mail-folder-inbox")));
@@ -67,7 +61,6 @@ AccountSidebar::AccountSidebar(QWidget *folders, QWidget *parent)
           &AccountSidebar::unifiedInboxActivated);
 
   m_unifiedSpam->setObjectName(QStringLiteral("unifiedSpamHeader"));
-  configureHeaderButton(m_unifiedSpam);
   m_unifiedSpam->setCheckable(true);
   m_unifiedSpam->setIcon(
       UiUtils::SymbolicIcon::fromTheme(QStringLiteral("mail-folder-junk")));
@@ -190,10 +183,11 @@ void AccountSidebar::refresh(const Common::AccountRegistry &accounts,
     if (header) {
       unused.removeOne(header);
     } else {
-      header = new QToolButton(this);
+      auto *section = new SectionHeader(this);
+      section->setExpandable(true);
+      header = section;
       header->setObjectName(QStringLiteral("accountHeader"));
       header->setProperty(accountIdProperty, id);
-      configureHeaderButton(header);
       header->installEventFilter(this);
       header->setContextMenuPolicy(Qt::CustomContextMenu);
       connect(header, &QToolButton::clicked, this,
@@ -291,7 +285,7 @@ void AccountSidebar::updateHeaderText(QToolButton *header) {
   header->setFont(font);
   if (unread > 0) {
     header->setText(i18nc("@action:button account name and its unread count",
-                          "%1 (%2)", name, unread));
+                          "%1 (%2)", literalTitle(name), unread));
     header->setAccessibleName(
         i18ncp("@info:accessibility account name and its unread count",
                "%2, %1 unread", "%2, %1 unread", unread, name));
@@ -299,7 +293,7 @@ void AccountSidebar::updateHeaderText(QToolButton *header) {
                                       "%1 unread message in Inbox",
                                       "%1 unread messages in Inbox", unread);
   } else {
-    header->setText(name);
+    header->setText(literalTitle(name));
     header->setAccessibleName(name);
   }
   header->setToolTip(tip);
@@ -326,14 +320,12 @@ void AccountSidebar::updateHeaderStates() {
   for (QToolButton *header : std::as_const(m_headers)) {
     const bool open = headerAccount(header) == m_activeAccount && m_expanded;
     const bool attention = header->property(attentionProperty).toBool();
-    QIcon icon;
-    if (attention)
-      icon = UiUtils::SymbolicIcon::fromTheme(QStringLiteral("dialog-warning"));
-    else if (open)
-      icon = UiUtils::SymbolicIcon::fromTheme(QStringLiteral("go-down"));
-    else
-      icon = UiUtils::SymbolicIcon::fromTheme(QStringLiteral("go-next"));
-    header->setIcon(icon);
+    if (auto *section = qobject_cast<SectionHeader *>(header))
+      section->setExpanded(open);
+    // The caret shows whether the folders are open; a warning leads the title
+    header->setIcon(attention ? UiUtils::SymbolicIcon::fromTheme(
+                                    QStringLiteral("dialog-warning"))
+                              : QIcon());
     header->setAccessibleDescription(
         open ? i18nc("@info:accessibility account folders", "Folders shown")
              : i18nc("@info:accessibility account folders", "Folders hidden"));

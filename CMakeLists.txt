@@ -594,6 +594,7 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/RulesDialog.cpp
     ${path_DesktopGui}/SearchBuilderDialog.cpp
     ${path_DesktopGui}/SavedSearchFolders.cpp
+    ${path_DesktopGui}/SectionHeader.cpp
     ${path_DesktopGui}/SearchAcrossController.cpp
     ${path_DesktopGui}/SearchFoldersDialog.cpp
     ${path_DesktopGui}/SavedFilesSearchDialog.cpp
@@ -1412,6 +1413,8 @@ if(BUILD_TESTING)
         target_link_libraries(test_SearchIndexDialog PRIVATE DesktopGui UiUtils Qt6::Test KF6::I18n)
         add_executable(test_TagListWidget tests/Gui/test_TagListWidget.cpp)
         target_link_libraries(test_TagListWidget PRIVATE DesktopGui UiUtils Qt6::Test KF6::I18n)
+        add_executable(test_SectionHeader tests/Gui/test_SectionHeader.cpp)
+        target_link_libraries(test_SectionHeader PRIVATE DesktopGui Qt6::Test)
         add_executable(test_ReaderActionBar tests/Gui/test_ReaderActionBar.cpp)
         target_link_libraries(test_ReaderActionBar PRIVATE DesktopGui UiUtils Qt6::Test KF6::I18n)
         add_executable(test_Appearance tests/Gui/test_Appearance.cpp)
@@ -1523,6 +1526,8 @@ if(BUILD_TESTING)
             set_tests_properties(test_SearchIndexDialog PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
             add_test(NAME test_TagListWidget COMMAND test_TagListWidget)
             set_tests_properties(test_TagListWidget PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+            add_test(NAME test_SectionHeader COMMAND test_SectionHeader)
+            set_tests_properties(test_SectionHeader PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
             add_test(NAME test_ReaderActionBar COMMAND test_ReaderActionBar)
             set_tests_properties(test_ReaderActionBar PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
             add_test(NAME test_Appearance COMMAND test_Appearance)
