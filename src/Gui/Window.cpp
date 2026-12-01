@@ -8657,10 +8657,11 @@ MainWindow::shortcutOverviewEntries() const {
 
     QWidget *owner =
         action ? qobject_cast<QWidget *>(action->parent()) : nullptr;
+    // By class name, since builds without a web engine have no MessageView
     bool inReader = false;
     for (QWidget *widget = owner; widget && !inReader;
          widget = widget->parentWidget())
-      inReader = qobject_cast<MessageView *>(widget);
+      inReader = widget->inherits("Gui::MessageView");
     if (!action)
       entry.area = otherArea; // Created only with a window which is not open
     else if (menuAreas.contains(action))
