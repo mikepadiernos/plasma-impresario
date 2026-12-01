@@ -121,10 +121,14 @@ private slots:
             QVERIFY2(pane->focusPolicy() & Qt::TabFocus || pane == reader, pane->metaObject()->className());
         }
         QVERIFY(window.width() <= qMax(size.width(), window.minimumSizeHint().width()));
-        const int expectedRatio = qEnvironmentVariableIsSet("IMPRESARIO_TEST_DPR")
-            ? qEnvironmentVariableIntValue("IMPRESARIO_TEST_DPR")
-            : 1;
-        QCOMPARE(qRound(window.devicePixelRatio()), expectedRatio);
+        // A fractional ratio, such as 1.25 or 1.5, is kept as it is
+        const qreal expectedRatio = qEnvironmentVariableIsSet("IMPRESARIO_TEST_DPR")
+            ? qEnvironmentVariable("IMPRESARIO_TEST_DPR").toDouble()
+            : 1.0;
+        QVERIFY2(qFuzzyCompare(window.devicePixelRatio(), expectedRatio),
+            qPrintable(QStringLiteral("device pixel ratio %1, expected %2")
+                    .arg(window.devicePixelRatio())
+                    .arg(expectedRatio)));
 
         // Rows are never shorter than their text, in either density
         QStandardItemModel model(1, 1);

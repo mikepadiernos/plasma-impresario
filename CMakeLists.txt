@@ -1647,6 +1647,14 @@ if(BUILD_TESTING)
             set_tests_properties(test_LayoutReadabilityScaled PROPERTIES
                 TIMEOUT 120
                 ENVIRONMENT "IMPRESARIO_TEST_DPR=2;QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/tests/Gui/offscreen-hidpi.json;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu;QTWEBENGINE_DISABLE_SANDBOX=1")
+            add_test(NAME test_LayoutReadabilityScaled125 COMMAND test_LayoutReadability)
+            set_tests_properties(test_LayoutReadabilityScaled125 PROPERTIES
+                TIMEOUT 120
+                ENVIRONMENT "IMPRESARIO_TEST_DPR=1.25;QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/tests/Gui/offscreen-scale125.json;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu;QTWEBENGINE_DISABLE_SANDBOX=1")
+            add_test(NAME test_LayoutReadabilityScaled150 COMMAND test_LayoutReadability)
+            set_tests_properties(test_LayoutReadabilityScaled150 PROPERTIES
+                TIMEOUT 120
+                ENVIRONMENT "IMPRESARIO_TEST_DPR=1.5;QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/tests/Gui/offscreen-scale150.json;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu;QTWEBENGINE_DISABLE_SANDBOX=1")
             add_test(NAME test_MainWindowDensityNamedProfile COMMAND test_MainWindowDensity)
             set_tests_properties(test_MainWindowDensityNamedProfile PROPERTIES
                 TIMEOUT 30
