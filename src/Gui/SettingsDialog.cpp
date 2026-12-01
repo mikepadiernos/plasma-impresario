@@ -77,6 +77,7 @@
 #include "UiUtils/SettingsSchema.h"
 #include "UiUtils/SettingsStore.h"
 #include "SettingsGroups.h"
+#include "SettingsSearchField.h"
 #include <KConfigGroup>
 #include <KLocalizedString>
 #include <KPageWidget>
@@ -154,11 +155,15 @@ SettingsDialog::SettingsDialog(MainWindow *parent, Scope scope, Composer::Sender
         m_pageWidget->setFaceType(KPageView::List);
         layout->addWidget(m_pageWidget);
         addApplicationGroups();
-        // KPageView leaves its group list and search field without names for screen readers
-        if (auto *groups = m_pageWidget->findChild<QAbstractItemView *>())
+        // KPageView leaves its group list without a name for screen readers
+        if (auto *groups = m_pageWidget->findChild<QAbstractItemView *>()) {
+            groups->setObjectName(QStringLiteral("settingsGroupList"));
             groups->setAccessibleName(i18nc("@label accessible name", "Settings groups"));
-        if (auto *search = m_pageWidget->findChild<QLineEdit *>())
-            search->setAccessibleName(i18nc("@label accessible name", "Search settings"));
+        }
+        // Finds a group by the text of its options too, rather than KPageView's own search
+        auto *search = new SettingsSearchField(m_pageWidget, this);
+        if (!search->isInPageView())
+            layout->insertWidget(0, search);
     }
 
     buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, Qt::Horizontal, this);

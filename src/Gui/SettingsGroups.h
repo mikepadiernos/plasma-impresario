@@ -316,6 +316,7 @@ private:
     QLabel *m_notesReason;
     QLineEdit *m_notesFolder;
     QCheckBox *m_workContext;
+    QLabel *m_workContextReason;
 };
 
 /** @short Accounts, a notes folder and a Plasma Activity which belong together

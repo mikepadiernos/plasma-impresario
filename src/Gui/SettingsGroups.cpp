@@ -959,10 +959,10 @@ void SearchGroup::saveSettings()
 IntegrationsGroup::IntegrationsGroup(const SettingsContext &context, QWidget *parent)
     : SettingsGroupPage(Group::Integrations, context, parent)
     , m_nextcloud(new QListWidget)
-    , m_connectNextcloud(new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("list-add")),
-                                         i18nc("@action:button", "Connect…")))
-    , m_disconnectNextcloud(new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("list-remove")),
-                                            i18nc("@action:button", "Disconnect")))
+    , m_connectNextcloud(
+          new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("list-add")), i18nc("@action:button", "Connect…")))
+    , m_disconnectNextcloud(new QPushButton(
+          SymbolicIcon::fromTheme(QStringLiteral("list-remove")), i18nc("@action:button", "Disconnect")))
     , m_nextcloudStatus(new QLabel)
     , m_calendar(new QCheckBox(i18nc("@option:check", "Offer to turn messages into calendar events")))
     , m_calendarReason(new QLabel)
@@ -970,6 +970,7 @@ IntegrationsGroup::IntegrationsGroup(const SettingsContext &context, QWidget *pa
     , m_notesReason(new QLabel)
     , m_notesFolder(new QLineEdit)
     , m_workContext(new QCheckBox(i18nc("@option:check", "Save notes to the folder of the current workspace")))
+    , m_workContextReason(new QLabel)
 {
     m_calendar->setObjectName(QStringLiteral("mailToCalendar"));
     m_calendarReason->setObjectName(QStringLiteral("mailToCalendarReason"));
@@ -978,8 +979,10 @@ IntegrationsGroup::IntegrationsGroup(const SettingsContext &context, QWidget *pa
     m_notesFolder->setObjectName(QStringLiteral("notesFolder"));
     m_notesFolder->setAccessibleName(i18nc("@label:textbox accessible name", "Notes folder"));
     m_workContext->setObjectName(QStringLiteral("workContext"));
+    m_workContextReason->setObjectName(QStringLiteral("workContextReason"));
     makeSmall(m_calendarReason);
     makeSmall(m_notesReason);
+    makeSmall(m_workContextReason);
 
     QFormLayout *calendar = addSection(i18nc("@title:group", "Calendar"));
     calendar->addRow(m_calendar);
@@ -1010,6 +1013,7 @@ IntegrationsGroup::IntegrationsGroup(const SettingsContext &context, QWidget *pa
 
     QFormLayout *workspaces = addSection(i18nc("@title:group", "Work Context"));
     workspaces->addRow(m_workContext);
+    workspaces->addRow(m_workContextReason);
     addNote(workspaces,
             i18nc("@info",
                   "Workspaces and their notes folders are "
@@ -1156,7 +1160,10 @@ void IntegrationsGroup::updateAvailability()
     m_notes->setEnabled(notes);
     m_notesReason->setText(notes ? QString() : SettingsSchema::unavailableReason(Feature::Notes));
     m_notesReason->setVisible(!notes);
+    // Work context saves notes too, so it waits for the same folder
     m_workContext->setEnabled(notes);
+    m_workContextReason->setText(m_notesReason->text());
+    m_workContextReason->setVisible(!notes);
 }
 
 void IntegrationsGroup::saveSettings()
@@ -1241,6 +1248,11 @@ WorkspacesGroup::WorkspacesGroup(const SettingsContext &context, QWidget *parent
     for (const auto &activity : context.activities)
         m_activity->addItem(activity.name, activity.id);
     m_activity->setEnabled(context.activitiesAvailable);
+    if (!context.activitiesAvailable) {
+        const QString reason = SettingsSchema::unavailableReason(SettingsSchema::Feature::Activities);
+        m_activity->setToolTip(reason);
+        m_activity->setAccessibleDescription(reason);
+    }
     form->addRow(i18nc("@label:listbox", "Plasma Activity:"), m_activity);
     m_notesFolder->setPlaceholderText(i18nc("@info:placeholder", "The notes folder of the Integrations page"));
     m_notesFolder->setClearButtonEnabled(true);
@@ -1297,8 +1309,10 @@ WorkspacesGroup::WorkspacesGroup(const SettingsContext &context, QWidget *parent
     activities->addRow(m_follow);
     m_follow->setChecked(application(QStringLiteral("Workspaces/FollowActivity")).toBool());
     m_follow->setEnabled(context.activitiesAvailable);
-    if (!context.activitiesAvailable)
-        addNote(activities, SettingsSchema::unavailableReason(SettingsSchema::Feature::Activities));
+    if (!context.activitiesAvailable) {
+        addNote(activities, SettingsSchema::unavailableReason(SettingsSchema::Feature::Activities))
+            ->setObjectName(QStringLiteral("followActivityReason"));
+    }
     contents()->addStretch();
 
     connect(m_list, &QListWidget::currentRowChanged, this, &WorkspacesGroup::showWorkspace);
