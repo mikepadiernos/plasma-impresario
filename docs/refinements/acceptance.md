@@ -50,7 +50,7 @@ Live checks start disposable servers with synthetic accounts and data; see
 
 ## Latest results
 
-Recorded on 2026-12-01 on `feature/m13-refinements`, built from `229b04e7`
+Recorded on 2026-11-30 on `feature/m13-refinements`, built from `229b04e7`
 with the environment review of
 [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) in
 the development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and

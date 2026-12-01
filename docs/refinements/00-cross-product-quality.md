@@ -115,7 +115,7 @@ inventory's [gaps](../workflow-inventory.md#gaps) are the starting list for
 [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143):
 the [acceptance map](acceptance.md) assigns each of the 267 ctest entries to
 one of the eleven refinement areas, gives each area a `ctest -R` command and
-its live checks, and records the latest results. On 2026-12-01, 263 of the 266
+its live checks, and records the latest results. On 2026-11-30, 263 of the 266
 entries run passed; the 3 failures are the open bugs
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539),
 [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) and
