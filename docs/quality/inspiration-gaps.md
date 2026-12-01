@@ -15,7 +15,7 @@ page asks how well the existing workflows work, this one asks which adopted
 principles they do not yet meet. Recorded on 2026-12-01 on
 `feature/m13-refinements`.
 
-![Issue #142: Review](https://img.shields.io/badge/%23142-Review-2f81f7)
+![Issue #142: Completed](https://img.shields.io/badge/%23142-Completed-1a7f37)
 ![Principles: 43](https://img.shields.io/badge/Principles-43-2f81f7)
 ![Met: 29](https://img.shields.io/badge/Met-29-1a7f37)
 ![Partial: 6](https://img.shields.io/badge/Partial-6-bf8700)

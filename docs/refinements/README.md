@@ -30,14 +30,14 @@ implemented yet
 
 ## Quality areas
 
-M13 progress: ![14 of 92 done](https://img.shields.io/badge/14%2F92-15%25-9a6700)
+M13 progress: ![16 of 92 done](https://img.shields.io/badge/16%2F92-17%25-9a6700)
 — parent issue
 [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15).
 
 File numbers 00–10 map to roadmap subsections M13.01–M13.11. The parent issue
 [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15) and
 M13.08 are in Development, where work started on 2026-11-29, and M13.01 joined
-them on 2026-11-30; the other subsections and their feature issues are
+them on 2026-11-30. Every M13.01 item was completed on 2026-12-01; the other subsections and their feature issues are
 Defined.
 
 | File                                                                                  | Subsection                              | Parent                                                              | Board                       | Focus                                              |

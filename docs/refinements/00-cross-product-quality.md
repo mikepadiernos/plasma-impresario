@@ -16,9 +16,9 @@ Legend: ![Backlog][backlog] on the project board, not started ·
 being worked on · ![Review][review] implemented, awaiting the next item ·
 ![Completed][completed] finished and closed
 
-| Roadmap subsection                                             | Parent issue                                                        | Board                       | Items                         |
-| -------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ----------------------------- |
-| [M13.01: Cross-product quality](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | 13, 11 completed, 1 in review |
+| Roadmap subsection                                             | Parent issue                                                        | Board                       | Items                           |
+| -------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ------------------------------- |
+| [M13.01: Cross-product quality](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | 13, all completed on 2026-12-01 |
 
 ## Goal
 
@@ -66,9 +66,7 @@ Nothing has been checked in a real Plasma session; that is
 
 ## Refinements
 
-Every issue below is open except
-[#16](https://github.com/mikepadiernos/plasma-impresario/issues/16), [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17), [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18), [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19), [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144),
-[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145), [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146), [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147), [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) and [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483). A dash marks a refinement recorded only in this plan, not on the roadmap.
+Every issue below is closed as completed; they move to Merged when M13 merges into `main`. A dash marks a refinement recorded only in this plan, not on the roadmap.
 
 | Refinement                                                                                                                                                                                   | Issue                                                                 | Board                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------- |
@@ -76,8 +74,8 @@ Every issue below is open except
 | Refine cross-feature usability, accessibility, keyboard navigation, and visual consistency                                                                                                   | [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)   | ![Completed][completed] |
 | Tune performance, reliability, and resource usage across realistic workloads                                                                                                                 | [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)   | ![Completed][completed] |
 | Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together                                                                                           | [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)   | ![Completed][completed] |
-| Resolve refinement findings and document remaining limitations and acceptance results                                                                                                        | [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)   | ![Defined][defined]     |
-| Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity                                                                              | [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142) | ![Review][review]       |
+| Resolve refinement findings and document remaining limitations and acceptance results                                                                                                        | [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)   | ![Completed][completed] |
+| Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity                                                                              | [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142) | ![Completed][completed] |
 | Record reproducible acceptance results and regression coverage for each refinement area                                                                                                      | [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143) | ![Completed][completed] |
 | Inventory implemented workflows and map their entry points to automated or reproducible manual checks                                                                                        | [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144) | ![Completed][completed] |
 | Benchmark cold and warm startup, first interactive window, and settings readiness; record the environment and compare improvements against the baseline                                      | [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) | ![Completed][completed] |
@@ -358,7 +356,7 @@ items left to it and records what remains.
   ([workflow friction](../quality/workflow-friction.md#fixed-in-this-review)).
   Wiring the menu items found that the models are set up before the actions
   exist, so the action now refreshes its state once it is created.
-- **Final results.** On `c51a33bc`, the offscreen run passed 267 of the 270
+- **Final results.** On `09c78fc6`, the offscreen run passed 267 of the 270
   entries it ran, and every live check, the 10 desktop scenarios and the
   Plasma Opus exchange passed
   ([latest results](acceptance.md#latest-results)). The three failures are open

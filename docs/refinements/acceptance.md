@@ -50,7 +50,7 @@ Live checks start disposable servers with synthetic accounts and data; see
 
 ## Latest results
 
-Recorded on 2026-12-01 on `feature/m13-refinements`, built from `c51a33bc`
+Recorded on 2026-12-01 on `feature/m13-refinements`, built from `09c78fc6`
 with the [hardening flags](../quality/security-review.md#binary-hardening) in
 the development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and
 KDE Frameworks 6.32.0. These are the final results for M13.01
