@@ -60,8 +60,8 @@ the shell. Nothing has been checked in a real Plasma session; that is
 
 ## Refinements
 
-Every issue below is open and in the board's Backlog. A dash marks a
-refinement recorded only in this plan, not on the roadmap.
+Every issue below is open; the board shows how far each one is. A dash
+marks a refinement recorded only in this plan, not on the roadmap.
 
 | Refinement                                                                                                                                                                     | Issue                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
@@ -73,6 +73,7 @@ refinement recorded only in this plan, not on the roadmap.
 | Add sliding and floating panel placements, and rearrange panels in the customization mode                                                                                      | [#307](https://github.com/mikepadiernos/plasma-impresario/issues/307) |
 | Mark icon menus on the main side toolbar with an accent-colored corner instead of carets, in every placement                                                                   | [#486](https://github.com/mikepadiernos/plasma-impresario/issues/486) |
 | Keep spacing and theme in sync with Plasma Opus, falling back to Plasma without it                                                                                             | [#487](https://github.com/mikepadiernos/plasma-impresario/issues/487) |
+| Draw the folder sidebar's accordion headers like Plasma Opus section titles, with the icon before the title and the caret at the trailing edge                                 | [#562](https://github.com/mikepadiernos/plasma-impresario/issues/562) |
 | Verify keyboard-only navigation, visible focus, and predictable focus restoration after dialogs and actions                                                                    | [#152](https://github.com/mikepadiernos/plasma-impresario/issues/152) |
 | Validate compact, comfortable, and focus modes at narrow window sizes and different display scales                                                                             | [#153](https://github.com/mikepadiernos/plasma-impresario/issues/153) |
 | Keep menu and toolbar actions synchronized with the active account, folder, and selection, including while views refresh                                                       | [#154](https://github.com/mikepadiernos/plasma-impresario/issues/154) |
