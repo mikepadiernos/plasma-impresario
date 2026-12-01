@@ -9,7 +9,7 @@ This page is the source of truth for the M13.01 plan: its goal, acceptance
 criteria and current baseline. The [roadmap](../ROADMAP.md#m13-refinements)
 owns the item list and the
 [project board](https://github.com/users/mikepadiernos/projects/4) owns status;
-statuses are as of 2026-11-30.
+statuses are as of 2026-12-01.
 
 Legend: ![Backlog][backlog] on the project board, not started ·
 ![Defined][defined] planned for this subsection · ![Development][development]
@@ -18,7 +18,7 @@ being worked on · ![Review][review] implemented, awaiting the next item ·
 
 | Roadmap subsection                                             | Parent issue                                                        | Board                       | Items                        |
 | -------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ---------------------------- |
-| [M13.01: Cross-product quality](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | 13, 2 completed, 1 in review |
+| [M13.01: Cross-product quality](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | 13, 7 completed, 1 in review |
 
 ## Goal
 
@@ -68,7 +68,7 @@ Nothing has been checked in a real Plasma session; that is
 
 Every issue below is open except
 [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18), [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144),
-[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145), [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) and [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147). A dash marks a refinement recorded only in this plan, not on the roadmap.
+[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145), [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146), [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) and [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148). A dash marks a refinement recorded only in this plan, not on the roadmap.
 
 | Refinement                                                                                                                                                                                   | Issue                                                                 | Board                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------- |
@@ -83,8 +83,8 @@ Every issue below is open except
 | Benchmark cold and warm startup, first interactive window, and settings readiness; record the environment and compare improvements against the baseline                                      | [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) | ![Completed][completed] |
 | Exercise successful operations, cancellation, partial failure, recovery, and persistence with isolated test data and synthetic credentials                                                   | [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) | ![Completed][completed] |
 | Review accessibility, translations, display scaling, optional dependencies, and representative desktop configurations; record environments not tested                                        | [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) | ![Completed][completed] |
-| Run suitable static analysis and dependency checks and document security findings and residual risks without claiming testing proves security                                                | [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) | ![Review][review]       |
-| Use C++ Core Guidelines and KDE/Qt conventions for findings; evaluate open static analyzers and PVS-Studio only where licensing and host support allow, and report every analyzer limitation | [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483) | ![Backlog][backlog]     |
+| Run suitable static analysis and dependency checks and document security findings and residual risks without claiming testing proves security                                                | [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) | ![Completed][completed] |
+| Use C++ Core Guidelines and KDE/Qt conventions for findings; evaluate open static analyzers and PVS-Studio only where licensing and host support allow, and report every analyzer limitation | [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483) | ![Review][review]       |
 | Establish reproducible formatting, warning, test coverage, and dynamic-analysis commands                                                                                                     | —                                                                     | —                       |
 | Use AddressSanitizer and UndefinedBehaviorSanitizer for supported desktop configurations                                                                                                     | —                                                                     | —                       |
 | Use ThreadSanitizer for targeted concurrency investigations where practical                                                                                                                  | —                                                                     | —                       |

@@ -255,7 +255,7 @@ need a person to judge them. `PLASMA_SECURITY_TIDY=0`,
 analyzer. With four jobs, clang-tidy takes about 6 minutes after the build;
 the build itself takes longest on a cold ccache.
 
-[badge-issue]: https://img.shields.io/badge/%23148-Review-2f81f7
+[badge-issue]: https://img.shields.io/badge/%23148-Completed-2da44e
 [badge-date]: https://img.shields.io/badge/recorded-2026--11--30-1d99f3
 [badge-fuzzing]: https://img.shields.io/badge/fuzzing-not_run-6e7781
 [deferred]: https://img.shields.io/badge/Deferred-9a6700
