@@ -95,7 +95,7 @@ Every issue below is open except
 
 [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144):
 the [workflow inventory](../quality/workflow-inventory.md) lists all 157 entry points,
-from 88 menu-bar rows to 20 D-Bus methods, with the strongest check for each:
+from 89 menu-bar rows to 20 D-Bus methods, with the strongest check for each:
 
 | Depth  | Rows | Meaning                                                   |
 | ------ | ---- | --------------------------------------------------------- |
@@ -262,9 +262,10 @@ correct.
   and `PLASMA_GUIDELINE_FANALYZER=1` adds GCC's analyzer.
 - **Limitations.** PVS-Studio was not run: it has no aarch64 package and needs
   a license key. `-fanalyzer` could not finish 14 of 361 units within 3 GB,
-  including the IMAP model and the main window, and the 92 uninitialized
-  locals are deferred to
-  [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20).
+  including the IMAP model and the main window. The 92 uninitialized locals
+  were initialized in
+  [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20); none was
+  read before it was assigned.
 
 ### Usability and accessibility consistency
 
@@ -312,15 +313,17 @@ to how it is taken back, then ranks what is left.
 - **Fixed.** **Message › Undo Move** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) presses the
   move notice's **Undo** from the keyboard, so a move no longer has to be undone
   with the mouse before the notice hides. The open message's row in the list
-  menu starts with Reply by Guess, Reply to All and Forward.
+  menu starts with Reply by Guess, Reply to All and Forward. Since
+  [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20),
+  **Open message in New Window…** is in the **Message** menu and the list menu.
 - **Open.** Context menus bound to the clicked rows
   ([#168](https://github.com/mikepadiernos/plasma-impresario/issues/168)), undo
   that does not depend on COPYUID
   ([#383](https://github.com/mikepadiernos/plasma-impresario/issues/383)), the
   same quick actions for single and bulk selections
   ([#165](https://github.com/mikepadiernos/plasma-impresario/issues/165)), and
-  smaller gaps: no **Edit** or **Go** menu, **Open in New Window** only on a
-  key, a four-key **Reply to All**, and no printing.
+  smaller gaps: no **Edit** or **Go** menu, a four-key **Reply to All**, and
+  no printing.
 
 ### Inspiration gaps
 
@@ -341,6 +344,39 @@ covered. No gap blocks a frequent task.
 - **Candidates without a roadmap item.** Row actions for archive, move and
   delete, a new-mail mark, back and forward history, a command palette,
   snoozing and reminders, and templates. They are recorded, not promised.
+
+### Remaining limitations and final results
+
+[#20](https://github.com/mikepadiernos/plasma-impresario/issues/20) closes M13.01. It resolved the findings the earlier
+items left to it and records what remains.
+
+- **Resolved.** The 92 locals clang-tidy's `init-variables` reported are
+  initialized; each was read first, and none was a defect
+  ([static analysis](../quality/static-analysis.md#clang-tidy-core-guidelines-checks)).
+  **Open message in New Window…** is in the **Message** menu and the list
+  menu instead of only on <kbd>Ctrl</kbd>+<kbd>Return</kbd>
+  ([workflow friction](../quality/workflow-friction.md#fixed-in-this-review)).
+  Wiring the menu items found that the models are set up before the actions
+  exist, so the action now refreshes its state once it is created.
+- **Final results.** On `c51a33bc`, the offscreen run passed 267 of the 270
+  entries it ran, and every live check, the 10 desktop scenarios and the
+  Plasma Opus exchange passed
+  ([latest results](acceptance.md#latest-results)). The three failures are open
+  bugs [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539), [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) and [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541); `test_Cryptography_PGP` is left out of
+  the run, as recorded in the [acceptance map](acceptance.md).
+- **Not verified.** Nothing was checked in a real Plasma session, with Breeze,
+  KWin, KWallet, real providers or a running Plasma Opus; that is
+  [M14](../ROADMAP.md#m14-real-plasma-session-verification) ([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)).
+- **Open friction and gaps.** Context menus bound to the clicked rows
+  ([#168](https://github.com/mikepadiernos/plasma-impresario/issues/168)), undo without COPYUID ([#383](https://github.com/mikepadiernos/plasma-impresario/issues/383)), the same quick actions for
+  single and bulk selections ([#165](https://github.com/mikepadiernos/plasma-impresario/issues/165)), no **Edit** or **Go** menu
+  ([#149](https://github.com/mikepadiernos/plasma-impresario/issues/149)), and no printing or copying from the list. The ten
+  [inspiration gaps](../quality/inspiration-gaps.md) are ranked; none blocks a
+  frequent task.
+- **Analysis.** `-fanalyzer` could not finish 14 units within 3 GB,
+  PVS-Studio was not run, ThreadSanitizer has not been run ([#507](https://github.com/mikepadiernos/plasma-impresario/issues/507)), and no
+  hosted CI runs these checks
+  ([residual risks](../quality/static-analysis.md#residual-risks)).
 
 ## Related caveats and issues
 

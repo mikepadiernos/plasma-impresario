@@ -33,7 +33,6 @@ security-focused checks, hardening and dependencies.
 ![Convention][convention] follows a KDE or Qt convention that the check does
 not model ·
 ![False positive][false-positive] reviewed, not a defect ·
-![Deferred][deferred] accepted for later work, with the issue ·
 ![Limitation][limitation] a known gap in the analyzer or the review
 
 ## Contents
@@ -52,13 +51,13 @@ not model ·
 
 ## Summary
 
-| Analyzer                                                    | Findings                        | Result                                                                                                                                                                                                                                   |
-| ----------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [clang-tidy](#clang-tidy-core-guidelines-checks)            | 4463, 4245 outside bundled code | ![Fixed][fixed] 2 defects found through the findings and 30 missing `override`s; ![Convention][convention] most of the rest is Qt ownership, int-indexed models and layout metrics; ![Deferred][deferred] 92 uninitialized locals to #20 |
-| [clazy](#clazy)                                             | 217                             | ![Fixed][fixed] a use after free, 6 smaller findings and a crash of clazy itself; ![Convention][convention] 127 detaching range loops are performance only; ![False positive][false-positive] 7                                          |
-| [GCC `-fanalyzer`](#gcc-static-analyzer)                    | 60, then 58                     | ![Fixed][fixed] 2 OAuth races behind 2 findings; ![Convention][convention] IMAP tasks and widgets that hold a `QPointer` by design; ![Limitation][limitation] 14 of 361 units not analyzed                                               |
-| [PVS-Studio](#pvs-studio)                                   | —                               | ![Limitation][limitation] not run: its Linux packages are x86-64 only and it needs a license key                                                                                                                                         |
-| [Narrowing deferred by #148](security-review.md#clang-tidy) | 284                             | ![Fixed][fixed] message numbers above `INT_MAX`; ![Convention][convention] container sizes passed to int-indexed Qt APIs                                                                                                                 |
+| Analyzer                                                    | Findings                        | Result                                                                                                                                                                                                                                         |
+| ----------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [clang-tidy](#clang-tidy-core-guidelines-checks)            | 4463, 4245 outside bundled code | ![Fixed][fixed] 2 defects found through the findings and 30 missing `override`s; ![Convention][convention] most of the rest is Qt ownership, int-indexed models and layout metrics; ![Fixed][fixed] 92 uninitialized locals initialized in #20 |
+| [clazy](#clazy)                                             | 217                             | ![Fixed][fixed] a use after free, 6 smaller findings and a crash of clazy itself; ![Convention][convention] 127 detaching range loops are performance only; ![False positive][false-positive] 7                                                |
+| [GCC `-fanalyzer`](#gcc-static-analyzer)                    | 60, then 58                     | ![Fixed][fixed] 2 OAuth races behind 2 findings; ![Convention][convention] IMAP tasks and widgets that hold a `QPointer` by design; ![Limitation][limitation] 14 of 361 units not analyzed                                                     |
+| [PVS-Studio](#pvs-studio)                                   | —                               | ![Limitation][limitation] not run: its Linux packages are x86-64 only and it needs a license key                                                                                                                                               |
+| [Narrowing deferred by #148](security-review.md#clang-tidy) | 284                             | ![Fixed][fixed] message numbers above `INT_MAX`; ![Convention][convention] container sizes passed to int-indexed Qt APIs                                                                                                                       |
 
 ## Environment and tools
 
@@ -113,35 +112,35 @@ findings of every source tree, and not read one by one.
 
 4245 findings outside bundled code, by check:
 
-| Check                                     | Count | Guideline | Outcome                                                                                                                                                                                                                |
-| ----------------------------------------- | ----- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `owning-memory`                           | 917   | I.11, R.3 | ![Convention][convention] objects owned by a `QObject` parent or deleted with `deleteLater()`                                                                                                                          |
-| `avoid-unchecked-container-access`        | 808   | Bounds    | ![Convention][convention] `operator[]` on Qt containers, which asserts the index in debug builds; ![Limitation][limitation] the assertion compiles out in release builds                                               |
-| `avoid-magic-numbers`                     | 769   | ES.45     | ![Convention][convention] layout metrics in pixels and protocol constants that are named where they are defined                                                                                                        |
-| `special-member-functions`                | 290   | C.21      | ![Convention][convention] `QObject` subclasses, which cannot be copied, and interfaces used only through pointers                                                                                                      |
-| `narrowing-conversions`                   | 284   | ES.46     | ![Fixed][fixed] message numbers above `INT_MAX` ([`92abed7e`](#fixes)); ![Convention][convention] 181 `qsizetype` to `int`, 41 `uint` to `int` and 16 `qreal` to `float` conversions into int-indexed or float Qt APIs |
-| `use-default-member-init`                 | 245   | C.48      | ![Fixed][fixed] members that could be read before they were assigned ([`6ec88701`](#fixes)); ![Convention][convention] the rest is style, applied to touched code                                                      |
-| `non-private-member-variables-in-classes` | 155   | C.9       | ![Convention][convention] data structures with helper functions, and `Ui::` forms                                                                                                                                      |
-| `pro-type-static-cast-downcast`           | 128   | C.146     | ![Convention][convention] tree items and events whose kind is checked before the cast                                                                                                                                  |
-| `pro-bounds-array-to-pointer-decay`       | 117   | Bounds.3  | ![False positive][false-positive] string literals and the file and function names that Qt's logging and assertion macros pass to C functions                                                                           |
-| `init-variables`                          | 92    | ES.20     | ![Deferred][deferred] to [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20); none read before assignment was found in the files sampled                                                               |
-| `prefer-member-initializer`               | 87    | C.49      | ![Convention][convention] style, applied to touched code                                                                                                                                                               |
-| `use-enum-class`                          | 82    | Enum.3    | ![Convention][convention] item roles offset from `Qt::UserRole`, flags combined with `Q_DECLARE_FLAGS` and enums shared with the meta-object system                                                                    |
-| `avoid-c-arrays`                          | 66    | SL.con.1  | ![Convention][convention] constant lookup tables                                                                                                                                                                       |
-| `pro-type-const-cast`                     | 62    | ES.50     | ![Convention][convention] model items reached through the `const` index API of `QAbstractItemModel`                                                                                                                    |
-| `explicit-virtual-functions`              | 30    | C.128     | ![Fixed][fixed] every overriding function says `override` ([`fae5f793`](#fixes))                                                                                                                                       |
-| `pro-bounds-pointer-arithmetic`           | 29    | Bounds.1  | ![Convention][convention] byte-level parsing of `QByteArray` data; the parser's bounds were reviewed and fixed in [#148](security-review.md#bundled-code)                                                              |
-| `avoid-do-while`                          | 26    | ES.75     | ![Convention][convention] style                                                                                                                                                                                        |
-| `macro-usage`                             | 16    | ES.31     | ![Convention][convention] logging and forwarding macros inherited from Trojitá                                                                                                                                         |
-| `pro-bounds-constant-array-index`         | 12    | Bounds.2  | ![Convention][convention] lookup tables indexed by a byte                                                                                                                                                              |
-| `pro-type-reinterpret-cast`               | 12    | Type.1    | ![Verified][verified] the mailbox tree tags its parent pointer with the fetch state, and IMAP tasks compare a `QObject` pointer after `destroyed` without dereferencing it                                             |
-| `avoid-non-const-global-variables`        | 4     | I.2       | ![Convention][convention] the appearance manager's single instance, a stream version that could be `constexpr` and an icon table                                                                                       |
-| `avoid-const-or-ref-data-members`         | 4     | C.12      | ![False positive][false-positive] none of these types is assigned, which the compiler would refuse                                                                                                                     |
-| `pro-type-member-init`                    | 3     | Type.6    | ![False positive][false-positive] two `Ui::` members set by `setupUi()` and an aggregate                                                                                                                               |
-| `pro-type-union-access`                   | 3     | Type.7    | ![Verified][verified] the mailbox tree's tagged pointer                                                                                                                                                                |
-| `misleading-capture-default-by-value`     | 2     | F.54      | ![False positive][false-positive] both lambdas already capture `[=, this]`                                                                                                                                             |
-| `rvalue-reference-param-not-moved`        | 1     | F.18      | ![False positive][false-positive] each part is moved on its own; reading the function found a real defect, [fixed](#fixes) in `b1d667e6`                                                                               |
-| `pro-type-cstyle-cast`                    | 1     | Type.4    | ![False positive][false-positive] the address book image is not `const`, so `bits()` detaches it before the write                                                                                                      |
+| Check                                     | Count | Guideline | Outcome                                                                                                                                                                                                                                 |
+| ----------------------------------------- | ----- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owning-memory`                           | 917   | I.11, R.3 | ![Convention][convention] objects owned by a `QObject` parent or deleted with `deleteLater()`                                                                                                                                           |
+| `avoid-unchecked-container-access`        | 808   | Bounds    | ![Convention][convention] `operator[]` on Qt containers, which asserts the index in debug builds; ![Limitation][limitation] the assertion compiles out in release builds                                                                |
+| `avoid-magic-numbers`                     | 769   | ES.45     | ![Convention][convention] layout metrics in pixels and protocol constants that are named where they are defined                                                                                                                         |
+| `special-member-functions`                | 290   | C.21      | ![Convention][convention] `QObject` subclasses, which cannot be copied, and interfaces used only through pointers                                                                                                                       |
+| `narrowing-conversions`                   | 284   | ES.46     | ![Fixed][fixed] message numbers above `INT_MAX` ([`92abed7e`](#fixes)); ![Convention][convention] 181 `qsizetype` to `int`, 41 `uint` to `int` and 16 `qreal` to `float` conversions into int-indexed or float Qt APIs                  |
+| `use-default-member-init`                 | 245   | C.48      | ![Fixed][fixed] members that could be read before they were assigned ([`6ec88701`](#fixes)); ![Convention][convention] the rest is style, applied to touched code                                                                       |
+| `non-private-member-variables-in-classes` | 155   | C.9       | ![Convention][convention] data structures with helper functions, and `Ui::` forms                                                                                                                                                       |
+| `pro-type-static-cast-downcast`           | 128   | C.146     | ![Convention][convention] tree items and events whose kind is checked before the cast                                                                                                                                                   |
+| `pro-bounds-array-to-pointer-decay`       | 117   | Bounds.3  | ![False positive][false-positive] string literals and the file and function names that Qt's logging and assertion macros pass to C functions                                                                                            |
+| `init-variables`                          | 92    | ES.20     | ![Fixed][fixed] all initialized in [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20) ([`62e1404c`](#fixes)); each was read one by one, and every one is assigned on all paths before it is read, so none was a defect |
+| `prefer-member-initializer`               | 87    | C.49      | ![Convention][convention] style, applied to touched code                                                                                                                                                                                |
+| `use-enum-class`                          | 82    | Enum.3    | ![Convention][convention] item roles offset from `Qt::UserRole`, flags combined with `Q_DECLARE_FLAGS` and enums shared with the meta-object system                                                                                     |
+| `avoid-c-arrays`                          | 66    | SL.con.1  | ![Convention][convention] constant lookup tables                                                                                                                                                                                        |
+| `pro-type-const-cast`                     | 62    | ES.50     | ![Convention][convention] model items reached through the `const` index API of `QAbstractItemModel`                                                                                                                                     |
+| `explicit-virtual-functions`              | 30    | C.128     | ![Fixed][fixed] every overriding function says `override` ([`fae5f793`](#fixes))                                                                                                                                                        |
+| `pro-bounds-pointer-arithmetic`           | 29    | Bounds.1  | ![Convention][convention] byte-level parsing of `QByteArray` data; the parser's bounds were reviewed and fixed in [#148](security-review.md#bundled-code)                                                                               |
+| `avoid-do-while`                          | 26    | ES.75     | ![Convention][convention] style                                                                                                                                                                                                         |
+| `macro-usage`                             | 16    | ES.31     | ![Convention][convention] logging and forwarding macros inherited from Trojitá                                                                                                                                                          |
+| `pro-bounds-constant-array-index`         | 12    | Bounds.2  | ![Convention][convention] lookup tables indexed by a byte                                                                                                                                                                               |
+| `pro-type-reinterpret-cast`               | 12    | Type.1    | ![Verified][verified] the mailbox tree tags its parent pointer with the fetch state, and IMAP tasks compare a `QObject` pointer after `destroyed` without dereferencing it                                                              |
+| `avoid-non-const-global-variables`        | 4     | I.2       | ![Convention][convention] the appearance manager's single instance, a stream version that could be `constexpr` and an icon table                                                                                                        |
+| `avoid-const-or-ref-data-members`         | 4     | C.12      | ![False positive][false-positive] none of these types is assigned, which the compiler would refuse                                                                                                                                      |
+| `pro-type-member-init`                    | 3     | Type.6    | ![False positive][false-positive] two `Ui::` members set by `setupUi()` and an aggregate                                                                                                                                                |
+| `pro-type-union-access`                   | 3     | Type.7    | ![Verified][verified] the mailbox tree's tagged pointer                                                                                                                                                                                 |
+| `misleading-capture-default-by-value`     | 2     | F.54      | ![False positive][false-positive] both lambdas already capture `[=, this]`                                                                                                                                                              |
+| `rvalue-reference-param-not-moved`        | 1     | F.18      | ![False positive][false-positive] each part is moved on its own; reading the function found a real defect, [fixed](#fixes) in `b1d667e6`                                                                                                |
+| `pro-type-cstyle-cast`                    | 1     | Type.4    | ![False positive][false-positive] the address book image is not `const`, so `bits()` detaches it before the write                                                                                                                       |
 
 The narrowing conversions are the ones the security review
 [deferred](security-review.md#clang-tidy) to this issue. It counted 297 under
@@ -208,20 +207,21 @@ this review.
 
 ## Fixes
 
-| Commit                                                                           | Change                                                                                            |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [`b0b3a2b7`](https://github.com/mikepadiernos/plasma-impresario/commit/b0b3a2b7) | The text of an IMAP parse error stays valid after `what()` returns; it read freed memory before   |
-| [`92abed7e`](https://github.com/mikepadiernos/plasma-impresario/commit/92abed7e) | Message numbers above `INT_MAX` are a parse error instead of negative rows                        |
-| [`6ec88701`](https://github.com/mikepadiernos/plasma-impresario/commit/6ec88701) | Members get default initializers, and plugin and settings page interfaces get virtual destructors |
-| [`9843ca03`](https://github.com/mikepadiernos/plasma-impresario/commit/9843ca03) | A detaching temporary, an unused variable and a range over two temporaries are gone               |
-| [`1f0502f4`](https://github.com/mikepadiernos/plasma-impresario/commit/1f0502f4) | `guideline-checks.sh` runs clang-tidy's Core Guidelines checks and clazy                          |
-| [`11b81283`](https://github.com/mikepadiernos/plasma-impresario/commit/11b81283) | The settings store no longer crashes clazy                                                        |
-| [`b1d667e6`](https://github.com/mikepadiernos/plasma-impresario/commit/b1d667e6) | Inserting message parts announces the rows it inserts, not one more                               |
-| [`7069f29e`](https://github.com/mikepadiernos/plasma-impresario/commit/7069f29e) | Signing out twice revokes the grant once instead of crashing                                      |
-| [`4115bffb`](https://github.com/mikepadiernos/plasma-impresario/commit/4115bffb) | A cancelled OAuth sign-in cannot exchange its code for a newer one                                |
-| [`fae5f793`](https://github.com/mikepadiernos/plasma-impresario/commit/fae5f793) | Every overriding function says `override`                                                         |
-| [`cbe99f8e`](https://github.com/mikepadiernos/plasma-impresario/commit/cbe99f8e) | `guideline-checks.sh` runs GCC's `-fanalyzer` on request                                          |
-| [`8f2ab9c3`](https://github.com/mikepadiernos/plasma-impresario/commit/8f2ab9c3) | moc argument types are fully qualified, and a folder colour expression is compiled once           |
+| Commit                                                                           | Change                                                                                                                                                    |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`b0b3a2b7`](https://github.com/mikepadiernos/plasma-impresario/commit/b0b3a2b7) | The text of an IMAP parse error stays valid after `what()` returns; it read freed memory before                                                           |
+| [`92abed7e`](https://github.com/mikepadiernos/plasma-impresario/commit/92abed7e) | Message numbers above `INT_MAX` are a parse error instead of negative rows                                                                                |
+| [`6ec88701`](https://github.com/mikepadiernos/plasma-impresario/commit/6ec88701) | Members get default initializers, and plugin and settings page interfaces get virtual destructors                                                         |
+| [`9843ca03`](https://github.com/mikepadiernos/plasma-impresario/commit/9843ca03) | A detaching temporary, an unused variable and a range over two temporaries are gone                                                                       |
+| [`1f0502f4`](https://github.com/mikepadiernos/plasma-impresario/commit/1f0502f4) | `guideline-checks.sh` runs clang-tidy's Core Guidelines checks and clazy                                                                                  |
+| [`11b81283`](https://github.com/mikepadiernos/plasma-impresario/commit/11b81283) | The settings store no longer crashes clazy                                                                                                                |
+| [`b1d667e6`](https://github.com/mikepadiernos/plasma-impresario/commit/b1d667e6) | Inserting message parts announces the rows it inserts, not one more                                                                                       |
+| [`7069f29e`](https://github.com/mikepadiernos/plasma-impresario/commit/7069f29e) | Signing out twice revokes the grant once instead of crashing                                                                                              |
+| [`4115bffb`](https://github.com/mikepadiernos/plasma-impresario/commit/4115bffb) | A cancelled OAuth sign-in cannot exchange its code for a newer one                                                                                        |
+| [`fae5f793`](https://github.com/mikepadiernos/plasma-impresario/commit/fae5f793) | Every overriding function says `override`                                                                                                                 |
+| [`cbe99f8e`](https://github.com/mikepadiernos/plasma-impresario/commit/cbe99f8e) | `guideline-checks.sh` runs GCC's `-fanalyzer` on request                                                                                                  |
+| [`62e1404c`](https://github.com/mikepadiernos/plasma-impresario/commit/62e1404c) | The 92 locals `init-variables` reported get an initial value, in [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20); no behavior changes |
+| [`8f2ab9c3`](https://github.com/mikepadiernos/plasma-impresario/commit/8f2ab9c3) | moc argument types are fully qualified, and a folder colour expression is compiled once                                                                   |
 
 Each defect fix has a regression test: `test_Imap_LowLevelParser` for
 `what()`, `test_Imap_Parser_parse` for message numbers,
@@ -259,10 +259,10 @@ fail without their fixes.
   IMAP model, the threading and grouping proxies and the main window, the
   code with the most state. Recommendation: rerun them on a host with 8 GB or
   more per job, with `PLASMA_GUIDELINE_FANALYZER_MEMORY` raised.
-- **Uninitialized locals.** The 92 `init-variables` findings are
-  [deferred](https://github.com/mikepadiernos/plasma-impresario/issues/20);
-  GCC's `-Wmaybe-uninitialized` and the [sanitizer runs](sanitizers.md) catch
-  some, not all, uses before assignment.
+- **Uninitialized locals.** The 92 `init-variables` findings were initialized
+  in [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20), and a rerun of the check reports none outside bundled code.
+  The 17 in bundled code are left as they are upstream. New locals are caught
+  only when someone reruns the script.
 - **No continuous run.** No hosted CI runs these checks, so new findings
   appear only when someone runs the script.
 
@@ -290,7 +290,6 @@ set the analyzer's limits per unit. Units it could not finish are in
 [badge-date]: https://img.shields.io/badge/recorded-2026--12--01-1d99f3
 [badge-pvs]: https://img.shields.io/badge/PVS--Studio-not_run-6e7781
 [convention]: https://img.shields.io/badge/Convention-0969da
-[deferred]: https://img.shields.io/badge/Deferred-9a6700
 [false-positive]: https://img.shields.io/badge/False_positive-57606a
 [fixed]: https://img.shields.io/badge/Fixed-1a7f37
 [limitation]: https://img.shields.io/badge/Limitation-bc4c00

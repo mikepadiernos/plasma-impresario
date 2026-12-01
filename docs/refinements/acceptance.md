@@ -50,22 +50,19 @@ Live checks start disposable servers with synthetic accounts and data; see
 
 ## Latest results
 
-Recorded on 2026-12-01 on `feature/m13-refinements`, built from `fbc638c7`
+Recorded on 2026-12-01 on `feature/m13-refinements`, built from `c51a33bc`
 with the [hardening flags](../quality/security-review.md#binary-hardening) in
 the development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and
-KDE Frameworks 6.32.0. The full offscreen run, `ctest -j2 -E Cryptography_PGP`,
-ran 269 of the 270 entries: 266 passed and 3 failed, all three open bugs. The
-new `test_PlasmaOpusInterop` is in M13.01; without `PLASMA_OPUS_INTEROP` it is
-skipped and counts as passed. The panels, POP3, JMAP and Nextcloud live checks,
-the desktop scenarios and the Plasma Opus exchange were run on this build for
-the [combined integration validation](../quality/integration-validation.md);
-the operations and panels checks were run again on `fbc638c7` for the
-[workflow friction review](../quality/workflow-friction.md); the others are
-from `7b1c1f7e` and `a74f9910` on 2026-11-30. On the run before, one
-`test_AccessibilityAudit` run crashed in `dialogControlsHaveNames`; it did not
-recur in 40 runs alone, under load and in this full run. On `489d43fd`, one search run failed
-`explainsSearchesTheServerCannotRun` in its second pass without ESEARCH and
-passed when repeated; it has not failed since.
+KDE Frameworks 6.32.0. These are the final results for M13.01
+([#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)): the full
+offscreen run and every live check below were run again on this build. The
+offscreen run, `ctest -j2 -E Cryptography_PGP`, ran 270 of the 271 entries:
+267 passed and 3 failed, all three open bugs. `test_PlasmaOpusInterop` is in
+M13.01; without `PLASMA_OPUS_INTEROP` it is skipped and counts as passed, and
+the exchange script runs it against Plasma Opus. Two intermittent failures
+seen earlier have not recurred: one `test_AccessibilityAudit` crash in
+`dialogControlsHaveNames` before `fbc638c7`, and one
+`explainsSearchesTheServerCannotRun` failure without ESEARCH on `489d43fd`.
 
 | Area                                                                                       | Offscreen tests      | Live checks                                          | Result                   |
 | ------------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------- | ------------------------ |
@@ -73,7 +70,7 @@ passed when repeated; it has not failed since.
 | [M13.02: Shell and interaction](#m1302-shell-and-interaction)                              | 33 of 34             | Panels 1 of 1                                        | ![Known failures][known] |
 | [M13.03: Accounts, sync and storage](#m1303-accounts-sync-and-storage)                     | 66 of 67             | Accounts 4 of 4, POP3 5 of 5, JMAP 6 of 6            | ![Known failures][known] |
 | [M13.04: Mail organization and triage](#m1304-mail-organization-and-triage)                | 32 of 32             | Operations 1 of 1, compose 9 of 9                    | ![Pass][pass]            |
-| [M13.05: Reading, composition and attachments](#m1305-reading-composition-and-attachments) | 29 of 29             | Compose 9 of 9, panels 1 of 1                        | ![Pass][pass]            |
+| [M13.05: Reading, composition and attachments](#m1305-reading-composition-and-attachments) | 30 of 30             | Compose 9 of 9, panels 1 of 1                        | ![Pass][pass]            |
 | [M13.06: Search, sorting and automation](#m1306-search-sorting-and-automation)             | 28 of 28             | Search 11 of 11, compose 9 of 9                      | ![Pass][pass]            |
 | [M13.07: Security and privacy](#m1307-security-and-privacy)                                | 15 of 15, 1 left out | ClamAV 1 of 1, desktop 10 of 10                      | ![Excluded][excluded]    |
 | [M13.08: Settings and notifications](#m1308-settings-and-notifications)                    | 17 of 17             | Compose 9 of 9, desktop 10 of 10                     | ![Pass][pass]            |
@@ -95,7 +92,7 @@ Live results:
 | `tools/dev-container/live-jmap.sh`, Stalwart 0.11.8                 | 6 of 6   | ![Pass][pass]       |
 | `tools/dev-container/live-nextcloud.sh`, Nextcloud 34.0.6           | 11 of 11 | ![Pass][pass]       |
 | `tools/dev-container/live-clamd.sh`                                 | 1 of 1   | ![Pass][pass]       |
-| `tools/dev-container/e2e-scenarios.sh`, desktop scenarios           | 10 of 10 |                     |
+| `tools/dev-container/e2e-scenarios.sh`, desktop scenarios           | 10 of 10 | ![Pass][pass]       |
 | `tools/dev-container/plasma-opus-interop.sh`, Plasma Opus `dc34d2e` | 8 of 8   | ![Pass][pass]       |
 | `test_LiveImap::authenticationFailureAndRecovery`                   | 0 of 1   | ![Not run][not-run] |
 

@@ -473,6 +473,16 @@ parentheses are the expected behavior.
   [#168](https://github.com/mikepadiernos/plasma-impresario/issues/168)), a
   multi-row selection that includes the open message, and a build without
   WebEngine (never offered).
+- **Opening a message window from the menus:** ![Verified][verified]
+  `test_LiveImapPanels` against Dovecot and ![Offscreen tests][offscreen]
+  `test_MainWindowAccounts::openMessageWindowFromTheMenu`.
+  **Open message in New Window…** is in the **Message** menu and the row's
+  context menu, enabled while the list's current row is a message, and opens
+  that message in one window. ![Not validated][not-validated]: a group header
+  or an empty list as the current row (disabled), the row being expunged while
+  its window is open, several windows of the same message, and the window's
+  placement and focus under KWin
+  ([#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)).
 - **Confirmations:** ![Not validated][not-validated]. Do not ask again ticked
   and then cancelled (must still ask), the Confirmations group edited by hand,
   Expunge with flags not yet loaded (no count), and a folder or account switch
