@@ -10,8 +10,8 @@ Impresario shares with [Plasma Opus](https://github.com/mikepadiernos/plasma-opu
 the token names and values, the theme profile format, validation limits and
 fallbacks. The user-facing import, follow and export workflow belongs to the
 [Plasma Opus integration](plasma-opus.md#themes-and-appearance) guide. Facts
-are as of 2026-11-29, checked against this checkout and Plasma Opus `main`
-(9be1a68).
+are as of 2026-12-01, checked against this checkout and Plasma Opus `main`
+(dc34d2e).
 
 Legend: ![Offscreen tests][offscreen] covered by QtTest in this repository ·
 ![Exists][exists] implemented in both apps, no dedicated test ·
@@ -37,17 +37,18 @@ Both apps implement the contract independently: Plasma Impresario in
 [M09](../ROADMAP.md#m09-themes-and-branding-foundation)
 ([#268](https://github.com/mikepadiernos/plasma-impresario/issues/268),
 merged), Plasma Opus in its M17 and M18. Each app's tests run against its own
-copy; nothing yet checks one app's files in the other.
+copy. `test_PlasmaOpusInterop` also builds Plasma Opus's own profile and
+keymap code and exchanges files with it; see [Verification](#verification).
 
-| Area                           | Status                                    | Current behavior                                                                                                                                                        | Roadmap                                                                               |
-| ------------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Shared tokens                  | ![Offscreen tests][offscreen]             | Both apps define the same shared entries; `optionsMatchPlasmaOpus` checks selected choices, ranges and defaults against a copy of Plasma Opus's values kept in the test | M09                                                                                   |
-| Export for Plasma Opus         | ![Offscreen tests][offscreen]             | Writes `plasma-opus-theme` with Plasma Opus's entry names and without the mail-only tokens; `opusExchange` covers it                                                    | M09 [#268](https://github.com/mikepadiernos/plasma-impresario/issues/268)             |
-| Import from Plasma Opus        | ![Offscreen tests][offscreen]             | Reads `plasma-impresario-theme` and `plasma-opus-theme` files; `profileRoundTrip` and `opusExchange` cover both                                                         | M09 [#268](https://github.com/mikepadiernos/plasma-impresario/issues/268)             |
-| Validation and stylesheets     | ![Offscreen tests][offscreen]             | Same size, count, name and stylesheet limits in both apps; `invalidProfiles` and `styleSheets` cover Plasma Impresario's side                                           | M09                                                                                   |
-| Cross-repository round trip    | ![Needs verification][needs-verification] | Not checked: no test exports from one app and imports into the other, and aliases and fallbacks are compared by reading code                                            | [#531](https://github.com/mikepadiernos/plasma-impresario/issues/531), Defined        |
-| Spacing and theme kept in step | ![Planned][planned]                       | The shared spacing, accent, corner and divider tokens exist; keeping them in step or following Plasma Opus automatically is not implemented                             | M13.02 [#487](https://github.com/mikepadiernos/plasma-impresario/issues/487), Backlog |
-| Real Plasma session            | ![Needs verification][needs-verification] | Blur, translucency and high-contrast suspension have offscreen tests only                                                                                               | [M14](../ROADMAP.md#m14-real-plasma-session-verification)                             |
+| Area                           | Status                                    | Current behavior                                                                                                                                                                                  | Roadmap                                                                                                                                    |
+| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Shared tokens                  | ![Offscreen tests][offscreen]             | Both apps define the same shared entries; `optionsMatchPlasmaOpus` checks selected choices, ranges and defaults against a copy of Plasma Opus's values kept in the test                           | M09                                                                                                                                        |
+| Export for Plasma Opus         | ![Offscreen tests][offscreen]             | Writes `plasma-opus-theme` with Plasma Opus's entry names and without the mail-only tokens; `opusExchange` covers it                                                                              | M09 [#268](https://github.com/mikepadiernos/plasma-impresario/issues/268)                                                                  |
+| Import from Plasma Opus        | ![Offscreen tests][offscreen]             | Reads `plasma-impresario-theme` and `plasma-opus-theme` files; `profileRoundTrip` and `opusExchange` cover both                                                                                   | M09 [#268](https://github.com/mikepadiernos/plasma-impresario/issues/268)                                                                  |
+| Validation and stylesheets     | ![Offscreen tests][offscreen]             | Same size, count, name and stylesheet limits in both apps; `invalidProfiles` and `styleSheets` cover Plasma Impresario's side                                                                     | M09                                                                                                                                        |
+| Cross-repository round trip    | ![Offscreen tests][offscreen]             | `test_PlasmaOpusInterop` exports here, reads and rewrites with Plasma Opus's own `ThemeProfiles` and `KeymapFile`, and imports the result; aliases, fallbacks and validation are compared in code | [#531](https://github.com/mikepadiernos/plasma-impresario/issues/531), [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19) |
+| Spacing and theme kept in step | ![Planned][planned]                       | The shared spacing, accent, corner and divider tokens exist; keeping them in step or following Plasma Opus automatically is not implemented                                                       | M13.02 [#487](https://github.com/mikepadiernos/plasma-impresario/issues/487), Backlog                                                      |
+| Real Plasma session            | ![Needs verification][needs-verification] | Blur, translucency and high-contrast suspension have offscreen tests only                                                                                                                         | [M14](../ROADMAP.md#m14-real-plasma-session-verification)                                                                                  |
 
 ## Sources
 
@@ -297,21 +298,60 @@ recorded by Plasma Opus:
 
 ## Verification
 
-| Check                                                   | Status                                    | Evidence                                                                   |
-| ------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
-| Same token names and choices for shared tokens          | ![Offscreen tests][offscreen]             | `optionsMatchPlasmaOpus`; names compared with Plasma Opus's `Themes` group |
-| Plasma-aligned defaults                                 | ![Exists][exists]                         | Default values in `Theme.cpp` and `opusfilemanager.kcfg`                   |
-| Validation and sanitization on import                   | ![Offscreen tests][offscreen]             | `invalidProfiles` here, `themeprofilestest.cpp` in Plasma Opus             |
-| Unknown tokens skipped                                  | ![Offscreen tests][offscreen]             | `opusExchange` here; the same warning path in Plasma Opus                  |
-| Stylesheet checks                                       | ![Offscreen tests][offscreen]             | `styleSheets` here; the same limits in Plasma Opus `stylesheets.h`         |
-| Alias mapping and mail-only omission                    | ![Offscreen tests][offscreen]             | `opusExchange`                                                             |
-| Export here, import into Plasma Opus, and back          | ![Needs verification][needs-verification] | [#531](https://github.com/mikepadiernos/plasma-impresario/issues/531)      |
-| Workspace and Activity changes keep appearance explicit | ![Needs verification][needs-verification] | [M14](../ROADMAP.md#m14-real-plasma-session-verification)                  |
+| Check                                                   | Status                                    | Evidence                                                                      |
+| ------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------- |
+| Same token names and choices for shared tokens          | ![Offscreen tests][offscreen]             | `optionsMatchPlasmaOpus`; names compared with Plasma Opus's `Themes` group    |
+| Plasma-aligned defaults                                 | ![Exists][exists]                         | Default values in `Theme.cpp` and `opusfilemanager.kcfg`                      |
+| Validation and sanitization on import                   | ![Offscreen tests][offscreen]             | `invalidProfiles` here, `themeprofilestest.cpp` in Plasma Opus                |
+| Unknown tokens skipped                                  | ![Offscreen tests][offscreen]             | `opusExchange` here; the same warning path in Plasma Opus                     |
+| Stylesheet checks                                       | ![Offscreen tests][offscreen]             | `styleSheets` here; the same limits in Plasma Opus `stylesheets.h`            |
+| Alias mapping and mail-only omission                    | ![Offscreen tests][offscreen]             | `opusExchange`                                                                |
+| Export here, import into Plasma Opus, and back          | ![Offscreen tests][offscreen]             | `test_PlasmaOpusInterop` through `tools/dev-container/plasma-opus-interop.sh` |
+| Shared defaults agree, but for one exception            | ![Offscreen tests][offscreen]             | `sharedDefaultsMatch`; see [deliberate exceptions](#deliberate-exceptions)    |
+| Invalid, unknown and missing options handled alike      | ![Offscreen tests][offscreen]             | `validationAgrees`, ten cases read by both apps                               |
+| Workspace and Activity changes keep appearance explicit | ![Needs verification][needs-verification] | [M14](../ROADMAP.md#m14-real-plasma-session-verification)                     |
 
-Enhancement [#531](https://github.com/mikepadiernos/plasma-impresario/issues/531)
-(Defined) covers the cross-repository checks: a profile round trip between the
-two apps, the alias mapping, fallback for tokens one app lacks, and recording
-any deliberate exceptions on this page.
+### Cross-repository checks
+
+`tools/interop/plasma-opus` builds Plasma Opus's real `ThemeProfiles` and
+`KeymapFile` code into a small command-line tool, `plasma-opus-interop`, from a
+`git archive` copy of a Plasma Opus checkout; the checkout, its configuration
+and any running instance are only read. `tests/Misc/test_PlasmaOpusInterop.cpp`
+then exchanges files with it:
+
+| Case                              | What it checks                                                                                                   |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `themeWrittenForOpusIsReadByOpus` | Every option exported for Plasma Opus is known there and read unchanged, aliases included, with no warnings      |
+| `themeRoundTripThroughOpus`       | A profile re-exported by Plasma Opus comes back with every shared value; mail-only options fall back to defaults |
+| `opusDefaultsAreRead`             | Plasma Opus's defaults import unchanged; options only Plasma Opus has are skipped with one warning each          |
+| `sharedDefaultsMatch`             | Both apps default the shared options alike, with the one exception below                                         |
+| `validationAgrees`                | Ten files, from empty to oversized, are accepted or rejected by both apps with the same number of warnings       |
+| `keymapRoundTripThroughOpus`      | Vim mode, hints, hint delay and sequence timeout survive a trip through Plasma Opus's keymap reader and writer   |
+| `opusKeymapIsRead`                | Plasma Opus's own actions are ignored and named here; a timeout that waits for Escape is adjusted to the maximum |
+| `ownKeymapFormatIsRefusedByOpus`  | Plasma Opus refuses Plasma Impresario's own keymap format rather than guessing                                   |
+
+Run it from the host with a configured build directory:
+
+```sh
+tools/dev-container/plasma-opus-interop.sh build-container ../plasma-opus origin/main
+```
+
+Recorded on 2026-12-01 against Plasma Opus `dc34d2e` (`origin/main`): 19 of 19
+cases pass. The test is skipped when `PLASMA_OPUS_INTEROP` is not set, so the
+regular suite does not need a Plasma Opus checkout.
+
+### Deliberate exceptions
+
+| Option                               | Plasma Impresario | Plasma Opus | Reason                                                                                 |
+| ------------------------------------ | ----------------- | ----------- | -------------------------------------------------------------------------------------- |
+| `StripeRows` and `StripeDetailsRows` | On                | Off         | Striped rows help scan a dense message list; a file manager's Details view stays plain |
+
+The exception affects only the defaults. An exported value is carried across
+unchanged in both directions.
+
+Still for [M14](../ROADMAP.md#m14-real-plasma-session-verification): exchanging
+profiles with a running Plasma Opus in a Plasma session, and **Follow Plasma
+Opus** reacting to its changes there.
 
 [exists]: https://img.shields.io/badge/Exists-1a7f37
 [needs-verification]: https://img.shields.io/badge/Needs_verification-0969da

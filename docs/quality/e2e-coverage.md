@@ -13,14 +13,14 @@ row names the live test slots, the script that runs them and the offscreen
 tests that cover the same code without a server. The
 [desktop scenarios](#desktop-scenarios)
 ([#380](https://github.com/mikepadiernos/plasma-impresario/issues/380)) drive
-the installed application from outside. Recorded on 2026-11-28.
+the installed application from outside. Recorded on 2026-12-01.
 The [workflow inventory](workflow-inventory.md) goes one level down, to each
 menu item, shortcut, command-line option and D-Bus method that starts a
 workflow, and the [acceptance map](../refinements/acceptance.md) groups every test
 by refinement area with its latest result.
 
 ![Issues #133, #134 and #380: Merged](https://img.shields.io/badge/%23133_%23134_%23380-Merged-8250df)
-![Desktop scenarios: 9 of 9 pass](https://img.shields.io/badge/Desktop_scenarios-9%2F9_pass-1a7f37)
+![Desktop scenarios: 10 of 10 pass](https://img.shields.io/badge/Desktop_scenarios-10%2F10_pass-1a7f37)
 ![Plasma session: M14](https://img.shields.io/badge/Plasma_session-M14-6e7781)
 
 Legend: ![Live][live] driven against a disposable server ·
@@ -166,19 +166,20 @@ accessible tree.
 
 ### Scenarios
 
-Recorded on 2026-11-28: 9 of 9 pass.
+Recorded on 2026-12-01: 10 of 10 pass.
 
-| Scenario        | What it does                                                                                                                                | Status        |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `setup`         | Starts with an empty profile; fills an identity and the IMAP and SMTP pages from the keyboard, accepts the new certificate, and opens INBOX | ![Pass][pass] |
-| `reading`       | Opens a message with two attachments; checks the attachments panel and the reader's attachment button                                       | ![Pass][pass] |
-| `hostile`       | Opens HTML mail with a remote image and a misleading link; checks that remote content is blocked and **Load Remote Content** is offered     | ![Pass][pass] |
-| `search`        | Narrows INBOX with the quick search and clears it again                                                                                     | ![Pass][pass] |
-| `delete-undo`   | Moves a message to Trash from the reader and restores it with **Undo**                                                                      | ![Pass][pass] |
-| `compose`       | Writes a message from <kbd>Ctrl</kbd>+<kbd>N</kbd> and sends it; checks the sendmail stand-in and the copy in Sent                          | ![Pass][pass] |
-| `tray`          | Checks that the tray icon registers, its tooltip shows the unread count, and activating it hides and shows the window                       | ![Pass][pass] |
-| `notifications` | Delivers mail while the window is hidden and checks the desktop notification                                                                | ![Pass][pass] |
-| `restart`       | Quits with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, starts again and checks that the last folder reopens                                               | ![Pass][pass] |
+| Scenario        | What it does                                                                                                                                                                                                    | Status        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `setup`         | Starts with an empty profile; fills an identity and the IMAP and SMTP pages from the keyboard, accepts the new certificate, and opens INBOX                                                                     | ![Pass][pass] |
+| `reading`       | Opens a message with two attachments; checks the attachments panel and the reader's attachment button                                                                                                           | ![Pass][pass] |
+| `hostile`       | Opens HTML mail with a remote image and a misleading link; checks that remote content is blocked and **Load Remote Content** is offered                                                                         | ![Pass][pass] |
+| `search`        | Narrows INBOX with the quick search and clears it again                                                                                                                                                         | ![Pass][pass] |
+| `delete-undo`   | Moves a message to Trash from the reader and restores it with **Undo**                                                                                                                                          | ![Pass][pass] |
+| `compose`       | Writes a message from <kbd>Ctrl</kbd>+<kbd>N</kbd> and sends it; checks the sendmail stand-in and the copy in Sent                                                                                              | ![Pass][pass] |
+| `tray`          | Checks that the tray icon registers, its tooltip shows the unread count, and activating it hides and shows the window                                                                                           | ![Pass][pass] |
+| `notifications` | Delivers mail while the window is hidden and checks the desktop notification                                                                                                                                    | ![Pass][pass] |
+| `integrations`  | Hands a file over with `--attach` and a `mailto:`, opens a message with `--message-id` after **Search Servers**, and reviews a `--nextcloud-share` link from an unknown server before inserting it into a draft | ![Pass][pass] |
+| `restart`       | Quits with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, starts again and checks that the last folder reopens                                                                                                                   | ![Pass][pass] |
 
 ### Running the scenarios
 

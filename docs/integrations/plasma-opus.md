@@ -10,7 +10,7 @@ with the [Plasma Opus](https://github.com/mikepadiernos/plasma-opus) file
 manager: files, search, workspaces, themes, keyboard profiles and the planned
 calendar, contacts and notes handoffs. The appearance tokens and theme profile
 format belong to the [shared design system](plasma-opus-design-system.md).
-Statuses are as of 2026-11-29.
+Statuses are as of 2026-12-01.
 
 Legend: ![Needs verification][needs-verification] implemented, not yet tried
 with Plasma Opus in a Plasma session · ![Planned][planned] not implemented
@@ -224,9 +224,9 @@ the user-facing workflow.
   back to Plasma without it.
 - **Verify:** Test import, export, following changes, invalid and missing
   profiles, and use without Plasma Opus installed, with isolated
-  configuration. A round trip between the two repositories is not yet
-  verified; see the
-  [shared design system](plasma-opus-design-system.md#verification).
+  configuration. A round trip through Plasma Opus's own profile code passes
+  offscreen; trying it with a running Plasma Opus remains for M14. See the
+  [shared design system](plasma-opus-design-system.md#cross-repository-checks).
 
 ## Vim mode and shortcuts
 
@@ -264,7 +264,10 @@ Implemented in [M08](../ROADMAP.md#m08-settings-and-workspace-configuration)
   [Vim mode and shared shortcuts](../CAVEATS.md#vim-mode-and-shared-shortcuts).
 - **Verify:** Test import, export, following changes, conflicts with existing
   single-key shortcuts, invalid and missing profiles, text-input pass-through,
-  and use without Plasma Opus installed, with isolated configuration.
+  and use without Plasma Opus installed, with isolated configuration. Keyboard
+  settings survive a trip through Plasma Opus's own keymap code offscreen; see
+  the
+  [shared design system](plasma-opus-design-system.md#cross-repository-checks).
 
 ## Equivalent settings
 

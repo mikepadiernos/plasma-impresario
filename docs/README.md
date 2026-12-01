@@ -76,21 +76,22 @@ flowchart TD
 
 ## Quality and release
 
-| Document                                                   | Source of truth for                                                                                      |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [Stabilization gate](quality/stabilization-gate.md)        | The M10 gate's criteria, script and latest result                                                        |
-| [Performance and resource use](quality/performance.md)     | Workload measurements, budgets and how to repeat them                                                    |
-| [Sanitizer runs](quality/sanitizers.md)                    | Sanitizer builds, findings and suppressions                                                              |
-| [Security review](quality/security-review.md)              | Static analysis, binary hardening, dependency and secret checks, and the residual risks                  |
-| [Static analysis](quality/static-analysis.md)              | Core Guidelines, clazy and GCC analyzer findings classified against KDE and Qt conventions               |
-| [Accessibility audit](quality/accessibility.md)            | The M11 accessible-name, keyboard, scaling and localization checks                                       |
-| [Environments and configurations](quality/environments.md) | Accessibility, translations, scaling, optional builds and distributions checked, and what was not tested |
-| [End-to-end coverage](quality/e2e-coverage.md)             | The M11 map of user workflows to the live and offscreen tests                                            |
-| [Mail operation outcomes](quality/operations-coverage.md)  | The M13 tests of each mail operation's failures and recovery                                             |
-| [Workflow inventory](quality/workflow-inventory.md)        | The M13 list of every entry point and the check that covers it                                           |
-| [Acceptance map](refinements/acceptance.md)                | The M13 tests, live checks and latest result of each refinement area                                     |
-| [Release gate](quality/release-gate.md)                    | The M11 release checks, how to run them and the latest result                                            |
-| [Release readiness](RELEASE.md)                            | Release criteria, the release decision, known issues and caveat triage                                   |
+| Document                                                    | Source of truth for                                                                                      |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [Stabilization gate](quality/stabilization-gate.md)         | The M10 gate's criteria, script and latest result                                                        |
+| [Performance and resource use](quality/performance.md)      | Workload measurements, budgets and how to repeat them                                                    |
+| [Sanitizer runs](quality/sanitizers.md)                     | Sanitizer builds, findings and suppressions                                                              |
+| [Security review](quality/security-review.md)               | Static analysis, binary hardening, dependency and secret checks, and the residual risks                  |
+| [Static analysis](quality/static-analysis.md)               | Core Guidelines, clazy and GCC analyzer findings classified against KDE and Qt conventions               |
+| [Accessibility audit](quality/accessibility.md)             | The M11 accessible-name, keyboard, scaling and localization checks                                       |
+| [Environments and configurations](quality/environments.md)  | Accessibility, translations, scaling, optional builds and distributions checked, and what was not tested |
+| [End-to-end coverage](quality/e2e-coverage.md)              | The M11 map of user workflows to the live and offscreen tests                                            |
+| [Integration validation](quality/integration-validation.md) | The M13 check of providers, Nextcloud, desktop handoffs and Plasma Opus together                         |
+| [Mail operation outcomes](quality/operations-coverage.md)   | The M13 tests of each mail operation's failures and recovery                                             |
+| [Workflow inventory](quality/workflow-inventory.md)         | The M13 list of every entry point and the check that covers it                                           |
+| [Acceptance map](refinements/acceptance.md)                 | The M13 tests, live checks and latest result of each refinement area                                     |
+| [Release gate](quality/release-gate.md)                     | The M11 release checks, how to run them and the latest result                                            |
+| [Release readiness](RELEASE.md)                             | Release criteria, the release decision, known issues and caveat triage                                   |
 
 ## Reviews and refactoring
 
