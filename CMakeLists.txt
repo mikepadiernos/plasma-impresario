@@ -210,6 +210,43 @@ if(IMPRESARIO_SANITIZERS)
     message(STATUS "Building with sanitizers: ${impresario_sanitizers}")
 endif()
 
+# Compiler and linker hardening for GCC and Clang builds: a position-independent
+# executable, full RELRO, a non-executable stack, stack protection and, in
+# optimized builds without sanitizers, _FORTIFY_SOURCE. Flags a packager already
+# passes are kept. See docs/security-review.md#binary-hardening.
+option(IMPRESARIO_HARDENING "Build with compiler and linker hardening (GCC or Clang)" ON)
+if(IMPRESARIO_HARDENING AND NOT MSVC)
+    include(CheckPIESupported)
+    include(CheckCXXCompilerFlag)
+    check_pie_supported(OUTPUT_VARIABLE impresario_pie_output LANGUAGES C CXX)
+    if(NOT CMAKE_CXX_LINK_PIE_SUPPORTED)
+        message(STATUS "Hardening: the linker cannot build position-independent executables")
+    endif()
+    set(impresario_hardening_flags -fstack-protector-strong -fstack-clash-protection)
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i.86)$")
+        list(APPEND impresario_hardening_flags -fcf-protection)
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+        list(APPEND impresario_hardening_flags -mbranch-protection=standard)
+    endif()
+    foreach(flag IN LISTS impresario_hardening_flags)
+        string(MAKE_C_IDENTIFIER "IMPRESARIO_HAS${flag}" flag_var)
+        check_cxx_compiler_flag(${flag} ${flag_var})
+        if(${flag_var})
+            add_compile_options(${flag})
+        endif()
+    endforeach()
+    string(TOUPPER "${CMAKE_BUILD_TYPE}" impresario_build_type)
+    set(impresario_cxx_flags "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${impresario_build_type}}")
+    # _FORTIFY_SOURCE needs optimization, conflicts with AddressSanitizer and
+    # warns when redefined
+    if(NOT IMPRESARIO_SANITIZERS AND NOT impresario_cxx_flags MATCHES "_FORTIFY_SOURCE|-O0")
+        add_compile_options(-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3)
+    endif()
+    if(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD")
+        add_link_options(LINKER:-z,relro LINKER:-z,now LINKER:-z,noexecstack)
+    endif()
+endif()
+
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The following is required so that the moc_*.cpp and ui_*.h are found
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
