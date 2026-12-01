@@ -175,8 +175,8 @@ Tests are built by default (`BUILD_TESTING=ON`). The installer uses its own
 > Fedora container under `tools/dev-container/`; see
 > [building outside Plasma](CONTRIBUTING.md#building-outside-plasma). It can
 > also run a disposable mail server, capture screenshots and offer a VNC view.
-> The [stabilization gate](docs/stabilization-gate.md) and
-> [release gate](docs/release-gate.md) run there. Desktop integration still
+> The [stabilization gate](docs/quality/stabilization-gate.md) and
+> [release gate](docs/quality/release-gate.md) run there. Desktop integration still
 > needs a real Plasma session.
 
 ## Project status

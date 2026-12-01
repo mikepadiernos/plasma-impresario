@@ -1,8 +1,8 @@
 # Sanitizer runs
 
-**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
-**[Release readiness](RELEASE.md)** · **[Pending tasks](TODO.md)** ·
-**[Caveats](CAVEATS.md)** · **[Stabilization gate](stabilization-gate.md)** ·
+**[Documentation hub](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
+**[Release readiness](../RELEASE.md)** · **[Pending tasks](../TODO.md)** ·
+**[Caveats](../CAVEATS.md)** · **[Stabilization gate](stabilization-gate.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
 This page explains how to build and test Plasma Impresario with
@@ -10,7 +10,7 @@ AddressSanitizer (ASan), LeakSanitizer (LSan) and UndefinedBehaviorSanitizer
 (UBSan). It records what the first full run on 2026-11-27 found, and which
 reports are suppressed and why. This work is
 [#481](https://github.com/mikepadiernos/plasma-impresario/issues/481) in
-[M10](ROADMAP.md#m10-reliability-sync-and-notification-quality).
+[M10](../ROADMAP.md#m10-reliability-sync-and-notification-quality).
 
 ![Issue #481: Merged](https://img.shields.io/badge/%23481-Merged-8250df)
 ![Run: 2026-11-27](https://img.shields.io/badge/Run-2026--11--27-0969da)
@@ -19,7 +19,7 @@ reports are suppressed and why. This work is
 Legend: ![Pass][pass] passes with no sanitizer report · ![Fixed][fixed] found
 and fixed · ![Suppressed][suppressed] third-party report, suppressed with a
 reason · ![Excluded][excluded] left out, with the reason ·
-![Limitation][limitation] known limitation, see [caveats](CAVEATS.md)
+![Limitation][limitation] known limitation, see [caveats](../CAVEATS.md)
 
 > [!IMPORTANT]
 >
@@ -53,7 +53,7 @@ cd build-asan && QT_QPA_PLATFORM=offscreen ctest --output-on-failure
 ```
 
 `tools/dev-container/sanitizers.sh` does the same in the
-[headless container](../CONTRIBUTING.md), with `ccache` and
+[headless container](../../CONTRIBUTING.md), with `ccache` and
 `ctest --timeout 900`. It then runs the seven opt-in live scripts against
 disposable Dovecot servers, which serve both IMAP and POP3:
 
@@ -167,7 +167,7 @@ built with `-fno-sanitize=all`, because `gpg` has no sanitizer runtime.
 - ![Limitation][limitation] Qt and the other libraries are distribution builds
   without instrumentation, so memory errors inside them can go unreported.
 
-Caveat: [Sanitizers and data races](CAVEATS.md#sanitizers-and-data-races)
+Caveat: [Sanitizers and data races](../CAVEATS.md#sanitizers-and-data-races)
 ([#507](https://github.com/mikepadiernos/plasma-impresario/issues/507)).
 
 ### ThreadSanitizer
@@ -178,7 +178,7 @@ otherwise Qt's own atomics and locks are reported as races. The container's Qt
 is a distribution build, and the image has no `libtsan`. The CMake option
 accepts `thread`, and `tests/tsan.supp` is in place for a run with a
 TSan-built Qt. See the
-[sanitizers caveat](CAVEATS.md#sanitizers-and-data-races).
+[sanitizers caveat](../CAVEATS.md#sanitizers-and-data-races).
 
 [excluded]: https://img.shields.io/badge/Excluded-6e7781
 [fixed]: https://img.shields.io/badge/Fixed-1a7f37
