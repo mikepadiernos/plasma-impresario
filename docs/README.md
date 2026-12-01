@@ -78,6 +78,7 @@ flowchart TD
 | [Stabilization gate](stabilization-gate.md)        | The M10 gate's criteria, script and latest result                                                        |
 | [Performance and resource use](performance.md)     | Workload measurements, budgets and how to repeat them                                                    |
 | [Sanitizer runs](sanitizers.md)                    | Sanitizer builds, findings and suppressions                                                              |
+| [Security review](security-review.md)              | Static analysis, binary hardening, dependency and secret checks, and the residual risks                  |
 | [Accessibility audit](accessibility.md)            | The M11 accessible-name, keyboard, scaling and localization checks                                       |
 | [Environments and configurations](environments.md) | Accessibility, translations, scaling, optional builds and distributions checked, and what was not tested |
 | [End-to-end coverage](e2e-coverage.md)             | The M11 map of user workflows to the live and offscreen tests                                            |

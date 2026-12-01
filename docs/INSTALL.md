@@ -571,6 +571,14 @@ and what is not yet protected. The installer downloads nothing itself: with
 `--install-deps`, packages come from the distribution's configured
 repositories.
 
+Builds made by the installer or by hand are hardened by default: the
+`IMPRESARIO_HARDENING` CMake option adds position-independent executables,
+stack protection, full RELRO and `_FORTIFY_SOURCE` for GCC and Clang.
+`-DIMPRESARIO_HARDENING=OFF` turns them off, for example when a distribution
+package supplies its own flags. The
+[security review](security-review.md#binary-hardening) lists the flags and how
+they were checked.
+
 ## Development checks
 
 For a development build with tests, use the

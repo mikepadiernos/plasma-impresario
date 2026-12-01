@@ -50,21 +50,23 @@ Live checks start disposable servers with synthetic accounts and data; see
 
 ## Latest results
 
-Recorded on 2026-11-30 on `feature/m13-refinements`, built from `229b04e7`
-with the environment review of
-[#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) in
-the development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and
-KDE Frameworks 6.32.0. The full offscreen run,
-`ctest -j4 -E Cryptography_PGP`, ran 266 of the 267 entries: 263 passed and 3
-failed, all three open bugs. The new `test_LayoutReadabilityScaled125` and
-`test_LayoutReadabilityScaled150` are in M13.02. The panels, compose and
-search live checks were run again on this build; the others are from
-`a74f9910` on 2026-11-30.
+Recorded on 2026-11-30 on `feature/m13-refinements`, built from `7b1c1f7e`
+with the security fixes of
+[#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) and the
+new [hardening flags](../security-review.md#binary-hardening) in the
+development container: Fedora 44 on aarch64 under colima, Qt 6.11.2 and KDE
+Frameworks 6.32.0. The full offscreen run, `ctest -j4 -E Cryptography_PGP`,
+ran 266 of the 267 entries: 263 passed and 3 failed, all three open bugs. The
+new `test_SectionHeader` is in M13.02. The accounts, operations, panels,
+compose, search and POP3 live checks were run again on this build; the others
+are from `a74f9910` on 2026-11-30. On `489d43fd`, one search run failed
+`explainsSearchesTheServerCannotRun` in its second pass without ESEARCH and
+passed when repeated; it has not failed since.
 
 | Area                                                                                       | Offscreen tests      | Live checks                               | Result                   |
 | ------------------------------------------------------------------------------------------ | -------------------- | ----------------------------------------- | ------------------------ |
 | [M13.01: Cross-product quality](#m1301-cross-product-quality)                              | 20 of 20             | Compose 9 of 9, workloads 1 of 1          | ![Pass][pass]            |
-| [M13.02: Shell and interaction](#m1302-shell-and-interaction)                              | 32 of 33             | Panels 1 of 1                             | ![Known failures][known] |
+| [M13.02: Shell and interaction](#m1302-shell-and-interaction)                              | 33 of 34             | Panels 1 of 1                             | ![Known failures][known] |
 | [M13.03: Accounts, sync and storage](#m1303-accounts-sync-and-storage)                     | 66 of 67             | Accounts 4 of 4, POP3 5 of 5, JMAP 6 of 6 | ![Known failures][known] |
 | [M13.04: Mail organization and triage](#m1304-mail-organization-and-triage)                | 31 of 31             | Operations 1 of 1, compose 9 of 9         | ![Pass][pass]            |
 | [M13.05: Reading, composition and attachments](#m1305-reading-composition-and-attachments) | 29 of 29             | Compose 9 of 9, panels 1 of 1             | ![Pass][pass]            |

@@ -213,6 +213,34 @@ checked, how, and which were not. All checks ran in containers, offscreen.
 Screen readers, high contrast, X11 and full builds outside Fedora are
 [not tested](../environments.md#environments-not-tested); real sessions are M14.
 
+### Security review
+
+[#148](https://github.com/mikepadiernos/plasma-impresario/issues/148): the
+[security review](../security-review.md) records the static analysis, binary
+hardening, dependency and secret checks, and the risks that remain. The checks
+find some classes of defects; they do not show that the app is secure.
+
+- **Binary hardening.** Builds outside a distribution package had no
+  position-independent executables, stack protector, full RELRO or
+  `_FORTIFY_SOURCE`. The `IMPRESARIO_HARDENING` CMake option, on by default,
+  adds them, and all six ELF files of a default build pass
+  `tools/dev-container/security-checks.sh`.
+- **Bundled IMAP code.** The codecs read past their input, and a literal size
+  that did not fit the parsed line could move the parser backward; both are
+  fixed, with regression tests that fail without the fix.
+- **Analyzers.** The Debug clang-tidy pass found 2 defects behind 5 findings,
+  and cppcheck 5 members without safe defaults; all are fixed. The 297
+  narrowing conversions clang-tidy reports are deferred to
+  [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483), and
+  all 94 flawfinder findings are false positives.
+- **Dependencies and secrets.** Every version is at or above its minimum and no
+  Fedora advisory is pending for a direct dependency; Mimetic's latest release
+  is several years old. The only key in the repository is a synthetic test key.
+
+Message data in panel tooltips and status banners is now plain text, but 136
+other tooltip sites were not audited, and nothing was fuzzed; see the
+[residual risks](../security-review.md#residual-risks).
+
 ## Related caveats and issues
 
 | Caveat                                                                     | Issue                                                                 | Board               |

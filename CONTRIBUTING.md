@@ -120,8 +120,11 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 ./build/plasma-impresario
 ```
 
-`BUILD_TESTING` and `WITH_WEBENGINE` default to `ON`. For an installed build and
-its options, see the [installation guide](docs/INSTALL.md).
+`BUILD_TESTING`, `WITH_WEBENGINE` and `IMPRESARIO_HARDENING` default to `ON`.
+For an installed build and its options, see the
+[installation guide](docs/INSTALL.md). To repeat the binary hardening and
+security analyzer checks, run `tools/dev-container/security-checks.sh`; the
+[security review](docs/security-review.md#how-to-repeat) explains its reports.
 
 When you add a ctest entry, add it to one refinement area's `ctest -R` command
 in the [acceptance map](docs/refinements/acceptance.md); `test_AcceptanceMap`

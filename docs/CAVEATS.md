@@ -3774,6 +3774,14 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - Record tested configurations and residual risks without claiming that tests
   prove the client is secure.
 
+Current behavior: builds are hardened by default, and
+`tools/dev-container/security-checks.sh` checks binary hardening and runs
+clang-tidy, cppcheck and flawfinder. The [security review](security-review.md)
+of 2026-11-30 records their findings, the dependency and secret checks, and
+the residual risks. The checks are not part of the
+[release gate](release-gate.md) yet, the dependency review is manual and
+nothing has been fuzzed.
+
 ### Safe operating guidance
 
 > [!TIP]
