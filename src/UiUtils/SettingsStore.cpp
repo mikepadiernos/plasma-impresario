@@ -39,7 +39,9 @@ QHash<QString, QColor> storedFolderColors(const KConfigGroup &group)
     for (const QString &entry : entries) {
         const QJsonObject object = QJsonDocument::fromJson(entry.toUtf8()).object();
         const QString folder = object.value(QStringLiteral("folder")).toString();
-        const QColor color = QColor::fromString(object.value(QStringLiteral("color")).toString());
+        // Kept out of fromString's argument: clazy 1.17's qcolor-from-literal aborts on a UTF-16 literal there
+        const QString colorName = object.value(QStringLiteral("color")).toString();
+        const QColor color = QColor::fromString(colorName);
         if (!folder.isEmpty() && color.isValid())
             colors.insert(folder, QColor(color.rgb()));
     }
