@@ -3,7 +3,6 @@
 */
 #include "Common/MetaTypes.h"
 #include "Common/SettingsNames.h"
-#include "Gui/EnvelopeView.h"
 #include "Gui/InlineNotificationBar.h"
 #include "Gui/MailBoxTreeView.h"
 #include "Gui/MessageListWidget.h"
@@ -35,6 +34,7 @@
 #include "UiUtils/SearchScope.h"
 #include "configure.cmake.h"
 #ifdef IMPRESARIO_HAVE_WEBENGINE
+#include "Gui/EnvelopeView.h"
 #include "Gui/MessageView.h"
 #include "Gui/WebEngineMessageProfile.h"
 #endif
@@ -1422,6 +1422,9 @@ private slots:
      */
     void showsMailingLists()
     {
+#ifndef IMPRESARIO_HAVE_WEBENGINE
+        QSKIP("The mailing list header is part of the message reader, which needs Qt WebEngine");
+#else
         bool ok = false;
         const int port = qEnvironmentVariableIntValue("PLASMA_TEST_IMAPS_PORT", &ok);
         QVERIFY(ok && port > 0 && port <= 65535);
@@ -1554,6 +1557,7 @@ private slots:
 
         searches.deleteGroup();
         QVERIFY(config->sync());
+#endif
     }
 
     void clearsSearchAndFiltersInOneStep()

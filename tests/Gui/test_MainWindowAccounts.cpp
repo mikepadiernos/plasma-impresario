@@ -1108,8 +1108,7 @@ private slots:
         Gui::MainWindow window(&settings);
         auto *action = window.findChild<QAction *>(QStringLiteral("action_find_saved_files"));
         auto *search = window.findChild<QLineEdit *>(QStringLiteral("quickSearch"));
-        auto *panel = window.findChild<Gui::AttachmentPanel *>();
-        QVERIFY(action && search && panel);
+        QVERIFY(action && search);
         bool inMenu = false;
         for (QMenu *menu : window.findChildren<QMenu *>())
             inMenu = inMenu || menu->actions().contains(action);
@@ -1124,10 +1123,15 @@ private slots:
         QCOMPARE(dialog->searchText(), QStringLiteral("budget"));
         QCOMPARE(dialog->folder(), saved);
 
-        // The Attachments panel looks for an attachment's name, in the same dialog
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+        // The Attachments panel looks for an attachment's name, in the same dialog. The embedded panels need the
+        // message reader.
+        auto *panel = window.findChild<Gui::AttachmentPanel *>();
+        QVERIFY(panel);
         emit panel->findSavedCopiesRequested(QStringLiteral("photo.png"));
         QCOMPARE(window.findChildren<Gui::SavedFilesSearchDialog *>().size(), 1);
         QCOMPARE(dialog->searchText(), QStringLiteral("photo.png"));
+#endif
 
         dialog->reject();
         QTRY_VERIFY(!dialog);
@@ -1898,7 +1902,10 @@ private slots:
             else
                 panels << panel;
         }
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+        // The embedded panels need the message reader
         QVERIFY(!panels.isEmpty());
+#endif
 
         dense->trigger();
         QVERIFY(dense->isChecked());
@@ -2113,7 +2120,10 @@ private slots:
         for (const QModelIndex &index : std::as_const(translated))
             QVERIFY(index.isValid() && index.model() == &messages);
 
-        // Up and Down step over the headers of expanded groups; Left and Right collapse and expand a group
+        // Up and Down step over the headers of expanded groups; Left and Right collapse and expand a group,
+        // mirrored in a right-to-left layout
+        const Qt::Key collapseKey = tree->isRightToLeft() ? Qt::Key_Right : Qt::Key_Left;
+        const Qt::Key expandKey = tree->isRightToLeft() ? Qt::Key_Left : Qt::Key_Right;
         const QModelIndex lastUnread = groups.index(groups.rowCount(unread) - 1, 0, unread);
         tree->setCurrentIndex(lastUnread);
         QTest::keyPress(tree, Qt::Key_Down);
@@ -2121,9 +2131,9 @@ private slots:
         QTest::keyPress(tree, Qt::Key_Up);
         QCOMPARE(tree->currentIndex().siblingAtColumn(0), lastUnread);
         tree->setCurrentIndex(read);
-        QTest::keyPress(tree, Qt::Key_Left);
+        QTest::keyPress(tree, collapseKey);
         QVERIFY(!tree->isExpanded(read));
-        QTest::keyPress(tree, Qt::Key_Right);
+        QTest::keyPress(tree, expandKey);
         QVERIFY(tree->isExpanded(read));
         tree->setModel(nullptr);
     }
@@ -3012,9 +3022,10 @@ private slots:
 
         // Signing in again reports its failure on the account, without a dialog: the fake browser cannot open, or
         // without an encrypted credential store, the sign-in fails before it would
-        QTRY_VERIFY(window.pluginManager()->password() != nullptr);
-        const bool encrypted =
-            window.pluginManager()->password()->features() & Plugins::PasswordPlugin::FeatureEncryptedStorage;
+        // Builds without QtKeychain have no default credential store at all
+        QTRY_VERIFY(!window.pluginManager()->availablePasswordPlugins().isEmpty());
+        const Plugins::PasswordPlugin *store = window.pluginManager()->password();
+        const bool encrypted = store && (store->features() & Plugins::PasswordPlugin::FeatureEncryptedStorage);
         const QString failure =
             OAuth::errorMessage(encrypted ? OAuth::Error::BrowserUnavailable : OAuth::Error::StorageUnavailable);
         signIn->click();

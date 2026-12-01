@@ -351,6 +351,12 @@ private slots:
 
         QStringList stale;
         for (const QString &key : std::as_const(keys)) {
+#ifndef IMPRESARIO_HAVE_WEBENGINE
+            // The embedded panels sit beside the message reader, which a build
+            // without Qt WebEngine leaves out
+            if (key.startsWith(QLatin1String("View > Embedded Panels >")))
+                continue;
+#endif
             if (std::none_of(m_menuLeaves.keyBegin(), m_menuLeaves.keyEnd(),
                     [&](const QString &path) { return menuKeyMatches(key, path); }))
                 stale << key;

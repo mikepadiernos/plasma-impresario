@@ -2,15 +2,18 @@
    SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "Common/SettingsNames.h"
-#include "Gui/AddressRowWidget.h"
 #include "Gui/ColoredItemDelegate.h"
-#include "Gui/OneEnvelopeAddress.h"
 #include "Gui/StateColors.h"
 #include "Gui/Util.h"
 #include "Imap/Parser/MailAddress.h"
 #include "Plugins/PluginManager.h"
 #include "UiUtils/Color.h"
 #include "UiUtils/IconLoader.h"
+#include "configure.cmake.h"
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+#include "Gui/AddressRowWidget.h"
+#include "Gui/OneEnvelopeAddress.h"
+#endif
 
 #include <QAccessible>
 #include <QApplication>
@@ -156,6 +159,8 @@ private slots:
             QCOMPARE(text, highlightedText);
     }
 
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+    // The address expander and links belong to the message reader
     void expanderIsAKeyboardButton()
     {
         Gui::Expander expander(nullptr, 3);
@@ -212,6 +217,7 @@ private slots:
         QCOMPARE(label.accessibleName(), address.prettyName(Imap::Message::MailAddress::FORMAT_READABLE));
         QVERIFY(label.accessibleName().contains(QLatin1String("jane@example.org")));
     }
+#endif
 };
 
 int main(int argc, char **argv)
