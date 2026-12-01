@@ -200,7 +200,8 @@ void AttachmentPanel::refresh()
                                              i18nc("@item attachment file name and size", "%1 (%2)", displayName(part), size),
                                              m_list);
             item->setData(PartRole, QVariant::fromValue(part));
-            item->setToolTip(rawMime == type ? type : i18nc("@info:tooltip MIME description and type", "%1 (%2)", type, rawMime));
+            item->setToolTip(UiUtils::Formatting::plainToolTip(
+                rawMime == type ? type : i18nc("@info:tooltip MIME description and type", "%1 (%2)", type, rawMime)));
             item->setData(Qt::AccessibleDescriptionRole, i18nc("@info attachment type and size", "%1, %2", type, size));
             if (previous.isValid() && part == previous)
                 m_list->setCurrentItem(item);

@@ -164,7 +164,7 @@ AttachmentView::AttachmentView(QWidget *parent, Imap::Network::MsgPartNetAccessM
     QLabel *lbl = new QLabel(tr("%2, %3").arg(mimeDescription,
                                       UiUtils::Formatting::prettySize(partIndex.data(Imap::Mailbox::RolePartOctets).toULongLong())));
     if (rawMime != mimeDescription) {
-        lbl->setToolTip(rawMime);
+        lbl->setToolTip(UiUtils::Formatting::plainToolTip(rawMime));
     }
     QFont f(lbl->font());
     f.setItalic(true);
