@@ -166,6 +166,19 @@ void ImapLowLevelParserTest::testGetString()
     QCOMPARE(getAnything(line, pos).toByteArray(), QByteArray("666"));
     QCOMPARE(pos, line.size());
 
+    // A literal size that does not fit an int must not move the position back
+    // or wrap the bounds check
+    for ( const QByteArray &huge : { QByteArray("{2147483648}\r\nabc"), QByteArray("{4294967295}\r\nabc"),
+                                     QByteArray("~{2147483648}\r\nabc"), QByteArray("~{4294967295}\r\nabc") } ) {
+        try {
+            line = huge; pos = 0;
+            res = getString( line, pos );
+            QFAIL( "getString() should refuse a literal larger than the data" );
+        } catch ( Imap::NoData& ) {
+            QCOMPARE( pos, line.indexOf('\n') + 1 );
+        }
+    }
+
     QByteArray myData;
     myData.append('\x00');
     myData.append("\x01\x02\x03 abcde");
