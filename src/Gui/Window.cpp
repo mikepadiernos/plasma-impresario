@@ -861,6 +861,10 @@ void MainWindow::defineActions() {
   shortcutHandler->defineAction(
       QStringLiteral("action_copy_to_folder"), QStringLiteral("edit-copy"),
       i18nc("@action", "&Copy to Folder…"), QStringLiteral("Shift+V"));
+  shortcutHandler->defineAction(QStringLiteral("action_undo_move"),
+                                QStringLiteral("edit-undo"),
+                                i18nc("@action", "&Undo Move"),
+                                QKeySequence::Undo);
   shortcutHandler->defineAction(QStringLiteral("action_mark_as_unread"),
                                 QStringLiteral("mail-mark-unread"),
                                 i18nc("@action", "Mark as &Unread"),
@@ -1527,6 +1531,22 @@ void MainWindow::createActions() {
   msgListWidget->tree->addAction(m_copyToFolder);
   connect(m_copyToFolder, &QAction::triggered, this,
           &MainWindow::slotCopyToFolder);
+
+  // Undo stays a button on the notice after a move; this reaches the same
+  // button from the keyboard and is only enabled while the notice offers it.
+  // Text fields keep Ctrl+Z for their own editing. Each connection lives only
+  // as long as the object its lambda uses.
+  m_undoMove = ShortcutHandler::instance()->createAction(
+      QStringLiteral("action_undo_move"), this);
+  m_undoMove->setEnabled(false);
+  connect(m_undoMove, &QAction::triggered, m_notificationBar,
+          [bar = m_notificationBar]() {
+            bar->triggerAction(QStringLiteral("undoMove"));
+          });
+  connect(m_notificationBar, &InlineNotificationBar::changed, m_undoMove,
+          [action = m_undoMove, bar = m_notificationBar]() {
+            action->setEnabled(bar->offersAction(QStringLiteral("undoMove")));
+          });
 
   m_moveToMenu = new QMenu(i18nc("@title:menu", "Move &To"), this);
   m_moveToMenu->setObjectName(QStringLiteral("moveToMenu"));
@@ -2533,6 +2553,7 @@ void MainWindow::createMenus() {
   ADD_ACTION(messageMenu, m_forwardAsAttachment);
   ADD_ACTION(messageMenu, m_resend);
   messageMenu->addSeparator();
+  ADD_ACTION(messageMenu, m_undoMove);
   ADD_ACTION(messageMenu, markAsDeleted);
   ADD_ACTION(messageMenu, m_deletePermanently);
   ADD_ACTION(messageMenu, m_deleteMovesToTrash);
@@ -3948,6 +3969,8 @@ QMenu *MainWindow::folderColorMenu(const QModelIndex &mailbox) {
 
 void MainWindow::showContextMenuMsgListTree(const QPoint &position) {
   QList<QAction *> actionList;
+  QAction replySeparator;
+  replySeparator.setSeparator(true);
   QModelIndex index = msgListWidget->tree->indexAt(position);
   // The header of a group gets the actions on the whole list
   if (index.data(Imap::Mailbox::RoleIsGroupHeader).toBool())
@@ -3959,6 +3982,16 @@ void MainWindow::showContextMenuMsgListTree(const QPoint &position) {
       if (!m_newTabCandidate.accountId.isEmpty())
         actionList.append(m_actionOpenInNewTab);
     }
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+    // Replies, forwarding, the calendar and notes act on the message in the
+    // reader, so they are offered for that one only
+    const bool isOpenMessage =
+        Imap::deproxifiedIndex(index) ==
+        Imap::deproxifiedIndex(m_messageWidget->messageView->currentMessage());
+    if (isOpenMessage)
+      actionList << m_replyGuess << m_replyAll << m_forwardAsAttachment
+                 << &replySeparator;
+#endif
     actionList.append(markAsRead);
     actionList.append(m_markAsUnread);
     actionList.append(markAsDeleted);
@@ -3972,11 +4005,7 @@ void MainWindow::showContextMenuMsgListTree(const QPoint &position) {
     actionList.append(m_actionMarkMailboxAsRead);
     actionList.append(saveWholeMessage);
 #ifdef IMPRESARIO_HAVE_WEBENGINE
-    // They act on the message in the reader, so they are offered for that one
-    // only
-    if (Imap::deproxifiedIndex(index) ==
-        Imap::deproxifiedIndex(
-            m_messageWidget->messageView->currentMessage())) {
+    if (isOpenMessage) {
       for (QAction *action :
            {m_actionMessageToCalendar, m_actionMessageToNote}) {
         if (action->isVisible())

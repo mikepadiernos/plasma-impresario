@@ -1553,6 +1553,8 @@ private:
   QAction *moveToArchive = nullptr;
   QAction *m_markAsUnread = nullptr;
   QAction *m_moveToFolder = nullptr;
+  /** Presses the notice's Undo button from the keyboard while it is offered */
+  QAction *m_undoMove = nullptr;
   QAction *m_copyToFolder = nullptr;
   QMenu *m_moveToMenu = nullptr;
   QMenu *m_copyToMenu = nullptr;
