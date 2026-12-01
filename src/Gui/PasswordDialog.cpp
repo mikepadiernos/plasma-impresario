@@ -53,7 +53,7 @@ PasswordDialog *PasswordDialog::getPassword(QWidget *parent, const QString &wind
     d->ui.passwordLineEdit->setEchoMode(QLineEdit::Password);
 
     // fight the word wrapping beast, also see below
-    int l,r,t,b; // we're gonna need the horizontal margins
+    int l = 0, r = 0, t = 0, b = 0; // we're gonna need the horizontal margins
     d->ui.verticalLayout->getContentsMargins(&l,&t,&r,&b);
     QList<QLabel*> fixedLabels; // and the labels we adjusted
 

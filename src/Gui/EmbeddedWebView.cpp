@@ -355,7 +355,7 @@ void EmbeddedWebView::addCustomStylesheet(const QString &css)
         // submit patches (or talk to the HTML producers, hehehe).
         const int v = bg.value();
         if (v < 96 && fg.value() > 128 + v/2) {
-            int h,s,vv,a;
+            int h = 0, s = 0, vv = 0, a = 0;
             fg.getHsv(&h, &s, &vv, &a) ;
             fg.setHsv(h, s, 128+v/2, a);
         }

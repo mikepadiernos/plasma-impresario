@@ -384,7 +384,7 @@ void ImapAccess::doConnect()
                 cache->setRenewalThreshold(0);
             } else {
                 const int defaultCacheLifetime = 30;
-                bool ok;
+                bool ok = false;
                 int num = m_settings->value(Common::SettingsNames::cacheOfflineNumberDaysKey, defaultCacheLifetime).toInt(&ok);
                 if (!ok)
                     num = defaultCacheLifetime;

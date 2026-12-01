@@ -1051,7 +1051,7 @@ void ThemeGroup::addMarkers()
         int row = -1;
         for (QWidget *widget = it.value(); widget && !form; widget = widget->parentWidget()) {
             for (QFormLayout *candidate : forms) {
-                QFormLayout::ItemRole role;
+                QFormLayout::ItemRole role{};
                 candidate->getWidgetPosition(widget, &row, &role);
                 if (row >= 0) {
                     form = candidate;

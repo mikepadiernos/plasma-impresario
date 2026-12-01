@@ -10478,7 +10478,7 @@ void MainWindow::slotSortingConfirmed(int column, Qt::SortOrder order) {
     return;
 
   using namespace Imap::Mailbox;
-  QAction *action;
+  QAction *action = nullptr;
 
   switch (column) {
   case MsgListModel::SEEN:
@@ -13811,7 +13811,7 @@ void MainWindow::applySizesAndState() {
   if (key.isEmpty())
     return;
 
-  bool versionOk;
+  bool versionOk = false;
   const int version =
       m_settings->value(Common::SettingsNames::settingsVersion, 0)
           .toInt(&versionOk);
@@ -13973,7 +13973,7 @@ void MainWindow::convertSizesAndStateSetting(const LayoutMode layout) {
   qWarning() << "Starting conversion of layout settings for:"
              << layoutToString(layout);
 
-  int size;
+  int size = 0;
   QDataStream stream(&buf, QIODevice::ReadOnly);
   stream >> size;
   QByteArray item;
@@ -14007,7 +14007,7 @@ void MainWindow::convertSizesAndStateSetting(const LayoutMode layout) {
 
   if (size-- && !stream.atEnd()) {
     stream >> item;
-    bool ok;
+    bool ok = false;
     int columns = item.toInt(&ok);
     if (ok) {
       m_settings->beginWriteArray(Common::SettingsNames::messageListHeader);
@@ -14026,7 +14026,7 @@ void MainWindow::convertSizesAndStateSetting(const LayoutMode layout) {
 
   if (size-- && !stream.atEnd()) {
     stream >> item;
-    bool ok;
+    bool ok = false;
     bool visibility = item.toInt(&ok);
     if (ok) {
       m_settings->setValue(Common::SettingsNames::menubarVisible, visibility);

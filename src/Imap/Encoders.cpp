@@ -77,7 +77,7 @@ namespace {
         QByteArray encoding(charset.toLower());
 
         if (!encoding.isEmpty()) {
-            int index;
+            int index = 0;
 
             if (translateAscii && encoding.contains("ascii")) {
                 // We'll assume the text is plain ASCII, to be extracted to Latin-1
@@ -473,7 +473,7 @@ QByteArray quotedPrintableEncode(const QByteArray &raw)
 QByteArray quotedString( const QByteArray& unquoted, QuotedStringStyle style )
 {
     QByteArray quoted;
-    char lhq, rhq;
+    char lhq = 0, rhq = 0;
     
     /* Compose a double-quoted string according to RFC2822 3.2.5 "quoted-string" */
     switch (style) {

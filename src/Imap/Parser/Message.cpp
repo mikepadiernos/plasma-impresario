@@ -492,7 +492,7 @@ QSharedPointer<AbstractMessage> AbstractMessage::fromList(const QVariantList &it
         bodyFldParam, bodyFldId, bodyFldDesc, bodyFldEnc, bodyFldOctets, \
         QByteArray(), bodyFldDsp_t(), QList<QByteArray>(), QByteArray(), QVariant()))
 
-        enum { MESSAGE, TEXT, BASIC} kind;
+        enum { MESSAGE, TEXT, BASIC} kind{};
 
         if (mediaType == "message" && mediaSubType == "rfc822") {
             // extract envelope, body, body-fld-lines

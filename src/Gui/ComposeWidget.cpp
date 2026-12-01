@@ -1276,7 +1276,7 @@ static QWidget* formPredecessor(QFormLayout *form, QWidget *w)
 void ComposeWidget::calculateMaxVisibleRecipients()
 {
     const int oldMaxVisibleRecipients = m_maxVisibleRecipients;
-    int spacing, bottom;
+    int spacing = 0, bottom = 0;
     ui->envelopeLayout->getContentsMargins(&spacing, &spacing, &spacing, &bottom);
     // we abuse the fact that there's always an addressee and that they all look the same
     QRect itemRects[2];
@@ -2101,7 +2101,7 @@ void ComposeWidget::loadDraft(const QString &path)
     QDataStream stream(&file);
     stream.setVersion(QDataStream::Qt_4_6);
     QString string;
-    int version;
+    int version = 0;
     stream >> version;
     stream >> m_explicitDraft;
     stream >> string; // sender
@@ -2121,17 +2121,17 @@ void ComposeWidget::loadDraft(const QString &path)
     }
     m_identity->setDraftSender(string);
 
-    qint32 recipientCount;
+    qint32 recipientCount = 0;
     if (version >= 4) {
         stream >> recipientCount;
     } else {
-        int r;
+        int r = 0;
         stream >> r;
         recipientCount = r;
     }
 
     for (auto i = 0; i < recipientCount; ++i) {
-        int kind;
+        int kind = 0;
         stream >> kind >> string;
         if (!string.isEmpty())
             addRecipient(i, static_cast<Composer::RecipientKind>(kind), string);
@@ -2168,7 +2168,7 @@ void ComposeWidget::loadDraft(const QString &path)
         }
     }
     if (version >= 3) {
-        bool replyChecked;
+        bool replyChecked = false;
         stream >> replyChecked;
         // Got to use trigger() so that the default action of the QToolButton is updated
         if (replyChecked) {

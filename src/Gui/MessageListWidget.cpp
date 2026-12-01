@@ -1754,7 +1754,7 @@ void MessageListWidget::showSearchError(const UiUtils::SearchQuery::Error &probl
 
 void MessageListWidget::slotAutoEnableDisableSearch()
 {
-    bool isEnabled;
+    bool isEnabled = false;
     if (!m_searchAvailable) {
         isEnabled = false;
     } else if (!m_quickSearchText->text().isEmpty() || UiUtils::SearchScope::isLimited(m_dateRange)) {

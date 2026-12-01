@@ -758,7 +758,7 @@ void Parser::reallyReadLine()
             int offset = currentLine.lastIndexOf('{');
             if (offset < oldLiteralPosition)
                 throw ParseError("Got unmatched '}'", currentLine, currentLine.size() - 3);
-            bool ok;
+            bool ok = false;
             int number = currentLine.mid(offset + 1, currentLine.size() - offset - 4).toInt(&ok);
             if (!ok)
                 throw ParseError("Can't parse numeric literal size", currentLine, offset);
@@ -1063,7 +1063,7 @@ QSharedPointer<Responses::AbstractResponse> Parser::parseUntagged(const QByteArr
 {
     int pos = 2;
     LowLevelParser::eatSpaces(line, pos);
-    uint number;
+    uint number = 0;
     try {
         number = LowLevelParser::getUInt(line, pos);
         ++pos;
@@ -1081,7 +1081,7 @@ QSharedPointer<Responses::AbstractResponse> Parser::parseUntaggedNumber(
         throw NoData(line, start);
 
     QByteArray kindStr = LowLevelParser::getAtom(line, start);
-    Responses::Kind kind;
+    Responses::Kind kind{};
     try {
         kind = Responses::kindFromString(kindStr);
     } catch (UnrecognizedResponseKind &e) {
@@ -1125,7 +1125,7 @@ QSharedPointer<Responses::AbstractResponse> Parser::parseUntaggedNumber(
 QSharedPointer<Responses::AbstractResponse> Parser::parseUntaggedText(
     const QByteArray &line, int &start)
 {
-    Responses::Kind kind;
+    Responses::Kind kind{};
     try {
         kind = Responses::kindFromString(LowLevelParser::getAtom(line, start));
     } catch (UnrecognizedResponseKind &e) {

@@ -1005,7 +1005,7 @@ void Model::askForMsgMetadata(TreeItemMessage *item, const PreloadingMode preloa
         // preload
         if (preloadMode != PRELOAD_PER_POLICY)
             break;
-        bool ok;
+        bool ok = false;
         int preload = property("impresario-imap-preload-msg-metadata").toInt(&ok);
         if (! ok)
             preload = 50;

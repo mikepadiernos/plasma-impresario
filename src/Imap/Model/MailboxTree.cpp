@@ -836,7 +836,7 @@ TreeItemPart *TreeItemMailbox::partIdToPtr(Model *const model, TreeItemMessage *
     Q_ASSERT(item);
     QList<QByteArray> separated = partIdentification.split('.');
     for (QList<QByteArray>::const_iterator it = separated.constBegin(); it != separated.constEnd(); ++it) {
-        bool ok;
+        bool ok = false;
         uint number = it->toUInt(&ok);
         if (!ok) {
             // It isn't a number, so let's check for that special modifiers
@@ -976,7 +976,7 @@ void TreeItemMsgList::recalcVariousMessageCounts(Model *model)
     m_recentMessageCount = 0;
     for (int i = 0; i < m_children.size(); ++i) {
         TreeItemMessage *message = static_cast<TreeItemMessage *>(m_children[i]);
-        bool isRead, isRecent;
+        bool isRead = false, isRecent = false;
         message->checkFlagsReadRecent(isRead, isRecent);
         if (!message->m_flagsHandled)
             message->m_wasUnread = ! isRead;
@@ -999,7 +999,7 @@ void TreeItemMsgList::recalcVariousMessageCountsOnExpunge(Model *model, TreeItem
         return;
     }
 
-    bool isRead, isRecent;
+    bool isRead = false, isRecent = false;
     expungedMessage->checkFlagsReadRecent(isRead, isRecent);
     if (expungedMessage->m_flagsHandled) {
         if (!isRead)

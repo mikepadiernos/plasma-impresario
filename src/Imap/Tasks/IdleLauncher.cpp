@@ -40,7 +40,7 @@ IdleLauncher::IdleLauncher(KeepMailboxOpenTask *parent):
     // user has a chance to click on a message, but if we set it too long, we needlessly wait too long between
     // we receive updates, and also between terminating one IDLE and starting another.
     // 6 seconds is a compromise here.
-    bool ok;
+    bool ok = false;
     int timeout = parent->model->property("impresario-imap-idle-delayedEnter").toUInt(&ok);
     if (! ok)
         timeout = 6 * 1000;

@@ -529,7 +529,7 @@ GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &):
 
     Plugins::PluginManager *pluginManager = parent->pluginManager();
     QMap<QString, QString>::const_iterator it;
-    int i;
+    int i = 0;
 
 #define HANDLE_PLUGIN(LOWERCASE, UPPERCASE, DISABLE, NOTFOUND) \
     const QMap<QString, QString> &LOWERCASE##Plugins = pluginManager->available##UPPERCASE##Plugins(); \
@@ -912,7 +912,7 @@ EditIdentity::EditIdentity(QWidget *parent, Composer::SenderIdentitiesModel *ide
     m_cleanedNote->setTextFormat(Qt::PlainText);
     m_cleanedNote->hide();
     int buttonRow = -1;
-    QFormLayout::ItemRole buttonRole;
+    QFormLayout::ItemRole buttonRole{};
     formLayout->getWidgetPosition(buttonBox, &buttonRow, &buttonRole);
     formLayout->insertRow(buttonRow, m_cleanedNote);
     auto *guard = new HeaderInputGuard(this);
@@ -1093,7 +1093,7 @@ ImapPage::ImapPage(SettingsDialog *parent, QSettings &s): QScrollArea(parent), U
     imapAuthMethod->addItem(tr("OAuth 2.0 sign-in with the provider"), SettingsNames::authMethodOAuth);
     imapAuthMethod->setCurrentIndex(OAuth::isEnabled(s, OAuth::Service::Imap) ? 1 : 0);
     int authRow = 0;
-    QFormLayout::ItemRole role;
+    QFormLayout::ItemRole role{};
     formLayout->getWidgetPosition(imapPass, &authRow, &role);
     formLayout->insertRow(authRow, tr("Authentication:"), imapAuthMethod);
     int oauthRow = 0;
@@ -1906,7 +1906,7 @@ OutgoingPage::OutgoingPage(SettingsDialog *parent, QSettings &s): QScrollArea(pa
     smtpOAuthNote->setObjectName(QStringLiteral("smtpOAuthNote"));
     smtpOAuthNote->setWordWrap(true);
     int authRow = 0;
-    QFormLayout::ItemRole role;
+    QFormLayout::ItemRole role{};
     formLayout->getWidgetPosition(smtpAuthReuseImapCreds, &authRow, &role);
     formLayout->insertRow(authRow + 1, tr("Authentication method:"), smtpAuthMethod);
     formLayout->insertRow(authRow + 2, smtpOAuthNote);
