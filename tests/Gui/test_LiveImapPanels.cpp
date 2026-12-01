@@ -33,6 +33,7 @@
 #endif
 #include "static_plugins.h"
 #include "UiUtils/SettingsStore.h"
+#include "Utils/AccessibilityAudit.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -286,6 +287,15 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutWide"));
         QTRY_VERIFY(details->isVisible() && related->isVisible() && attachments->isVisible() && contact->isVisible());
         snapshot(window, QStringLiteral("07-wide-panels-left-right-footer"));
+        // Filled with live mail, the panels and the reader still give every control a name, and so does the
+        // settings window of an account which is connected
+        QStringList unnamed = AccessibilityAudit::unnamedControls(&window);
+        QString settingsTitle;
+        auto *accountSettings = window.findChild<QAction *>(QStringLiteral("action_account_settings"));
+        QVERIFY(accountSettings);
+        unnamed += AccessibilityAudit::auditOpenedWindow(
+            [accountSettings]() { accountSettings->trigger(); }, &settingsTitle);
+        QVERIFY2(unnamed.isEmpty(), qPrintable(unnamed.join(QLatin1String(" | "))));
         QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutOneAtTime"));
         snapshot(window, QStringLiteral("08-one-at-a-time-panels"));
         QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutWide"));
