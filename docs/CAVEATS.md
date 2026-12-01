@@ -91,7 +91,7 @@ the resolved ones.
 | [My Day calendars and follow-up mail](#my-day-calendars-and-follow-up-mail)                 | [#465](https://github.com/mikepadiernos/plasma-impresario/issues/465) | ![Backlog][backlog]         | ![Limitation][limitation] | Every Akonadi calendar is shown and the Akonadi path is not run against a server; follow-up mail comes from search indexes and the shown folder, up to 50 messages                                                                                                                                                                                                                                                               |
 | [Messages to calendar and notes](#messages-to-calendar-and-notes)                           | [#499](https://github.com/mikepadiernos/plasma-impresario/issues/499) | ![Backlog][backlog]         | ![Limitation][limitation] | The notes folder is chosen by hand, encrypted messages are saved without text, events stay in the cache for a day and only the message in the reader is used                                                                                                                                                                                                                                                                     |
 | [Nextcloud files and share links](#nextcloud-files-and-share-links)                         | [#515](https://github.com/mikepadiernos/plasma-impresario/issues/515) | ![Backlog][backlog]         | ![Limitation][limitation] | File actions and the share check before sending need the server to be reachable, transfers are held in memory while their window is open, **Insert Links** uses existing public links only, and the KDE Online Accounts backend is compile-verified only                                                                                                                                                                         |
-| [Accessibility and theming](#accessibility-and-theming)                                     | [#472](https://github.com/mikepadiernos/plasma-impresario/issues/472) | ![Backlog][backlog]         | ![Limitation][limitation] | Icons, state colors and contrast follow Plasma's theme and the main controls have accessible names, but nothing is checked with a screen reader, a high-contrast scheme or in a Plasma session, and there are no translations yet                                                                                                                                                                                                |
+| [Accessibility and theming](#accessibility-and-theming)                                     | [#472](https://github.com/mikepadiernos/plasma-impresario/issues/472) | ![Backlog][backlog]         | ![Limitation][limitation] | Icons, state colors and contrast follow Plasma's theme and the main controls have accessible names, but nothing is checked with a screen reader, a high-contrast scheme or in a Plasma session, and translated locales show a mixed interface                                                                                                                                                                                    |
 | [Themes and appearance](#themes-and-appearance)                                             | [#502](https://github.com/mikepadiernos/plasma-impresario/issues/502) | ![Backlog][backlog]         | ![Limitation][limitation] | Turning translucency on or off applies when the window next opens, a widget style change drops the appearance proxy until restart, cards need the two-line layout and the symbolic tray icon has no count                                                                                                                                                                                                                        |
 | [Settings and workspaces](#settings-and-workspaces)                                         | [#496](https://github.com/mikepadiernos/plasma-impresario/issues/496) | ![Backlog][backlog]         | ![Limitation][limitation] | Activities are read over D-Bus only, workspaces do not scope contacts, index changes wait for a reconnect, start folders apply on account switches and profiles share their preferences                                                                                                                                                                                                                                          |
 | [Mail tabs](#mail-tabs)                                                                     | [#497](https://github.com/mikepadiernos/plasma-impresario/issues/497) | ![Backlog][backlog]         | ![Limitation][limitation] | Restored message tabs show their folder until opened, a vertical tab bar in the header or footer makes the strip tall, and reconfiguring Next Tab drops Ctrl+Tab                                                                                                                                                                                                                                                                 |
@@ -115,7 +115,7 @@ detailed under [Security and data protection](#security-and-data-protection).
 | Kind                      | Area              | Current constraint                                                                                                                                                                                                                            |
 | ------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Limitation][limitation] | Product identity  | The product is renamed to Plasma Impresario ([#221](https://github.com/mikepadiernos/plasma-impresario/issues/221)), but the application remains based on Trojitá and the product redesign is not complete                                    |
-| ![Limitation][limitation] | Message rendering | Qt WebEngine is required for the default reader; a renderer-free build cannot display message contents                                                                                                                                        |
+| ![Limitation][limitation] | Message rendering | Qt WebEngine is required for the default reader; a renderer-free build cannot display message contents and has no embedded panels, though list navigation works ([environments](environments.md#optional-dependencies))                       |
 | ![Security][security]     | Credentials       | QtKeychain is optional; new profiles default to it, but profiles with saved cleartext passwords keep the cleartext plugin, which stores secrets in `QSettings` ([details](#security-and-data-protection))                                     |
 | ![Security][security]     | Transport         | Cleartext IMAP remains selectable; account configuration determines whether TLS is used ([details](#security-and-data-protection))                                                                                                            |
 | ![Planned][planned]       | Integrations      | Microsoft accounts and Exchange ([M15](ROADMAP.md#m15-microsoft-accounts-and-exchange)) and cross-app workspace refinements ([M13](ROADMAP.md#m13-refinements)) remain planned                                                                |
@@ -2974,8 +2974,11 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   `…` (93). Changing them would break matching translations, so they are left
   as they are for now.
 - ![Limitation][limitation] Every source file is scanned for translatable
-  strings, but no `.po` catalog exists for the `plasma-impresario` domain, so
-  the interface is in English only.
+  strings, but no `.po` catalog exists for the `plasma-impresario` domain,
+  which holds 1,810 strings. The 1,451 strings inherited from Trojitá load
+  their 44 `trojita_qt` catalogs, which cover at most 59% of them, so a
+  translated locale shows a mixed interface
+  ([environments](environments.md#translations)).
 - ![Limitation][limitation] Small icons built from sources other than the
   theme are not converted to symbolic ones; there is no `SymbolicIcon::wrap`.
 - ![Limitation][limitation] The protocol log inserts each entry's source label
@@ -2985,10 +2988,13 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   and 16 pt text and at 200% scale, and that a high-contrast scheme can suspend
   appearance effects
   ([M09.08](ROADMAP.md#m09-themes-and-branding-foundation)).
+- ![Resolved][resolved] The audit passes offscreen at scale factors from 1
+  to 3 and right to left, and the layout checks pass at device pixel ratios
+  1.25 and 1.5 as well ([environments](environments.md)).
 - ![Limitation][limitation] The tests use Qt's accessibility interfaces
   offscreen. Nothing is tried with a screen reader such as Orca, with Breeze
-  High Contrast, in right-to-left languages or in a Plasma session. That is
-  [M14](ROADMAP.md#m14-real-plasma-session-verification).
+  High Contrast, with a right-to-left translation or in a Plasma session. That
+  is [M14](ROADMAP.md#m14-real-plasma-session-verification).
 
 **Workarounds:**
 
@@ -2996,11 +3002,14 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   colors follow it.
 - To reach an address or a collapsed address list without a mouse, Tab through
   the message header.
+- For one language throughout instead of a mixed interface, start the
+  application with `LANGUAGE=en`.
 
 **Proposed improvements:**
 
-- Check the shell with Orca, keyboard only, at 200% scaling, in right-to-left
-  languages and with Breeze High Contrast in a Plasma 6 session.
+- Check the shell with Orca, keyboard only, at 200% scaling, with a
+  right-to-left translation and with Breeze High Contrast in a Plasma 6
+  session.
 - Add `SymbolicIcon::wrap` for icons built from other sources, and escape the
   protocol log's source label.
 - Start translations for the `plasma-impresario` domain once the strings

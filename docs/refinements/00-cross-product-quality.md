@@ -67,14 +67,14 @@ Nothing has been checked in a real Plasma session; that is
 ## Refinements
 
 Every issue below is open except
-[#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144),
+[#18](https://github.com/mikepadiernos/plasma-impresario/issues/18), [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144),
 [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) and [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146). A dash marks a refinement recorded only in this plan, not on the roadmap.
 
 | Refinement                                                                                                                                                                                   | Issue                                                                 | Board                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------- |
 | Review end-to-end mail and available productivity workflows and prioritize remaining friction                                                                                                | [#16](https://github.com/mikepadiernos/plasma-impresario/issues/16)   | ![Backlog][backlog]     |
 | Refine cross-feature usability, accessibility, keyboard navigation, and visual consistency                                                                                                   | [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)   | ![Backlog][backlog]     |
-| Tune performance, reliability, and resource usage across realistic workloads                                                                                                                 | [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)   | ![Review][review]       |
+| Tune performance, reliability, and resource usage across realistic workloads                                                                                                                 | [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)   | ![Completed][completed] |
 | Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together                                                                                           | [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)   | ![Backlog][backlog]     |
 | Resolve refinement findings and document remaining limitations and acceptance results                                                                                                        | [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)   | ![Backlog][backlog]     |
 | Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity                                                                              | [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142) | ![Backlog][backlog]     |
@@ -82,7 +82,7 @@ Every issue below is open except
 | Inventory implemented workflows and map their entry points to automated or reproducible manual checks                                                                                        | [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144) | ![Completed][completed] |
 | Benchmark cold and warm startup, first interactive window, and settings readiness; record the environment and compare improvements against the baseline                                      | [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) | ![Completed][completed] |
 | Exercise successful operations, cancellation, partial failure, recovery, and persistence with isolated test data and synthetic credentials                                                   | [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146) | ![Completed][completed] |
-| Review accessibility, translations, display scaling, optional dependencies, and representative desktop configurations; record environments not tested                                        | [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) | ![Backlog][backlog]     |
+| Review accessibility, translations, display scaling, optional dependencies, and representative desktop configurations; record environments not tested                                        | [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147) | ![Review][review]       |
 | Run suitable static analysis and dependency checks and document security findings and residual risks without claiming testing proves security                                                | [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) | ![Backlog][backlog]     |
 | Use C++ Core Guidelines and KDE/Qt conventions for findings; evaluate open static analyzers and PVS-Studio only where licensing and host support allow, and report every analyzer limitation | [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483) | ![Backlog][backlog]     |
 | Establish reproducible formatting, warning, test coverage, and dynamic-analysis commands                                                                                                     | —                                                                     | —                       |
@@ -113,9 +113,9 @@ inventory's [gaps](../workflow-inventory.md#gaps) are the starting list for
 ### Acceptance and regression map
 
 [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143):
-the [acceptance map](acceptance.md) assigns each of the 265 ctest entries to
+the [acceptance map](acceptance.md) assigns each of the 267 ctest entries to
 one of the eleven refinement areas, gives each area a `ctest -R` command and
-its live checks, and records the latest results. On 2026-11-30, 261 of the 264
+its live checks, and records the latest results. On 2026-12-01, 263 of the 266
 entries run passed; the 3 failures are the open bugs
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539),
 [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) and
@@ -185,6 +185,33 @@ measurements; scattered removals in one response remain a
 [limitation](../CAVEATS.md#performance-and-resource-use). The
 `scattered-vanished` workload covers that worst case, and every workload now
 uses the 250 ms pass budget.
+
+### Environments and configurations
+
+[#147](https://github.com/mikepadiernos/plasma-impresario/issues/147): the
+[environments](../environments.md) page records which configurations were
+checked, how, and which were not. All checks ran in containers, offscreen.
+
+- **Accessibility.** The audit passes at six scale factors and right to left;
+  one test that assumed left-to-right arrow keys now uses the mirrored keys.
+- **Translations.** The inherited `tr()` catalogs cover at most 59% of their
+  strings and the newer `i18n()` strings have no catalog, so translated
+  locales show a mixed interface; this stays an
+  [accessibility limitation](../CAVEATS.md#accessibility-and-theming).
+- **Display scaling.** `test_LayoutReadability` now also runs at device pixel
+  ratios 1.25 and 1.5; the test could not express fractional ratios before.
+- **Optional dependencies.** The build with every optional feature off, Qt
+  WebEngine included, did not link and lacked five message navigation
+  actions; it links, the actions work from the list, and 254 of 256 entries
+  pass.
+- **Distributions.** The installer's package names resolve on Fedora 44,
+  Debian sid, Ubuntu 26.04, openSUSE Tumbleweed and Arch. Fedora's
+  `zlib-devel` provide, Debian's QtKeychain name and the unmapped Debian and
+  openSUSE packages were fixed. Ubuntu 26.04 ships KDE Frameworks 6.24, below
+  the 6.26 minimum.
+
+Screen readers, high contrast, X11 and full builds outside Fedora are
+[not tested](../environments.md#environments-not-tested); real sessions are M14.
 
 ## Related caveats and issues
 
