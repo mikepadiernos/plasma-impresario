@@ -428,6 +428,7 @@ set(libUiUtils_SOURCES
     ${path_UiUtils}/SearchSuggestions.cpp
     ${path_UiUtils}/SelectionAfterRemoval.cpp
     ${path_UiUtils}/SettingsSchema.cpp
+    ${path_UiUtils}/SettingsSearch.cpp
     ${path_UiUtils}/ServerDiscovery.cpp
     ${path_UiUtils}/ServerDiscoveryNetwork.cpp
     ${path_UiUtils}/ShortcutOverview.cpp
@@ -663,6 +664,7 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/ReplaceCharValidator.cpp
     ${path_DesktopGui}/SettingsDialog.cpp
     ${path_DesktopGui}/SettingsGroups.cpp
+    ${path_DesktopGui}/SettingsSearchField.cpp
     ${path_DesktopGui}/AppearanceManager.cpp
     ${path_DesktopGui}/AppearanceStyle.cpp
     ${path_DesktopGui}/ThemeGroup.cpp
@@ -1546,7 +1548,7 @@ if(BUILD_TESTING)
         add_executable(test_AccountSettingsDialog tests/Gui/test_AccountSettingsDialog.cpp)
         target_link_libraries(test_AccountSettingsDialog PRIVATE AppVersion DesktopGui IPC Pop3 Jmap UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
         add_executable(test_SettingsDialog tests/Gui/test_SettingsDialog.cpp)
-        target_link_libraries(test_SettingsDialog PRIVATE AppVersion DesktopGui IPC Pop3 Jmap UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
+        target_link_libraries(test_SettingsDialog PRIVATE AppVersion DesktopGui IPC Pop3 Jmap UiUtils Qt6::Test KF6::ConfigCore KF6::I18n KF6::WidgetsAddons ${STATIC_PLUGINS})
         # The settings groups derive from the pages of the settings dialog, whose forms uic generates
         add_dependencies(test_SettingsDialog DesktopGui)
         target_include_directories(test_SettingsDialog PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/DesktopGui_autogen/include ${path_DesktopGui})
@@ -1665,7 +1667,8 @@ if(BUILD_TESTING)
                     searchIndexPrivacyIsKeptPerAccount memoryOnlyCacheLeavesNoIndex startAfterLoginNeedsBackgroundRunning
                     plasmaSearchIsOptIn unsavedSettingsShowTheirDefaults pop3AccountsHaveTheirOwnSettings jmapAccountsHaveTheirOwnSettings
                     jmapAccountsSynchronizeWithTheServer gmailKeepsItsOwnSentCopiesAndArchiveIsAutomatic
-                    accountSettingsSayWhichAccountTheyApplyTo showOverridesOpensTheAccountsGroup)
+                    accountSettingsSayWhichAccountTheyApplyTo showOverridesOpensTheAccountsGroup
+                    applicationSettingsAreSavedOrCancelled settingsSearchFindsOptionsOnTheirGroups)
                 add_test(NAME test_AccountSettingsDialog_${settings_case} COMMAND test_AccountSettingsDialog ${settings_case})
                 set_tests_properties(test_AccountSettingsDialog_${settings_case} PROPERTIES
                     TIMEOUT 60
@@ -1963,6 +1966,8 @@ if(BUILD_TESTING)
     target_link_libraries(test_StartupTrace PRIVATE UiUtils)
     impresario_test(Misc SettingsSchema)
     target_link_libraries(test_SettingsSchema PRIVATE UiUtils)
+    impresario_test(Misc SettingsSearch)
+    target_link_libraries(test_SettingsSearch PRIVATE UiUtils)
     impresario_test(Misc Keymap)
     target_link_libraries(test_Keymap PRIVATE UiUtils)
     impresario_test(Misc MailToProductivity)

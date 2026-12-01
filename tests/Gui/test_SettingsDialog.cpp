@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListView>
 #include <QListWidget>
 #include <QPushButton>
 #include <QSettings>
@@ -21,11 +22,14 @@
 
 #include <KConfigGroup>
 #include <KLocalizedString>
+#include <KPageWidget>
+#include <KPageWidgetModel>
 #include <KSharedConfig>
 
 #include "Common/SettingsNames.h"
 #include "Gui/AppearanceManager.h"
 #include "Gui/SettingsGroups.h"
+#include "Gui/SettingsSearchField.h"
 #include "Gui/ThemeGroup.h"
 #include "UiUtils/Keymap.h"
 #include "UiUtils/SettingsStore.h"
@@ -54,6 +58,24 @@ template<typename T> T *child(QWidget *parent, const QString &name)
     if (!widget)
         qWarning() << "No child" << name;
     return widget;
+}
+
+/** @short The titles of the groups which @arg pages lists, as its search left them */
+QStringList listedGroups(KPageWidget *pages)
+{
+    QStringList titles;
+    QListView *list = nullptr;
+    for (QListView *view : pages->findChildren<QListView *>()) {
+        if (view->model() == pages->model())
+            list = view;
+    }
+    if (!list)
+        return {QStringLiteral("no group list")};
+    for (int row = 0; row < pages->model()->rowCount(); ++row) {
+        if (!list->isRowHidden(row))
+            titles << pages->model()->index(row, 0).data().toString();
+    }
+    return titles;
 }
 
 } // namespace
@@ -371,6 +393,230 @@ private slots:
         QVERIFY(reason->text().contains(QLatin1String("kcmshell6")));
         plasma->click();
         QCOMPARE(opened, 1);
+    }
+
+    void searchFindsGroupsByTheTextOfTheirOptions()
+    {
+        KPageWidget pages;
+        pages.setFaceType(KPageView::List);
+        pages.addPage(new ReadingGroup(nullptr, m_context, nullptr), QStringLiteral("Reading"));
+        KPageWidgetItem *search = pages.addPage(new SearchGroup(m_context, nullptr), QStringLiteral("Search"));
+        pages.addPage(new IntegrationsGroup(m_context, nullptr), QStringLiteral("Integrations"));
+        KPageWidgetItem *keyboard = pages.addPage(new KeyboardGroup(m_context, nullptr), QStringLiteral("Keyboard"));
+        SettingsSearchField field(&pages);
+        QLineEdit *edit = field.lineEdit();
+        QVERIFY(!edit->accessibleName().isEmpty());
+        QVERIFY(!edit->placeholderText().isEmpty());
+        // KPageView's own field, which would filter by other rules, is hidden
+        const auto *model = qobject_cast<KPageWidgetModel *>(pages.model());
+        for (const QLineEdit *other : pages.findChildren<QLineEdit *>()) {
+            bool onAPage = false;
+            for (int row = 0; row < model->rowCount(); ++row)
+                onAPage = onAPage || model->item(model->index(row, 0))->widget()->isAncestorOf(other);
+            QVERIFY(other == edit || onAPage || other->isHidden());
+        }
+        const QStringList all{QStringLiteral("Reading"), QStringLiteral("Search"), QStringLiteral("Integrations"),
+            QStringLiteral("Keyboard")};
+        QCOMPARE(listedGroups(&pages), all);
+
+        pages.setCurrentPage(search);
+        // An option's label, in another case, moves to the only group which has it
+        edit->setText(QStringLiteral("VIM"));
+        QCOMPARE(listedGroups(&pages), QStringList{QStringLiteral("Keyboard")});
+        QCOMPARE(pages.currentPage(), keyboard);
+        QVERIFY(field.noMatchNote()->isHidden());
+        // A section title, a choice of a combo box and words of two options of one group
+        edit->setText(QStringLiteral("offline index"));
+        QCOMPARE(listedGroups(&pages), QStringList{QStringLiteral("Search")});
+        edit->setText(QStringLiteral("server while online"));
+        QCOMPARE(listedGroups(&pages), QStringList{QStringLiteral("Search")});
+        edit->setText(QStringLiteral("suggest remember"));
+        QCOMPARE(listedGroups(&pages), QStringList{QStringLiteral("Search")});
+        // Accents and punctuation do not matter
+        edit->setText(QStringLiteral("vím-style"));
+        QCOMPARE(listedGroups(&pages), QStringList{QStringLiteral("Keyboard")});
+        // A group's title
+        edit->setText(QStringLiteral("integr"));
+        QCOMPARE(listedGroups(&pages), QStringList{QStringLiteral("Integrations")});
+        // The reason shown for a missing calendar application is found while it is shown
+        edit->setText(QStringLiteral("no application is set up"));
+        QCOMPARE(listedGroups(&pages), QStringList{QStringLiteral("Integrations")});
+
+        // Clearing lists every group again and keeps the group shown
+        edit->clear();
+        QCOMPARE(listedGroups(&pages), all);
+        QCOMPARE(pages.currentPage()->name(), QStringLiteral("Integrations"));
+        QVERIFY(field.noMatchNote()->isHidden());
+        QVERIFY(edit->accessibleDescription().isEmpty());
+    }
+
+    void searchWithoutMatchesSaysSo()
+    {
+        KPageWidget pages;
+        pages.setFaceType(KPageView::List);
+        pages.addPage(new SearchGroup(m_context, nullptr), QStringLiteral("Search"));
+        pages.addPage(new KeyboardGroup(m_context, nullptr), QStringLiteral("Keyboard"));
+        SettingsSearchField field(&pages);
+        QVERIFY(field.isInPageView() || !field.parentWidget());
+        field.lineEdit()->setText(QStringLiteral("  zzqx  "));
+        QCOMPARE(listedGroups(&pages), QStringList());
+        QLabel *note = field.noMatchNote();
+        QVERIFY(!note->isHidden());
+        QVERIFY2(note->text().contains(QStringLiteral("“zzqx”")), qPrintable(note->text()));
+        // Screen readers hear it with the field
+        QCOMPARE(field.lineEdit()->accessibleDescription(), note->text());
+
+        // Hidden widgets, such as a note that is not shown now, are not searched
+        auto *hidden = new QLabel(QStringLiteral("Zzqx hidden note"), pages.currentPage()->widget());
+        hidden->hide();
+        field.filter();
+        QCOMPARE(listedGroups(&pages), QStringList());
+        hidden->show();
+        field.filter();
+        QCOMPARE(listedGroups(&pages).size(), 1);
+        QVERIFY(note->isHidden());
+
+        field.lineEdit()->clear();
+        QCOMPARE(listedGroups(&pages), (QStringList{QStringLiteral("Search"), QStringLiteral("Keyboard")}));
+        QVERIFY(note->isHidden());
+    }
+
+    void searchResetRestoresDefaultsAndKeepsTheRest()
+    {
+        using UiUtils::SettingsSchema::Group;
+        const auto cfg = config();
+        SettingsStore::setApplication(*cfg, QStringLiteral("Search/DefaultPlaces"), QStringLiteral("all"));
+        SettingsStore::setApplication(*cfg, QStringLiteral("Search/UseIndex"), QStringLiteral("server"));
+        SettingsStore::setApplication(*cfg, QStringLiteral("Search/HistoryLimit"), 50);
+        SettingsStore::setApplication(*cfg, QStringLiteral("QuickSearch/RememberSearches"), false);
+        SettingsStore::setApplication(*cfg, QStringLiteral("QuickSearch/SuggestWhileTyping"), false);
+        SettingsStore::setApplication(*cfg, QStringLiteral("QuickSearch/AllowRawSearch"), true);
+        SettingsStore::setApplication(*cfg, QStringLiteral("Reading/AutoMarkRead"), false);
+        cfg->sync();
+        KConfigGroup history = KSharedConfig::openStateConfig()->group(QStringLiteral("SearchHistory"));
+        history.writeEntry("Test", QStringList{QStringLiteral("from:alice")});
+        history.sync();
+        m_work->setValue(Common::SettingsNames::searchIndexKey, true);
+
+        bool answer = false;
+        m_context.confirm = [&](QWidget *, const QString &, const QString &) { return answer; };
+        SearchGroup group(m_context, nullptr);
+        auto *places = child<QComboBox>(&group, QStringLiteral("searchPlaces"));
+        auto *limit = child<QSpinBox>(&group, QStringLiteral("searchHistoryLimit"));
+        auto *remember = child<QCheckBox>(&group, QStringLiteral("searchRemember"));
+        QCOMPARE(places->currentData().toString(), QStringLiteral("all"));
+        QCOMPARE(limit->value(), 50);
+
+        // Declined, nothing changes
+        child<QPushButton>(&group, QStringLiteral("resetSearch"))->click();
+        QCOMPARE(limit->value(), 50);
+        QSettings unused;
+        group.save(unused);
+        QCOMPARE(SettingsStore::value(*cfg, QStringLiteral("Search/HistoryLimit")), QVariant(50));
+
+        // Accepted, the page shows the defaults at once and saving leaves them unset
+        answer = true;
+        child<QPushButton>(&group, QStringLiteral("resetSearch"))->click();
+        QCOMPARE(places->currentData().toString(), QStringLiteral("current"));
+        QCOMPARE(limit->value(), 20);
+        QVERIFY(remember->isChecked());
+        group.save(unused);
+        for (const auto &definition : UiUtils::SettingsSchema::definitions(Group::Search)) {
+            QVERIFY2(!KConfigGroup(cfg, UiUtils::SettingsSchema::configGroup(definition.key))
+                         .hasKey(UiUtils::SettingsSchema::configEntry(definition.key)),
+                qPrintable(definition.key));
+            QCOMPARE(SettingsStore::value(*cfg, definition.key), definition.defaultValue);
+        }
+        // Other groups, the history and each account's index are kept
+        QCOMPARE(SettingsStore::value(*cfg, QStringLiteral("Reading/AutoMarkRead")), QVariant(false));
+        QCOMPARE(
+            KSharedConfig::openStateConfig()->group(QStringLiteral("SearchHistory")).readEntry("Test", QStringList()),
+            QStringList{QStringLiteral("from:alice")});
+        QVERIFY(m_work->value(Common::SettingsNames::searchIndexKey).toBool());
+
+        SearchGroup again(m_context, nullptr);
+        QCOMPARE(child<QSpinBox>(&again, QStringLiteral("searchHistoryLimit"))->value(), 20);
+        QCOMPARE(child<QComboBox>(&again, QStringLiteral("searchPlaces"))->currentData().toString(),
+            QStringLiteral("current"));
+    }
+
+    void unavailableIntegrationsSayWhy()
+    {
+        using UiUtils::SettingsSchema::Feature;
+        namespace Schema = UiUtils::SettingsSchema;
+        // Each setting which needs an integration, with its editor and the note giving the reason
+        const QHash<QString, std::pair<QString, QString>> gated{
+            {QStringLiteral("Integrations/MailToCalendar"),
+                {QStringLiteral("mailToCalendar"), QStringLiteral("mailToCalendarReason")}},
+            {QStringLiteral("Integrations/MailToNotes"),
+                {QStringLiteral("mailToNotes"), QStringLiteral("mailToNotesReason")}},
+            {QStringLiteral("Workspaces/FollowActivity"),
+                {QStringLiteral("followActivity"), QStringLiteral("followActivityReason")}},
+        };
+        QStringList required;
+        for (const auto &definition : Schema::definitions()) {
+            if (definition.requirement != Feature::None)
+                required << definition.key;
+        }
+        required.sort();
+        QStringList covered = gated.keys();
+        covered.sort();
+        QCOMPARE(covered, required);
+
+        SettingsStore::setApplication(*config(), QStringLiteral("Integrations/MailToCalendar"), false);
+        config()->sync();
+        const auto pageFor = [this](Schema::Group group) -> std::unique_ptr<SettingsGroupPage> {
+            if (group == Schema::Group::Integrations)
+                return std::make_unique<IntegrationsGroup>(m_context, nullptr);
+            return std::make_unique<WorkspacesGroup>(m_context, nullptr);
+        };
+        for (auto it = gated.cbegin(); it != gated.cend(); ++it) {
+            const Schema::Definition *definition = Schema::definition(it.key());
+            const auto page = pageFor(definition->group);
+            auto *editor = child<QWidget>(page.get(), it->first);
+            auto *reason = child<QLabel>(page.get(), it->second);
+            QVERIFY2(editor && reason, qPrintable(it.key()));
+            QVERIFY2(!editor->isEnabled(), qPrintable(it.key()));
+            QVERIFY2(reason->isVisibleTo(page.get()), qPrintable(it.key()));
+            QCOMPARE(reason->text(), Schema::unavailableReason(definition->requirement));
+        }
+
+        // Options which depend on the same integrations say so too
+        {
+            IntegrationsGroup integrations(m_context, nullptr);
+            QVERIFY(!child<QCheckBox>(&integrations, QStringLiteral("workContext"))->isEnabled());
+            auto *workContextReason = child<QLabel>(&integrations, QStringLiteral("workContextReason"));
+            QVERIFY(workContextReason->isVisibleTo(&integrations));
+            QCOMPARE(workContextReason->text(), Schema::unavailableReason(Feature::Notes));
+            // The stored choice is kept while its integration is missing
+            QVERIFY(!child<QCheckBox>(&integrations, QStringLiteral("mailToCalendar"))->isChecked());
+            QSettings unused;
+            integrations.save(unused);
+            QCOMPARE(SettingsStore::value(*config(), QStringLiteral("Integrations/MailToCalendar")), QVariant(false));
+            QCOMPARE(SettingsStore::value(*config(), QStringLiteral("Integrations/MailToNotes")), QVariant(true));
+        }
+        {
+            WorkspacesGroup workspaces(m_context, nullptr);
+            auto *activity = child<QComboBox>(&workspaces, QStringLiteral("workspaceActivity"));
+            QVERIFY(!activity->isEnabled());
+            QCOMPARE(activity->toolTip(), Schema::unavailableReason(Feature::Activities));
+            QCOMPARE(activity->accessibleDescription(), activity->toolTip());
+        }
+
+        // With every integration available, the editors are enabled and no reason is shown
+        m_context.available = Feature::Calendar | Feature::Notes | Feature::Activities;
+        m_context.activitiesAvailable = true;
+        for (auto it = gated.cbegin(); it != gated.cend(); ++it) {
+            const auto page = pageFor(Schema::definition(it.key())->group);
+            QVERIFY2(child<QWidget>(page.get(), it->first)->isEnabled(), qPrintable(it.key()));
+            const auto *reason = page->findChild<QLabel *>(it->second);
+            QVERIFY2(!reason || !reason->isVisibleTo(page.get()), qPrintable(it.key()));
+        }
+        IntegrationsGroup integrations(m_context, nullptr);
+        QVERIFY(child<QCheckBox>(&integrations, QStringLiteral("workContext"))->isEnabled());
+        QVERIFY(!child<QLabel>(&integrations, QStringLiteral("workContextReason"))->isVisibleTo(&integrations));
+        WorkspacesGroup workspaces(m_context, nullptr);
+        QVERIFY(child<QComboBox>(&workspaces, QStringLiteral("workspaceActivity"))->toolTip().isEmpty());
     }
 
     void searchHooksAndIndexedAccounts()
