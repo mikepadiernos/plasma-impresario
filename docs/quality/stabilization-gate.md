@@ -1,13 +1,13 @@
 # Stabilization gate
 
-**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
-**[Pending tasks](TODO.md)** · **[Bugs](BUGS.md)** ·
-**[Caveats](CAVEATS.md)** · **[Edge cases](EDGE.md)** ·
+**[Documentation hub](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
+**[Pending tasks](../TODO.md)** · **[Bugs](../BUGS.md)** ·
+**[Caveats](../CAVEATS.md)** · **[Edge cases](../EDGE.md)** ·
 **[Release gate](release-gate.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
 This page is the source of truth for the
-[M10](ROADMAP.md#m10-reliability-sync-and-notification-quality) stabilization
+[M10](../ROADMAP.md#m10-reliability-sync-and-notification-quality) stabilization
 gate ([#128](https://github.com/mikepadiernos/plasma-impresario/issues/128)):
 what it asks for, how to run it, and the result recorded on 2026-11-28. The
 milestones after M10 build on the mail core, so its reliability work had to be
@@ -112,25 +112,25 @@ Dovecot 2.4.5).
 ## Open caveats
 
 The gate passes with these limitations recorded. None loses mail; each has a
-workaround and proposed improvements in [caveats](CAVEATS.md).
+workaround and proposed improvements in [caveats](../CAVEATS.md).
 
-| Caveat                                                                  | Issue                                                                 |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [Read state and unread counts](CAVEATS.md#read-state-and-unread-counts) | [#505](https://github.com/mikepadiernos/plasma-impresario/issues/505) |
-| [Performance and resource use](CAVEATS.md#performance-and-resource-use) | [#506](https://github.com/mikepadiernos/plasma-impresario/issues/506) |
-| [ThreadSanitizer is not run](CAVEATS.md#sanitizers-and-data-races)      | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507) |
-| [Persistent outbox](CAVEATS.md#persistent-outbox)                       | [#508](https://github.com/mikepadiernos/plasma-impresario/issues/508) |
-| [Background header loading](CAVEATS.md#background-header-loading)       | [#509](https://github.com/mikepadiernos/plasma-impresario/issues/509) |
+| Caveat                                                                     | Issue                                                                 |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [Read state and unread counts](../CAVEATS.md#read-state-and-unread-counts) | [#505](https://github.com/mikepadiernos/plasma-impresario/issues/505) |
+| [Performance and resource use](../CAVEATS.md#performance-and-resource-use) | [#506](https://github.com/mikepadiernos/plasma-impresario/issues/506) |
+| [ThreadSanitizer is not run](../CAVEATS.md#sanitizers-and-data-races)      | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507) |
+| [Persistent outbox](../CAVEATS.md#persistent-outbox)                       | [#508](https://github.com/mikepadiernos/plasma-impresario/issues/508) |
+| [Background header loading](../CAVEATS.md#background-header-loading)       | [#509](https://github.com/mikepadiernos/plasma-impresario/issues/509) |
 
 ## What the gate does not cover
 
-| Area                                               | Status                      | Where it is planned or tracked                                                          |
-| -------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------- |
-| A Plasma session, Breeze and real desktop services | ![Not covered][not-covered] | [M14 real Plasma session verification](ROADMAP.md#m14-real-plasma-session-verification) |
-| Real providers, remote servers and network latency | ![Not covered][not-covered] | [Edge cases](EDGE.md), [performance](performance.md#not-measured-yet)                   |
-| A Release build                                    | ![Not covered][not-covered] | [Performance](performance.md#not-measured-yet)                                          |
-| JMAP, Nextcloud and `clamd` live tests             | ![Not covered][not-covered] | Run separately; see [end-to-end coverage](e2e-coverage.md#how-to-run)                   |
-| Data races                                         | ![Not covered][not-covered] | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507)                   |
+| Area                                               | Status                      | Where it is planned or tracked                                                             |
+| -------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
+| A Plasma session, Breeze and real desktop services | ![Not covered][not-covered] | [M14 real Plasma session verification](../ROADMAP.md#m14-real-plasma-session-verification) |
+| Real providers, remote servers and network latency | ![Not covered][not-covered] | [Edge cases](../EDGE.md), [performance](performance.md#not-measured-yet)                   |
+| A Release build                                    | ![Not covered][not-covered] | [Performance](performance.md#not-measured-yet)                                             |
+| JMAP, Nextcloud and `clamd` live tests             | ![Not covered][not-covered] | Run separately; see [end-to-end coverage](e2e-coverage.md#how-to-run)                      |
+| Data races                                         | ![Not covered][not-covered] | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507)                      |
 
 [excluded]: https://img.shields.io/badge/Excluded-6e7781
 [fixed]: https://img.shields.io/badge/Fixed-1a7f37

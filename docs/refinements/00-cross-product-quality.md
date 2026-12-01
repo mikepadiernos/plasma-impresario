@@ -45,14 +45,14 @@ No M13.01 work has started. The quality tooling it builds on:
 - **Sanitizers:** the `IMPRESARIO_SANITIZERS` CMake option builds with
   AddressSanitizer and UndefinedBehaviorSanitizer, and both test sets have run
   under them with the suppressions in `tests/`
-  ([sanitizer runs](../sanitizers.md)). The option also accepts `thread`, and
-  `tests/tsan.supp` exists, but
-  [ThreadSanitizer has not been run](../sanitizers.md#threadsanitizer).
+  ([sanitizer runs](../quality/sanitizers.md)). The option also accepts
+  `thread`, and `tests/tsan.supp` exists, but
+  [ThreadSanitizer has not been run](../quality/sanitizers.md#threadsanitizer).
 - **Earlier milestone records:** workload measurements in
-  [Performance and resource use](../performance.md), the M11
-  [accessibility audit](../accessibility.md),
-  [end-to-end workflow coverage](../e2e-coverage.md) and the
-  [release gate](../release-gate.md).
+  [Performance and resource use](../quality/performance.md), the M11
+  [accessibility audit](../quality/accessibility.md),
+  [end-to-end workflow coverage](../quality/e2e-coverage.md) and the
+  [release gate](../quality/release-gate.md).
 
 Nothing has been checked in a real Plasma session; that is
 [M14: Real Plasma session verification](../ROADMAP.md#m14-real-plasma-session-verification)

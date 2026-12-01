@@ -664,7 +664,7 @@ container pitfalls are in
 [TODO](../TODO.md#refactor-test-failures-and-pitfalls).
 
 When relevant to changed areas, also run the targeted live scripts from
-[how to run](../e2e-coverage.md#how-to-run).
+[how to run](../quality/e2e-coverage.md#how-to-run).
 
 ### Documentation updates per phase
 

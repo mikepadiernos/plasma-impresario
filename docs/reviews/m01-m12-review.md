@@ -2,8 +2,8 @@
 
 **[Documentation](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
 **[Pending tasks](../TODO.md)** · **[Caveats](../CAVEATS.md)** ·
-**[Performance](../performance.md)** ·
-**[Accessibility](../accessibility.md)** ·
+**[Performance](../quality/performance.md)** ·
+**[Accessibility](../quality/accessibility.md)** ·
 **[Plasma Opus design system](../integrations/plasma-opus-design-system.md)** ·
 **[Refactor plan](refactor-plan.md)**
 
@@ -30,8 +30,8 @@ This review covers milestone delivery from **M01 through M12** and compares:
 - implemented behavior in the project [features list](../FEATURES.md),
 - known limits in [caveats](../CAVEATS.md),
 - pending environment gaps in [TODO](../TODO.md),
-- quality evidence in [performance](../performance.md) and
-  [accessibility](../accessibility.md).
+- quality evidence in [performance](../quality/performance.md) and
+  [accessibility](../quality/accessibility.md).
 
 It does not mark any additional roadmap feature complete.
 

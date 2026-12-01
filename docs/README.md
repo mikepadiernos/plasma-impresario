@@ -8,6 +8,9 @@
 
 This hub is the index of every current document, as of 2026-11-30. Each topic
 has one source of truth; other documents link to it instead of repeating it.
+The uppercase files at the top of `docs/` track the work; every other page
+lives in a lowercase subfolder by topic, such as `quality/` for the gates and
+audits.
 
 **Legend:** ![Backlog][backlog] or ![Defined][defined] board status of the
 work a document plans · ![Limitation][limitation] limits of shipped features
@@ -72,15 +75,15 @@ flowchart TD
 
 ## Quality and release
 
-| Document                                       | Source of truth for                                                    |
-| ---------------------------------------------- | ---------------------------------------------------------------------- |
-| [Stabilization gate](stabilization-gate.md)    | The M10 gate's criteria, script and latest result                      |
-| [Performance and resource use](performance.md) | Workload measurements, budgets and how to repeat them                  |
-| [Sanitizer runs](sanitizers.md)                | Sanitizer builds, findings and suppressions                            |
-| [Accessibility audit](accessibility.md)        | The M11 accessible-name, keyboard, scaling and localization checks     |
-| [End-to-end coverage](e2e-coverage.md)         | The M11 map of user workflows to the live and offscreen tests          |
-| [Release gate](release-gate.md)                | The M11 release checks, how to run them and the latest result          |
-| [Release readiness](RELEASE.md)                | Release criteria, the release decision, known issues and caveat triage |
+| Document                                               | Source of truth for                                                    |
+| ------------------------------------------------------ | ---------------------------------------------------------------------- |
+| [Stabilization gate](quality/stabilization-gate.md)    | The M10 gate's criteria, script and latest result                      |
+| [Performance and resource use](quality/performance.md) | Workload measurements, budgets and how to repeat them                  |
+| [Sanitizer runs](quality/sanitizers.md)                | Sanitizer builds, findings and suppressions                            |
+| [Accessibility audit](quality/accessibility.md)        | The M11 accessible-name, keyboard, scaling and localization checks     |
+| [End-to-end coverage](quality/e2e-coverage.md)         | The M11 map of user workflows to the live and offscreen tests          |
+| [Release gate](quality/release-gate.md)                | The M11 release checks, how to run them and the latest result          |
+| [Release readiness](RELEASE.md)                        | Release criteria, the release decision, known issues and caveat triage |
 
 ## Reviews and refactoring
 

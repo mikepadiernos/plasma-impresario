@@ -112,15 +112,15 @@ the resolved ones.
 These cross-cutting limitations have no `[caveat]` issue. The security rows are
 detailed under [Security and data protection](#security-and-data-protection).
 
-| Kind                      | Area              | Current constraint                                                                                                                                                                                                                            |
-| ------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![Limitation][limitation] | Product identity  | The product is renamed to Plasma Impresario ([#221](https://github.com/mikepadiernos/plasma-impresario/issues/221)), but the application remains based on Trojitá and the product redesign is not complete                                    |
-| ![Limitation][limitation] | Message rendering | Qt WebEngine is required for the default reader; a renderer-free build cannot display message contents                                                                                                                                        |
-| ![Security][security]     | Credentials       | QtKeychain is optional; new profiles default to it, but profiles with saved cleartext passwords keep the cleartext plugin, which stores secrets in `QSettings` ([details](#security-and-data-protection))                                     |
-| ![Security][security]     | Transport         | Cleartext IMAP remains selectable; account configuration determines whether TLS is used ([details](#security-and-data-protection))                                                                                                            |
-| ![Planned][planned]       | Integrations      | Microsoft accounts and Exchange ([M15](ROADMAP.md#m15-microsoft-accounts-and-exchange)) and cross-app workspace refinements ([M13](ROADMAP.md#m13-refinements)) remain planned                                                                |
-| ![Limitation][limitation] | Compatibility     | The [baseline](philosophy/compatibility.md) records an initial CachyOS target and partial build evidence; no full reader or desktop-session support matrix has been verified                                                                  |
-| ![Limitation][limitation] | Quality evidence  | Workloads are measured only against fake servers in a Debug build ([performance](performance.md)); accessibility is [audited offscreen](accessibility.md) but not with a screen reader; nothing has been checked in a real Plasma session yet |
+| Kind                      | Area              | Current constraint                                                                                                                                                                                                                                            |
+| ------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Limitation][limitation] | Product identity  | The product is renamed to Plasma Impresario ([#221](https://github.com/mikepadiernos/plasma-impresario/issues/221)), but the application remains based on Trojitá and the product redesign is not complete                                                    |
+| ![Limitation][limitation] | Message rendering | Qt WebEngine is required for the default reader; a renderer-free build cannot display message contents                                                                                                                                                        |
+| ![Security][security]     | Credentials       | QtKeychain is optional; new profiles default to it, but profiles with saved cleartext passwords keep the cleartext plugin, which stores secrets in `QSettings` ([details](#security-and-data-protection))                                                     |
+| ![Security][security]     | Transport         | Cleartext IMAP remains selectable; account configuration determines whether TLS is used ([details](#security-and-data-protection))                                                                                                                            |
+| ![Planned][planned]       | Integrations      | Microsoft accounts and Exchange ([M15](ROADMAP.md#m15-microsoft-accounts-and-exchange)) and cross-app workspace refinements ([M13](ROADMAP.md#m13-refinements)) remain planned                                                                                |
+| ![Limitation][limitation] | Compatibility     | The [baseline](philosophy/compatibility.md) records an initial CachyOS target and partial build evidence; no full reader or desktop-session support matrix has been verified                                                                                  |
+| ![Limitation][limitation] | Quality evidence  | Workloads are measured only against fake servers in a Debug build ([performance](quality/performance.md)); accessibility is [audited offscreen](quality/accessibility.md) but not with a screen reader; nothing has been checked in a real Plasma session yet |
 
 ### Accounts and sign-in
 
@@ -1476,7 +1476,7 @@ None recorded; the limitations in #444 are resolved.
   find only what is rebuilt, and decrypted text returns only as messages are
   opened again. The full FTS5 integrity check is not run on its own
   ([#357](https://github.com/mikepadiernos/plasma-impresario/issues/357),
-  [measurements](performance.md#search-index)).
+  [measurements](quality/performance.md#search-index)).
 - ![Limitation][limitation] **Offline Search Index…** shows the shown account
   only, and lists only the folders its offline cache knows. A folder is
   **Partly indexed** while some of its cached messages have no headers on this
@@ -1774,7 +1774,7 @@ None recorded; the limitations in #444 are resolved.
   received during the last 30 days, newest first, then the rest from the
   newest down. Anything the user asks for, and a message waiting in the
   outbox, goes first. Each event-loop pass stays under 25 ms
-  ([measurements](performance.md#background-header-loading)).
+  ([measurements](quality/performance.md#background-header-loading)).
 - ![Limitation][limitation] Only the folder that is open in each account is
   filled; other folders load their headers when they are opened, as before.
 - ![Limitation][limitation] Loading waits while network access is set to
@@ -2962,7 +2962,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   keyboard. The message list, quick search, folder tree, network access and
   main menu controls have accessible names, and a test checks that every
   visible focusable control in the main window has one.
-- ![Resolved][resolved] The [M11 audit](accessibility.md) extends that check
+- ![Resolved][resolved] The [M11 audit](quality/accessibility.md) extends that check
   to every settings page and tab and to 13 other dialogs, and names the
   controls it found unnamed. It also checks that no enabled shortcut is
   ambiguous, that Tab reaches every visible control, and that the checks pass
@@ -3457,7 +3457,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Resolved][resolved] Syncing a large folder, long conversations, bulk read
   and flag changes, and messages with many attachments grow about linearly
   with their size and stay well inside their budgets; the measurements are in
-  [performance and resource use](performance.md).
+  [performance and resource use](quality/performance.md).
 - ![Limitation][limitation] Removing many messages slows down with the square
   of the folder size, because each removed message renumbers every later one.
   Reported one `EXPUNGE` at a time, as servers without QRESYNC do, the window
@@ -3477,7 +3477,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   opening the folder takes about 0.6 s and the Unread quick filter about 0.1 s,
   down from about 56 s and 16 s before the window stopped updating its actions
   and scroll position for every changed message
-  ([live server](performance.md#live-server)).
+  ([live server](quality/performance.md#live-server)).
 - ![Limitation][limitation] The measurements use fake IMAP servers and a local
   Dovecot server in a Linux container, in a Debug configuration compiled with
   `-O2`; network latency, a Release build and a Plasma session are not
@@ -3516,7 +3516,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Resolved][resolved] The test suite and every live Dovecot and POP3 test
   pass under AddressSanitizer, LeakSanitizer and UndefinedBehaviorSanitizer
   with no report. The findings, all fixed, and the third-party suppressions
-  with their reasons are in [sanitizer runs](sanitizers.md).
+  with their reasons are in [sanitizer runs](quality/sanitizers.md).
 - ![Limitation][limitation] ThreadSanitizer has not been run. It needs Qt to
   be built with it, and the dev container uses Fedora's Qt and has no
   `libtsan`. Data races in work on other threads, GpgME verification and
@@ -3543,14 +3543,14 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 
 - **Applies to:** The release gate
   ([#482](https://github.com/mikepadiernos/plasma-impresario/issues/482),
-  [release gate](release-gate.md))
+  [release gate](quality/release-gate.md))
 
 **Current behavior:**
 
 - ![Resolved][resolved] `tools/dev-container/release-gate.sh` checks
   formatting, dependency versions, a reproducible build, the suite with
   coverage and static analysis, and passed on 2026-11-28
-  ([result](release-gate.md#result)).
+  ([result](quality/release-gate.md#result)).
 - ![Limitation][limitation] No hosted CI runs the gate. It runs by hand in the
   development container, so a change can break formatting, the analysis
   baseline or reproducibility unnoticed until the next run.
@@ -3565,9 +3565,9 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 **Workarounds:**
 
 - Run the gate on the exact commit to be tagged, and record the result in
-  [release gate](release-gate.md).
-- Run the [stabilization gate](stabilization-gate.md) after larger changes to
-  catch test failures between releases.
+  [release gate](quality/release-gate.md).
+- Run the [stabilization gate](quality/stabilization-gate.md) after larger
+  changes to catch test failures between releases.
 - Run `test_Cryptography_PGP` on a Plasma machine whose GpgME decrypts the
   test messages.
 

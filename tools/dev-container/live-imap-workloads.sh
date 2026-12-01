@@ -10,7 +10,7 @@
 # Sizes: PLASMA_TEST_WORKLOAD_MESSAGES (50000), PLASMA_TEST_WORKLOAD_CONVERSATION
 # (500), PLASMA_TEST_WORKLOAD_ATTACHMENTS (200) and PLASMA_TEST_WORKLOAD_MIB (20).
 # PLASMA_TEST_WORKLOAD_REPORT names a file that receives one tab-separated line
-# per step. See docs/performance.md.
+# per step. See docs/quality/performance.md.
 #
 # Intended for the throwaway development container only; see
 # synthetic-dovecot.sh. All users, messages and passwords are synthetic; the

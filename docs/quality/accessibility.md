@@ -1,11 +1,11 @@
 # Accessibility and keyboard audit
 
-**[Documentation hub](README.md)** · **[Roadmap](ROADMAP.md)** ·
-**[Release readiness](RELEASE.md)** · **[Pending tasks](TODO.md)** ·
-**[Caveats](CAVEATS.md)** · **[End-to-end coverage](e2e-coverage.md)** ·
+**[Documentation hub](../README.md)** · **[Roadmap](../ROADMAP.md)** ·
+**[Release readiness](../RELEASE.md)** · **[Pending tasks](../TODO.md)** ·
+**[Caveats](../CAVEATS.md)** · **[End-to-end coverage](e2e-coverage.md)** ·
 **[Project board](https://github.com/users/mikepadiernos/projects/4)**
 
-This page records the [M11](ROADMAP.md#m11-release-readiness-and-polish)
+This page records the [M11](../ROADMAP.md#m11-release-readiness-and-polish)
 audit of accessible names, keyboard-only use, localization and scaled displays
 ([#53](https://github.com/mikepadiernos/plasma-impresario/issues/53),
 [#135](https://github.com/mikepadiernos/plasma-impresario/issues/135)). It
@@ -38,19 +38,19 @@ outside this audit, see the notes
 
 Recorded on 2026-11-28.
 
-| Area                         | Result                      | Evidence                                                                                                                                                                                          |
-| ---------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Names in the main window     | ![Pass][pass]               | `test_AccessibilityAudit::mainWindowControlsHaveNames`                                                                                                                                            |
-| Names in dialogs             | ![Fixed][fixed]             | `test_AccessibilityAudit::dialogControlsHaveNames`, 14 windows                                                                                                                                    |
-| Unambiguous shortcuts        | ![Pass][pass]               | `test_AccessibilityAudit::shortcutsAreUnambiguous`, 28 shortcuts                                                                                                                                  |
-| Tab reaches every control    | ![Pass][pass]               | `test_AccessibilityAudit::tabReachesVisibleControls`                                                                                                                                              |
-| Region cycling and RTL order | ![Pass][pass]               | `test_MainWindowAccounts::focusCyclesThroughShellRegions`, `focusFollowsScreenOrder`                                                                                                              |
-| Keyboard message headers     | ![Pass][pass]               | `test_Accessibility::expanderIsAKeyboardButton`, `addressLinksTakeTheKeyboard`                                                                                                                    |
-| Scaled displays              | ![Pass][pass]               | `test_LayoutReadability`, and the audit at `QT_SCALE_FACTOR` 1.5 and 2                                                                                                                            |
-| Localizable strings          | ![Fixed][fixed]             | Source sweep; one literal fixed                                                                                                                                                                   |
-| Menu ellipses                | ![Limitation][limitation]   | Mixed `...` and `…`; see the [accessibility caveat](CAVEATS.md#accessibility-and-theming) ([#472](https://github.com/mikepadiernos/plasma-impresario/issues/472))                                 |
-| Translations                 | ![Limitation][limitation]   | No `.po` catalog for the `plasma-impresario` domain; see the [accessibility caveat](CAVEATS.md#accessibility-and-theming) ([#472](https://github.com/mikepadiernos/plasma-impresario/issues/472)) |
-| Screen reader and Plasma     | ![Not covered][not-covered] | AT-SPI [desktop scenarios](e2e-coverage.md#desktop-scenarios) run on Xvfb; Orca, Breeze High Contrast and fractional scaling wait for [M14](ROADMAP.md#m14-real-plasma-session-verification)      |
+| Area                         | Result                      | Evidence                                                                                                                                                                                             |
+| ---------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Names in the main window     | ![Pass][pass]               | `test_AccessibilityAudit::mainWindowControlsHaveNames`                                                                                                                                               |
+| Names in dialogs             | ![Fixed][fixed]             | `test_AccessibilityAudit::dialogControlsHaveNames`, 14 windows                                                                                                                                       |
+| Unambiguous shortcuts        | ![Pass][pass]               | `test_AccessibilityAudit::shortcutsAreUnambiguous`, 28 shortcuts                                                                                                                                     |
+| Tab reaches every control    | ![Pass][pass]               | `test_AccessibilityAudit::tabReachesVisibleControls`                                                                                                                                                 |
+| Region cycling and RTL order | ![Pass][pass]               | `test_MainWindowAccounts::focusCyclesThroughShellRegions`, `focusFollowsScreenOrder`                                                                                                                 |
+| Keyboard message headers     | ![Pass][pass]               | `test_Accessibility::expanderIsAKeyboardButton`, `addressLinksTakeTheKeyboard`                                                                                                                       |
+| Scaled displays              | ![Pass][pass]               | `test_LayoutReadability`, and the audit at `QT_SCALE_FACTOR` 1.5 and 2                                                                                                                               |
+| Localizable strings          | ![Fixed][fixed]             | Source sweep; one literal fixed                                                                                                                                                                      |
+| Menu ellipses                | ![Limitation][limitation]   | Mixed `...` and `…`; see the [accessibility caveat](../CAVEATS.md#accessibility-and-theming) ([#472](https://github.com/mikepadiernos/plasma-impresario/issues/472))                                 |
+| Translations                 | ![Limitation][limitation]   | No `.po` catalog for the `plasma-impresario` domain; see the [accessibility caveat](../CAVEATS.md#accessibility-and-theming) ([#472](https://github.com/mikepadiernos/plasma-impresario/issues/472)) |
+| Screen reader and Plasma     | ![Not covered][not-covered] | AT-SPI [desktop scenarios](e2e-coverage.md#desktop-scenarios) run on Xvfb; Orca, Breeze High Contrast and fractional scaling wait for [M14](../ROADMAP.md#m14-real-plasma-session-verification)      |
 
 ## What was checked
 
@@ -107,7 +107,7 @@ actions also gained object names so that tests can find them.
 ## How to run
 
 The audit is `test_AccessibilityAudit`. Run it in the
-[development container](../CONTRIBUTING.md), at the default scale and at
+[development container](../../CONTRIBUTING.md), at the default scale and at
 `QT_SCALE_FACTOR=2`:
 
 ```bash
@@ -135,7 +135,7 @@ pixel ratio of 2.
   ([#380](https://github.com/mikepadiernos/plasma-impresario/issues/380),
   merged) now drive the installed application through AT-SPI on Xvfb, with
   plain Qt and no screen reader. What remains for
-  [M14](ROADMAP.md#m14-real-plasma-session-verification) is a real Plasma 6
+  [M14](../ROADMAP.md#m14-real-plasma-session-verification) is a real Plasma 6
   session: what Orca says, Breeze High Contrast and fractional scaling.
 - ![Not covered][not-covered] Shortcuts of actions that are disabled at
   startup, such as those that need an open folder or a selected message. The
@@ -152,7 +152,7 @@ pixel ratio of 2.
   `poqm/` holds the `trojita_qt` catalogs inherited from Trojitá for `tr()`
   strings, and `po/` holds only translated handbooks.
 
-Caveat: [Accessibility and theming](CAVEATS.md#accessibility-and-theming)
+Caveat: [Accessibility and theming](../CAVEATS.md#accessibility-and-theming)
 ([#472](https://github.com/mikepadiernos/plasma-impresario/issues/472)).
 
 [fixed]: https://img.shields.io/badge/Fixed-1a7f37

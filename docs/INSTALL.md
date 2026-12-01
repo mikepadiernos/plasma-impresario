@@ -595,8 +595,9 @@ python3 tests/test_installed_identity.py "$PREFIX" share
 On hosts without Plasma, use the headless dev container described in
 [building outside Plasma](../CONTRIBUTING.md#building-outside-plasma). The
 [compatibility baseline](philosophy/compatibility.md) records tested
-environments, and [end-to-end coverage](e2e-coverage.md#how-to-run) the live
-tests against disposable IMAP, POP3, JMAP and Nextcloud servers. Live account
+environments, and
+[end-to-end coverage](quality/e2e-coverage.md#how-to-run) the live tests
+against disposable IMAP, POP3, JMAP and Nextcloud servers. Live account
 and desktop workflows remain subject to
 [pending verification](TODO.md#pending-verification).
 
