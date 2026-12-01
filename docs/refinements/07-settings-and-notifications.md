@@ -49,13 +49,19 @@ Settings and workspace configuration were built in
 - **Settings:** **Application › Settings…** (`SettingsDialog`, with appearance
   in `ThemeGroup`) and **Application › Account Settings…**, also on each
   account's header menu.
-- **Notifications:** **Application › Configure Notifications…** configures the
-  `accountNeedsAttention`, `newMail` and `automationProblem` events. Each
-  folder has **Mailbox › Notify About New Mail**. When a background account
-  needs attention, the notification offers **Open Account** and, where
-  relevant, **Sign In**.
+- **Notifications:** **Application › Configure Notifications…** chooses which
+  accounts and folders announce new mail, how often summaries come, whether
+  to wait while the window is in use and whether senders and subjects are
+  shown. Popups, sounds and Do Not Disturb for the `accountNeedsAttention`,
+  `newMail` and `automationProblem` events are Plasma's; **Plasma Notification
+  Settings…** on the Notifications settings page opens them through
+  `kcmshell6`. Each folder has **Mailbox › Notify About New Mail**. When a
+  background account needs attention, the notification offers **Open
+  Account** and, where relevant, **Sign In**.
 - **Background activity:** **Application › Activity…** (`ActivityDialog`)
-  lists background work and its results.
+  lists background work and its results. **Check Mail** with no account online
+  leaves a warning in the window's notification bar that offers **Go Online**
+  and **Show Activity…**, rather than a passing status message.
 
 Nothing has been checked in a real Plasma session; that is
 [M14: Real Plasma session verification](../ROADMAP.md#m14-real-plasma-session-verification)

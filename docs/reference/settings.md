@@ -275,8 +275,9 @@ shows nothing. An empty clamd socket is found automatically.
 | Minutes between summaries (1 to 1440)     | `Notifications/SummaryMinutes`             | Application | KConfig   | `15`    | Immediately | At once      |
 
 The last three, and each account's announcement settings, are set in
-Configure Notifications, which saves when it is confirmed. Per account they are
-in `[Notifications][<account id>]`:
+Configure Notifications, which saves when it is confirmed; its summary interval
+offers the whole stored range, and a stored value outside it is read as the
+nearest limit. Per account they are in `[Notifications][Account <account id>]`:
 
 | Setting                   | Entry              | Default               |
 | ------------------------- | ------------------ | --------------------- |
@@ -284,7 +285,13 @@ in `[Notifications][<account id>]`:
 | Folders announced as well | `AnnouncedFolders` | none                  |
 | Folders kept quiet        | `QuietFolders`     | none                  |
 
-How popups and sounds look is left to Plasma's own notification settings.
+Popups, sounds and Do Not Disturb are left to Plasma's own notification
+settings, which this application neither reads nor writes. **Plasma
+Notification Settings…** on the Notifications page opens them on this
+application's events (`plasma-impresario.notifyrc`) with
+`kcmshell6 kcm_notifications --args "--notifyrc plasma-impresario"`. Without
+`kcmshell6` the button is disabled and the page says to use System Settings
+instead.
 
 ## Search
 
