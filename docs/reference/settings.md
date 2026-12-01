@@ -120,6 +120,25 @@ whose scope includes an account or a folder. They are kept in
 Save and take effect at once. The account list itself is in the profile file;
 connection settings are in [their own table](#account-connection-settings).
 
+Each override row has a check box which sets the value for the chosen account
+or folder, and a note under it which says where the value comes from: **Set
+for this account** or **Set for this folder** when the row is checked, and
+otherwise **Inherited from account Work**, **Inherited from the application
+settings** (a value saved on the Reading page) or **Inherited from the
+application default** (nothing saved anywhere). A number's range and unit come
+from the schema, such as 0 to 60 seconds for the mark-as-read delay.
+
+Folders are listed only while their account is connected, together with any
+folder that already has settings of its own; for an account that is not
+connected the page says so. Which accounts and folders announce new mail is
+not an override: the page's **Configure Notifications…** button opens the
+dialog that chooses it, described under [Notifications](#notifications).
+
+Pages whose settings can be overridden, so far only Reading, say how many
+accounts and folders replace them, such as **Replaced for 2 accounts and 1
+folder**, counting only saved overrides of accounts that still exist.
+**Show Overrides…** there switches to the Accounts page.
+
 ## Appearance
 
 | Setting                                            | Key                                 | Scope       | Stored in                                                   | Default        | Applies     | Takes effect |
@@ -351,7 +370,9 @@ writes one; see [Keymap files](../integrations/plasma-opus.md#keymap-files).
 ## Account connection settings
 
 These are account data rather than preferences, so they are not in the schema.
-They are edited in Account Settings and kept in the account's own file,
+They are edited in Account Settings, whose note above the tabs names the
+account and points to **Application › Settings…** for the settings of the
+whole application, and kept in the account's own file,
 `<profile>-<account id>.conf`. Saving Account Settings closes and reopens the
 connection of the account shown, so **Reconnects on Save** needs no further
 step.

@@ -48,7 +48,12 @@ Settings and workspace configuration were built in
 
 - **Settings:** **Application › Settings…** (`SettingsDialog`, with appearance
   in `ThemeGroup`) and **Application › Account Settings…**, also on each
-  account's header menu.
+  account's header menu. Account Settings names its account above the tabs and
+  points to the application's settings. On the Accounts page each override
+  says whether its value is set there or inherited from the account, the
+  application settings or the application default, and the Reading page says
+  how many accounts and folders replace its settings, with **Show
+  Overrides…** ([#189](https://github.com/mikepadiernos/plasma-impresario/issues/189)).
 - **Notifications:** **Application › Configure Notifications…** chooses which
   accounts and folders announce new mail, how often summaries come, whether
   to wait while the window is in use and whether senders and subjects are
