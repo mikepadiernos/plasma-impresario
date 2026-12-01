@@ -1628,6 +1628,7 @@ if(BUILD_TESTING)
                     savedSearchesCanBeManaged
                     focusCyclesThroughShellRegions focusSkipsHiddenAndCollapsedPanes
                     findSavedFilesOpensTheDialog goToFolderActionsWithoutFolders checkMailAndNextUnreadFolder destructiveActionsOffline undoMoveFromTheKeyboard
+                    openMessageWindowFromTheMenu
                     quickActionsOffline
                     messageListFiltersOffline shortcutOverviewAndSelectionOffline powerUserProcessingOffline
                     groupingAndRelevanceOffline folderViewStateOffline unifiedInboxOffline unifiedInboxIsRestored unifiedSpamIsRestored

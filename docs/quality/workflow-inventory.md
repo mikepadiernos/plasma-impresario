@@ -68,8 +68,8 @@ present, enabled, placed or bound to its shortcut · ![Manual][manual] only a
 
 | Kind                        | Rows | ![Run][run] | ![Logic][logic] | ![State][state] | ![Manual][manual] |
 | --------------------------- | ---- | ----------- | --------------- | --------------- | ----------------- |
-| Menu bar                    | 88   | 69          | 8               | 6               | 5                 |
-| Shortcuts outside the menus | 18   | 16          | 0               | 2               | 0                 |
+| Menu bar                    | 89   | 70          | 8               | 6               | 5                 |
+| Shortcuts outside the menus | 17   | 15          | 0               | 2               | 0                 |
 | Command line                | 12   | 1           | 11              | 0               | 0                 |
 | D-Bus                       | 20   | 5           | 14              | 0               | 1                 |
 | Other surfaces              | 19   | 14          | 4               | 0               | 1                 |
@@ -151,38 +151,39 @@ present, enabled, placed or bound to its shortcut · ![Manual][manual] only a
 
 ### Message
 
-| Entry point                                    | Workflow             | Depth           | Checks                                                                                                                                       |
-| ---------------------------------------------- | -------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Message > New Message...`                     | Compose and send     | ![Run][run]     | test_LiveImapCompose::composeSendAndRecover, scenario:compose                                                                                |
-| `Message > Edit Draft...`                      | Compose and send     | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow, manual:M03                                                                                     |
-| `Message > Reply by Guess`                     | Responses            | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow, test_Composer_responses::testResponseAddresses                                                 |
-| `Message > Private Reply`                      | Responses            | ![Run][run]     | test_LiveImapCompose::firstStartToReply, test_LiveImapAccounts::repliesSendFromTheMessagesAccount                                            |
-| `Message > Reply to All`                       | Responses            | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow, test_Composer_responses::testResponseAddresses                                                 |
-| `Message > Reply to All but Me`                | Responses            | ![Run][run]     | test_LiveImapCompose::readingFlowToResponses, test_Composer_responses::testReplyAllButMeExcludesOtherOwnAddresses                            |
-| `Message > Reply to Mailing List`              | Responses            | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow, test_Composer_responses::testResponseAddresses                                                 |
-| `Message > Forward`                            | Responses            | ![Run][run]     | test_LiveImapCompose::readingFlowToResponses                                                                                                 |
-| `Message > Resend...`                          | Responses            | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow                                                                                                 |
-| `Message > Undo Move`                          | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions, test_MainWindowAccounts::undoMoveFromTheKeyboard                                                |
-| `Message > Mark as Deleted`                    | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions, test_MainWindowAccounts::destructiveActionsOffline, scenario:delete-undo                        |
-| `Message > Delete Permanently…`                | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions, test_MainWindowAccounts::destructiveActionsOffline                                              |
-| `Message > Move Deleted Messages to Trash`     | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions                                                                                                  |
-| `Message > Mark as Read`                       | Triage               | ![Run][run]     | test_LiveImapSearch::showsSavedSearchesAsVirtualFolders                                                                                      |
-| `Message > Mark as Unread`                     | Triage               | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation, test_MainWindowAccounts::quickActionsOffline, test_ReaderActionBar::requestsActOnTheMessage |
-| `Message > Mark as Read and Go to Next Unread` | Triage               | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation, test_MainWindowAccounts::powerUserProcessingOffline                                         |
-| `Message > Mark as Flagged`                    | Triage               | ![Run][run]     | test_LiveImapCompose::firstStartToReply, test_LiveImapPanels::panelsFollowLiveMessages                                                       |
-| `Message > Archive`                            | Triage               | ![Run][run]     | test_LiveImapCompose::firstStartToReply, test_MainWindowShell::unsupportedActionsFollowTheActiveAccount                                      |
-| `Message > Move To > *`                        | Triage               | ![Run][run]     | test_MainWindowAccounts::quickActionsOffline                                                                                                 |
-| `Message > Copy To > *`                        | Triage               | ![State][state] | test_MainWindowShell::unsupportedActionsFollowTheActiveAccount, manual:M12                                                                   |
-| `Message > Move to Folder…`                    | Triage               | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation, test_MainWindowAccounts::quickActionsOffline                                                |
-| `Message > Copy to Folder…`                    | Triage               | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation, test_MainWindowAccounts::quickActionsOffline                                                |
-| `Message > Add to Calendar…`                   | Mail to productivity | ![Logic][logic] | test_MailToProductivity::eventsAreWrittenAndOldOnesRemoved, test_MainWindowShell::mailToNotesNeedsANotesFolder                               |
-| `Message > Save as Note`                       | Mail to productivity | ![Run][run]     | test_MainWindowShell::mailToNotesNeedsANotesFolder, test_MailToProductivity::notesAreNewFilesInTheFolder                                     |
-| `Message > Select All`                         | Selection            | ![Run][run]     | test_MainWindowAccounts::groupingAndRelevanceOffline                                                                                         |
-| `Message > Select Thread`                      | Selection            | ![Run][run]     | test_MainWindowAccounts::messageListFiltersOffline                                                                                           |
-| `Message > Invert Selection`                   | Selection            | ![Run][run]     | test_MainWindowAccounts::messageListFiltersOffline                                                                                           |
-| `Message > Deselect`                           | Selection            | ![Run][run]     | test_MainWindowAccounts::messageListFiltersOffline                                                                                           |
-| `Message > Select Similar > *`                 | Selection            | ![Run][run]     | test_MainWindowAccounts::powerUserProcessingOffline                                                                                          |
-| `Message > Show Related > *`                   | Search and filters   | ![Run][run]     | test_MainWindowAccounts::powerUserProcessingOffline                                                                                          |
+| Entry point                                    | Workflow             | Depth           | Checks                                                                                                                                                |
+| ---------------------------------------------- | -------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Message > New Message...`                     | Compose and send     | ![Run][run]     | test_LiveImapCompose::composeSendAndRecover, scenario:compose                                                                                         |
+| `Message > Edit Draft...`                      | Compose and send     | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow, manual:M03                                                                                              |
+| `Message > Open message in New Window...`      | Reading              | ![Run][run]     | test_MainWindowAccounts::openMessageWindowFromTheMenu, test_LiveImapPanels::panelsFollowLiveMessages, test_LiveImapCompose::readerExtrasAndNavigation |
+| `Message > Reply by Guess`                     | Responses            | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow, test_Composer_responses::testResponseAddresses                                                          |
+| `Message > Private Reply`                      | Responses            | ![Run][run]     | test_LiveImapCompose::firstStartToReply, test_LiveImapAccounts::repliesSendFromTheMessagesAccount                                                     |
+| `Message > Reply to All`                       | Responses            | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow, test_Composer_responses::testResponseAddresses                                                          |
+| `Message > Reply to All but Me`                | Responses            | ![Run][run]     | test_LiveImapCompose::readingFlowToResponses, test_Composer_responses::testReplyAllButMeExcludesOtherOwnAddresses                                     |
+| `Message > Reply to Mailing List`              | Responses            | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow, test_Composer_responses::testResponseAddresses                                                          |
+| `Message > Forward`                            | Responses            | ![Run][run]     | test_LiveImapCompose::readingFlowToResponses                                                                                                          |
+| `Message > Resend...`                          | Responses            | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow                                                                                                          |
+| `Message > Undo Move`                          | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions, test_MainWindowAccounts::undoMoveFromTheKeyboard                                                         |
+| `Message > Mark as Deleted`                    | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions, test_MainWindowAccounts::destructiveActionsOffline, scenario:delete-undo                                 |
+| `Message > Delete Permanently…`                | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions, test_MainWindowAccounts::destructiveActionsOffline                                                       |
+| `Message > Move Deleted Messages to Trash`     | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions                                                                                                           |
+| `Message > Mark as Read`                       | Triage               | ![Run][run]     | test_LiveImapSearch::showsSavedSearchesAsVirtualFolders                                                                                               |
+| `Message > Mark as Unread`                     | Triage               | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation, test_MainWindowAccounts::quickActionsOffline, test_ReaderActionBar::requestsActOnTheMessage          |
+| `Message > Mark as Read and Go to Next Unread` | Triage               | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation, test_MainWindowAccounts::powerUserProcessingOffline                                                  |
+| `Message > Mark as Flagged`                    | Triage               | ![Run][run]     | test_LiveImapCompose::firstStartToReply, test_LiveImapPanels::panelsFollowLiveMessages                                                                |
+| `Message > Archive`                            | Triage               | ![Run][run]     | test_LiveImapCompose::firstStartToReply, test_MainWindowShell::unsupportedActionsFollowTheActiveAccount                                               |
+| `Message > Move To > *`                        | Triage               | ![Run][run]     | test_MainWindowAccounts::quickActionsOffline                                                                                                          |
+| `Message > Copy To > *`                        | Triage               | ![State][state] | test_MainWindowShell::unsupportedActionsFollowTheActiveAccount, manual:M12                                                                            |
+| `Message > Move to Folder…`                    | Triage               | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation, test_MainWindowAccounts::quickActionsOffline                                                         |
+| `Message > Copy to Folder…`                    | Triage               | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation, test_MainWindowAccounts::quickActionsOffline                                                         |
+| `Message > Add to Calendar…`                   | Mail to productivity | ![Logic][logic] | test_MailToProductivity::eventsAreWrittenAndOldOnesRemoved, test_MainWindowShell::mailToNotesNeedsANotesFolder                                        |
+| `Message > Save as Note`                       | Mail to productivity | ![Run][run]     | test_MainWindowShell::mailToNotesNeedsANotesFolder, test_MailToProductivity::notesAreNewFilesInTheFolder                                              |
+| `Message > Select All`                         | Selection            | ![Run][run]     | test_MainWindowAccounts::groupingAndRelevanceOffline                                                                                                  |
+| `Message > Select Thread`                      | Selection            | ![Run][run]     | test_MainWindowAccounts::messageListFiltersOffline                                                                                                    |
+| `Message > Invert Selection`                   | Selection            | ![Run][run]     | test_MainWindowAccounts::messageListFiltersOffline                                                                                                    |
+| `Message > Deselect`                           | Selection            | ![Run][run]     | test_MainWindowAccounts::messageListFiltersOffline                                                                                                    |
+| `Message > Select Similar > *`                 | Selection            | ![Run][run]     | test_MainWindowAccounts::powerUserProcessingOffline                                                                                                   |
+| `Message > Show Related > *`                   | Search and filters   | ![Run][run]     | test_MainWindowAccounts::powerUserProcessingOffline                                                                                                   |
 
 ### Help
 
@@ -213,7 +214,6 @@ reader, the message list or a standalone message window.
 | `action_save_message_as`       | Reading          | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation                                                                 |
 | `action_view_message_source`   | Reading          | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation                                                                 |
 | `action_view_message_headers`  | Reading          | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation                                                                 |
-| `action_open_messagewindow`    | Reading          | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation                                                                 |
 | `action_messagewindow_close`   | Reading          | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation                                                                 |
 | `action_oneattime_go_back`     | Reading          | ![Run][run]     | test_LiveImapCompose::readerExtrasAndNavigation                                                                 |
 

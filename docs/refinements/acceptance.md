@@ -175,7 +175,7 @@ The reader, the composer and its submission path, drafts and the outbox, and
 attachments.
 
 ```sh
-ctest --test-dir build -R '^test_(EnvelopeView|MessageView|ReaderActionBar|Html_formatting|rfccodecs|Rfc5322|MessageId|RelatedMessages|AttachmentPanel|AttachmentCollector|FileChooser|HeaderInputGuard|Composer_.*|Compose(AttachmentSources|IdentityMediator|SubmissionBridge)|SmtpClient|Sendmail|OutboxDialog|WebEngineMessageProfile|MainWindowAccounts_composer.*|MainWindowShell_composerPointsOutCleanedHeaders)$'
+ctest --test-dir build -R '^test_(EnvelopeView|MessageView|ReaderActionBar|Html_formatting|rfccodecs|Rfc5322|MessageId|RelatedMessages|AttachmentPanel|AttachmentCollector|FileChooser|HeaderInputGuard|Composer_.*|Compose(AttachmentSources|IdentityMediator|SubmissionBridge)|SmtpClient|Sendmail|OutboxDialog|WebEngineMessageProfile|MainWindowAccounts_(composer.*|openMessageWindowFromTheMenu)|MainWindowShell_composerPointsOutCleanedHeaders)$'
 ```
 
 Live: `live-imap-compose.sh` for reading, responses, compose, send and

@@ -1386,6 +1386,36 @@ private slots:
         QVERIFY(!undo->isEnabled());
     }
 
+    void openMessageWindowFromTheMenu()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+
+        Gui::MainWindow window(&settings);
+        auto *open = window.findChild<QAction *>(QStringLiteral("action_open_messagewindow"));
+        QVERIFY(open);
+        QCOMPARE(open->shortcut(), QKeySequence(QStringLiteral("Ctrl+Return")));
+        QMenu *messageMenu = nullptr;
+        for (QMenu *menu : window.findChildren<QMenu *>()) {
+            if (menu->title() == QLatin1String("&Message"))
+                messageMenu = menu;
+        }
+        QVERIFY(messageMenu);
+        QVERIFY(messageMenu->actions().contains(open));
+        // The key stays with the message list rather than the whole window
+        QVERIFY(!window.actions().contains(open));
+        QVERIFY(window.findChild<Gui::MsgListView *>(QStringLiteral("messageListView"))->actions().contains(open));
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+        QVERIFY(open->isVisible());
+#else
+        QVERIFY(!open->isVisible());
+#endif
+        // Nothing to open before a message is current
+        QVERIFY(!open->isEnabled());
+    }
+
     void quickActionsOffline()
     {
         QTemporaryDir directory;

@@ -592,6 +592,27 @@ private slots:
             QVERIFY2(menuActions.contains(action(window, name)), qPrintable(name));
         QVERIFY(menuActions.indexOf(action(window, QStringLiteral("action_reply_guess")))
             < menuActions.indexOf(action(window, QStringLiteral("action_mark_as_flagged"))));
+        // The row's message opens in a window of its own from the menu
+        QAction *openWindow = action(window, QStringLiteral("action_open_messagewindow"));
+        QVERIFY(menuActions.contains(openWindow));
+        QVERIFY(openWindow->isEnabled());
+        const auto messageWindows = [] {
+            QList<Gui::CompleteMessageWidget *> windows;
+            for (QWidget *top : QApplication::topLevelWidgets()) {
+                if (auto *widget = qobject_cast<Gui::CompleteMessageWidget *>(top); widget && widget->isVisible())
+                    windows << widget;
+            }
+            return windows;
+        };
+        QVERIFY(messageWindows().isEmpty());
+        openWindow->trigger();
+        QTRY_COMPARE(messageWindows().size(), 1);
+        QCOMPARE(messageWindows().constFirst()->windowTitle(), QStringLiteral("Lunch on Friday"));
+        messageWindows().constFirst()->close();
+        QTRY_VERIFY(messageWindows().isEmpty());
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        messages->setFocus();
         QTest::keyClick(messages, Qt::Key_S);
         QTRY_VERIFY_WITH_TIMEOUT(!lunchRow.data(Imap::Mailbox::RoleMessageIsMarkedFlagged).toBool(), 10000);
 
