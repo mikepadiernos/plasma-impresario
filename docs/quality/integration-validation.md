@@ -15,7 +15,7 @@ slots, one per test function, as in the
 [acceptance map](../refinements/acceptance.md#latest-results). Recorded on
 2026-12-01 at `c76ebe67` on `feature/m13-refinements`.
 
-![Issue #19](https://img.shields.io/badge/%2319-M13-2f81f7)
+![Issue #19: Completed](https://img.shields.io/badge/%2319-Completed-2da44e)
 ![Live slots: 23 of 23 pass](https://img.shields.io/badge/Live_slots-23%2F23_pass-1a7f37)
 ![Desktop scenarios: 10 of 10 pass](https://img.shields.io/badge/Desktop_scenarios-10%2F10_pass-1a7f37)
 ![Plasma Opus exchange: 8 of 8 pass](https://img.shields.io/badge/Plasma_Opus_exchange-8%2F8_pass-1a7f37)

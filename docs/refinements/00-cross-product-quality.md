@@ -16,9 +16,9 @@ Legend: ![Backlog][backlog] on the project board, not started ·
 being worked on · ![Review][review] implemented, awaiting the next item ·
 ![Completed][completed] finished and closed
 
-| Roadmap subsection                                             | Parent issue                                                        | Board                       | Items                        |
-| -------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ---------------------------- |
-| [M13.01: Cross-product quality](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | 13, 9 completed, 1 in review |
+| Roadmap subsection                                             | Parent issue                                                        | Board                       | Items                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ----------------------------- |
+| [M13.01: Cross-product quality](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | 13, 10 completed, 1 in review |
 
 ## Goal
 
@@ -67,15 +67,15 @@ Nothing has been checked in a real Plasma session; that is
 ## Refinements
 
 Every issue below is open except
-[#17](https://github.com/mikepadiernos/plasma-impresario/issues/17), [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18), [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144),
+[#17](https://github.com/mikepadiernos/plasma-impresario/issues/17), [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18), [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19), [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144),
 [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145), [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146), [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147), [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) and [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483). A dash marks a refinement recorded only in this plan, not on the roadmap.
 
 | Refinement                                                                                                                                                                                   | Issue                                                                 | Board                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------- |
-| Review end-to-end mail and available productivity workflows and prioritize remaining friction                                                                                                | [#16](https://github.com/mikepadiernos/plasma-impresario/issues/16)   | ![Backlog][backlog]     |
+| Review end-to-end mail and available productivity workflows and prioritize remaining friction                                                                                                | [#16](https://github.com/mikepadiernos/plasma-impresario/issues/16)   | ![Review][review]       |
 | Refine cross-feature usability, accessibility, keyboard navigation, and visual consistency                                                                                                   | [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)   | ![Completed][completed] |
 | Tune performance, reliability, and resource usage across realistic workloads                                                                                                                 | [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)   | ![Completed][completed] |
-| Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together                                                                                           | [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)   | ![Review][review]       |
+| Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together                                                                                           | [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)   | ![Completed][completed] |
 | Resolve refinement findings and document remaining limitations and acceptance results                                                                                                        | [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)   | ![Backlog][backlog]     |
 | Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity                                                                              | [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142) | ![Backlog][backlog]     |
 | Record reproducible acceptance results and regression coverage for each refinement area                                                                                                      | [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143) | ![Completed][completed] |
@@ -94,12 +94,12 @@ Every issue below is open except
 ### Workflow inventory
 
 [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144):
-the [workflow inventory](../quality/workflow-inventory.md) lists all 156 entry points,
-from 87 menu-bar rows to 20 D-Bus methods, with the strongest check for each:
+the [workflow inventory](../quality/workflow-inventory.md) lists all 157 entry points,
+from 88 menu-bar rows to 20 D-Bus methods, with the strongest check for each:
 
 | Depth  | Rows | Meaning                                                   |
 | ------ | ---- | --------------------------------------------------------- |
-| Run    | 104  | A check starts the workflow from this entry point         |
+| Run    | 105  | A check starts the workflow from this entry point         |
 | Logic  | 37   | A check runs the code behind it, not from the entry point |
 | State  | 8    | A check verifies only presence, enabled state or shortcut |
 | Manual | 7    | Only one of 14 reproducible manual checks covers it       |
@@ -291,6 +291,36 @@ offscreen in the development container; Orca and a Plasma session remain M14.
 Password and certificate prompts are not audited, and small icons from
 sources other than the theme are still not converted to symbolic ones; both
 stay in the [accessibility caveat](../CAVEATS.md#accessibility-and-theming).
+
+### Integration validation
+
+[#19](https://github.com/mikepadiernos/plasma-impresario/issues/19): the
+[combined integration validation](../quality/integration-validation.md) ran
+the IMAP panels, POP3, JMAP and Nextcloud live checks, the ten desktop
+scenarios and the Plasma Opus theme and keymap exchange against one build. All
+23 live slots, the 10 scenarios and the 8 exchange slots passed. Real
+providers, KWallet, a Plasma session and a running Plasma Opus remain
+[M14](../quality/integration-validation.md#what-remains-for-m14).
+
+### Workflow friction
+
+[#16](https://github.com/mikepadiernos/plasma-impresario/issues/16): the
+[workflow friction review](../quality/workflow-friction.md) maps each frequent
+task to its menu, shortcut, toolbar, context menu and reader bar entries and
+to how it is taken back, then ranks what is left.
+
+- **Fixed.** **Message › Undo Move** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) presses the
+  move notice's **Undo** from the keyboard, so a move no longer has to be undone
+  with the mouse before the notice hides. The open message's row in the list
+  menu starts with Reply by Guess, Reply to All and Forward.
+- **Open.** Context menus bound to the clicked rows
+  ([#168](https://github.com/mikepadiernos/plasma-impresario/issues/168)), undo
+  that does not depend on COPYUID
+  ([#383](https://github.com/mikepadiernos/plasma-impresario/issues/383)), the
+  same quick actions for single and bulk selections
+  ([#165](https://github.com/mikepadiernos/plasma-impresario/issues/165)), and
+  smaller gaps: no **Edit** or **Go** menu, **Open in New Window** only on a
+  key, a four-key **Reply to All**, and no printing.
 
 ## Related caveats and issues
 

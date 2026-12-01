@@ -12,7 +12,7 @@ Plasma Impresario, and the check that covers each one
 tests; this page goes one level down, to the menu item, shortcut, command-line
 option or D-Bus method that starts them. Recorded on 2026-11-30.
 
-![Issue #144: Review][badge-issue]
+![Issue #144: Completed][badge-issue]
 ![Checked by test_WorkflowInventory][badge-test]
 ![Plasma session: M14][badge-session]
 
@@ -68,12 +68,12 @@ present, enabled, placed or bound to its shortcut · ![Manual][manual] only a
 
 | Kind                        | Rows | ![Run][run] | ![Logic][logic] | ![State][state] | ![Manual][manual] |
 | --------------------------- | ---- | ----------- | --------------- | --------------- | ----------------- |
-| Menu bar                    | 87   | 68          | 8               | 6               | 5                 |
+| Menu bar                    | 88   | 69          | 8               | 6               | 5                 |
 | Shortcuts outside the menus | 18   | 16          | 0               | 2               | 0                 |
 | Command line                | 12   | 1           | 11              | 0               | 0                 |
 | D-Bus                       | 20   | 5           | 14              | 0               | 1                 |
 | Other surfaces              | 19   | 14          | 4               | 0               | 1                 |
-| Total                       | 156  | 104         | 37              | 8               | 7                 |
+| Total                       | 157  | 105         | 37              | 8               | 7                 |
 
 ## Menu bar
 
@@ -162,6 +162,7 @@ present, enabled, placed or bound to its shortcut · ![Manual][manual] only a
 | `Message > Reply to Mailing List`              | Responses            | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow, test_Composer_responses::testResponseAddresses                                                 |
 | `Message > Forward`                            | Responses            | ![Run][run]     | test_LiveImapCompose::readingFlowToResponses                                                                                                 |
 | `Message > Resend...`                          | Responses            | ![Run][run]     | test_LiveImapCompose::responsesFromTheWindow                                                                                                 |
+| `Message > Undo Move`                          | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions, test_MainWindowAccounts::undoMoveFromTheKeyboard                                                |
 | `Message > Mark as Deleted`                    | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions, test_MainWindowAccounts::destructiveActionsOffline, scenario:delete-undo                        |
 | `Message > Delete Permanently…`                | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions, test_MainWindowAccounts::destructiveActionsOffline                                              |
 | `Message > Move Deleted Messages to Trash`     | Destructive          | ![Run][run]     | test_LiveImapOperations::destructiveActions                                                                                                  |
@@ -421,7 +422,7 @@ closed in
 3. **Tags, network access, debugging, menu bar and toolbar toggles,
    subscribed folders and tabs:** manual checks only.
 
-[badge-issue]: https://img.shields.io/badge/%23144-Review-2f81f7
+[badge-issue]: https://img.shields.io/badge/%23144-Completed-2da44e
 [badge-session]: https://img.shields.io/badge/Plasma_session-M14-6e7781
 [badge-test]: https://img.shields.io/badge/Checked_by-test__WorkflowInventory-1d99f3
 [logic]: https://img.shields.io/badge/Logic-0969da

@@ -457,6 +457,22 @@ parentheses are the expected behavior.
   Open Trash instead), Undo after the source folder was renamed or removed, Undo
   after switching accounts or going offline, Undo of a large move, and the open
   folder being reselected after Undo or Empty.
+- **Undo from the keyboard:** ![Verified][verified] `test_LiveImapOperations`
+  against Dovecot and ![Offscreen tests][offscreen]
+  `test_MainWindowAccounts::undoMoveFromTheKeyboard`. **Message › Undo Move**
+  (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) is enabled only while the move notice offers
+  **Undo**; a text field with focus keeps <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+  ![Not validated][not-validated]: Ctrl+Z with focus in the reader, after the
+  notice hid itself (nothing to undo), and a second move before the first was
+  undone (only the latest is offered)
+  ([friction review](quality/workflow-friction.md)).
+- **Replying from the list:** ![Verified][verified] `test_LiveImapPanels`.
+  The context menu of the row open in the reader starts with Reply by Guess,
+  Reply to All and Forward. ![Not validated][not-validated]: a right-click on
+  another row (not offered, as they act on the reader's message,
+  [#168](https://github.com/mikepadiernos/plasma-impresario/issues/168)), a
+  multi-row selection that includes the open message, and a build without
+  WebEngine (never offered).
 - **Confirmations:** ![Not validated][not-validated]. Do not ask again ticked
   and then cancelled (must still ask), the Confirmations group edited by hand,
   Expunge with flags not yet loaded (no count), and a folder or account switch

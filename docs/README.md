@@ -89,6 +89,7 @@ flowchart TD
 | [Integration validation](quality/integration-validation.md) | The M13 check of providers, Nextcloud, desktop handoffs and Plasma Opus together                         |
 | [Mail operation outcomes](quality/operations-coverage.md)   | The M13 tests of each mail operation's failures and recovery                                             |
 | [Workflow inventory](quality/workflow-inventory.md)         | The M13 list of every entry point and the check that covers it                                           |
+| [Workflow friction](quality/workflow-friction.md)           | The M13 review of frequent tasks, their entry points and recovery, and the friction left                 |
 | [Acceptance map](refinements/acceptance.md)                 | The M13 tests, live checks and latest result of each refinement area                                     |
 | [Release gate](quality/release-gate.md)                     | The M11 release checks, how to run them and the latest result                                            |
 | [Release readiness](RELEASE.md)                             | Release criteria, the release decision, known issues and caveat triage                                   |
