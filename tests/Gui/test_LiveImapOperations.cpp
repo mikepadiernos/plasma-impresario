@@ -286,7 +286,12 @@ private slots:
         QTRY_VERIFY2_WITH_TIMEOUT((undo = bar->findChild<QPushButton *>(QStringLiteral("undoMove"))) && undo->isVisible(),
                                   qPrintable(barState(bar)), 15000);
         QVERIFY(bar->text().contains(QLatin1String("Trash")));
-        QTest::mouseClick(undo, Qt::LeftButton);
+        // Message > Undo Move, also on Ctrl+Z, presses the same button
+        auto *undoMove = window.findChild<QAction *>(QStringLiteral("action_undo_move"));
+        QVERIFY(undoMove);
+        QVERIFY(undoMove->isEnabled());
+        undoMove->trigger();
+        QVERIFY(!undoMove->isEnabled());
         QTRY_COMPARE_WITH_TIMEOUT(storedMessages(trash), 2, 15000);
         QTRY_COMPARE_WITH_TIMEOUT(storedMessages(inbox), 4, 15000);
         QTRY_VERIFY2_WITH_TIMEOUT(!bar->isHidden() && bar->text().contains(QLatin1String("back to INBOX")), qPrintable(barState(bar)),

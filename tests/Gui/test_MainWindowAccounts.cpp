@@ -1319,6 +1319,73 @@ private slots:
         QVERIFY(bar->isHidden());
     }
 
+    void undoMoveFromTheKeyboard()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+
+        Gui::MainWindow window(&settings);
+        window.resize(1400, 900);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        auto *undo = window.findChild<QAction *>(QStringLiteral("action_undo_move"));
+        auto *bar = window.findChild<Gui::InlineNotificationBar *>(QStringLiteral("messageNotificationBar"));
+        auto *messages = window.findChild<Gui::MsgListView *>(QStringLiteral("messageListView"));
+        auto *search = window.findChild<QLineEdit *>(QStringLiteral("quickSearch"));
+        QVERIFY(undo && bar && messages && search);
+        QCOMPARE(undo->shortcut(), QKeySequence(QKeySequence::Undo));
+        int answering = 0;
+        for (QAction *action : window.findChildren<QAction *>()) {
+            if (action->shortcuts().contains(QKeySequence(QKeySequence::Undo)))
+                ++answering;
+        }
+        QCOMPARE(answering, 1);
+        bool inMenu = false;
+        for (QMenu *menu : window.findChildren<QMenu *>())
+            inMenu = inMenu || menu->actions().contains(undo);
+        QVERIFY(inMenu);
+        QVERIFY(!undo->isEnabled());
+
+        // Only a notice that offers Undo enables it; the key presses that button
+        int undoCalls = 0;
+        const auto showUndo = [&]() {
+            bar->showInfo(QStringLiteral("Moved 1 message to Trash"),
+                {{QStringLiteral("Undo"), QStringLiteral("edit-undo"), QStringLiteral("undoMove"),
+                    [&undoCalls]() { ++undoCalls; }}});
+        };
+        bar->showInfo(QStringLiteral("Moved 1 message to Trash"),
+            {{QStringLiteral("Open Trash"), QString(), QStringLiteral("openMoveTarget"), []() { }}});
+        QVERIFY(!undo->isEnabled());
+        showUndo();
+        QVERIFY(undo->isEnabled());
+        messages->setFocus();
+        QTest::keySequence(messages, QKeySequence(QKeySequence::Undo));
+        QCOMPARE(undoCalls, 1);
+        QVERIFY(bar->isHidden());
+        QVERIFY(!undo->isEnabled());
+        QTest::keySequence(messages, QKeySequence(QKeySequence::Undo));
+        QCOMPARE(undoCalls, 1);
+
+        // A text field keeps the key for its own editing
+        showUndo();
+        QVERIFY(undo->isEnabled());
+        search->setEnabled(true);
+        search->setFocus();
+        QVERIFY(search->hasFocus());
+        QTest::keyClicks(search, QStringLiteral("ab"));
+        QTest::keySequence(search, QKeySequence(QKeySequence::Undo));
+        QCOMPARE(undoCalls, 1);
+        QVERIFY(!bar->isHidden());
+
+        // Closing the notice withdraws it
+        bar->dismiss();
+        QVERIFY(!undo->isEnabled());
+    }
+
     void quickActionsOffline()
     {
         QTemporaryDir directory;

@@ -585,6 +585,13 @@ private slots:
         menus.stop();
         QVERIFY(menuActions.contains(action(window, QStringLiteral("action_mark_as_flagged"))));
         QVERIFY(menuFlagged);
+        // The open message's row offers replying and forwarding first
+        const QStringList responses{QStringLiteral("action_reply_guess"), QStringLiteral("action_reply_all"),
+            QStringLiteral("action_forward_attachment")};
+        for (const QString &name : responses)
+            QVERIFY2(menuActions.contains(action(window, name)), qPrintable(name));
+        QVERIFY(menuActions.indexOf(action(window, QStringLiteral("action_reply_guess")))
+            < menuActions.indexOf(action(window, QStringLiteral("action_mark_as_flagged"))));
         QTest::keyClick(messages, Qt::Key_S);
         QTRY_VERIFY_WITH_TIMEOUT(!lunchRow.data(Imap::Mailbox::RoleMessageIsMarkedFlagged).toBool(), 10000);
 
