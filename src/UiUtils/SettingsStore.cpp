@@ -277,6 +277,24 @@ QStringList folders(const KConfigBase &config, const QString &accountId)
     return result;
 }
 
+OverrideCounts overrideCounts(const KConfigBase &config, const QStringList &accountIds, const QStringList &keys)
+{
+    const auto setsAny = [&keys](const Values &values) {
+        return std::any_of(keys.cbegin(), keys.cend(), [&values](const QString &key) { return values.contains(key); });
+    };
+    OverrideCounts counts;
+    for (const QString &accountId : accountIds) {
+        if (setsAny(accountValues(config, accountId)))
+            ++counts.accounts;
+        const QStringList named = folders(config, accountId);
+        for (const QString &folder : named) {
+            if (setsAny(folderValues(config, accountId, folder)))
+                ++counts.folders;
+        }
+    }
+    return counts;
+}
+
 void removeAccount(KConfigBase &config, const QString &accountId)
 {
     if (accountId.isEmpty())

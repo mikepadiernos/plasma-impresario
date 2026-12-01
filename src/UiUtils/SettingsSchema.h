@@ -89,6 +89,17 @@ enum class Activation {
     Reconnect,
 };
 
+/** @short What the number of an integer setting counts, so that the dialog can name it */
+enum class Unit {
+    /** A plain number, or a choice stored by number */
+    None,
+    /** A delay in seconds; 0 means at once */
+    Seconds,
+    Minutes,
+    /** A delay in milliseconds; 0 means at once */
+    Milliseconds,
+};
+
 struct Definition {
     QString key;
     Group group = Group::General;
@@ -99,6 +110,11 @@ struct Definition {
     QString legacyKey;
     ApplyMode applyMode = ApplyMode::OnSave;
     Activation activation = Activation::None;
+    /** @short The smallest and the largest value of an integer setting; both 0 when it has no range, as for a choice
+     * stored by number */
+    int minimum = 0;
+    int maximum = 0;
+    Unit unit = Unit::None;
 };
 
 /** @short Every known setting, grouped and in the order in which the dialog shows them */
@@ -149,8 +165,18 @@ Resolved resolve(const QString &key, const Layers &layers);
 /** @short The value of @arg key without the folder and account layers above @arg below; what an override replaces */
 Resolved inherited(const QString &key, const Layers &layers, Layer below);
 
-/** @short Where an inherited value comes from, such as "Inherited from account Work" */
+/** @short Where an inherited value comes from, such as "Inherited from account Work"
+
+A value from Layer::Default is the application's default, and one from Layer::Application is set in the application
+settings; the two are worded apart so that the dialog says which applies.
+*/
 QString explanation(Layer layer, const QString &accountName, const QString &folderName);
+
+/** @short Whether @arg definition may be set for an account or a folder */
+bool isOverridable(const Definition &definition);
+/** @short Which accounts and folders replace a setting, such as "Replaced for 2 accounts and 1 folder"; empty when
+ * none do */
+QString overrideSummary(int accounts, int folders);
 
 /** @short The layout presets: row density, and whether the side regions are hidden to focus on reading */
 enum class LayoutPreset {

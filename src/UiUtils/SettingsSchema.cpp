@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 
 #include "Common/SettingsNames.h"
+#include "UiUtils/Keymap.h"
 
 namespace UiUtils {
 
@@ -13,9 +14,9 @@ namespace SettingsSchema {
 
 namespace {
 
-QString tr(const char *text, const char *comment = nullptr)
+QString tr(const char *text, const char *comment = nullptr, int n = -1)
 {
-    return QCoreApplication::translate("UiUtils::SettingsSchema", text, comment);
+    return QCoreApplication::translate("UiUtils::SettingsSchema", text, comment, n);
 }
 
 constexpr std::pair<Group, const char *> groupNames[] = {
@@ -71,7 +72,7 @@ QList<Definition> makeDefinitions()
         {QStringLiteral("Reading/AutoMarkRead"), Group::Reading, folder, true, Feature::None,
          Common::SettingsNames::autoMarkReadEnabled},
         {QStringLiteral("Reading/MarkReadDelay"), Group::Reading, folder, 0, Feature::None,
-         Common::SettingsNames::autoMarkReadSeconds},
+         Common::SettingsNames::autoMarkReadSeconds, onSave, Activation::None, 0, 60, Unit::Seconds},
         {QStringLiteral("Reading/PreferPlainText"), Group::Reading, folder, true, Feature::None,
          Common::SettingsNames::guiPreferPlaintextRendering},
         {QStringLiteral("Reading/ContentColors"), Group::Reading, app, 0, Feature::None, Names::msgViewColorScheme,
@@ -90,10 +91,12 @@ QList<Definition> makeDefinitions()
         {QStringLiteral("Notifications/QuietWhileActive"), Group::Notifications, app, true, Feature::None, {},
          instant},
         {QStringLiteral("Notifications/ShowContent"), Group::Notifications, app, true, Feature::None, {}, instant},
-        {QStringLiteral("Notifications/SummaryMinutes"), Group::Notifications, app, 15, Feature::None, {}, instant},
+        {QStringLiteral("Notifications/SummaryMinutes"), Group::Notifications, app, 15, Feature::None, {}, instant,
+         Activation::None, 1, 24 * 60, Unit::Minutes},
         {QStringLiteral("Search/DefaultPlaces"), Group::Search, app, QStringLiteral("current"), Feature::None, {}},
         {QStringLiteral("Search/UseIndex"), Group::Search, app, QStringLiteral("automatic"), Feature::None, {}},
-        {QStringLiteral("Search/HistoryLimit"), Group::Search, app, 20, Feature::None, {}},
+        {QStringLiteral("Search/HistoryLimit"), Group::Search, app, 20, Feature::None, {}, onSave, Activation::None, 1,
+         200},
         {QStringLiteral("QuickSearch/RememberSearches"), Group::Search, app, true, Feature::None, {}},
         {QStringLiteral("QuickSearch/SuggestWhileTyping"), Group::Search, app, true, Feature::None, {}},
         {QStringLiteral("QuickSearch/AllowRawSearch"), Group::Search, app, false, Feature::None,
@@ -104,9 +107,11 @@ QList<Definition> makeDefinitions()
         {QStringLiteral("Integrations/WorkContext"), Group::Integrations, app, true, Feature::None, {}},
         {QStringLiteral("Workspaces/FollowActivity"), Group::Workspaces, app, true, Feature::Activities, {}},
         {QStringLiteral("Keyboard/VimMode"), Group::Keyboard, app, false, Feature::None, {}},
-        {QStringLiteral("Keyboard/VimTimeout"), Group::Keyboard, app, 1000, Feature::None, {}},
+        {QStringLiteral("Keyboard/VimTimeout"), Group::Keyboard, app, 1000, Feature::None, {}, onSave,
+         Activation::None, Keymap::MinimumTimeout, Keymap::MaximumTimeout, Unit::Milliseconds},
         {QStringLiteral("Keyboard/VimHints"), Group::Keyboard, app, true, Feature::None, {}},
-        {QStringLiteral("Keyboard/VimHintDelay"), Group::Keyboard, app, 500, Feature::None, {}},
+        {QStringLiteral("Keyboard/VimHintDelay"), Group::Keyboard, app, 500, Feature::None, {}, onSave,
+         Activation::None, 0, Keymap::MaximumHintDelay, Unit::Milliseconds},
         {QStringLiteral("Keyboard/FollowSharedKeymap"), Group::Keyboard, app, false, Feature::None, {}},
     };
 }
@@ -308,7 +313,7 @@ QString explanation(Layer layer, const QString &accountName, const QString &fold
 {
     switch (layer) {
     case Layer::Default:
-        return tr("Uses the default setting");
+        return tr("Inherited from the application default");
     case Layer::Application:
         return tr("Inherited from the application settings");
     case Layer::Account:
@@ -316,6 +321,25 @@ QString explanation(Layer layer, const QString &accountName, const QString &fold
     case Layer::Folder:
         return tr("Set for folder %1").arg(folderName);
     }
+    return QString();
+}
+
+bool isOverridable(const Definition &definition)
+{
+    return definition.scopes.testAnyFlags(Scope::Account | Scope::Folder);
+}
+
+QString overrideSummary(int accounts, int folders)
+{
+    // Spelled out for one, as untranslated English has no plural forms
+    const QString accountText = accounts == 1 ? tr("1 account") : tr("%n accounts", nullptr, accounts);
+    const QString folderText = folders == 1 ? tr("1 folder") : tr("%n folders", nullptr, folders);
+    if (accounts > 0 && folders > 0)
+        return tr("Replaced for %1 and %2", "%1 accounts, %2 folders").arg(accountText, folderText);
+    if (accounts > 0)
+        return tr("Replaced for %1", "%1 accounts").arg(accountText);
+    if (folders > 0)
+        return tr("Replaced for %1", "%1 folders").arg(folderText);
     return QString();
 }
 

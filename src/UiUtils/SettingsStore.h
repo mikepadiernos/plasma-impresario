@@ -73,6 +73,23 @@ void setFolderValue(
 /** @short Folders of @arg accountId with settings of their own, sorted */
 QStringList folders(const KConfigBase &config, const QString &accountId);
 
+/** @short How many accounts, and folders of those accounts, replace a setting with one of their own */
+struct OverrideCounts {
+    int accounts = 0;
+    int folders = 0;
+
+    bool isEmpty() const
+    {
+        return accounts == 0 && folders == 0;
+    }
+    bool operator==(const OverrideCounts &other) const = default;
+};
+/** @short How many of @arg accountIds, and of their folders, set any of @arg keys themselves
+
+Accounts which are not listed, such as ones removed while their overrides were kept, are not counted.
+*/
+OverrideCounts overrideCounts(const KConfigBase &config, const QStringList &accountIds, const QStringList &keys);
+
 /** @short Forget the overrides and colours of @arg accountId, and of its folders */
 void removeAccount(KConfigBase &config, const QString &accountId);
 /** @short Move the overrides and colours of @arg from, and of its subfolders, to @arg to */
