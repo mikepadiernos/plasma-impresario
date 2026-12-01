@@ -56,8 +56,10 @@ std::optional<Rule> parse(const QString &entry)
         return std::nullopt;
     if (rule.match == Match::Name && rule.pattern.contains(QLatin1Char('/')))
         return std::nullopt;
-    if (rule.match == Match::Path)
-        rule.pattern.remove(QRegularExpression(QStringLiteral("^/+|/+$")));
+    if (rule.match == Match::Path) {
+        static const QRegularExpression outerSlashes(QStringLiteral("^/+|/+$"));
+        rule.pattern.remove(outerSlashes);
+    }
     if (rule.pattern.isEmpty() || !expression(rule).isValid())
         return std::nullopt;
     rule.color = QColor(rule.color.rgb());

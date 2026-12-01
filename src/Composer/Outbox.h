@@ -184,7 +184,7 @@ signals:
     /** @short An attempt failed and another one follows; @p filing when the message was sent but not filed */
     void failed(const QString &id, const QString &error, bool filing);
     /** @short The server refused the message; it is now the draft @p draftPath, or still here as Refused */
-    void refused(const Entry &entry, const QString &reason, const QString &draftPath);
+    void refused(const Composer::Outbox::Entry &entry, const QString &reason, const QString &draftPath);
     /** @short An attempt gave no answer, so the message may have been sent; it waits for the user */
     void interrupted(const QString &id);
 

@@ -75,7 +75,7 @@ public:
     int staticWidth() const;
     static std::map<ColorScheme, QString> supportedColorSchemes();
 public slots:
-    void changeColorScheme(const ColorScheme colorScheme);
+    void changeColorScheme(const Gui::EmbeddedWebView::ColorScheme colorScheme);
 protected:
     void changeEvent(QEvent *e) override;
     bool eventFilter(QObject *o, QEvent *e) override;
