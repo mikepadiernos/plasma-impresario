@@ -1664,7 +1664,8 @@ if(BUILD_TESTING)
                     searchIndexIsChosenPerAccount searchIndexAttachmentsAreChosenPerAccount
                     searchIndexPrivacyIsKeptPerAccount memoryOnlyCacheLeavesNoIndex startAfterLoginNeedsBackgroundRunning
                     plasmaSearchIsOptIn unsavedSettingsShowTheirDefaults pop3AccountsHaveTheirOwnSettings jmapAccountsHaveTheirOwnSettings
-                    jmapAccountsSynchronizeWithTheServer gmailKeepsItsOwnSentCopiesAndArchiveIsAutomatic)
+                    jmapAccountsSynchronizeWithTheServer gmailKeepsItsOwnSentCopiesAndArchiveIsAutomatic
+                    accountSettingsSayWhichAccountTheyApplyTo showOverridesOpensTheAccountsGroup)
                 add_test(NAME test_AccountSettingsDialog_${settings_case} COMMAND test_AccountSettingsDialog ${settings_case})
                 set_tests_properties(test_AccountSettingsDialog_${settings_case} PROPERTIES
                     TIMEOUT 60

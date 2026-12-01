@@ -186,6 +186,35 @@ private slots:
         QCOMPARE(SettingsStore::folders(*config, QStringLiteral("home")), QStringList{QStringLiteral("INBOX")});
     }
 
+    void overridesAreCounted()
+    {
+        auto config = open(freshPath());
+        const QStringList reading{QStringLiteral("Reading/AutoMarkRead"), QStringLiteral("Reading/PreferPlainText")};
+        const QStringList accounts{QStringLiteral("work"), QStringLiteral("home")};
+        QCOMPARE(SettingsStore::overrideCounts(*config, accounts, reading), SettingsStore::OverrideCounts());
+        QVERIFY(SettingsStore::overrideCounts(*config, accounts, reading).isEmpty());
+
+        SettingsStore::setAccountValue(*config, QStringLiteral("work"), QStringLiteral("Reading/AutoMarkRead"), false);
+        SettingsStore::setAccountValue(
+            *config, QStringLiteral("home"), QStringLiteral("Reading/PreferPlainText"), true);
+        SettingsStore::setFolderValue(
+            *config, QStringLiteral("work"), QStringLiteral("Lists"), QStringLiteral("Reading/PreferPlainText"), false);
+        // Another setting, and an account no longer listed, are not counted
+        SettingsStore::setFolderValue(
+            *config, QStringLiteral("home"), QStringLiteral("INBOX"), QStringLiteral("Reading/MarkReadDelay"), 5);
+        SettingsStore::setAccountValue(*config, QStringLiteral("gone"), QStringLiteral("Reading/AutoMarkRead"), true);
+        SettingsStore::setAccountValue(
+            *config, QStringLiteral("home"), QStringLiteral("Shell/StartFolder"), QStringLiteral("INBOX"));
+
+        QCOMPARE(SettingsStore::overrideCounts(*config, accounts, reading), (SettingsStore::OverrideCounts{2, 1}));
+        QCOMPARE(SettingsStore::overrideCounts(*config, {QStringLiteral("home")}, reading),
+            (SettingsStore::OverrideCounts{1, 0}));
+        QCOMPARE(SettingsStore::overrideCounts(*config, accounts, {QStringLiteral("Reading/MarkReadDelay")}),
+            (SettingsStore::OverrideCounts{0, 1}));
+        QCOMPARE(SettingsStore::overrideCounts(*config, {}, reading), SettingsStore::OverrideCounts());
+        QCOMPARE(SettingsSchema::overrideSummary(2, 1), QStringLiteral("Replaced for 2 accounts and 1 folder"));
+    }
+
     void clearingTheLastFolderValueForgetsTheFolder()
     {
         auto config = open(freshPath());

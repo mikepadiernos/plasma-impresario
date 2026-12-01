@@ -634,6 +634,81 @@ private slots:
         QTRY_VERIFY(!tablesOf(cacheFile).contains(QStringLiteral("search_docs")));
     }
 
+    void accountSettingsSayWhichAccountTheyApplyTo()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        Gui::MainWindow window(&settings);
+
+        QString header;
+        QString accessibleName;
+        bool aboveTheTabs = false;
+        QVERIFY(
+            handleDialog([&]() { window.findChild<QAction *>(QStringLiteral("action_account_settings"))->trigger(); },
+                [&](QDialog *dialog) {
+                    auto *label = dialog->findChild<QLabel *>(QStringLiteral("accountSettingsScope"));
+                    QVERIFY(label);
+                    header = label->text();
+                    accessibleName = label->accessibleName();
+                    auto *tabs = dialog->findChild<QTabWidget *>();
+                    QVERIFY(tabs && dialog->layout());
+                    aboveTheTabs = dialog->layout()->indexOf(label) >= 0
+                        && dialog->layout()->indexOf(label) < dialog->layout()->indexOf(tabs);
+                    dialog->reject();
+                }));
+        QVERIFY2(header.contains(QLatin1String("apply only to the account Work")), qPrintable(header));
+        QVERIFY2(header.contains(QStringLiteral("Application › Settings…")), qPrintable(header));
+        QCOMPARE(accessibleName, header);
+        QVERIFY(aboveTheTabs);
+
+        // The application's settings are not about one account
+        bool applicationHeader = true;
+        QVERIFY(handleDialog([&]() { QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection); },
+            [&](QDialog *dialog) {
+                applicationHeader = dialog->findChild<QLabel *>(QStringLiteral("accountSettingsScope")) != nullptr;
+                dialog->reject();
+            }));
+        QVERIFY(!applicationHeader);
+    }
+
+    void showOverridesOpensTheAccountsGroup()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+        UiUtils::SettingsStore::setAccountValue(
+            *config, QStringLiteral("account-2"), QStringLiteral("Reading/AutoMarkRead"), false);
+        config->sync();
+        Gui::MainWindow window(&settings);
+
+        QString summary;
+        bool accountsShown = false;
+        bool readingShown = true;
+        QVERIFY(handleDialog([&]() { QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection); },
+            [&](QDialog *dialog) {
+                auto *reading = dialog->findChild<QScrollArea *>(QStringLiteral("settingsGroup-reading"));
+                auto *accounts = dialog->findChild<QScrollArea *>(QStringLiteral("settingsGroup-accounts"));
+                QVERIFY(reading && accounts);
+                auto *note = reading->findChild<QLabel *>(QStringLiteral("overridesSummary"));
+                auto *show = reading->findChild<QPushButton *>(QStringLiteral("showOverrides"));
+                QVERIFY(note && show && show->isEnabled());
+                summary = note->text();
+                show->click();
+                accountsShown = accounts->isVisible();
+                readingShown = reading->isVisible();
+                dialog->reject();
+            }));
+        QVERIFY2(summary.startsWith(QLatin1String("Replaced for 1 account,")), qPrintable(summary));
+        QVERIFY(accountsShown);
+        QVERIFY(!readingShown);
+        UiUtils::SettingsStore::removeAccount(*config, QStringLiteral("account-2"));
+        config->sync();
+    }
+
     void cancellingAccountSettingsKeepsTheAccount()
     {
         QTemporaryDir directory;

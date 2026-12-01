@@ -17,6 +17,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <optional>
+
 #include <KConfigGroup>
 #include <KLocalizedString>
 #include <KSharedConfig>
@@ -129,6 +131,121 @@ private slots:
         again.save(unused);
         QVERIFY(!SettingsStore::accountValues(*config(), QStringLiteral("work"))
                      .contains(QStringLiteral("Reading/AutoMarkRead")));
+    }
+
+    void readingSummarizesAccountAndFolderOverrides()
+    {
+        std::optional<UiUtils::SettingsSchema::Group> shown;
+        m_context.showGroup = [&shown](UiUtils::SettingsSchema::Group group) { shown = group; };
+        {
+            ReadingGroup group(nullptr, m_context, nullptr);
+            auto *summary = child<QLabel>(&group, QStringLiteral("overridesSummary"));
+            QVERIFY(summary);
+            QVERIFY(!summary->text().contains(QLatin1String("Replaced")));
+            QVERIFY(summary->text().contains(QLatin1String("Accounts page")));
+        }
+
+        SettingsStore::setAccountValue(
+            *config(), QStringLiteral("work"), QStringLiteral("Reading/AutoMarkRead"), false);
+        SettingsStore::setAccountValue(*config(), QStringLiteral("home"), QStringLiteral("Reading/MarkReadDelay"), 5);
+        SettingsStore::setFolderValue(*config(), QStringLiteral("work"), QStringLiteral("Lists"),
+            QStringLiteral("Reading/PreferPlainText"), false);
+        // Not a Reading setting
+        SettingsStore::setFolderValue(*config(), QStringLiteral("home"), QStringLiteral("INBOX"),
+            QStringLiteral("Shell/StartFolder"), QStringLiteral("INBOX"));
+        config()->sync();
+        ReadingGroup group(nullptr, m_context, nullptr);
+        auto *summary = child<QLabel>(&group, QStringLiteral("overridesSummary"));
+        QVERIFY(summary);
+        QVERIFY2(summary->text().startsWith(QLatin1String("Replaced for 2 accounts and 1 folder")),
+            qPrintable(summary->text()));
+
+        // The note follows overrides saved while the dialog is open
+        SettingsStore::setAccountValue(
+            *config(), QStringLiteral("home"), QStringLiteral("Reading/MarkReadDelay"), QVariant());
+        group.show();
+        QVERIFY2(summary->text().startsWith(QLatin1String("Replaced for 1 account and 1 folder")),
+            qPrintable(summary->text()));
+
+        auto *show = child<QPushButton>(&group, QStringLiteral("showOverrides"));
+        QVERIFY(show && show->isEnabled());
+        show->click();
+        QVERIFY(shown == UiUtils::SettingsSchema::Group::Accounts);
+
+        m_context.showGroup = {};
+        ReadingGroup alone(nullptr, m_context, nullptr);
+        QVERIFY(!child<QPushButton>(&alone, QStringLiteral("showOverrides"))->isEnabled());
+    }
+
+    void accountsGroupExplainsUnlistedFoldersAndNotifications()
+    {
+        // Home is not connected, so none of its folders are known
+        m_context.folders = [](const QString &accountId) {
+            return accountId == QLatin1String("work") ? QStringList{QStringLiteral("INBOX")} : QStringList();
+        };
+        SettingsStore::setFolderValue(
+            *config(), QStringLiteral("home"), QStringLiteral("Lists"), QStringLiteral("Reading/AutoMarkRead"), false);
+        config()->sync();
+        int configured = 0;
+        m_context.configureNotifications = [&configured]() { ++configured; };
+
+        AccountsGroup group(m_context, nullptr);
+        auto *account = child<QComboBox>(&group, QStringLiteral("overrideAccount"));
+        auto *scope = child<QComboBox>(&group, QStringLiteral("overrideScope"));
+        auto *note = child<QLabel>(&group, QStringLiteral("overrideFoldersNote"));
+        QVERIFY(account && scope && note);
+        QCOMPARE(account->currentData().toString(), QStringLiteral("work"));
+        QVERIFY(note->isHidden());
+
+        account->setCurrentIndex(account->findData(QStringLiteral("home")));
+        QVERIFY(!note->isHidden());
+        QCOMPARE(note->text(),
+            QStringLiteral("Connect the account to list its folders; folders that already have settings are "
+                           "listed."));
+        // The folder with settings of its own is still there
+        QCOMPARE(scope->count(), 2);
+        QCOMPARE(scope->itemData(1).toString(), QStringLiteral("Lists"));
+
+        account->setCurrentIndex(account->findData(QStringLiteral("work")));
+        QVERIFY(note->isHidden());
+
+        auto *notifications = child<QPushButton>(&group, QStringLiteral("overridesConfigureNotifications"));
+        QVERIFY(notifications && notifications->isEnabled());
+        notifications->click();
+        QCOMPARE(configured, 1);
+        m_context.configureNotifications = {};
+        AccountsGroup unhooked(m_context, nullptr);
+        QVERIFY(!child<QPushButton>(&unhooked, QStringLiteral("overridesConfigureNotifications"))->isEnabled());
+    }
+
+    void overrideRowsFollowTheSchema()
+    {
+        AccountsGroup group(m_context, nullptr);
+        auto *delay = child<QSpinBox>(&group, QStringLiteral("overrideValue-Reading/MarkReadDelay"));
+        QVERIFY(delay);
+        const auto *definition = UiUtils::SettingsSchema::definition(QStringLiteral("Reading/MarkReadDelay"));
+        QCOMPARE(delay->minimum(), definition->minimum);
+        QCOMPARE(delay->maximum(), definition->maximum);
+        QCOMPARE(delay->suffix(), QStringLiteral(" s"));
+        QVERIFY(!delay->specialValueText().isEmpty());
+
+        // Each inherited row says whether the application's default or its own setting applies
+        auto *note = child<QLabel>(&group, QStringLiteral("overrideNote-Reading/MarkReadDelay"));
+        QVERIFY(note);
+        QCOMPARE(note->text(), QStringLiteral("Inherited from the application default"));
+        SettingsStore::setApplication(*config(), QStringLiteral("Reading/MarkReadDelay"), 4);
+        SettingsStore::setAccountValue(
+            *config(), QStringLiteral("work"), QStringLiteral("Reading/AutoMarkRead"), false);
+        config()->sync();
+        AccountsGroup again(m_context, nullptr);
+        QCOMPARE(child<QLabel>(&again, QStringLiteral("overrideNote-Reading/MarkReadDelay"))->text(),
+            QStringLiteral("Inherited from the application settings"));
+        QCOMPARE(child<QLabel>(&again, QStringLiteral("overrideNote-Reading/AutoMarkRead"))->text(),
+            QStringLiteral("Set for this account"));
+        auto *scope = child<QComboBox>(&again, QStringLiteral("overrideScope"));
+        scope->setCurrentIndex(scope->findData(QStringLiteral("Lists")));
+        QCOMPARE(child<QLabel>(&again, QStringLiteral("overrideNote-Reading/AutoMarkRead"))->text(),
+            QStringLiteral("Inherited from account Work"));
     }
 
     void integrationsExplainWhatIsMissing()
