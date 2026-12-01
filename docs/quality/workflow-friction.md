@@ -17,7 +17,7 @@ taken back? Comparing these workflows with the
 [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142).
 Recorded on 2026-12-01 on `feature/m13-refinements`.
 
-![Issue #16: Review](https://img.shields.io/badge/%2316-Review-2f81f7)
+![Issue #16: Completed](https://img.shields.io/badge/%2316-Completed-1a7f37)
 ![Fixed: 2](https://img.shields.io/badge/Fixed-2-1a7f37)
 ![Open: 7](https://img.shields.io/badge/Open-7-bf8700)
 ![Plasma session: M14](https://img.shields.io/badge/Plasma_session-M14-6e7781)
