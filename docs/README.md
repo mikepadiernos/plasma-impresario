@@ -82,6 +82,7 @@ flowchart TD
 | [Performance and resource use](quality/performance.md)     | Workload measurements, budgets and how to repeat them                                                    |
 | [Sanitizer runs](quality/sanitizers.md)                    | Sanitizer builds, findings and suppressions                                                              |
 | [Security review](quality/security-review.md)              | Static analysis, binary hardening, dependency and secret checks, and the residual risks                  |
+| [Static analysis](quality/static-analysis.md)              | Core Guidelines, clazy and GCC analyzer findings classified against KDE and Qt conventions               |
 | [Accessibility audit](quality/accessibility.md)            | The M11 accessible-name, keyboard, scaling and localization checks                                       |
 | [Environments and configurations](quality/environments.md) | Accessibility, translations, scaling, optional builds and distributions checked, and what was not tested |
 | [End-to-end coverage](quality/e2e-coverage.md)             | The M11 map of user workflows to the live and offscreen tests                                            |

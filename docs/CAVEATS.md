@@ -3778,9 +3778,12 @@ Current behavior: builds are hardened by default, and
 `tools/dev-container/security-checks.sh` checks binary hardening and runs
 clang-tidy, cppcheck and flawfinder. The [security review](quality/security-review.md)
 of 2026-11-30 records their findings, the dependency and secret checks, and
-the residual risks. The checks are not part of the
-[release gate](quality/release-gate.md) yet, the dependency review is manual and
-nothing has been fuzzed.
+the residual risks. `tools/dev-container/guideline-checks.sh` runs clang-tidy's
+Core Guidelines checks, clazy and, on request, GCC's `-fanalyzer`; the
+[static analysis classification](quality/static-analysis.md) of 2026-12-01
+sorts their findings against KDE and Qt conventions. The checks are not part
+of the [release gate](quality/release-gate.md) yet, the dependency review is
+manual and nothing has been fuzzed.
 
 ### Safe operating guidance
 

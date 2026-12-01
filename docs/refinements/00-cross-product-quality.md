@@ -230,9 +230,10 @@ find some classes of defects; they do not show that the app is secure.
   fixed, with regression tests that fail without the fix.
 - **Analyzers.** The Debug clang-tidy pass found 2 defects behind 5 findings,
   and cppcheck 5 members without safe defaults; all are fixed. The 297
-  narrowing conversions clang-tidy reports are deferred to
-  [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483), and
-  all 94 flawfinder findings are false positives.
+  narrowing conversions clang-tidy reports were deferred to
+  [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483) and are
+  now [classified](#static-analysis-conventions), and all 94 flawfinder
+  findings are false positives.
 - **Dependencies and secrets.** Every version is at or above its minimum and no
   Fedora advisory is pending for a direct dependency; Mimetic's latest release
   is several years old. The only key in the repository is a synthetic test key.
@@ -240,6 +241,30 @@ find some classes of defects; they do not show that the app is secure.
 Message data in panel tooltips and status banners is now plain text, but 136
 other tooltip sites were not audited, and nothing was fuzzed; see the
 [residual risks](../quality/security-review.md#residual-risks).
+
+### Static analysis conventions
+
+[#483](https://github.com/mikepadiernos/plasma-impresario/issues/483): the
+[static analysis classification](../quality/static-analysis.md) sorts the
+findings of clang-tidy's Core Guidelines checks, clazy and GCC's `-fanalyzer`
+into fixed defects, KDE and Qt conventions the checks do not model, false
+positives and deferred work. A clean report does not show that the code is
+correct.
+
+- **Defects.** An IMAP parse error's text read freed memory, message numbers
+  above `INT_MAX` became negative rows, inserting message parts announced one
+  row too many, and two OAuth races let a reply handler read another request's
+  reply. All are fixed, each with a regression test.
+- **Conventions.** Most findings are `QObject` parent ownership, int-indexed
+  Qt models, layout metrics and implicitly shared containers; the page lists
+  each convention and when new code should still follow the guideline.
+- **Tooling.** `tools/dev-container/guideline-checks.sh` reruns the checks,
+  and `PLASMA_GUIDELINE_FANALYZER=1` adds GCC's analyzer.
+- **Limitations.** PVS-Studio was not run: it has no aarch64 package and needs
+  a license key. `-fanalyzer` could not finish 14 of 361 units within 3 GB,
+  including the IMAP model and the main window, and the 92 uninitialized
+  locals are deferred to
+  [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20).
 
 ## Related caveats and issues
 

@@ -45,16 +45,16 @@ deferred and the risks that remain.
 
 ## Summary
 
-| Area                                  | Result                                                                                                                                                                            |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Binary hardening](#binary-hardening) | ![Fixed][fixed] Release builds were not position-independent and had no stack protector, full RELRO or `_FORTIFY_SOURCE`; all six ELF files of a default build pass now           |
-| [clang-tidy](#clang-tidy)             | ![Fixed][fixed] 2 defects in the Debug pass; ![Deferred][deferred] 297 narrowing conversions to #483; ![False positive][false-positive] the other 7                               |
-| [cppcheck](#cppcheck)                 | ![Fixed][fixed] 5 members given safe defaults; ![False positive][false-positive] the rest; ![Limitation][limitation] 2 files not fully checked                                    |
-| [flawfinder](#flawfinder)             | ![False positive][false-positive] all 94 findings are names that match risky C functions                                                                                          |
-| [Bundled code](#bundled-code)         | ![Fixed][fixed] the IMAP codecs read past their input, and a parsed literal size could move the parser backward                                                                   |
-| [Dependencies](#dependencies)         | ![Verified][verified] every version at or above its minimum, no pending advisory for a direct dependency; ![Limitation][limitation] Mimetic's latest release is several years old |
-| [Secrets](#secrets)                   | ![Verified][verified] the only key in the repository is a synthetic test key                                                                                                      |
-| [Message markup](#residual-risks)     | ![Fixed][fixed] message data in panel tooltips and status banners is plain text; ![Limitation][limitation] 136 other tooltip sites were not audited                               |
+| Area                                  | Result                                                                                                                                                                                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Binary hardening](#binary-hardening) | ![Fixed][fixed] Release builds were not position-independent and had no stack protector, full RELRO or `_FORTIFY_SOURCE`; all six ELF files of a default build pass now                                                     |
+| [clang-tidy](#clang-tidy)             | ![Fixed][fixed] 2 defects in the Debug pass; ![Deferred][deferred] 297 narrowing conversions to #483, now [classified](static-analysis.md#clang-tidy-core-guidelines-checks); ![False positive][false-positive] the other 7 |
+| [cppcheck](#cppcheck)                 | ![Fixed][fixed] 5 members given safe defaults; ![False positive][false-positive] the rest; ![Limitation][limitation] 2 files not fully checked                                                                              |
+| [flawfinder](#flawfinder)             | ![False positive][false-positive] all 94 findings are names that match risky C functions                                                                                                                                    |
+| [Bundled code](#bundled-code)         | ![Fixed][fixed] the IMAP codecs read past their input, and a parsed literal size could move the parser backward                                                                                                             |
+| [Dependencies](#dependencies)         | ![Verified][verified] every version at or above its minimum, no pending advisory for a direct dependency; ![Limitation][limitation] Mimetic's latest release is several years old                                           |
+| [Secrets](#secrets)                   | ![Verified][verified] the only key in the repository is a synthetic test key                                                                                                                                                |
+| [Message markup](#residual-risks)     | ![Fixed][fixed] message data in panel tooltips and status banners is plain text; ![Limitation][limitation] 136 other tooltip sites were not audited                                                                         |
 
 ## Environment and tools
 
@@ -118,12 +118,12 @@ the Plasma Opus keymap import dereferenced a second, unchecked optional value,
 reported four times, and a search with no IMAP account open dereferenced a
 null message list model in `MainWindow::slotSearchRequested()`. The final pass over the RelWithDebInfo build reported 304 findings:
 
-| Check                                     | Count | Outcome                                                                                                                                                                                                                |
-| ----------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bugprone-narrowing-conversions`          | 297   | ![Deferred][deferred] to [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483). 181 are `qsizetype` to `int`. The 17 in the IMAP parser were read one by one; one was a defect, [fixed](#bundled-code) |
-| `clang-analyzer-cplusplus.NewDeleteLeaks` | 5     | ![False positive][false-positive] each object has a `QObject` parent or deletes itself with `deleteLater()`; the `AppearanceStyle` report is already in the release gate baseline                                      |
-| `clang-analyzer-core.CallAndMessage`      | 1     | ![False positive][false-positive] `ImapAccess::doConnect()` creates the network watcher together with the model; the analyzer ignores the `Q_ASSERT` that says so in optimized builds                                  |
-| `bugprone-too-small-loop-variable`        | 1     | ![False positive][false-positive] the `unsigned char` loop in `rfccodecs.cpp` runs to 65                                                                                                                               |
+| Check                                     | Count | Outcome                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bugprone-narrowing-conversions`          | 297   | ![Deferred][deferred] to [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483), which [classified them](static-analysis.md#clang-tidy-core-guidelines-checks). 181 are `qsizetype` to `int`. The 17 in the IMAP parser were read one by one; one was a defect, [fixed](#bundled-code) |
+| `clang-analyzer-cplusplus.NewDeleteLeaks` | 5     | ![False positive][false-positive] each object has a `QObject` parent or deletes itself with `deleteLater()`; the `AppearanceStyle` report is already in the release gate baseline                                                                                                                     |
+| `clang-analyzer-core.CallAndMessage`      | 1     | ![False positive][false-positive] `ImapAccess::doConnect()` creates the network watcher together with the model; the analyzer ignores the `Q_ASSERT` that says so in optimized builds                                                                                                                 |
+| `bugprone-too-small-loop-variable`        | 1     | ![False positive][false-positive] the `unsigned char` loop in `rfccodecs.cpp` runs to 65                                                                                                                                                                                                              |
 
 ### cppcheck
 
@@ -211,10 +211,11 @@ keys are generated at build time.
   add libFuzzer targets for `LowLevelParser::getAnything()`, response parsing,
   `decodeImapFolderName()` and `Rfc5322HeaderParser`, built with
   `IMPRESARIO_SANITIZERS`, and keep their corpora in `tests/`.
-- **Narrowing conversions.** 297 conversions to `int` are deferred to
-  [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483). Most
-  take sizes of Qt containers, which stay far below 2^31 in practice; only the
-  IMAP parser's were reviewed one by one.
+- **Narrowing conversions.** 297 conversions to `int` were deferred to
+  [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483), whose
+  [classification](static-analysis.md#clang-tidy-core-guidelines-checks) fixed
+  message numbers above `INT_MAX`. Most take sizes of Qt containers, which stay
+  far below 2^31 in practice, and were classified by pattern.
 - **Tooltip markup.** Qt renders a tooltip as rich text when it looks like
   markup. The panels that show message data now pass it through
   `plainToolTip()`, but 136 other sites (111 `setToolTip()` calls and 25
@@ -227,8 +228,8 @@ keys are generated at build time.
 - **Analyzer coverage.** cppcheck did not fully check `Window.cpp` or
   `LocalMail/ImapSession.cpp`, and ran at its normal level; clang-tidy reports
   differ between Debug and optimized builds because `Q_ASSERT` disappears. No
-  commercial analyzer was run; [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483)
-  evaluates PVS-Studio where its license allows.
+  commercial analyzer was run; PVS-Studio has no aarch64 package and needs a
+  license key, see [static analysis](static-analysis.md#pvs-studio).
 - **Untested environments.** Hardening was checked on Fedora 44 aarch64 with
   GCC only: not with Clang, not on x86 and not in distribution packages, which
   use their own flags. Real Plasma sessions are
