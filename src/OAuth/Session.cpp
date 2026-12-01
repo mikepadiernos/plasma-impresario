@@ -421,8 +421,9 @@ void Session::signOut()
 {
     m_accessToken.clear();
     m_accessTokenExpiry = QDateTime();
-    if (m_revocationReply)
+    if (m_signingOut)
         return;
+    m_signingOut = true;
     m_store.load(m_config.accountId, this, [this](Error error, const Grant &grant) {
         if (error != Error::NoError || !grant.isValid()) {
             removeGrant(Revocation::NotNeeded);
@@ -449,10 +450,11 @@ void Session::revoke(const Grant &grant)
     }
     QNetworkRequest request(issuer.revocationEndpoint);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("application/x-www-form-urlencoded"));
-    m_revocationReply = networkAccessManager()->post(request, revocationRequestBody(config, grant.refreshToken));
-    connect(m_revocationReply, &QNetworkReply::finished, this, [this] {
-        QNetworkReply *reply = m_revocationReply;
-        m_revocationReply.clear();
+    QNetworkReply *reply = networkAccessManager()->post(request, revocationRequestBody(config, grant.refreshToken));
+    m_revocationReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        if (m_revocationReply == reply)
+            m_revocationReply.clear();
         reply->deleteLater();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         // RFC 7009 section 2.2: an invalid token counts as revoked
@@ -469,6 +471,7 @@ void Session::removeGrant(Revocation revocation)
 {
     // Delete the local grant even when revoking failed, so that signing out always takes effect here
     m_store.remove(m_config.accountId, this, [this, revocation](Error error) {
+        m_signingOut = false;
         setLastError(error);
         if (error == Error::NoError) {
             m_storedClientSecret.clear();

@@ -42,6 +42,7 @@ private slots:
     void signOutRemovesTheCredentials();
     void signOutRevocation_data();
     void signOutRevocation();
+    void signOutTwiceRevokesOnce();
     void clientSecretIsStoredWithTheGrant();
     void clientSecretMigratesFromTheSettings();
 

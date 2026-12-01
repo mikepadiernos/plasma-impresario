@@ -1124,6 +1124,33 @@ void OAuthTest::signOutRevocation()
     QCOMPARE(fixture.endpoint.requests.size(), status ? 2 : 1);
 }
 
+/** @short A second sign-out while the first still loads the grant neither revokes again nor mixes up the replies */
+void OAuthTest::signOutTwiceRevokesOnce()
+{
+    Fixture fixture;
+    auto session = fixture.session(QStringLiteral("account-1"));
+    QVERIFY(authorize(fixture, *session));
+    fixture.endpoint.reply(200, QByteArray());
+    fixture.endpoint.reply(503, QByteArray());
+    QSignalSpy signedOut(session.get(), &OAuth::Session::signedOut);
+    QSignalSpy signOutFailed(session.get(), &OAuth::Session::signOutFailed);
+    session->signOut();
+    session->signOut();
+    QVERIFY(signedOut.wait(5000));
+    // Give a second revocation, if one was sent, the time to finish
+    QTest::qWait(300);
+    QCOMPARE(signedOut.size(), 1);
+    QCOMPARE(signedOut.first().first().value<OAuth::Session::Revocation>(), OAuth::Session::Revocation::Revoked);
+    QVERIFY(signOutFailed.isEmpty());
+    QCOMPARE(fixture.endpoint.requests.size(), 2);
+    QVERIFY(fixture.plugin.entries.isEmpty());
+
+    // Once it has finished, signing out runs again
+    session->signOut();
+    QVERIFY(signedOut.wait(1000));
+    QCOMPARE(signedOut.last().first().value<OAuth::Session::Revocation>(), OAuth::Session::Revocation::NotNeeded);
+}
+
 void OAuthTest::clientSecretIsStoredWithTheGrant()
 {
     Fixture fixture;
