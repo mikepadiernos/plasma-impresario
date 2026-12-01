@@ -83,6 +83,7 @@ struct SettingsContext;
 /** @short Common interface for any page of the settings dialogue */
 class ConfigurationWidgetInterface {
 public:
+    virtual ~ConfigurationWidgetInterface() = default;
     virtual void save(QSettings &s) = 0;
     virtual QWidget *asWidget() = 0;
     virtual bool checkValidity() const = 0;
@@ -308,7 +309,7 @@ private:
     enum Encryption { NONE, STARTTLS, SSL };
     SettingsDialog *m_parent;
     quint16 m_imapPort;
-    bool m_imapStartTls;
+    bool m_imapStartTls = false;
     UiUtils::PasswordWatcher *m_pwWatcher;
     QComboBox *imapAuthMethod = nullptr;
     SettingsOAuthControls *m_oauth = nullptr;
@@ -341,7 +342,7 @@ public:
     bool passwordFailures(QString &message) const override;
 
 private:
-    QCheckBox *startOffline;
+    QCheckBox *startOffline = nullptr;
     QCheckBox *searchIndex;
     QCheckBox *searchIndexDecrypted;
     QCheckBox *searchIndexAttachments;
@@ -483,7 +484,7 @@ private:
     Composer::SenderIdentitiesModel *m_accountIdentities;
     Imap::Mailbox::FavoriteTagsModel *m_favoriteTags;
     QSettings *m_settings;
-    int m_saveSignalCount;
+    int m_saveSignalCount = 0;
     QString m_originalPasswordPlugin;
     QString m_originalAddressbookPlugin;
     QString m_originalSpellcheckerPlugin;

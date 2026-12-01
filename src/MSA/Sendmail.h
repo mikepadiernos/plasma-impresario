@@ -49,7 +49,7 @@ private:
     QString command;
     QStringList args;
     QByteArray dataToSend;
-    int writtenSoFar;
+    int writtenSoFar = 0;
     /** The process stopped taking the message before all of it was written */
     bool m_writeFailed = false;
     /** The result of the current message was reported, as sent or as an error */

@@ -62,7 +62,7 @@ public slots:
     void handleError(QAbstractSocket::SocketError err, const QString &msg);
     void handleSslErrors(const QList<QSslError>& errors);
 private:
-    QwwSmtpClient *qwwSmtp;
+    QwwSmtpClient *qwwSmtp = nullptr;
     QString host;
     quint16 port;
     bool encryptedConnect;

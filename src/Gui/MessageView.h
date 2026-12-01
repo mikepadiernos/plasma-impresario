@@ -203,7 +203,7 @@ private:
     Imap::Network::MsgPartNetAccessManager *netAccess;
     QPointer<Imap::Mailbox::NetworkWatcher> m_netWatcher;
     QTimer *markAsReadTimer;
-    QWidget *m_bodyWidget;
+    QWidget *m_bodyWidget = nullptr;
     QAction *m_zoomIn, *m_zoomOut, *m_zoomOriginal;
     QAction *m_findAction;
 

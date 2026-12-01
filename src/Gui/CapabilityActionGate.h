@@ -40,7 +40,7 @@ public:
 private:
   struct Entry {
     QPointer<QAction> action;
-    Imap::AccountOperation operation;
+    Imap::AccountOperation operation = Imap::AccountOperation::ServerFolders;
     bool hidden = false;
   };
   QList<Entry> m_entries;
