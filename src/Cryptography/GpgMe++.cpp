@@ -591,7 +591,7 @@ std::vector<std::string> GpgMePart::extractMessageUids()
     const auto envelope = envelopeVariant.value<Imap::Message::Envelope>();
     messageUids.reserve(envelope.from.size() + envelope.sender.size());
     auto storeSenderUid = [&messageUids](const Imap::Message::MailAddress &identity) {
-        messageUids.emplace_back(identity.asSMTPMailbox().data());
+        messageUids.emplace_back(identity.asSMTPMailbox().toStdString());
     };
     std::for_each(envelope.from.begin(), envelope.from.end(), storeSenderUid);
     std::for_each(envelope.sender.begin(), envelope.sender.end(), storeSenderUid);

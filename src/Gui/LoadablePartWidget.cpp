@@ -38,8 +38,6 @@ LoadablePartWidget::LoadablePartWidget(QWidget *parent, Imap::Network::MsgPartNe
 {
     Q_ASSERT(partIndex.isValid());
 
-    QString mimeType = partIndex.data(Imap::Mailbox::RolePartMimeType).toString().toLower();
-
     if ((loadingMode & UiUtils::PART_IS_HIDDEN) ||
             (loadingMode & UiUtils::PART_IGNORE_CLICKTHROUGH) ||
             partIndex.data(Imap::Mailbox::RoleIsFetched).toBool()) {
