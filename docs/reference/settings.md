@@ -29,6 +29,7 @@ preferences to KConfig is
 
 ## Contents
 
+- [Searching the settings](#searching-the-settings)
 - [How to read the tables](#how-to-read-the-tables)
 - [Where settings are stored](#where-settings-are-stored)
 - [Migration from the profile](#migration-from-the-profile)
@@ -45,6 +46,25 @@ preferences to KConfig is
 - [Workspaces](#workspaces)
 - [Keyboard](#keyboard)
 - [Account connection settings](#account-connection-settings)
+
+## Searching the settings
+
+The field above the list of groups finds an option by its own words, not only
+by the name of its group. Typing "vim" leaves Keyboard in the list, "unread"
+every group with an option about unread mail. Each group is matched against
+its title and the text of the options it shows: labels, buttons and check
+boxes, section titles, the choices of drop-down lists and the hints in empty
+fields. Options hidden on that page are not searched. The search ignores case,
+accents, keyboard accelerators and punctuation, so "resume" finds "Résumé"; a
+search of several words lists the groups that contain all of them. Groups that
+do not match are hidden, and the first match is opened when the open group is
+hidden. When nothing matches, a note under the field says "No settings match"
+with the words searched; clearing the field shows every group again.
+
+The field replaces the one built into KDE's page view, which matched only
+labels, buttons and choices, without accents or a note. The matching itself is
+`UiUtils::SettingsSearch`. Account Settings has no search: its tabs are those
+of a single account.
 
 ## How to read the tables
 
@@ -339,9 +359,10 @@ with the account; see the next table.
 | Save notes to the folder of the current workspace | `Integrations/WorkContext`    | Application | KConfig   | `true`  | On Save | At once      |
 
 A setting whose integration is missing keeps its value and is shown disabled
-with the reason. Nextcloud accounts are kept in `[Nextcloud]` without their app
-passwords, which are in the password store; accounts from KDE Online Accounts
-are found again at each start.
+with the reason, including saving notes to the folder of the current
+workspace, which needs the notes integration. Nextcloud accounts are kept in
+`[Nextcloud]` without their app passwords, which are in the password store;
+accounts from KDE Online Accounts are found again at each start.
 
 ## Workspaces
 
@@ -351,6 +372,9 @@ are found again at each start.
 
 The workspaces themselves (name, Plasma Activity, notes folder, appearance and
 theme profile) are a list in `[Workspaces]`, saved with the dialog.
+Without the Activity Manager, following activities and a workspace's choice of
+activity are disabled, and both say why, beside the option and in the
+activity list's tooltip and accessible description.
 
 ## Keyboard
 
