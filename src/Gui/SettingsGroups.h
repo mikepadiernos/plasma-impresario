@@ -63,6 +63,8 @@ struct SettingsContext {
     QList<QKeySequence> shortcuts;
 
     std::function<void()> configureNotifications;
+    /** @short Show another group of the settings dialog; unset when the groups are not in one dialog */
+    std::function<void(UiUtils::SettingsSchema::Group group)> showGroup;
     /** @short Open Plasma's notification settings for this application; unset when they cannot be opened */
     std::function<void()> plasmaNotificationSettings;
     std::function<void(QWidget *parent)> manageSearchIndex;
@@ -125,15 +127,23 @@ protected:
     /** @short A note saying that the setting @arg key waits for a restart or a reconnection; nullptr when it does not
      */
     QLabel *addActivationNote(QFormLayout *form, const QString &key);
+    /** @short A note saying how many accounts and folders replace the settings @arg keys, with a button to show them
+     * on the Accounts page; the note is updated each time the page is shown */
+    void addOverridesNote(QFormLayout *form, const QStringList &keys);
     KSharedConfig::Ptr config() const;
     QVariant application(const QString &key) const;
     void setApplication(const QString &key, const QVariant &value);
+    void showEvent(QShowEvent *event) override;
 
     const SettingsContext &m_context;
 
 private:
+    void updateOverridesNote();
+
     UiUtils::SettingsSchema::Group m_group;
     QVBoxLayout *m_contents;
+    QStringList m_overrideKeys;
+    QLabel *m_overridesNote = nullptr;
 };
 
 /** @short Starting, the system tray and running in the background */
@@ -173,6 +183,7 @@ private:
     QGridLayout *m_rows;
     QWidget *m_rowsWidget;
     QLabel *m_empty;
+    QLabel *m_foldersNote;
     /** Changes not saved yet; an invalid value removes the override */
     QMap<Target, UiUtils::SettingsSchema::Values> m_pending;
 };
@@ -205,6 +216,7 @@ class ReadingGroup : public SettingsGroupPage
 {
     Q_OBJECT
 public:
+    /** Without @arg general, as in tests, the page leaves out the widgets of the General page */
     ReadingGroup(GeneralPage *general, const SettingsContext &context, QWidget *parent);
 
 protected:

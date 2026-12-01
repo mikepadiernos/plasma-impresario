@@ -23,6 +23,7 @@
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QVBoxLayout>
+#include <limits>
 
 #include <KConfigGroup>
 #include <KIO/CommandLauncherJob>
@@ -184,6 +185,48 @@ QLabel *SettingsGroupPage::addActivationNote(QFormLayout *form, const QString &k
     return note;
 }
 
+void SettingsGroupPage::addOverridesNote(QFormLayout *form, const QStringList &keys)
+{
+    m_overrideKeys = keys;
+    m_overridesNote = new QLabel;
+    m_overridesNote->setObjectName(QStringLiteral("overridesSummary"));
+    makeSmall(m_overridesNote);
+    form->addRow(m_overridesNote);
+    auto *show = new QPushButton(
+        SymbolicIcon::fromTheme(QStringLiteral("system-users")), i18nc("@action:button", "Show Overrides…"));
+    show->setObjectName(QStringLiteral("showOverrides"));
+    show->setToolTip(i18nc("@info:tooltip", "Show the settings of accounts and folders on the Accounts page"));
+    show->setEnabled(bool(m_context.showGroup));
+    connect(show, &QPushButton::clicked, this, [this]() {
+        if (m_context.showGroup)
+            m_context.showGroup(Group::Accounts);
+    });
+    form->addRow(row({show}));
+    updateOverridesNote();
+}
+
+void SettingsGroupPage::updateOverridesNote()
+{
+    if (!m_overridesNote)
+        return;
+    QStringList accountIds;
+    for (const auto &account : m_context.accounts)
+        accountIds << account.id;
+    const SettingsStore::OverrideCounts counts = SettingsStore::overrideCounts(*config(), accountIds, m_overrideKeys);
+    const QString summary = SettingsSchema::overrideSummary(counts.accounts, counts.folders);
+    m_overridesNote->setText(summary.isEmpty()
+            ? i18nc("@info", "An account or a folder can replace these settings on the Accounts page.")
+            : i18nc("@info %1 is a summary such as: Replaced for 2 accounts and 1 folder",
+                  "%1, whose own settings win over these.", summary));
+}
+
+void SettingsGroupPage::showEvent(QShowEvent *event)
+{
+    QScrollArea::showEvent(event);
+    // An override may have been saved since the page was made
+    updateOverridesNote();
+}
+
 KSharedConfig::Ptr SettingsGroupPage::config() const
 {
     return KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
@@ -235,6 +278,12 @@ AccountsGroup::AccountsGroup(const SettingsContext &context, QWidget *parent)
                   "setting for this account, or for one of its "
                   "folders. Settings which are not replaced are "
                   "inherited; each says where its value comes from."));
+    m_foldersNote = addNote(form,
+        i18nc("@info",
+            "Connect the account to list its folders; folders that "
+            "already have settings are listed."));
+    m_foldersNote->setObjectName(QStringLiteral("overrideFoldersNote"));
+    m_foldersNote->hide();
     m_rowsWidget = new QWidget;
     m_rows = new QGridLayout(m_rowsWidget);
     m_rows->setContentsMargins(0, 0, 0, 0);
@@ -243,6 +292,20 @@ AccountsGroup::AccountsGroup(const SettingsContext &context, QWidget *parent)
     m_empty = new QLabel(i18nc("@info", "Add an account to give it settings of its own."));
     m_empty->setWordWrap(true);
     contents()->addWidget(m_empty);
+    QFormLayout *newMail = addSection(i18nc("@title:group", "New Mail"));
+    addNote(newMail,
+        i18nc("@info",
+            "Which accounts and folders announce new mail is chosen in "
+            "Configure Notifications, not here."));
+    auto *notifications = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("preferences-desktop-notification")),
+        i18nc("@action:button", "Configure Notifications…"));
+    notifications->setObjectName(QStringLiteral("overridesConfigureNotifications"));
+    notifications->setEnabled(bool(context.configureNotifications));
+    connect(notifications, &QPushButton::clicked, this, [this]() {
+        if (m_context.configureNotifications)
+            m_context.configureNotifications();
+    });
+    newMail->addRow(row({notifications}));
     contents()->addStretch();
     connect(m_account, &QComboBox::currentIndexChanged, this, &AccountsGroup::fillScopes);
     connect(m_scope, &QComboBox::currentIndexChanged, this, &AccountsGroup::showOverrides);
@@ -256,9 +319,11 @@ void AccountsGroup::fillScopes()
     const QString accountId = m_account->currentData().toString();
     m_scope->addItem(i18nc("@item:inlistbox settings for", "The whole account"), QString());
     QStringList folders;
+    if (!accountId.isEmpty() && m_context.folders)
+        folders = m_context.folders(accountId);
+    // Folders are known only while their account is connected
+    m_foldersNote->setVisible(!accountId.isEmpty() && folders.isEmpty());
     if (!accountId.isEmpty()) {
-        if (m_context.folders)
-            folders = m_context.folders(accountId);
         folders += SettingsStore::folders(*config(), accountId);
         for (auto it = m_pending.constBegin(); it != m_pending.constEnd(); ++it) {
             if (it.key().first == accountId && !it.key().second.isEmpty())
@@ -313,9 +378,27 @@ QWidget *AccountsGroup::editorFor(const SettingsSchema::Definition &definition, 
     }
     case QMetaType::Int: {
         auto *spin = new QSpinBox;
-        spin->setRange(0, 60);
-        spin->setSuffix(i18nc("@item:valuesuffix seconds", " s"));
-        spin->setSpecialValueText(i18nc("@item:inlistbox no delay", "Immediately"));
+        if (definition.maximum > definition.minimum)
+            spin->setRange(definition.minimum, definition.maximum);
+        else
+            spin->setRange(std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
+        switch (definition.unit) {
+        case SettingsSchema::Unit::Seconds:
+            spin->setSuffix(i18nc("@item:valuesuffix seconds", " s"));
+            break;
+        case SettingsSchema::Unit::Minutes:
+            spin->setSuffix(i18nc("@item:valuesuffix minutes", " min"));
+            break;
+        case SettingsSchema::Unit::Milliseconds:
+            spin->setSuffix(i18nc("@item:valuesuffix milliseconds", " ms"));
+            break;
+        case SettingsSchema::Unit::None:
+            break;
+        }
+        const bool delay
+            = definition.unit == SettingsSchema::Unit::Seconds || definition.unit == SettingsSchema::Unit::Milliseconds;
+        if (delay && definition.minimum == 0)
+            spin->setSpecialValueText(i18nc("@item:inlistbox no delay", "Immediately"));
         spin->setValue(value.toInt());
         return spin;
     }
@@ -572,17 +655,23 @@ ReadingGroup::ReadingGroup(GeneralPage *general, const SettingsContext &context,
     : SettingsGroupPage(Group::Reading, context, parent)
 {
     QFormLayout *reading = addSection(i18nc("@title:group", "Reading Messages"));
-    auto *markReadSeconds = take<QSpinBox>(general, "markReadSeconds");
-    markReadSeconds->setAccessibleName(i18nc("@label:spinbox accessible name", "Seconds before marking as read"));
-    reading->addRow(row({take<QCheckBox>(general, "markReadCheckbox"), markReadSeconds}));
-    reading->addRow(take<QCheckBox>(general, "preferPlaintextCheckbox"));
-    addNote(reading,
-            i18nc("@info",
-                  "An account or a folder can replace these "
-                  "settings on the Accounts page."));
-    QFormLayout *folders = addSection(i18nc("@title:group", "Folder Sidebar"));
-    folders->addRow(
-        row({take<QCheckBox>(general, "mboxDropActionCheckbox"), take<QComboBox>(general, "mboxDropActionBox")}));
+    if (general) {
+        auto *markReadSeconds = take<QSpinBox>(general, "markReadSeconds");
+        markReadSeconds->setAccessibleName(i18nc("@label:spinbox accessible name", "Seconds before marking as read"));
+        reading->addRow(row({take<QCheckBox>(general, "markReadCheckbox"), markReadSeconds}));
+        reading->addRow(take<QCheckBox>(general, "preferPlaintextCheckbox"));
+    }
+    QStringList overridable;
+    for (const SettingsSchema::Definition &definition : SettingsSchema::definitions(Group::Reading)) {
+        if (SettingsSchema::isOverridable(definition))
+            overridable << definition.key;
+    }
+    addOverridesNote(reading, overridable);
+    if (general) {
+        QFormLayout *folders = addSection(i18nc("@title:group", "Folder Sidebar"));
+        folders->addRow(
+            row({take<QCheckBox>(general, "mboxDropActionCheckbox"), take<QComboBox>(general, "mboxDropActionBox")}));
+    }
     contents()->addStretch();
 }
 

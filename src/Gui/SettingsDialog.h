@@ -50,6 +50,7 @@ class QRadioButton;
 class QSpinBox;
 class QTabWidget;
 class KPageWidget;
+class KPageWidgetItem;
 
 namespace Composer
 {
@@ -453,6 +454,9 @@ public:
     ~SettingsDialog() override;
 
     Scope scope() const;
+    /** @short Name the account whose settings an account-scope dialog edits, in its title and in the note above its
+     * tabs */
+    void setAccountName(const QString &name);
 
     Plugins::PluginManager *pluginManager();
     Imap::ImapAccess* imapAccess();
@@ -476,6 +480,10 @@ private:
     QDialogButtonBox *buttons;
     QTabWidget *stack = nullptr;
     KPageWidget *m_pageWidget = nullptr;
+    /** The application groups by SettingsSchema::groupId() */
+    QHash<QString, KPageWidgetItem *> m_groupItems;
+    /** Which account the account-scope dialog edits, and where the application's settings are */
+    QLabel *m_accountHeader = nullptr;
     std::unique_ptr<SettingsContext> m_context;
     QVector<ConfigurationWidgetInterface*> pages;
     QHash<ConfigurationWidgetInterface *, QSettings *> m_pageSettings;

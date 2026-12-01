@@ -5467,9 +5467,7 @@ void MainWindow::slotShowAccountSettings() {
       this, SettingsDialog::Scope::Account, m_senderIdentities,
       accountIdentitiesModel(), m_favoriteTags, m_settings);
   dialog->setAttribute(Qt::WA_DeleteOnClose);
-  dialog->setWindowTitle(
-      i18nc("@title:window %1 is the account name", "Account Settings: %1",
-            m_accounts->displayName(m_accounts->activeAccount())));
+  dialog->setAccountName(m_accounts->displayName(m_accounts->activeAccount()));
   if (dialog->exec() == QDialog::Accepted) {
     setUnifiedInbox(false, false);
     if (Pop3Fetcher *fetcher =

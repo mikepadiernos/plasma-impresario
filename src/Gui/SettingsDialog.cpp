@@ -117,6 +117,12 @@ SettingsDialog::SettingsDialog(MainWindow *parent, Scope scope, Composer::Sender
     QVBoxLayout *layout = new QVBoxLayout(this);
 
     if (scope == Scope::Account) {
+        m_accountHeader = new QLabel(this);
+        m_accountHeader->setObjectName(QStringLiteral("accountSettingsScope"));
+        m_accountHeader->setWordWrap(true);
+        m_accountHeader->setTextFormat(Qt::PlainText);
+        layout->addWidget(m_accountHeader);
+        setAccountName(QString());
         stack = new QTabWidget(this);
         layout->addWidget(stack);
         stack->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::MinimumExpanding);
@@ -169,6 +175,10 @@ void SettingsDialog::addApplicationGroups()
 {
     using UiUtils::SettingsSchema::Group;
     m_context = std::make_unique<SettingsContext>(mainWindow->settingsContext());
+    m_context->showGroup = [this](UiUtils::SettingsSchema::Group group) {
+        if (KPageWidgetItem *item = m_groupItems.value(UiUtils::SettingsSchema::groupId(group)))
+            m_pageWidget->setCurrentPage(item);
+    };
     resize(900, 640);
 
     // The groups show the widgets of these pages, which still load and save them
@@ -225,6 +235,7 @@ void SettingsDialog::addApplicationGroups()
         item->setIcon(UiUtils::loadIcon(icon));
         const QString id = UiUtils::SettingsSchema::groupId(page->group());
         item->setProperty("groupId", id);
+        m_groupItems.insert(id, item);
         if (id == last)
             current = item;
     }
@@ -241,6 +252,26 @@ void SettingsDialog::addApplicationGroups()
 SettingsDialog::Scope SettingsDialog::scope() const
 {
     return m_scope;
+}
+
+void SettingsDialog::setAccountName(const QString &name)
+{
+    if (!m_accountHeader)
+        return;
+    setWindowTitle(name.isEmpty() ? i18nc("@title:window", "Account Settings")
+                                  : i18nc("@title:window %1 is the account name", "Account Settings: %1", name));
+    const QString text = name.isEmpty()
+        ? i18nc("@info",
+              "These settings apply only to this account. Settings for the whole application are in "
+              "Application › Settings…, whose Accounts page also sets reading settings for this account "
+              "and its folders.")
+        : i18nc("@info %1 is the account name",
+              "These settings apply only to the account %1. Settings for the whole application are in "
+              "Application › Settings…, whose Accounts page also sets reading settings for this account "
+              "and its folders.",
+              name);
+    m_accountHeader->setText(text);
+    m_accountHeader->setAccessibleName(text);
 }
 
 void SettingsDialog::setOriginalPlugins(const QString &passwordPlugin, const QString &addressBookPlugin,
