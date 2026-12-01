@@ -18,7 +18,7 @@ being worked on · ![Review][review] implemented, awaiting the next item ·
 
 | Roadmap subsection                                             | Parent issue                                                        | Board                       | Items                        |
 | -------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ---------------------------- |
-| [M13.01: Cross-product quality](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | 13, 8 completed, 1 in review |
+| [M13.01: Cross-product quality](../ROADMAP.md#m13-refinements) | [#60](https://github.com/mikepadiernos/plasma-impresario/issues/60) | ![Development][development] | 13, 9 completed, 1 in review |
 
 ## Goal
 
@@ -67,15 +67,15 @@ Nothing has been checked in a real Plasma session; that is
 ## Refinements
 
 Every issue below is open except
-[#18](https://github.com/mikepadiernos/plasma-impresario/issues/18), [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144),
+[#17](https://github.com/mikepadiernos/plasma-impresario/issues/17), [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18), [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143), [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144),
 [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145), [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146), [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147), [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148) and [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483). A dash marks a refinement recorded only in this plan, not on the roadmap.
 
 | Refinement                                                                                                                                                                                   | Issue                                                                 | Board                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------- |
 | Review end-to-end mail and available productivity workflows and prioritize remaining friction                                                                                                | [#16](https://github.com/mikepadiernos/plasma-impresario/issues/16)   | ![Backlog][backlog]     |
-| Refine cross-feature usability, accessibility, keyboard navigation, and visual consistency                                                                                                   | [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)   | ![Review][review]       |
+| Refine cross-feature usability, accessibility, keyboard navigation, and visual consistency                                                                                                   | [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)   | ![Completed][completed] |
 | Tune performance, reliability, and resource usage across realistic workloads                                                                                                                 | [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)   | ![Completed][completed] |
-| Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together                                                                                           | [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)   | ![Backlog][backlog]     |
+| Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together                                                                                           | [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)   | ![Review][review]       |
 | Resolve refinement findings and document remaining limitations and acceptance results                                                                                                        | [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)   | ![Backlog][backlog]     |
 | Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity                                                                              | [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142) | ![Backlog][backlog]     |
 | Record reproducible acceptance results and regression coverage for each refinement area                                                                                                      | [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143) | ![Completed][completed] |

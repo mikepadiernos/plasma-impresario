@@ -16,7 +16,7 @@ it on 2026-12-01 to shortcuts of disabled actions, account settings of every
 protocol, and the reader and panels filled with live mail.
 
 ![Issues #53 and #135: Merged](https://img.shields.io/badge/%2353_%23135-Merged-8250df)
-![Issue #17: Review](https://img.shields.io/badge/%2317-Review-2f81f7)
+![Issue #17: Completed](https://img.shields.io/badge/%2317-Completed-2da44e)
 ![Audit: 2026-12-01](https://img.shields.io/badge/Audit-2026--12--01-0969da)
 ![Plasma session: M14](https://img.shields.io/badge/Plasma_session-M14-6e7781)
 
