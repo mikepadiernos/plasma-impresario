@@ -46,6 +46,8 @@ private Q_SLOTS:
     /** @short Test Imap::LowLevelParser::getRFC2822DateTime() */
     void testGetRFC2822DateTime();
     void testGetRFC2822DateTime_data();
+    /** @short A parse error's what() stays valid while the exception exists */
+    void testParseErrorMessage();
 };
 
 #endif

@@ -560,6 +560,22 @@ void ImapLowLevelParserTest::testGetRFC2822DateTime_data()
 
 }
 
+void ImapLowLevelParserTest::testParseErrorMessage()
+{
+    const QByteArray expected("unexpected token when parsing this:\n* 1 FETCH x\r\n    ^ here (offset 4)\n");
+    const Imap::ParseError error("unexpected token", QByteArray("* 1 FETCH x\r\n"), 4);
+    const char *first = error.what();
+    // Blocks of many sizes reuse any memory that what() released
+    QList<QByteArray> fillers;
+    for (int size = 1; size < 1024; ++size)
+        fillers.append(QByteArray(size, '#'));
+    QCOMPARE(QByteArray(first), expected);
+    QCOMPARE(error.what(), first);
+
+    const Imap::ParseError plain("no line");
+    QCOMPARE(QByteArray(plain.what()), QByteArray("no line"));
+}
+
 QTEST_GUILESS_MAIN( ImapLowLevelParserTest )
 
 namespace QTest {

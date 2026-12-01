@@ -56,11 +56,14 @@ protected:
     int m_offset;
     /** Class name of the exception */
     std::string m_exceptionClass;
+private:
+    /** The message with the line and offset, which what() returns; built once,
+    because what() must return a pointer that stays valid */
+    std::string m_what;
 public:
     ImapException(): m_offset(-1), m_exceptionClass("ImapException") {}
     ImapException(const std::string &msg) : m_msg(msg), m_offset(-1), m_exceptionClass("ImapException") {};
-    ImapException(const std::string &msg, const QByteArray &line, const int offset):
-        m_msg(msg), m_line(line), m_offset(offset), m_exceptionClass("ImapException") {};
+    ImapException(const std::string &msg, const QByteArray &line, const int offset);
     const char *what() const throw() override;
     ~ImapException() throw() override {};
     std::string msg() const { return m_msg; }
