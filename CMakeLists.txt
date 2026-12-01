@@ -1627,7 +1627,7 @@ if(BUILD_TESTING)
                     savedSearchesAndFolderExpansionFollowTheAccount savedSearchesAreVirtualFoldersOfEveryAccount
                     savedSearchesCanBeManaged
                     focusCyclesThroughShellRegions focusSkipsHiddenAndCollapsedPanes
-                    findSavedFilesOpensTheDialog goToFolderActionsWithoutFolders checkMailAndNextUnreadFolder destructiveActionsOffline undoMoveFromTheKeyboard
+                    findSavedFilesOpensTheDialog goToFolderActionsWithoutFolders checkMailAndNextUnreadFolder checkMailOfflineOffersToGoOnline destructiveActionsOffline undoMoveFromTheKeyboard
                     openMessageWindowFromTheMenu
                     quickActionsOffline
                     messageListFiltersOffline shortcutOverviewAndSelectionOffline powerUserProcessingOffline

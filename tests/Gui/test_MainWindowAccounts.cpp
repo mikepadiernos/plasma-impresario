@@ -1249,6 +1249,35 @@ private slots:
         QTRY_COMPARE(openMailbox(), QStringLiteral("INBOX"));
     }
 
+    void checkMailOfflineOffersToGoOnline()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        Gui::MainWindow window(&settings);
+
+        auto *checkMail = window.findChild<QAction *>(QStringLiteral("action_check_mail"));
+        auto *bar = window.findChild<Gui::InlineNotificationBar *>(QStringLiteral("messageNotificationBar"));
+        QVERIFY(checkMail && bar);
+        QVERIFY(bar->isHidden());
+
+        // Neither account is online, which the bar says until it is closed rather than a passing status message
+        checkMail->trigger();
+        QVERIFY(!bar->isHidden());
+        QCOMPARE(bar->kind(), Gui::InlineNotificationBar::Kind::Warning);
+        QVERIFY(bar->text().contains(QStringLiteral("No account is online")));
+        QVERIFY(bar->offersAction(QStringLiteral("checkMailGoOnline")));
+        QVERIFY(bar->offersAction(QStringLiteral("checkMailShowActivity")));
+        QVERIFY(!window.imapModel()->isNetworkAvailable());
+
+        QVERIFY(bar->triggerAction(QStringLiteral("checkMailShowActivity")));
+        auto *activity = window.findChild<QDialog *>(QStringLiteral("activityDialog"));
+        QVERIFY(activity);
+        QTRY_VERIFY(activity->isVisible());
+        activity->close();
+    }
+
     void destructiveActionsOffline()
     {
         QTemporaryDir directory;

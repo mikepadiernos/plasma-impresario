@@ -207,6 +207,55 @@ private slots:
         QVERIFY(status->text().contains(QLatin1String("revoked")));
     }
 
+    void notificationsPointToPlasmaSettings()
+    {
+        // kcm_notifications opens on the notifyrc that is installed as plasma-impresario.notifyrc
+        QCOMPARE(plasmaNotificationSettingsArguments(),
+            (QStringList{QStringLiteral("kcm_notifications"), QStringLiteral("--args"),
+                QStringLiteral("--notifyrc plasma-impresario")}));
+
+        int configured = 0;
+        int opened = 0;
+        m_context.configureNotifications = [&]() { ++configured; };
+        m_context.plasmaNotificationSettings = [&]() { ++opened; };
+        {
+            NotificationsGroup group(nullptr, m_context, nullptr);
+            auto *configure = child<QPushButton>(&group, QStringLiteral("configureNotifications"));
+            auto *plasma = child<QPushButton>(&group, QStringLiteral("plasmaNotificationSettings"));
+            auto *reason = child<QLabel>(&group, QStringLiteral("plasmaNotificationSettingsReason"));
+            QVERIFY(configure && plasma && reason);
+            QVERIFY(plasma->isEnabled());
+            QVERIFY(reason->isHidden());
+            plasma->click();
+            QCOMPARE(opened, 1);
+            QCOMPARE(configured, 0);
+            configure->click();
+            QCOMPARE(configured, 1);
+
+            // The notes say what each place configures, and nothing the dialogs do not offer
+            QStringList notes;
+            for (const QLabel *label : group.findChildren<QLabel *>())
+                notes << label->text();
+            const QString text = notes.join(QLatin1Char('\n'));
+            QVERIFY(!text.contains(QLatin1String("quiet hours")));
+            QVERIFY(text.contains(QLatin1String("whether senders and subjects are shown")));
+            QVERIFY(text.contains(
+                QLatin1String("Popups, sounds and Do Not Disturb are set in Plasma's notification settings")));
+        }
+
+        // Without kcmshell6 the button is disabled and the page says why
+        m_context.plasmaNotificationSettings = nullptr;
+        NotificationsGroup group(nullptr, m_context, nullptr);
+        auto *plasma = child<QPushButton>(&group, QStringLiteral("plasmaNotificationSettings"));
+        auto *reason = child<QLabel>(&group, QStringLiteral("plasmaNotificationSettingsReason"));
+        QVERIFY(plasma && reason);
+        QVERIFY(!plasma->isEnabled());
+        QVERIFY(!reason->isHidden());
+        QVERIFY(reason->text().contains(QLatin1String("kcmshell6")));
+        plasma->click();
+        QCOMPARE(opened, 1);
+    }
+
     void searchHooksAndIndexedAccounts()
     {
         int cleared = 0;

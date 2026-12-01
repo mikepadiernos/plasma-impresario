@@ -25,6 +25,7 @@ private slots:
     void unchangedKeepsSettings();
     void editsPerAccount();
     void general();
+    void summaryIntervalMatchesTheStoredRange();
 };
 
 namespace {
@@ -98,6 +99,27 @@ void NotificationsDialogTest::general()
     QCOMPARE(result.summaryMinutes, 30);
     QVERIFY(!result.quietWhileActive);
     QVERIFY(!result.showContent);
+}
+
+void NotificationsDialogTest::summaryIntervalMatchesTheStoredRange()
+{
+    // The dialog offers the whole range that NewMailSettings stores and docs/reference/settings.md documents
+    Settings settings;
+    settings.summaryMinutes = 24 * 60;
+    NotificationsDialog dialog(accounts, settings);
+    auto *minutes = child<QSpinBox>(&dialog, "notifySummaryMinutes");
+    QVERIFY(minutes);
+    QCOMPARE(minutes->minimum(), 1);
+    QCOMPARE(minutes->maximum(), 1440);
+    QCOMPARE(minutes->value(), 1440);
+    QCOMPARE(dialog.settings().summaryMinutes, 1440);
+
+    minutes->setValue(600);
+    QCOMPARE(dialog.settings().summaryMinutes, 600);
+    minutes->setValue(5000);
+    QCOMPARE(dialog.settings().summaryMinutes, 1440);
+    minutes->setValue(0);
+    QCOMPARE(dialog.settings().summaryMinutes, 1);
 }
 
 QTEST_MAIN(NotificationsDialogTest)
