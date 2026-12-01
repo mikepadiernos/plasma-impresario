@@ -313,6 +313,9 @@ void ImapParserParseTest::testParseUntagged_data()
     QTest::newRow("untagged-exists")
         << QByteArray("* 3 exIsts\r\n")
         << QSharedPointer<AbstractResponse>( new NumberResponse( EXISTS, 3 ) );
+    QTest::newRow("untagged-exists-largest-row")
+        << QByteArray("* 2147483647 EXISTS\r\n")
+        << QSharedPointer<AbstractResponse>( new NumberResponse( EXISTS, 2147483647 ) );
     QTest::newRow("untagged-recent")
         << QByteArray("* 666 recenT\r\n")
         << QSharedPointer<AbstractResponse>( new NumberResponse( RECENT, 666 ) );
@@ -1347,6 +1350,14 @@ void ImapParserParseTest::testThrow_data()
 
     QTest::newRow("expunge-number-at-the-end")
             << QByteArray("* expunge 666\r\n") << QStringLiteral("UnexpectedHere") << QStringLiteral("Malformed response: the number should go first") << -1;
+
+    // Message numbers become rows of an int-indexed model; RFC 3501 allows up to 2^32 - 1
+    QTest::newRow("exists-beyond-int")
+            << QByteArray("* 2147483648 EXISTS\r\n") << QStringLiteral("ParseError") << QStringLiteral("Message number is larger than the message list can hold") << -1;
+    QTest::newRow("expunge-beyond-int")
+            << QByteArray("* 4294967295 EXPUNGE\r\n") << QStringLiteral("ParseError") << QStringLiteral("Message number is larger than the message list can hold") << -1;
+    QTest::newRow("fetch-beyond-int")
+            << QByteArray("* 3000000000 FETCH (FLAGS ())\r\n") << QStringLiteral("ParseError") << QStringLiteral("Message number is larger than the message list can hold") << -1;
 
     QTest::newRow("thread-non-numbers")
             << QByteArray("* THREAD (ahoj)\r\n") << QStringLiteral("UnexpectedHere") << QStringLiteral("THREAD response: cannot parse \"ahoj\" as an unsigned integer") << -1;

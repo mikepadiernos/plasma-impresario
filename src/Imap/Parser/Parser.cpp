@@ -20,6 +20,7 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include <algorithm>
+#include <limits>
 #include <QDebug>
 #include <QStringList>
 #include <QMutexLocker>
@@ -1086,6 +1087,11 @@ QSharedPointer<Responses::AbstractResponse> Parser::parseUntaggedNumber(
     } catch (UnrecognizedResponseKind &e) {
         throw UnrecognizedResponseKind(e.what(), line, start);
     }
+
+    // Sequence numbers and message counts become rows of the message list,
+    // which Qt's item models count with int
+    if (number > static_cast<uint>(std::numeric_limits<int>::max()))
+        throw ParseError("Message number is larger than the message list can hold", line, start);
 
     switch (kind) {
     case Responses::EXISTS:

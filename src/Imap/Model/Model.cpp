@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <limits>
 #include <QAbstractProxyModel>
 #include <QAuthenticator>
 #include <QCoreApplication>
@@ -57,6 +58,13 @@ namespace
 {
 
 using namespace Imap::Mailbox;
+
+/** @short A message count from the server or the cache, limited to what the
+ * int counters of the mailbox tree can hold */
+int boundedCount(const uint count)
+{
+    return static_cast<int>(std::min<uint>(count, std::numeric_limits<int>::max()));
+}
 
 /** @short Return true iff the two mailboxes have the same name
 
@@ -583,16 +591,16 @@ void Model::handleStatus(Imap::Parser *ptr, const Imap::Responses::Status *const
     bool updateCache = false;
     Imap::Responses::Status::stateDataType::const_iterator it = resp->states.constEnd();
     if ((it = resp->states.constFind(Imap::Responses::Status::MESSAGES)) != resp->states.constEnd()) {
-        updateCache |= list->m_totalMessageCount != static_cast<const int>(it.value());
-        list->m_totalMessageCount = it.value();
+        updateCache |= list->m_totalMessageCount != boundedCount(it.value());
+        list->m_totalMessageCount = boundedCount(it.value());
     }
     if ((it = resp->states.constFind(Imap::Responses::Status::UNSEEN)) != resp->states.constEnd()) {
-        updateCache |= list->m_unreadMessageCount != static_cast<const int>(it.value());
-        list->m_unreadMessageCount = it.value();
+        updateCache |= list->m_unreadMessageCount != boundedCount(it.value());
+        list->m_unreadMessageCount = boundedCount(it.value());
     }
     if ((it = resp->states.constFind(Imap::Responses::Status::RECENT)) != resp->states.constEnd()) {
-        updateCache |= list->m_recentMessageCount != static_cast<const int>(it.value());
-        list->m_recentMessageCount = it.value();
+        updateCache |= list->m_recentMessageCount != boundedCount(it.value());
+        list->m_recentMessageCount = boundedCount(it.value());
     }
     list->m_numberFetchingStatus = TreeItem::DONE;
     emitMessageCountChanged(mailbox);
@@ -823,9 +831,9 @@ void Model::askForChildrenOfMailbox(TreeItemMailbox *item, bool forceReload)
             Q_ASSERT(list);
             Imap::Mailbox::SyncState syncState = cache()->mailboxSyncState(mailbox->mailbox());
             if (syncState.isUsableForNumbers()) {
-                list->m_unreadMessageCount = syncState.unSeenCount();
-                list->m_totalMessageCount = syncState.exists();
-                list->m_recentMessageCount = syncState.recent();
+                list->m_unreadMessageCount = boundedCount(syncState.unSeenCount());
+                list->m_totalMessageCount = boundedCount(syncState.exists());
+                list->m_recentMessageCount = boundedCount(syncState.recent());
                 list->m_numberFetchingStatus = TreeItem::LOADING;
             } else {
                 list->m_numberFetchingStatus = TreeItem::UNAVAILABLE;
@@ -916,9 +924,9 @@ void Model::askForNumberOfMessages(TreeItemMsgList *item)
     if (networkPolicy() == NETWORK_OFFLINE) {
         Imap::Mailbox::SyncState syncState = cache()->mailboxSyncState(mailboxPtr->mailbox());
         if (syncState.isUsableForNumbers()) {
-            item->m_unreadMessageCount = syncState.unSeenCount();
-            item->m_totalMessageCount = syncState.exists();
-            item->m_recentMessageCount = syncState.recent();
+            item->m_unreadMessageCount = boundedCount(syncState.unSeenCount());
+            item->m_totalMessageCount = boundedCount(syncState.exists());
+            item->m_recentMessageCount = boundedCount(syncState.recent());
             item->m_numberFetchingStatus = TreeItem::DONE;
             emitMessageCountChanged(mailboxPtr);
         } else {
