@@ -1057,6 +1057,7 @@ private:
    * selected messages */
   void swapMessageListModel(QAbstractItemModel *model);
   void connectMessageListSelection();
+  void updateOpenMessageWindow();
   /** @short Expand the groups except those which the user has collapsed */
   void applyGroupExpansion();
   /** @short Sort by relevance while @p searchConditions look for text,
@@ -1555,6 +1556,8 @@ private:
   QAction *m_moveToFolder = nullptr;
   /** Presses the notice's Undo button from the keyboard while it is offered */
   QAction *m_undoMove = nullptr;
+  /** Opens the list's current message in a window of its own */
+  QAction *m_openMessageWindow = nullptr;
   QAction *m_copyToFolder = nullptr;
   QMenu *m_moveToMenu = nullptr;
   QMenu *m_copyToMenu = nullptr;

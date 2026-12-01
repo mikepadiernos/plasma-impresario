@@ -1504,9 +1504,14 @@ void MainWindow::createActions() {
       &MainWindow::slotViewMsgHeaders, this);
   msgListWidget->tree->addAction(viewMsgHeaders);
 
-  msgListWidget->tree->addAction(ShortcutHandler::instance()->createAction(
+  m_openMessageWindow = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_open_messagewindow"), this,
-      &MainWindow::openCompleteMessageWidget, this));
+      &MainWindow::openCompleteMessageWidget, this);
+  updateOpenMessageWindow();
+#ifndef IMPRESARIO_HAVE_WEBENGINE
+  m_openMessageWindow->setVisible(false);
+#endif
+  msgListWidget->tree->addAction(m_openMessageWindow);
 
   moveToArchive = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_archive"), this);
@@ -2543,6 +2548,8 @@ void MainWindow::createMenus() {
   QMenu *messageMenu = menuBar()->addMenu(tr("&Message"));
   ADD_ACTION(messageMenu, composeMail);
   ADD_ACTION(messageMenu, m_editDraft);
+  // Not added to the window: its shortcut stays with the message list
+  messageMenu->addAction(m_openMessageWindow);
   messageMenu->addSeparator();
   ADD_ACTION(messageMenu, m_replyGuess);
   ADD_ACTION(messageMenu, m_replyPrivate);
@@ -3983,6 +3990,9 @@ void MainWindow::showContextMenuMsgListTree(const QPoint &position) {
         actionList.append(m_actionOpenInNewTab);
     }
 #ifdef IMPRESARIO_HAVE_WEBENGINE
+    // Pressing a row makes it the current one, which the window opens
+    if (m_openMessageWindow->isEnabled())
+      actionList.append(m_openMessageWindow);
     // Replies, forwarding, the calendar and notes act on the message in the
     // reader, so they are offered for that one only
     const bool isOpenMessage =
@@ -10718,6 +10728,16 @@ QModelIndex MainWindow::fromPrettyIndex(const QModelIndex &prettyIndex) const {
   return prettyIndex;
 }
 
+void MainWindow::updateOpenMessageWindow() {
+  // The models are set up before the actions are created
+  if (!m_openMessageWindow)
+    return;
+  m_openMessageWindow->setEnabled(
+      msgListWidget->tree->currentIndex()
+          .data(Imap::Mailbox::RoleMessageUid)
+          .toUInt() > 0);
+}
+
 void MainWindow::connectMessageListSelection() {
   QItemSelectionModel *selection = msgListWidget->tree->selectionModel();
   if (!selection || !prettyMsgListModel)
@@ -10730,6 +10750,9 @@ void MainWindow::connectMessageListSelection() {
           [this]() { captureFolderPosition(); });
   connect(selection, &QItemSelectionModel::currentChanged, this,
           [this]() { captureFolderPosition(); });
+  connect(selection, &QItemSelectionModel::currentChanged, this,
+          &MainWindow::updateOpenMessageWindow);
+  updateOpenMessageWindow();
   if (m_prettyUnifiedModel &&
       msgListWidget->tree->model() == m_prettyUnifiedModel) {
     connect(selection, &QItemSelectionModel::currentChanged,
