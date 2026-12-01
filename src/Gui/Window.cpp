@@ -1053,6 +1053,7 @@ void MainWindow::createActions() {
 
   m_mainToolbar = addToolBar(tr("Navigation"));
   m_mainToolbar->setObjectName(QStringLiteral("mainToolbar"));
+  Util::nameOverflowButton(m_mainToolbar);
 
   reloadMboxList = new QAction(style()->standardIcon(QStyle::SP_ArrowRight),
                                tr("&Update List of Child Mailboxes"), this);

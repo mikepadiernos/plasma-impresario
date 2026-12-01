@@ -663,6 +663,10 @@ IdentitiesPage::IdentitiesPage(SettingsDialog *parent, QSettings &account, QSett
     moveDownButton->setIcon(UiUtils::loadIcon(QStringLiteral("go-down")));
     moveUpButton->setToolTip(i18nc("@info:tooltip", "Move identity up"));
     moveDownButton->setToolTip(i18nc("@info:tooltip", "Move identity down"));
+    // Icon-only buttons; screen readers announce the tooltip text as their name
+    moveUpButton->setAccessibleName(moveUpButton->toolTip());
+    moveDownButton->setAccessibleName(moveDownButton->toolTip());
+    identityTabelView->setAccessibleName(i18nc("@label accessible name", "Identities"));
     identityTabelView->setSelectionBehavior(QAbstractItemView::SelectRows);
     identityTabelView->setSelectionMode(QAbstractItemView::SingleSelection);
     identityTabelView->setGridStyle(Qt::NoPen);
@@ -1377,6 +1381,7 @@ CachePage::CachePage(QWidget *parent, QSettings &s): QScrollArea(parent), Ui_Cac
     searchIndexAttachmentLimit->setSuffix(i18nc("@item:valuesuffix size in megabytes", " MB"));
     searchIndexAttachmentLimit->setValue(s.value(SettingsNames::searchIndexAttachmentLimitKey, 10).toInt());
     searchIndexAttachmentLimit->setToolTip(i18nc("@info:tooltip", "Largest attached file to read, per file"));
+    searchIndexAttachmentLimit->setAccessibleName(i18nc("@label accessible name", "Largest attachment to index"));
     attachmentLayout->addWidget(searchIndexAttachments);
     attachmentLayout->addWidget(searchIndexAttachmentLimit);
     attachmentLayout->addStretch();

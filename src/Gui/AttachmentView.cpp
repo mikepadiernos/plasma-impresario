@@ -20,6 +20,7 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "AttachmentView.h"
+#include <KLocalizedString>
 #include <QDir>
 #include <QAction>
 #include <QApplication>
@@ -143,6 +144,11 @@ AttachmentView::AttachmentView(QWidget *parent, Imap::Network::MsgPartNetAccessM
     } else {
         m_icon->setIcon(UiUtils::loadIcon(QStringLiteral("mail-attachment")));
     }
+
+    // The button shows only an icon, so screen readers announce the attachment it acts on
+    const QString fileName = partIndex.data(Imap::Mailbox::RolePartFileName).toString();
+    m_icon->setAccessibleName(i18nc("@action:button %1 is an attachment's file name or type", "Attachment %1",
+        fileName.isEmpty() ? mimeDescription : fileName));
 
     layout->addWidget(m_icon);
 
