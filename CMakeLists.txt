@@ -198,7 +198,7 @@ else()
     set(CMAKE_CXX_FLAGS "-Wall -Wsign-compare ${CMAKE_CXX_FLAGS}")
 endif()
 
-# Sanitizer builds for testing, for example -DIMPRESARIO_SANITIZERS="address;undefined"; see docs/sanitizers.md
+# Sanitizer builds for testing, for example -DIMPRESARIO_SANITIZERS="address;undefined"; see docs/quality/sanitizers.md
 set(IMPRESARIO_SANITIZERS "" CACHE STRING "Sanitizers to build with, such as address;undefined or thread (GCC or Clang)")
 if(IMPRESARIO_SANITIZERS)
     if(MSVC)

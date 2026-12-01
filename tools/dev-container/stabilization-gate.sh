@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the M10 stabilization gate: the checks that must pass before work beyond
-# M10 builds on the mail core. See docs/stabilization-gate.md.
+# M10 builds on the mail core. See docs/quality/stabilization-gate.md.
 #
 # Usage: tools/dev-container/run.sh sh tools/dev-container/stabilization-gate.sh [build-dir] [ctest-args...]
 #
