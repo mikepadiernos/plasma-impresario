@@ -198,7 +198,7 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-minimal
 ./install.sh --deps
 ```
 
-[badge-issue]: https://img.shields.io/badge/%23147-Review-2f81f7
+[badge-issue]: https://img.shields.io/badge/%23147-Completed-2da44e
 [badge-date]: https://img.shields.io/badge/recorded-2026--11--30-1d99f3
 [badge-session]: https://img.shields.io/badge/Plasma_session-M14-6e7781
 [fixed]: https://img.shields.io/badge/Fixed-1a7f37
