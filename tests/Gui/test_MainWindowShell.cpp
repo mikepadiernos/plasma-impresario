@@ -16,6 +16,7 @@
 #include "Gui/MsgListView.h"
 #include "Gui/NextcloudBrowserDialog.h"
 #include "Gui/NextcloudShareReviewDialog.h"
+#include "Gui/SectionHeader.h"
 #include "Gui/ShellHeader.h"
 #include "Gui/Window.h"
 #include "UiUtils/BackgroundRunning.h"
@@ -360,12 +361,16 @@ private slots:
     QVERIFY(unifiedSpam);
     QVERIFY(unifiedInbox->isVisible());
     QVERIFY(unifiedSpam->isVisible());
-    QCOMPARE(unifiedInbox->layoutDirection(), Qt::RightToLeft);
-    QCOMPARE(unifiedSpam->layoutDirection(), Qt::RightToLeft);
-    QVERIFY(unifiedInbox->styleSheet().contains(
-        QStringLiteral("text-align: left")));
-    QVERIFY(unifiedSpam->styleSheet().contains(
-        QStringLiteral("text-align: left")));
+    // Section headers like Plasma Opus: an icon leads the title, and only a
+    // section which opens and closes has a caret, at the trailing edge
+    for (QToolButton *row : {unifiedInbox, unifiedSpam}) {
+      auto *section = qobject_cast<Gui::SectionHeader *>(row);
+      QVERIFY(section);
+      QVERIFY(!section->isExpandable());
+      QVERIFY(section->caretRect().isNull());
+      QVERIFY(section->iconRect().right() < section->titleRect().left());
+      QVERIFY(section->iconRect().left() < section->width() / 2);
+    }
     // The folders follow the active account's header
     auto *sidebarLayout = sidebar->layout();
     QCOMPARE(sidebarLayout->indexOf(folders),
@@ -377,10 +382,18 @@ private slots:
     QVERIFY(!headers.at(1)->toolTip().contains(QLatin1Char(':')));
     for (QToolButton *header : headers) {
       QCOMPARE(header->focusPolicy(), Qt::StrongFocus);
-      QCOMPARE(header->layoutDirection(), Qt::RightToLeft);
-      QVERIFY(
-          header->styleSheet().contains(QStringLiteral("text-align: left")));
+      auto *section = qobject_cast<Gui::SectionHeader *>(header);
+      QVERIFY(section);
+      QVERIFY(section->isExpandable());
+      QCOMPARE(section->isExpanded(), header == headers.at(1));
+      QVERIFY(section->caretRect().left() > section->titleRect().right());
+      QCOMPARE(section->caretRect().right() + 8, section->width() - 1);
     }
+    // Only the account which needs attention has an icon, before its title
+    QVERIFY(headers.at(0)->icon().isNull());
+    QVERIFY(!headers.at(2)->icon().isNull());
+    auto *attention = qobject_cast<Gui::SectionHeader *>(headers.at(2));
+    QVERIFY(attention->iconRect().right() < attention->titleRect().left());
 
     // A status change keeps the header widgets, so that keyboard focus stays
     // where it is
@@ -390,12 +403,15 @@ private slots:
     QVERIFY(!headers.at(2)->toolTip().contains(
         QStringLiteral("Rejected password")));
 
-    // The active header collapses and expands its folders
+    // The active header collapses and expands its folders, and its caret
+    // follows
     headers.at(1)->click();
     QVERIFY(!sidebar->foldersExpanded());
     QVERIFY(!folders->isVisible());
+    QVERIFY(!qobject_cast<Gui::SectionHeader *>(headers.at(1))->isExpanded());
     headers.at(1)->click();
     QVERIFY(folders->isVisible());
+    QVERIFY(qobject_cast<Gui::SectionHeader *>(headers.at(1))->isExpanded());
 
     // Another header asks to switch accounts
     QSignalSpy activated(sidebar, &Gui::AccountSidebar::accountActivated);
@@ -423,6 +439,12 @@ private slots:
     QVERIFY(folders->isVisible());
     QCOMPARE(sidebarLayout->indexOf(folders),
              sidebarLayout->indexOf(headers.at(0)) + 1);
+
+    // An ampersand in an account name is shown, not taken as a mnemonic
+    accounts->setDisplayName(archive, QStringLiteral("R&D"));
+    sidebar->refresh(*accounts, status);
+    QCOMPARE(headers.at(2)->text(), QStringLiteral("R&&D"));
+    QCOMPARE(headers.at(2)->accessibleName(), QStringLiteral("R&D"));
 
     // Removing accounts down to one hides the headers again
     accounts->removeAccount(home);
