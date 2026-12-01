@@ -3,6 +3,7 @@
 */
 #include "Common/SettingsNames.h"
 #include "Gui/ColoredItemDelegate.h"
+#include "Gui/ProtocolLoggerWidget.h"
 #include "Gui/StateColors.h"
 #include "Gui/Util.h"
 #include "Imap/Parser/MailAddress.h"
@@ -21,6 +22,7 @@
 #include <QFile>
 #include <QImage>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -157,6 +159,20 @@ private slots:
         QVERIFY2(UiUtils::contrastRatio(text, tag) >= 4.5, qPrintable(text.name()));
         if (UiUtils::contrastRatio(highlightedText, tag) >= 4.5)
             QCOMPARE(text, highlightedText);
+    }
+
+    void protocolLogShowsSourceLabelsAsText()
+    {
+        Gui::ProtocolLoggerWidget logger;
+        logger.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&logger));
+        logger.log(1,
+            Common::LogMessage(QDateTime::currentDateTime(), Common::LOG_TASKS, QStringLiteral("<b>Task</b> & co"),
+                QStringLiteral("started"), 0));
+        QPlainTextEdit *view = nullptr;
+        QTRY_VERIFY((view = logger.findChild<QPlainTextEdit *>()));
+        QTRY_VERIFY2(
+            view->toPlainText().contains(QLatin1String("<b>Task</b> & co started")), qPrintable(view->toPlainText()));
     }
 
 #ifdef IMPRESARIO_HAVE_WEBENGINE

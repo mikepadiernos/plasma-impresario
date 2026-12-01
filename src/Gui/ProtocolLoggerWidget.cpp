@@ -225,7 +225,8 @@ void ProtocolLoggerWidget::flushToWidget(const uint connectionId, Common::RingBu
         case LOG_PARSE_ERROR:
         case LOG_TASKS:
         case LOG_SUBMISSION:
-            direction = QStringLiteral("<span style=\"color: %1;\">").arg(dimmed) + it->source + QLatin1String("</span> ");
+            direction = QStringLiteral("<span style=\"color: %1;\">").arg(dimmed) + it->source.toHtmlEscaped()
+                + QLatin1String("</span> ");
             break;
         }
 
