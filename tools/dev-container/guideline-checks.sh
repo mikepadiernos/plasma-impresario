@@ -1,7 +1,8 @@
 #!/bin/sh
 # Run the M13 guideline checks on the checked-out commit: clang-tidy's C++ Core
-# Guidelines checks and clazy's Qt checks at the levels KDE recommends, over
-# the same default build that security-checks.sh reads. The checks fail only
+# Guidelines checks and clazy's Qt checks at the levels KDE recommends, and on
+# request GCC's static analyzer, over the same default build that
+# security-checks.sh reads. The checks fail only
 # when an analyzer cannot run; findings are counted per check and per source
 # tree for classification. See docs/quality/static-analysis.md.
 #
@@ -13,6 +14,11 @@
 # PLASMA_GUIDELINE_TIDY=0 or PLASMA_GUIDELINE_CLAZY=0 skips an analyzer; the
 # checks then report themselves incomplete. clazy is installed with dnf when it
 # is missing.
+# PLASMA_GUIDELINE_FANALYZER=1 adds GCC's -fanalyzer, which is off by default:
+# it takes about 11 minutes with two jobs, and some units exceed its limits.
+# PLASMA_GUIDELINE_FANALYZER_MEMORY sets each unit's memory limit in KiB
+# (3000000) and PLASMA_GUIDELINE_FANALYZER_TIMEOUT its time limit in seconds
+# (600); units that exceed them are listed as not analyzed.
 
 set -u
 
@@ -145,6 +151,54 @@ clazy_run() {
     [ "$(wc -l < "$out/units.txt")" -gt 0 ]
 }
 
+# GCC's static analyzer, one process per unit with bounded memory and time, so
+# that a unit the analyzer cannot finish leaves the others analyzed
+fanalyzer() {
+    units=$out/fanalyzer-units
+    rm -rf "$units"
+    mkdir -p "$units"
+    python3 - "$build" "$root" "$units" "${PLASMA_GUIDELINE_FANALYZER_MEMORY:-3000000}" \
+        "${PLASMA_GUIDELINE_FANALYZER_TIMEOUT:-600}" "$out/units.txt" <<'PY' || return 1
+import json, shlex, sys
+build, root, units, memory, timeout, wanted = sys.argv[1:]
+wanted = set(open(wanted).read().split())
+n = 0
+for e in json.load(open(f'{build}/compile_commands.json')):
+    if e['file'] not in wanted:
+        continue
+    args = e['arguments'] if 'arguments' in e else shlex.split(e['command'])
+    if args[0].endswith('ccache'):
+        args = args[1:]
+    kept, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif a == '-o':
+            skip = True
+        else:
+            kept.append(a)
+    n += 1
+    name = e['file'][len(root) + 1:]
+    with open(f'{units}/{n:04d}.sh', 'w') as f:
+        f.write(f'exec 2>&1\ncd {shlex.quote(e["directory"])}\nulimit -v {memory}\n'
+                f'timeout {timeout} {shlex.join(kept)} -fanalyzer -o /dev/null\n'
+                f'code=$?\n[ "$code" = 0 ] || echo "{name} exit $code" >&3\n')
+print(n, 'translation units')
+PY
+    start=$(date +%s)
+    ls "$units"/*.sh | xargs -P "$jobs" -n 1 sh -c 'sh "$0" > "$0.log" 3> "$0.err"; exit 0'
+    echo "$(($(date +%s) - start)) s"
+    cat "$units"/*.log > "$out/fanalyzer-raw.txt"
+    cat "$units"/*.err > "$out/fanalyzer-incomplete.txt"
+    grep -E '^/.*: warning: .*\[-Wanalyzer-[a-z0-9-]+\]$' "$out/fanalyzer-raw.txt" \
+        | grep -v "^$root/$build/" | sed -e 's/\[-W\(analyzer-[a-z0-9-]*\)\]$/[\1]/' \
+        | normalize > "$out/fanalyzer.txt"
+    summarize "$out/fanalyzer.txt"
+    echo "$(wc -l < "$out/fanalyzer-incomplete.txt") units not analyzed (exit 1: out of memory, 124: out of time, 139: crashed at the memory limit)"
+    cat "$out/fanalyzer-incomplete.txt"
+    [ "$(wc -l < "$out/fanalyzer-incomplete.txt")" -lt "$(wc -l < "$out/units.txt")" ]
+}
+
 {
     echo "commit $(git rev-parse HEAD)$(git diff --quiet HEAD || echo ' with local changes')"
     grep -E '^(NAME|VERSION_ID)=' /etc/os-release
@@ -170,6 +224,9 @@ if [ "${PLASMA_GUIDELINE_CLAZY:-1}" != 0 ]; then
     check "clazy" clazy_run
 else
     skip "clazy"
+fi
+if [ "${PLASMA_GUIDELINE_FANALYZER:-0}" != 0 ]; then
+    check "GCC -fanalyzer" fanalyzer
 fi
 
 echo "== Guideline checks$results" | tee "$out/summary.txt"
