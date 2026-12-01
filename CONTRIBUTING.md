@@ -219,16 +219,17 @@ The Markdown in `README.md`, `CONTRIBUTING.md` and `docs/` (except the
 [`docs/old`](docs/old/README.md) archive) shares one look. Keep new and edited
 pages consistent with it.
 
-| Element         | Convention                                                                                                                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Page layout** | Title, a nav bar of bold links joined by " · ", one or two sentences on what the page is the source of truth for (with an "as of" date when it shows statuses), a legend, and Contents for long pages     |
-| **Color**       | [shields.io](https://shields.io) badges, GitHub alerts and Mermaid diagrams. No emoji, and no LaTeX `$\color{…}$` text, which many viewers cannot render                                                  |
-| **Badges**      | Reference style, such as `![Merged][merged]`, with the definitions at the end of the file in alphabetical order. Use the shared palette below                                                             |
-| **Alerts**      | `NOTE` for context, `TIP` for shortcuts, `IMPORTANT` for rules, `WARNING` for risk of wrong results or data exposure, `CAUTION` for destructive or security-sensitive actions. Use a few per page at most |
-| **Diagrams**    | `flowchart TD`, with no `%%{init}%%`, `classDef`, inline HTML or hex colors; the viewer applies its theme                                                                                                 |
-| **Text**        | Sentence-case headings, American spelling and prose wrapped at about 80 columns. Menu paths in bold with " › ", such as **View › Layout**; keys in `<kbd>`; code, paths and settings keys in backticks    |
-| **Issues**      | Link `#123` as `[#123](https://github.com/mikepadiernos/plasma-impresario/issues/123)` in tables and on first mention in a section; a bare `#123` does not link in repository files                       |
-| **Anchors**     | Other pages link to many headings. When renaming one, fix every inbound link                                                                                                                              |
+| Element         | Convention                                                                                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Files**       | Top-level tracking documents in `docs/` are uppercase, such as `ROADMAP.md` and `TODO.md`. Every other page goes in a lowercase subfolder by topic: `quality/`, `philosophy/`, `integrations/`, `parity/`, `refinements/`, `reviews/` |
+| **Page layout** | Title, a nav bar of bold links joined by " · ", one or two sentences on what the page is the source of truth for (with an "as of" date when it shows statuses), a legend, and Contents for long pages                                 |
+| **Color**       | [shields.io](https://shields.io) badges, GitHub alerts and Mermaid diagrams. No emoji, and no LaTeX `$\color{…}$` text, which many viewers cannot render                                                                              |
+| **Badges**      | Reference style, such as `![Merged][merged]`, with the definitions at the end of the file in alphabetical order. Use the shared palette below                                                                                         |
+| **Alerts**      | `NOTE` for context, `TIP` for shortcuts, `IMPORTANT` for rules, `WARNING` for risk of wrong results or data exposure, `CAUTION` for destructive or security-sensitive actions. Use a few per page at most                             |
+| **Diagrams**    | `flowchart TD`, with no `%%{init}%%`, `classDef`, inline HTML or hex colors; the viewer applies its theme                                                                                                                             |
+| **Text**        | Sentence-case headings, American spelling and prose wrapped at about 80 columns. Menu paths in bold with " › ", such as **View › Layout**; keys in `<kbd>`; code, paths and settings keys in backticks                                |
+| **Issues**      | Link `#123` as `[#123](https://github.com/mikepadiernos/plasma-impresario/issues/123)` in tables and on first mention in a section; a bare `#123` does not link in repository files                                                   |
+| **Anchors**     | Other pages link to many headings. When renaming one, fix every inbound link                                                                                                                                                          |
 
 <details>
 <summary>Shared badge palette</summary>

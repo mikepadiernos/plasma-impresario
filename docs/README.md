@@ -8,6 +8,9 @@
 
 This hub is the index of every current document, as of 2026-11-30. Each topic
 has one source of truth; other documents link to it instead of repeating it.
+The uppercase files at the top of `docs/` track the work; every other page
+lives in a lowercase subfolder by topic, such as `quality/` for the gates and
+audits.
 
 **Legend:** ![Backlog][backlog] or ![Defined][defined] board status of the
 work a document plans · ![Limitation][limitation] limits of shipped features

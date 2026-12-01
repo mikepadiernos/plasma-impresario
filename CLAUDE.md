@@ -26,8 +26,13 @@ Canonical shared contract: `~/Library/.projects/.personal/CLAUDE.md`.
 - `docs/BUGS.md`: reported bugs and completion status.
 - `docs/CAVEATS.md`: limitations of implemented features and recommendations.
 - `docs/EDGE.md`: potential edge cases and test scenarios.
+- `docs/quality/`: stabilization and release gates, performance, sanitizer,
+  accessibility and end-to-end coverage records.
 - `docs/philosophy/`: design direction, product scope, and inspirations.
 - `docs/parity/`: reference patterns for UI and backend behavior, not guaranteed current implementation.
+
+Keep only uppercase tracking documents at the top of `docs/`; put every
+lowercase page in the topic subfolder it belongs to.
 
 ## Commands
 
