@@ -64,7 +64,7 @@ public:
      * @param profile Per-message WebEngine profile.
      */
     EmbeddedWebView(QWidget *parent, WebEngineMessageProfile *profile);
-    QSize sizeHint() const;
+    QSize sizeHint() const override;
     QWidget *scrollParent() const;
     /** @returns The page that loads IMAP message parts. */
     WebEngineMessagePage *messagePage() const;
@@ -77,11 +77,11 @@ public:
 public slots:
     void changeColorScheme(const ColorScheme colorScheme);
 protected:
-    void changeEvent(QEvent *e);
-    bool eventFilter(QObject *o, QEvent *e);
-    void mouseMoveEvent(QMouseEvent *e);
-    void mouseReleaseEvent(QMouseEvent *e);
-    void showEvent(QShowEvent *se);
+    void changeEvent(QEvent *e) override;
+    bool eventFilter(QObject *o, QEvent *e) override;
+    void mouseMoveEvent(QMouseEvent *e) override;
+    void mouseReleaseEvent(QMouseEvent *e) override;
+    void showEvent(QShowEvent *se) override;
     void addCustomStylesheet(const QString &css);
     void constrainSize();
 private:
