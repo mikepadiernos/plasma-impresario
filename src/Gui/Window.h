@@ -1570,8 +1570,8 @@ private:
   QAction *saveWholeMessage;
   QAction *viewMsgSource;
   QAction *viewMsgHeaders;
-  QAction *m_nextMessage;
-  QAction *m_previousMessage;
+  QAction *m_nextMessage = nullptr;
+  QAction *m_previousMessage = nullptr;
 
   QAction *actionThreadMsgList;
   QAction *actionHideRead;

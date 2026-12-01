@@ -1360,18 +1360,12 @@ void MainWindow::createActions() {
   msgListWidget->tree->addAction(markAsRead);
   connect(markAsRead, &QAction::triggered, this, &MainWindow::handleMarkAsRead);
 
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   m_nextMessage = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_next_unread"), this,
       &MainWindow::slotNextUnread, this);
-  msgListWidget->tree->addAction(m_nextMessage);
-  m_messageWidget->messageView->addAction(m_nextMessage);
-
   m_previousMessage = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_previous_unread"), this,
       &MainWindow::slotPreviousUnread, this);
-  msgListWidget->tree->addAction(m_previousMessage);
-  m_messageWidget->messageView->addAction(m_previousMessage);
 
   m_markReadNextUnread = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_mark_read_go_to_next_unread"), this,
@@ -1382,12 +1376,15 @@ void MainWindow::createActions() {
   m_previousAnyMessage = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_previous_message"), this,
       &MainWindow::slotPreviousMessage, this);
-  for (QAction *action :
-       {m_markReadNextUnread, m_nextAnyMessage, m_previousAnyMessage}) {
+  // Message navigation works from the list alone, also in a build without
+  // the message reader
+  for (QAction *action : {m_nextMessage, m_previousMessage, m_markReadNextUnread,
+                          m_nextAnyMessage, m_previousAnyMessage}) {
     msgListWidget->tree->addAction(action);
+#ifdef IMPRESARIO_HAVE_WEBENGINE
     m_messageWidget->messageView->addAction(action);
-  }
 #endif
+  }
   m_nextInConversation = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_next_in_conversation"), this);
   connect(m_nextInConversation, &QAction::triggered, this,
@@ -2504,12 +2501,10 @@ void MainWindow::createMenus() {
     connect(action, &QAction::toggled, this, &MainWindow::updateSortButton);
   updateSortButton();
   mailboxMenu->addSeparator();
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   ADD_ACTION(mailboxMenu, m_previousMessage);
   ADD_ACTION(mailboxMenu, m_nextMessage);
   ADD_ACTION(mailboxMenu, m_previousAnyMessage);
   ADD_ACTION(mailboxMenu, m_nextAnyMessage);
-#endif
   ADD_ACTION(mailboxMenu, m_previousInConversation);
   ADD_ACTION(mailboxMenu, m_nextInConversation);
   mailboxMenu->addSeparator();
@@ -2543,9 +2538,7 @@ void MainWindow::createMenus() {
   messageMenu->addSeparator();
   ADD_ACTION(messageMenu, markAsRead);
   ADD_ACTION(messageMenu, m_markAsUnread);
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   ADD_ACTION(messageMenu, m_markReadNextUnread);
-#endif
   ADD_ACTION(messageMenu, markAsFlagged);
   messageMenu->addSeparator();
   ADD_ACTION(messageMenu, moveToArchive);
@@ -7890,7 +7883,6 @@ void MainWindow::handleMarkAsRead(bool value) {
 void MainWindow::handleMarkAsUnread() { handleMarkAsRead(false); }
 
 void MainWindow::slotNextUnread() {
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   QModelIndex current = msgListWidget->tree->currentIndex();
 
   UiUtils::gotoNext(
@@ -7901,17 +7893,17 @@ void MainWindow::slotNextUnread() {
       },
       [this](const QModelIndex &idx) {
         Q_ASSERT(!idx.data(Imap::Mailbox::RoleMessageIsMarkedRead).toBool());
+#ifdef IMPRESARIO_HAVE_WEBENGINE
         m_messageWidget->messageView->setMessage(idx);
+#endif
         msgListWidget->tree->setCurrentIndex(idx);
       },
       []() {
         // nothing to do
       });
-#endif
 }
 
 void MainWindow::slotMarkReadAndNextUnread() {
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   const QModelIndexList marked = translatedSelection();
   // Found before marking, because hiding read messages may remove the current
   // one from the list
@@ -7930,10 +7922,11 @@ void MainWindow::slotMarkReadAndNextUnread() {
   if (!marked.isEmpty())
     handleMarkAsRead(true);
   if (next.isValid()) {
+#ifdef IMPRESARIO_HAVE_WEBENGINE
     m_messageWidget->messageView->setMessage(next);
+#endif
     msgListWidget->tree->setCurrentIndex(next);
   }
-#endif
 }
 
 void MainWindow::slotNextMessage() { goToAdjacentMessage(true); }
@@ -8004,7 +7997,6 @@ QModelIndex MainWindow::revealMessage(const QModelIndex &message) {
 }
 
 void MainWindow::slotPreviousUnread() {
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   QModelIndex current = msgListWidget->tree->currentIndex();
 
   UiUtils::gotoPrevious(
@@ -8015,13 +8007,14 @@ void MainWindow::slotPreviousUnread() {
       },
       [this](const QModelIndex &idx) {
         Q_ASSERT(!idx.data(Imap::Mailbox::RoleMessageIsMarkedRead).toBool());
+#ifdef IMPRESARIO_HAVE_WEBENGINE
         m_messageWidget->messageView->setMessage(idx);
+#endif
         msgListWidget->tree->setCurrentIndex(idx);
       },
       []() {
         // nothing to do
       });
-#endif
 }
 
 void MainWindow::handleTag(const bool checked, const int index) {
