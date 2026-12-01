@@ -2963,13 +2963,18 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   main menu controls have accessible names, and a test checks that every
   visible focusable control in the main window has one.
 - ![Resolved][resolved] The [M11 audit](quality/accessibility.md) extends that check
-  to every settings page and tab and to 13 other dialogs, and names the
-  controls it found unnamed. It also checks that no enabled shortcut is
-  ambiguous, that Tab reaches every visible control, and that the checks pass
-  at 150% and 200% scale.
-- ![Limitation][limitation] The audit sees only what is open without a live
-  account: shortcuts of actions disabled at startup and windows that need a
-  connected account, such as the reader with a message open, are not audited.
+  to every settings page and tab and to 16 other windows, including account
+  settings for IMAP, POP3 and JMAP accounts, and names the controls it found
+  unnamed. It also checks that no enabled shortcut is ambiguous, that no two
+  actions share a sequence even when they are disabled at startup, that Tab
+  reaches every visible control, and that the checks pass at 150% and 200%
+  scale.
+- ![Resolved][resolved] Against the synthetic Dovecot server, the audit also
+  covers the reader with a message open, every panel filled with live mail and
+  the connected account's settings
+  ([#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)). Windows
+  that open only during live work, such as password prompts and certificate
+  warnings, are not audited.
 - ![Limitation][limitation] Menu items and buttons mix `...` (49 strings) and
   `…` (93). Changing them would break matching translations, so they are left
   as they are for now.
@@ -2981,8 +2986,8 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   ([environments](quality/environments.md#translations)).
 - ![Limitation][limitation] Small icons built from sources other than the
   theme are not converted to symbolic ones; there is no `SymbolicIcon::wrap`.
-- ![Limitation][limitation] The protocol log inserts each entry's source label
-  without HTML escaping; the labels are internal names today.
+- ![Resolved][resolved] The protocol log shows each entry's source label as
+  text, never as HTML.
 - ![Resolved][resolved] Offscreen tests check that the wide and compact
   layouts keep every pane readable at 800x600, 1366x768 and 2560x1440, with 10
   and 16 pt text and at 200% scale, and that a high-contrast scheme can suspend
@@ -3010,13 +3015,11 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - Check the shell with Orca, keyboard only, at 200% scaling, with a
   right-to-left translation and with Breeze High Contrast in a Plasma 6
   session.
-- Add `SymbolicIcon::wrap` for icons built from other sources, and escape the
-  protocol log's source label.
+- Add `SymbolicIcon::wrap` for icons built from other sources.
 - Start translations for the `plasma-impresario` domain once the strings
   settle, and switch the remaining `...` to `…` in the same pass, before the
   first catalog is published.
-- Run the audit against a live account as well, so that the reader, account
-  settings and selection-dependent shortcuts are covered.
+- Audit the password and certificate prompts when the live tests raise them.
 
 #### Themes and appearance
 

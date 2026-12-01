@@ -266,6 +266,32 @@ correct.
   locals are deferred to
   [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20).
 
+### Usability and accessibility consistency
+
+[#17](https://github.com/mikepadiernos/plasma-impresario/issues/17): the
+[accessibility audit](../quality/accessibility.md) now covers what the M11 pass
+left out: shortcuts of actions disabled at startup, account settings of every
+protocol, and the reader and panels filled with live mail. All checks run
+offscreen in the development container; Orca and a Plasma session remain M14.
+
+- **Account settings.** Seven controls of an IMAP account's settings had no
+  name, among them the idle renewal and refresh fields, the account icon, the
+  identity list and its move buttons; the Outgoing page's **Use IMAP
+  Credentials** box had none either. All are named, and the POP3 and JMAP pages
+  pass unchanged.
+- **Live mail.** With a message open and every panel filled from the synthetic
+  Dovecot server, each attachment's icon button and the reader's overflow
+  button had no name. They are named after the file and **More Actions**, and
+  the main toolbar's overflow button gets the same name.
+- **Shortcuts.** No two actions share a window-wide sequence, including the 33
+  that are disabled until a folder is open or a message is selected.
+- **Protocol log.** Source labels were inserted as HTML; they are now shown as
+  text, with a test that fails without the fix.
+
+Password and certificate prompts are not audited, and small icons from
+sources other than the theme are still not converted to symbolic ones; both
+stay in the [accessibility caveat](../CAVEATS.md#accessibility-and-theming).
+
 ## Related caveats and issues
 
 | Caveat                                                                     | Issue                                                                 | Board               |
