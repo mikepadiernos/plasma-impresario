@@ -281,7 +281,11 @@ folder**, counting only saved overrides of accounts that still exist.
 
 The navigation toolbar edge takes `top`, `bottom`, `left`, `right`, `full-left`
 or `full-right`. The full-height values run the toolbar the height of the window
-on the left or right edge.
+on the left or right edge. The column values, `left-column-top`,
+`left-column-bottom`, `right-column-top` and `right-column-bottom`, place the
+toolbar across the top or bottom of the side column, so it shows and hides with
+that column. While the one-at-a-time layout is on, a column value falls back to
+its window edge until the layout is left.
 
 The Layout preset is stored as the two Layout entries: Compact is `compact`
 rows, Comfortable is `comfortable` rows, and Focus is comfortable rows with
