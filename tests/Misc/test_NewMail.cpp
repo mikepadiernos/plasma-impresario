@@ -164,6 +164,72 @@ private slots:
         QCOMPARE(lines.first(), QStringLiteral("S8: T8"));
         QCOMPARE(lines.last(), QStringLiteral("and %1 more").arg(8 - (lines.size() - 1)));
     }
+
+    void accountContentOverridesTheGeneralChoice()
+    {
+        Settings settings;
+        QCOMPARE(settings.content(QStringLiteral("work")), Content::Inherit);
+        QVERIFY(settings.showsContent(QStringLiteral("work")));
+        settings.showContent = false;
+        QVERIFY(!settings.showsContent(QStringLiteral("work")));
+
+        settings.setContent(QStringLiteral("work"), Content::Show);
+        settings.setContent(QStringLiteral("home"), Content::Hide);
+        QCOMPARE(settings.content(QStringLiteral("work")), Content::Show);
+        QCOMPARE(settings.content(QStringLiteral("home")), Content::Hide);
+        QVERIFY(settings.showsContent(QStringLiteral("work")));
+        QVERIFY(!settings.showsContent(QStringLiteral("home")));
+        settings.showContent = true;
+        QVERIFY(!settings.showsContent(QStringLiteral("home")));
+        QVERIFY(settings.showsContent(QStringLiteral("other")));
+
+        // Inheriting again leaves nothing of the account
+        settings.setContent(QStringLiteral("work"), Content::Inherit);
+        settings.setContent(QStringLiteral("home"), Content::Inherit);
+        QVERIFY(settings.accountContent.isEmpty());
+        QCOMPARE(settings, Settings());
+    }
+
+    void previewFollowsThePrivacyChoice()
+    {
+        Settings settings;
+        const Text shown = preview(settings, QStringLiteral("work"), QStringLiteral("Work"), QStringLiteral("INBOX"));
+        QCOMPARE(shown.count, 1);
+        QVERIFY(shown.single);
+        QCOMPARE(shown.title, QStringLiteral("New message in Work"));
+        QCOMPARE(shown.body, QStringLiteral("Alice: Lunch tomorrow"));
+
+        // Hidden: only the count and the folder, nothing of the sender or subject
+        settings.setContent(QStringLiteral("work"), Content::Hide);
+        const Text hidden = preview(settings, QStringLiteral("work"), QStringLiteral("Work"), QStringLiteral("INBOX"));
+        QCOMPARE(hidden.title, QStringLiteral("New message in Work"));
+        QCOMPARE(hidden.body, QStringLiteral("1 in Inbox"));
+        QVERIFY(!hidden.body.contains(QLatin1String("Alice")));
+        QVERIFY(!hidden.body.contains(QLatin1String("Lunch")));
+
+        // Inherited from every account
+        settings.setContent(QStringLiteral("work"), Content::Inherit);
+        settings.showContent = false;
+        QCOMPARE(preview(settings, QStringLiteral("work"), QStringLiteral("Work"), QStringLiteral("INBOX")).body,
+            QStringLiteral("1 in Inbox"));
+        settings.setContent(QStringLiteral("work"), Content::Show);
+        QCOMPARE(preview(settings, QStringLiteral("work"), QStringLiteral("Work"), QStringLiteral("INBOX")).body,
+            QStringLiteral("Alice: Lunch tomorrow"));
+
+        // A folder announced besides the INBOX shows its short name when hidden
+        settings.setAnnounces(QStringLiteral("work"), QStringLiteral("Lists/KDE"), true);
+        settings.setContent(QStringLiteral("work"), Content::Hide);
+        QCOMPARE(preview(settings, QStringLiteral("work"), QStringLiteral("Work"), QStringLiteral("Lists/KDE")).body,
+            QStringLiteral("1 in KDE"));
+
+        // Nothing when the folder or the account is not announced
+        QCOMPARE(
+            preview(settings, QStringLiteral("work"), QStringLiteral("Work"), QStringLiteral("Lists/Other")).count, 0);
+        settings.accountModes.insert(QStringLiteral("work"), Mode::Off);
+        const Text off = preview(settings, QStringLiteral("work"), QStringLiteral("Work"), QStringLiteral("INBOX"));
+        QCOMPARE(off.count, 0);
+        QVERIFY(off.title.isEmpty() && off.body.isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(NewMailTest)

@@ -616,6 +616,54 @@ private slots:
     sidebar->headers().at(1)->click();
     QCOMPARE(automation->activeAccount(), QStringLiteral("account-2"));
     QVERIFY(!automation->accounts().contains(QStringLiteral("account-2")));
+
+    // Notify About New Mail says why it is disabled, in the menu and the
+    // status bar
+    QAction *notify = action(window, QStringLiteral("action_notify_folder"));
+    QMenu *mailboxMenu = nullptr;
+    for (QObject *owner : notify->associatedObjects()) {
+      if (auto *menu = qobject_cast<QMenu *>(owner))
+        mailboxMenu = menu;
+    }
+    QVERIFY(mailboxMenu);
+    QVERIFY(mailboxMenu->toolTipsVisible());
+    Q_EMIT mailboxMenu->aboutToShow();
+    QVERIFY(!notify->isEnabled());
+    QVERIFY(notify->toolTip().contains(QLatin1String("POP3 and JMAP")));
+    QCOMPARE(notify->statusTip(), notify->toolTip());
+    sidebar->headers().at(0)->click();
+    Q_EMIT mailboxMenu->aboutToShow();
+    if (notify->isEnabled())
+      QVERIFY(notify->statusTip().isEmpty());
+    else
+      QVERIFY(!notify->statusTip().isEmpty());
+    QVERIFY(!notify->toolTip().contains(QLatin1String("POP3")));
+
+    // Configure Notifications lists the POP3 account to say why its choices
+    // do not apply
+    bool answered = false;
+    answerNextDialog([&answered](QWidget *dialog) {
+      auto *accountList = dialog->findChild<QComboBox *>(
+          QStringLiteral("notifyAccount"));
+      auto *note =
+          dialog->findChild<QWidget *>(QStringLiteral("notifyLocalStoreNote"));
+      auto *mode = dialog->findChild<QComboBox *>(QStringLiteral("notifyMode"));
+      QVERIFY(accountList && note && mode);
+      QCOMPARE(accountList->count(), 2);
+      QCOMPARE(accountList->currentData().toString(),
+               QStringLiteral("account-1"));
+      QVERIFY(!note->isVisible());
+      QVERIFY(mode->isEnabled());
+      accountList->setCurrentIndex(
+          accountList->findData(QStringLiteral("account-2")));
+      QVERIFY(note->isVisible());
+      QVERIFY(!mode->isEnabled());
+      answered = true;
+      qobject_cast<QDialog *>(dialog)->reject();
+    });
+    action(window, QStringLiteral("action_configure_notifications"))
+        ->trigger();
+    QTRY_VERIFY(answered);
   }
 
   void sidebarHeaderMenuActsOnItsAccount() {
