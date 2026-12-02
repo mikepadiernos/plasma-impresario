@@ -64,6 +64,7 @@ NotificationsDialog::NotificationsDialog(
     m_inbox->setObjectName(QStringLiteral("notifyInbox"));
     m_folders->setObjectName(QStringLiteral("notifyFolders"));
     m_addFolder->setObjectName(QStringLiteral("notifyAddFolder"));
+    m_addFolder->setAccessibleName(i18nc("@label accessible", "Folder to announce"));
     m_addFolderButton->setObjectName(QStringLiteral("notifyAddFolderButton"));
     m_foldersNote->setObjectName(QStringLiteral("notifyFoldersNote"));
     m_localStoreNote->setObjectName(QStringLiteral("notifyLocalStoreNote"));
