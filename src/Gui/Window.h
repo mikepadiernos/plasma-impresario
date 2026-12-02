@@ -180,6 +180,7 @@ class MainWindow : public QMainWindow {
   typedef QList<QPair<Composer::RecipientKind, QString>> RecipientsType;
 
   typedef enum { LAYOUT_COMPACT, LAYOUT_WIDE, LAYOUT_ONE_AT_TIME } LayoutMode;
+  typedef enum { FOCUS_NONE, FOCUS_FOLDERS, FOCUS_LIST, FOCUS_READER } FocusPane;
 
 public:
   MainWindow(QSettings *settings);
@@ -558,6 +559,10 @@ private slots:
   void slotLayoutWide();
   void slotLayoutOneAtTime();
   void saveSizesAndState();
+  void trackFocusPane(QWidget *focus);
+  void restoreFocusPane(FocusPane pane);
+  static QString focusPaneName(FocusPane pane);
+  static FocusPane focusPaneFromName(const QString &name);
   void flushUiState();
   void saveRawStateSetting(bool enabled);
   void possiblyLoadMessageOnSplittersChanged();
@@ -1519,6 +1524,9 @@ private:
    * requests, such as quoting for a reply, while its children are deleted, and
    * QPointer<MainWindow> is cleared only after that */
   bool m_destroying = false;
+  /** Pane that held keyboard focus, restored once at startup */
+  FocusPane m_focusedPane = FOCUS_NONE;
+  bool m_focusRestorePending = true;
   QTimer *m_delayedStateSaving;
 
   QAction *reloadMboxList = nullptr;

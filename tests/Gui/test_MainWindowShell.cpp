@@ -1026,6 +1026,46 @@ private slots:
       QVERIFY(row->sizes().at(1) > 0);
   }
 
+  static bool focusIsWithin(QWidget *pane) {
+    QWidget *focus = QApplication::focusWidget();
+    return focus && (focus == pane || pane->isAncestorOf(focus));
+  }
+
+  void focusPaneSurvivesRestart() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath(QStringLiteral("main.ini")),
+                       QSettings::IniFormat);
+    seedTwoAccounts(directory, settings);
+    settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+    {
+      Gui::MainWindow window(&settings);
+      window.resize(1000, 700);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      QVERIFY(QTest::qWaitForWindowActive(&window));
+      auto *messages = window.findChild<Gui::MsgListView *>(
+          QStringLiteral("messageListView"));
+      QVERIFY(messages);
+      window.activateWindow();
+      messages->setFocus(Qt::OtherFocusReason);
+      QTRY_VERIFY(focusIsWithin(messages));
+      QVERIFY(window.close());
+    }
+
+    Gui::MainWindow restored(&settings);
+    restored.resize(1000, 700);
+    restored.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&restored));
+    QVERIFY(QTest::qWaitForWindowActive(&restored));
+    auto *restoredMessages = restored.findChild<Gui::MsgListView *>(
+        QStringLiteral("messageListView"));
+    QVERIFY(restoredMessages);
+    restored.activateWindow();
+    QTRY_VERIFY(focusIsWithin(restoredMessages));
+  }
+
   void headerRegionIsOptional() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

@@ -318,6 +318,8 @@ MainWindow::MainWindow(QSettings *settings)
       *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
       *m_settings);
   setAttribute(Qt::WA_AlwaysShowToolTips);
+  connect(qApp, &QApplication::focusChanged, this,
+          [this](QWidget *, QWidget *now) { trackFocusPane(now); });
   m_searchAcrossController = std::make_unique<SearchAcrossController>(this);
   m_desktop = new DesktopIntegration(this);
   m_shellCoordinator = new ShellLayoutCoordinator(this);
@@ -14028,6 +14030,8 @@ void MainWindow::saveSizesAndState() {
                        m_mainColumn->saveState());
   m_settings->setValue(QStringLiteral("mailboxSidebarOnRight"),
                        m_mailboxSidebarOnRight);
+  m_settings->setValue(QStringLiteral("focusedPane"),
+                       focusPaneName(m_focusedPane));
 
   // The header keeps the sorting of all accounts rather than that of the open
   // folder
@@ -14051,6 +14055,70 @@ void MainWindow::saveSizesAndState() {
                        menuBar()->isVisible());
 
   m_settings->endGroup();
+}
+
+void MainWindow::trackFocusPane(QWidget *focus) {
+  if (!focus || focus->window() != this)
+    return;
+  const auto inside = [focus](const QWidget *container) {
+    return container &&
+           (container == focus || container->isAncestorOf(focus));
+  };
+  if (inside(m_accountSidebar))
+    m_focusedPane = FOCUS_FOLDERS;
+  else if (inside(msgListWidget))
+    m_focusedPane = FOCUS_LIST;
+  else if (inside(m_messageWidget) || inside(m_readerActions))
+    m_focusedPane = FOCUS_READER;
+}
+
+void MainWindow::restoreFocusPane(FocusPane pane) {
+  QWidget *target = nullptr;
+  switch (pane) {
+  case FOCUS_FOLDERS:
+    target = mboxTree;
+    break;
+  case FOCUS_LIST:
+    target = msgListWidget->tree;
+    break;
+  case FOCUS_READER:
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+    target = m_messageWidget->messageView;
+#else
+    target = m_messageWidget;
+#endif
+    break;
+  case FOCUS_NONE:
+    break;
+  }
+  // A pane hidden by the layout, or dragged shut, cannot take focus
+  if (target && target->isVisible() && target->isEnabled() &&
+      !target->visibleRegion().isEmpty())
+    target->setFocus(Qt::OtherFocusReason);
+}
+
+QString MainWindow::focusPaneName(FocusPane pane) {
+  switch (pane) {
+  case FOCUS_FOLDERS:
+    return QStringLiteral("folders");
+  case FOCUS_LIST:
+    return QStringLiteral("list");
+  case FOCUS_READER:
+    return QStringLiteral("reader");
+  case FOCUS_NONE:
+    break;
+  }
+  return QString();
+}
+
+MainWindow::FocusPane MainWindow::focusPaneFromName(const QString &name) {
+  if (name == QLatin1String("folders"))
+    return FOCUS_FOLDERS;
+  if (name == QLatin1String("list"))
+    return FOCUS_LIST;
+  if (name == QLatin1String("reader"))
+    return FOCUS_READER;
+  return FOCUS_NONE;
 }
 
 void MainWindow::flushUiState() {
@@ -14203,7 +14271,18 @@ void MainWindow::applySizesAndState() {
   menuBar()->setVisible(v);
   showMenuBar->setChecked(v);
 
+  // Focus is restored once only, at startup; layout changes keep their focus
+  const FocusPane focusPane =
+      std::exchange(m_focusRestorePending, false)
+          ? focusPaneFromName(
+                m_settings->value(QStringLiteral("focusedPane")).toString())
+          : FOCUS_NONE;
+
   m_settings->endGroup();
+
+  if (focusPane != FOCUS_NONE)
+    QTimer::singleShot(0, this,
+                       [this, focusPane]() { restoreFocusPane(focusPane); });
 
   m_skipSavingOfUI = skipSaving;
 }
