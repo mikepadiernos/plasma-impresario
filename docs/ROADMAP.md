@@ -1309,7 +1309,7 @@ criteria.
   - [x] Explain Apply, OK, and Cancel behavior, including live previews and changes committed immediately by external dialogs [#193](https://github.com/mikepadiernos/plasma-impresario/issues/193)
   - [x] Validate settings inline, explain unavailable options, and report save failures or conflicting external changes [#194](https://github.com/mikepadiernos/plasma-impresario/issues/194)
   - [x] Confirm page-specific or global resets and distinguish app-owned settings from shared KDE data and credentials [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195)
-  - [ ] Keep settings search, keyboard navigation, and unsaved edits responsive while loading larger account or provider lists [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196)
+  - [x] Keep settings search, keyboard navigation, and unsaved edits responsive while loading larger account or provider lists [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196)
   - [x] Record every setting's default, persistence key and scope, apply mode
         (instant or apply-on-confirm) and restart or reconnect requirement in the
         settings schema, and publish a settings reference that tests check
