@@ -19,7 +19,7 @@ Legend: ![Backlog][backlog] on the project board, not started ·
 
 | Roadmap subsection                                                  | Parent issue                                                        | Board                       | Items       |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ----------- |
-| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Development][development] | 13, 11 done |
+| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Development][development] | 13, 12 done |
 
 ## Goal
 
@@ -115,7 +115,7 @@ Nothing has been checked in a real Plasma session; that is
 
 ## Refinements
 
-[#553](https://github.com/mikepadiernos/plasma-impresario/issues/553)–[#556](https://github.com/mikepadiernos/plasma-impresario/issues/556), [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188)–[#194](https://github.com/mikepadiernos/plasma-impresario/issues/194) are Completed and closed, [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195) is in Review and [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196) is Defined.
+[#553](https://github.com/mikepadiernos/plasma-impresario/issues/553)–[#556](https://github.com/mikepadiernos/plasma-impresario/issues/556), [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188)–[#195](https://github.com/mikepadiernos/plasma-impresario/issues/195) are Completed and closed, and [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196) is in Review.
 
 | Refinement                                                                                                                            | Issue                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
