@@ -64,6 +64,11 @@ seen earlier have not recurred: one `test_AccessibilityAudit` crash in
 `dialogControlsHaveNames` before `fbc638c7`, and one
 `explainsSearchesTheServerCannotRun` failure without ESEARCH on `489d43fd`.
 
+Rerun on 2026-12-02 after the acceptance-map and external-register fixes:
+`ctest -E PGP` in the same container ran 279 entries and 276 passed. The three
+failures are the open bugs listed below. The M13.02 row now counts
+`test_FollowedThemeWatcher`, which passes, so it reads 34 of 35.
+
 | Area                                                                                       | Offscreen tests      | Live checks                                          | Result                   |
 | ------------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------- | ------------------------ |
 | [M13.01: Cross-product quality](#m1301-cross-product-quality)                              | 21 of 21             | Compose 9 of 9, workloads 1 of 1, Plasma Opus 8 of 8 | ![Pass][pass]            |
