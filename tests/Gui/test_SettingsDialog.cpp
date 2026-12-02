@@ -5,9 +5,11 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCompleter>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -359,6 +361,98 @@ private slots:
         scope->setCurrentIndex(scope->findData(QStringLiteral("Lists")));
         QCOMPARE(child<QLabel>(&again, QStringLiteral("overrideNote-Reading/AutoMarkRead"))->text(),
             QStringLiteral("Inherited from account Work"));
+    }
+
+    void largeAccountListsStayResponsive()
+    {
+        SettingsContext large;
+        for (int i = 0; i < 500; ++i)
+            large.accounts.append(
+                SettingsContext::Account{QStringLiteral("account-%1").arg(i), QStringLiteral("Account %1").arg(i)});
+        // Each folder read stands for a walk of the mailbox
+        int reads = 0;
+        large.folders = [&reads](const QString &) {
+            ++reads;
+            return QStringList{QStringLiteral("INBOX"), QStringLiteral("Lists"), QStringLiteral("Archive"),
+                QStringLiteral("Projects")};
+        };
+        large.accountSettings = [](const QString &) -> QSettings * { return nullptr; };
+
+        KPageWidget pages;
+        pages.setFaceType(KPageView::List);
+        QElapsedTimer timer;
+        timer.start();
+        auto *accounts = new AccountsGroup(large, nullptr);
+        pages.addPage(accounts, QStringLiteral("Accounts"));
+        pages.addPage(new SearchGroup(large, nullptr), QStringLiteral("Search"));
+        pages.addPage(new ThemeGroup(large, nullptr), QStringLiteral("Appearance"));
+        SettingsSearchField field(&pages);
+        QVERIFY2(timer.elapsed() < 20000, qPrintable(QStringLiteral("Built in %1 ms").arg(timer.elapsed())));
+
+        auto *account = child<QComboBox>(accounts, QStringLiteral("overrideAccount"));
+        QVERIFY(account);
+        QCOMPARE(account->count(), 500);
+        QVERIFY(account->isEditable());
+        QCOMPARE(reads, 1);
+        // Switching accounts lists the folders of each account once
+        for (const int index : {1, 0, 1, 0})
+            account->setCurrentIndex(index);
+        QCOMPARE(reads, 2);
+
+        // A change not saved yet stays with its account while another account is shown
+        account->setCurrentIndex(1);
+        child<QCheckBox>(accounts, QStringLiteral("override-Reading/AutoMarkRead"))->setChecked(true);
+        account->setCurrentIndex(0);
+        account->setCurrentIndex(1);
+        QVERIFY(child<QCheckBox>(accounts, QStringLiteral("override-Reading/AutoMarkRead"))->isChecked());
+
+        QLineEdit *edit = field.lineEdit();
+        timer.restart();
+        edit->setText(QStringLiteral("zzqx"));
+        QVERIFY2(timer.elapsed() < 5000, qPrintable(QStringLiteral("Searched in %1 ms").arg(timer.elapsed())));
+        QCOMPARE(listedGroups(&pages), QStringList());
+        QVERIFY(!field.noMatchNote()->isHidden());
+        timer.restart();
+        edit->clear();
+        QVERIFY2(timer.elapsed() < 5000, qPrintable(QStringLiteral("Cleared in %1 ms").arg(timer.elapsed())));
+        QCOMPARE(listedGroups(&pages),
+            (QStringList{QStringLiteral("Accounts"), QStringLiteral("Search"), QStringLiteral("Appearance")}));
+    }
+
+    void typingNarrowsLongChoiceLists()
+    {
+        SettingsContext many;
+        for (int i = 0; i < 12; ++i)
+            many.accounts.append(
+                SettingsContext::Account{QStringLiteral("account-%1").arg(i), QStringLiteral("Account %1").arg(i)});
+        many.accountSettings = [](const QString &) -> QSettings * { return nullptr; };
+        AccountsGroup group(many, nullptr);
+        auto *account = child<QComboBox>(&group, QStringLiteral("overrideAccount"));
+        QVERIFY(account);
+        QVERIFY(account->isEditable());
+        QCompleter *completer = account->completer();
+        QVERIFY(completer);
+        QCOMPARE(completer->filterMode(), Qt::MatchContains);
+        QCOMPARE(completer->caseSensitivity(), Qt::CaseInsensitive);
+        // "ACCOUNT 1" matches anywhere in a name, whatever the case: 1, 10 and 11
+        completer->setCompletionPrefix(QStringLiteral("ACCOUNT 1"));
+        QCOMPARE(completer->completionCount(), 3);
+
+        QLineEdit *edit = account->lineEdit();
+        edit->setText(QStringLiteral("Account 7"));
+        QTest::keyClick(edit, Qt::Key_Return);
+        QCOMPARE(account->currentIndex(), 7);
+        // A name which matches nothing leaves the account as it was and does not stay in the box
+        edit->setText(QStringLiteral("zzqx"));
+        QTest::keyClick(edit, Qt::Key_Return);
+        QCOMPARE(account->currentIndex(), 7);
+        QCOMPARE(edit->text(), QStringLiteral("Account 7"));
+        // Leaving the box with a name that matches nothing reverts it the same way
+        edit->setText(QStringLiteral("zzqx"));
+        QFocusEvent leave(QEvent::FocusOut, Qt::TabFocusReason);
+        QCoreApplication::sendEvent(edit, &leave);
+        QCOMPARE(account->currentIndex(), 7);
+        QCOMPARE(edit->text(), QStringLiteral("Account 7"));
     }
 
     void integrationsExplainWhatIsMissing()
