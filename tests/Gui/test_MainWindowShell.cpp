@@ -806,6 +806,55 @@ private slots:
       QCOMPARE(restored.toolBarArea(restoredToolbar), Qt::BottomToolBarArea);
   }
 
+  void panesSurviveRestart() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+      QList<int> savedRow;
+      QList<int> savedMain;
+      {
+          Gui::MainWindow window(&settings);
+          window.resize(1000, 700);
+          window.show();
+          QVERIFY(QTest::qWaitForWindowExposed(&window));
+          auto *row = window.findChild<QSplitter *>(QStringLiteral("shellRow"));
+          auto *mainColumn = window.findChild<QSplitter *>(QStringLiteral("shellMainColumn"));
+          QVERIFY(row);
+          QVERIFY(mainColumn);
+          // The account sidebar opens on the left; the drag leaves it open
+          row->setSizes({300, 700, 0});
+          mainColumn->setSizes({180, 420});
+          QCoreApplication::processEvents();
+          savedRow = row->sizes();
+          savedMain = mainColumn->sizes();
+          QVERIFY(savedRow.at(0) > 0);
+          QVERIFY(savedMain.at(0) > 0);
+
+          window.menuBar()->setVisible(false);
+          QVERIFY(window.close());
+      }
+
+      Gui::MainWindow restored(&settings);
+      restored.resize(1000, 700);
+      restored.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&restored));
+      QCoreApplication::processEvents();
+      auto *row = restored.findChild<QSplitter *>(QStringLiteral("shellRow"));
+      auto *mainColumn = restored.findChild<QSplitter *>(QStringLiteral("shellMainColumn"));
+      QVERIFY(row);
+      QVERIFY(mainColumn);
+      QCOMPARE(row->sizes().size(), savedRow.size());
+      for (int i = 0; i < savedRow.size(); ++i)
+          QVERIFY(qAbs(row->sizes().at(i) - savedRow.at(i)) <= 2);
+      QCOMPARE(mainColumn->sizes().size(), savedMain.size());
+      for (int i = 0; i < savedMain.size(); ++i)
+          QVERIFY(qAbs(mainColumn->sizes().at(i) - savedMain.at(i)) <= 2);
+      QVERIFY(!restored.menuBar()->isVisible());
+  }
+
   void headerRegionIsOptional() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
