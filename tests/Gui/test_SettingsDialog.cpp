@@ -1398,6 +1398,85 @@ private slots:
         QVERIFY(second->accessibleDescription().isEmpty());
     }
 
+    void restoreDefaultKeysAsksAndWaitsForSave()
+    {
+        const auto defaults = UiUtils::Keymap::defaultBindings();
+        const QString id = defaults.constBegin().key();
+        auto custom = defaults;
+        custom.insert(id, QStringLiteral("<C-x>"));
+        SettingsStore::setBindings(*config(), custom);
+        config()->sync();
+        QCOMPARE(SettingsStore::bindings(*config()).value(id), QStringLiteral("<C-x>"));
+
+        bool asked = false;
+        bool answer = false;
+        m_context.confirm = [&](QWidget *, const QString &, const QString &) {
+            asked = true;
+            return answer;
+        };
+        KeyboardGroup group(m_context, nullptr);
+        QSettings unused;
+        // Declined, the custom keys stay
+        child<QPushButton>(&group, QStringLiteral("restoreDefaultKeys"))->click();
+        QVERIFY(asked);
+        group.save(unused);
+        QCOMPARE(SettingsStore::bindings(*config()).value(id), QStringLiteral("<C-x>"));
+
+        // Accepted, the defaults only replace the keys when the page is saved
+        answer = true;
+        child<QPushButton>(&group, QStringLiteral("restoreDefaultKeys"))->click();
+        QCOMPARE(SettingsStore::bindings(*config()).value(id), QStringLiteral("<C-x>"));
+        group.save(unused);
+        QCOMPARE(SettingsStore::bindings(*config()).value(id), defaults.value(id));
+    }
+
+    void workspaceOverridesClearAsksAndWaitsForSave()
+    {
+        UiUtils::Workspaces::Workspace office;
+        office.id = QStringLiteral("office");
+        office.name = QStringLiteral("Office");
+        office.appearanceOverrides.insert(QStringLiteral("MessageListStyle"), QStringLiteral("Cards"));
+        SettingsStore::setWorkspaces(*config(), {office});
+        config()->sync();
+
+        bool answer = false;
+        QString asked;
+        m_context.confirm = [&](QWidget *, const QString &, const QString &text) {
+            asked = text;
+            return answer;
+        };
+        WorkspacesGroup group(m_context, nullptr);
+        auto *clear = child<QPushButton>(&group, QStringLiteral("clearWorkspaceOverrides"));
+        QVERIFY(clear->isEnabled());
+        QSettings unused;
+        // Declined, the overrides stay
+        clear->click();
+        QVERIFY(asked.contains(QLatin1String("Office")));
+        group.save(unused);
+        QCOMPARE(SettingsStore::workspaces(*config()).first().appearanceOverrides.size(), 1);
+
+        // Accepted, saving removes them
+        answer = true;
+        clear->click();
+        QVERIFY(!clear->isEnabled());
+        group.save(unused);
+        QVERIFY(SettingsStore::workspaces(*config()).first().appearanceOverrides.isEmpty());
+    }
+
+    void passwordsNoteSaysWhatResetsLeaveAlone()
+    {
+        MainWindow *main = window();
+        QVERIFY(withSettingsDialog([&]() { QMetaObject::invokeMethod(main, "slotShowSettings", Qt::DirectConnection); },
+            [&](QDialog *dialog) {
+                auto *privacy = child<QWidget>(dialog, QStringLiteral("settingsGroup-privacy"));
+                QVERIFY(privacy);
+                auto *note = child<QLabel>(privacy, QStringLiteral("passwordsNote"));
+                QVERIFY(note);
+                QVERIFY(note->text().contains(QLatin1String("KWallet")));
+                QVERIFY(note->text().contains(QLatin1String("No reset")));
+            }));
+    }
+
     void cleanupTestCase()
     {
         m_window.reset();
