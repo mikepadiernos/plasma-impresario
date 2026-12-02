@@ -9,11 +9,12 @@ This log is the source of truth for confirmed user-visible bugs and reliability
 issues, both open and fixed. Each entry links its `[bug]` issue on the
 [project board](https://github.com/users/mikepadiernos/projects/4).
 
-As of 2026-11-30, every status below matches its issue state and board
+As of 2026-12-02, every status below matches its issue state and board
 status. Three bugs are open,
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
 [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541); all were
-found as test failures on 2026-11-29 and are in ![Backlog][backlog].
+found as test failures on 2026-11-29. #539 is ![Fix in progress][fix-in-progress]
+with its fix under review; #540 and #541 are in ![Backlog][backlog].
 [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) and
 [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561), found on
 2026-11-30, are fixed.
@@ -63,14 +64,16 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 
 ### [bug] Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill
 
-| Field            | Details                                                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Issue**        | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539)                                                                                                    |
-| **Status**       | ![Backlog][backlog]                                                                                                                                                      |
-| **Reproduction** | Run `test_Imap_HeaderBackfill` in the dev container (Fedora 44, Qt 6.11.2).                                                                                              |
-| **Expected**     | Header backfill fetches the expected UID batches, waits for the user and stops at its limit.                                                                             |
-| **Actual**       | Four cases fail: the UID ranges differ from the expected ones (for example `8:10` instead of `5:6,8`), and `testWaitsForTheUser` sends a fetch when nothing is expected. |
-| **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Whether the implementation or the expectations drifted is not decided yet.                       |
+| Field            | Details                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539)                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Status**       | ![Fix in progress][fix-in-progress]                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Reproduction** | Run `test_Imap_HeaderBackfill` in the dev container (Fedora 44, Qt 6.11.2).                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Expected**     | Header backfill fetches the expected UID batches, waits for the user and stops at its limit.                                                                                                                                                                                                                                                                                                                                                                  |
+| **Actual**       | Four cases fail: the UID ranges differ from the expected ones (for example `8:10` instead of `5:6,8`), and `testWaitsForTheUser` sends a fetch when nothing is expected.                                                                                                                                                                                                                                                                                       |
+| **Cause**        | `canRetryHeaderOnce()` in `src/Imap/Model/HeaderBackfill.cpp` also retried messages still marked loading. A message that got a partial answer stays loading with no request in flight, so the backfill asked for it again and fetched the same UIDs.                                                                                                                                                                                                         |
+| **Fix**          | Retry applies only to messages the server left out of an answer (`isUnavailable()`). The test expectations were right; the implementation was wrong. Fixed on `bug/539-header-backfill`. `test_Imap_HeaderBackfill` passes 14/14 in the container, and all 27 `Imap` tests pass.                                                                                                                                                                              |
+| **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29.                                                                                                                                                                                                                                                                                                                                                                                       |
 
 ### [bug] Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder
 
