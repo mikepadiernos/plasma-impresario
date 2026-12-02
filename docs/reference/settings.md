@@ -125,6 +125,29 @@ the workspace buttons, waits for Save or Apply. Exports only write a file.
 Account Settings has Save and Cancel but no Apply: saving reconnects the
 account, whose connection its open tabs use, so the dialog closes to save.
 
+### Saving problems and outside changes
+
+Save and Apply also check that the application's settings files can be
+written. When one cannot, the dialog stays open and a notice above the buttons
+names the file and the reason: the file is read-only, its folder is read-only,
+a folder has the file's name, a file stands where the folder should be, or the
+file is not readable as settings. A full disk gives a general message. The
+values stay pending in the dialog, not on disk; Cancel drops them, and Reload
+reads the saved values again.
+
+A required field can also be marked. Account Settings marks an empty IMAP or
+SMTP host with a warning icon at the end of the field, and its tooltip says
+the hostname is missing. The mark clears when the field changes. Save and Apply
+show the first page with a marked field.
+
+If another Plasma Impresario window or a text editor changes the application's
+KConfig file (`plasma-impresariorc`) while the dialog is open, the dialog shows
+a notice with **Reload** and **Keep My Changes**. Reload discards the edits made
+in the dialog and shows the saved values. Keep My Changes keeps the edits, and
+the next Save replaces the values changed outside. A value which the dialog
+saved itself is not reported as a change from outside. The dialog watches the
+folder of the file, because the file is replaced when it is saved.
+
 ## Where settings are stored
 
 | Store                                     | What it holds                                                                                                                                                                                                                             |
