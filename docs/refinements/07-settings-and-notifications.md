@@ -54,6 +54,16 @@ Settings and workspace configuration were built in
   application settings or the application default, and the Reading page says
   how many accounts and folders replace its settings, with **Show
   Overrides…** ([#189](https://github.com/mikepadiernos/plasma-impresario/issues/189)).
+- **Applying and cancelling:** the application settings have **Save**,
+  **Apply** and **Cancel**, each explained in its tooltip; Apply saves without
+  closing and Cancel then keeps what was applied. Cancel takes a live Themes
+  preview back to the saved appearance. Controls that take effect at once,
+  such as Configure Notifications…, Clear Search History, Manage Index…,
+  Nextcloud Connect… and Disconnect and the keymap import, carry a note that
+  Cancel does not undo them. Account Settings keeps Save and Cancel only,
+  because saving reconnects the account
+  ([#193](https://github.com/mikepadiernos/plasma-impresario/issues/193);
+  [Applying and cancelling](../reference/settings.md#applying-and-cancelling)).
 - **Notifications:** **Application › Configure Notifications…** chooses which
   accounts and folders announce new mail, how often summaries come, whether
   to wait while the window is in use and whether senders and subjects are

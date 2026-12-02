@@ -31,6 +31,7 @@ preferences to KConfig is
 
 - [Searching the settings](#searching-the-settings)
 - [How to read the tables](#how-to-read-the-tables)
+- [Applying and cancelling](#applying-and-cancelling)
 - [Where settings are stored](#where-settings-are-stored)
 - [Migration from the profile](#migration-from-the-profile)
 - [General](#general)
@@ -68,15 +69,61 @@ of a single account.
 
 ## How to read the tables
 
-| Column       | Meaning                                                                                                                                                                                                                                                                                              |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Setting      | What the option is called, close to its label in the dialog. Ranges of numbers are in brackets.                                                                                                                                                                                                      |
-| Key          | The schema key. For settings in KConfig it is also the place: `Reading/AutoMarkRead` is entry `AutoMarkRead` in group `[Reading]`.                                                                                                                                                                   |
-| Scope        | Where it can be set. **Application** only, or also per **account** and per **folder** on the Accounts page; the most specific value wins.                                                                                                                                                            |
-| Stored in    | **KConfig**: `plasma-impresariorc`, at the key. **KConfig, migrated from** a key: the same, copied once from that key of the profile's older QSettings file; see [Migration from the profile](#migration-from-the-profile). **Profile**: still in the profile's QSettings file, under the key shown. |
-| Default      | The value used when nothing is stored. `""` is empty: an empty font or colour scheme follows Plasma.                                                                                                                                                                                                 |
-| Applies      | **On Save**: kept when the settings dialog is saved, and dropped by Cancel. **Immediately**: saved by its own dialog or control. **On Save, with preview**: the window can show it before Save.                                                                                                      |
-| Takes effect | **At once**: the window uses it after it is applied. **Restart**: at the next start. **Reconnect**: when each account connects again. The dialog notes the last two under the option.                                                                                                                |
+| Column       | Meaning                                                                                                                                                                                                                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setting      | What the option is called, close to its label in the dialog. Ranges of numbers are in brackets.                                                                                                                                                                                                                                                                  |
+| Key          | The schema key. For settings in KConfig it is also the place: `Reading/AutoMarkRead` is entry `AutoMarkRead` in group `[Reading]`.                                                                                                                                                                                                                               |
+| Scope        | Where it can be set. **Application** only, or also per **account** and per **folder** on the Accounts page; the most specific value wins.                                                                                                                                                                                                                        |
+| Stored in    | **KConfig**: `plasma-impresariorc`, at the key. **KConfig, migrated from** a key: the same, copied once from that key of the profile's older QSettings file; see [Migration from the profile](#migration-from-the-profile). **Profile**: still in the profile's QSettings file, under the key shown.                                                             |
+| Default      | The value used when nothing is stored. `""` is empty: an empty font or colour scheme follows Plasma.                                                                                                                                                                                                                                                             |
+| Applies      | **On Save**: kept when the settings dialog is saved with Save or Apply, and dropped by Cancel unless Apply already saved it. **Immediately**: saved by its own dialog or control, and kept by Cancel. **On Save, with preview**: the window can show it before Save; Cancel goes back to what is saved. See [Applying and cancelling](#applying-and-cancelling). |
+| Takes effect | **At once**: the window uses it after it is applied. **Restart**: at the next start. **Reconnect**: when each account connects again. The dialog notes the last two under the option.                                                                                                                                                                            |
+
+## Applying and cancelling
+
+The application settings dialog has three buttons, each of which explains
+itself in its tooltip:
+
+- **Save** saves the changes on every page and closes the dialog.
+- **Apply** saves the changes on every page and keeps the dialog open. The
+  window uses them at once, as after Save. Apply is always enabled: the dialog
+  does not track which pages changed.
+- **Cancel** closes the dialog without saving what changed since the last Save
+  or Apply. What Apply saved stays.
+
+Save and Apply first check every page; a page which is not valid is shown and
+nothing is saved, so the dialog stays open. While a page is still saving, such
+as a password being stored, the buttons are disabled.
+
+Cancel also undoes what the dialog showed in the window before it was saved:
+
+- A live preview on the Themes page goes back to the saved appearance, which
+  includes what Apply saved, and the window's workspace appearance is applied
+  on top again. Closing the dialog in any other way without saving does the
+  same.
+- The spell checker, address book and password plugins, which are switched
+  while they are chosen, go back to those in use when the dialog opened or at
+  the last Apply.
+
+Some controls take effect at once rather than on Save. A short note under each
+says that Cancel does not undo it, and screen readers read the note with the
+control:
+
+| Control                               | Group                   | What stays after Cancel                                                              |
+| ------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------ |
+| Configure Notifications…              | Accounts, Notifications | The choices of that dialog, which it saves when it closes with OK                    |
+| Plasma Notification Settings…         | Notifications           | What is changed in Plasma's settings; the note is shown only when they can be opened |
+| Clear Search History                  | Search                  | The history is cleared                                                               |
+| Manage Index…                         | Search                  | Pausing, leaving folders out and deleting the index                                  |
+| Connect… and Disconnect (Nextcloud)   | Integrations            | The connected accounts                                                               |
+| Import… and Undo Import (Plasma Opus) | Keyboard                | The imported keymap, together with the other changes on the Keyboard page            |
+
+Everything else, including Reset Search Settings, Restore Default Keys, the
+keymap file to follow, theme profiles, folder colour rules, theme imports and
+the workspace buttons, waits for Save or Apply. Exports only write a file.
+
+Account Settings has Save and Cancel but no Apply: saving reconnects the
+account, whose connection its open tabs use, so the dialog closes to save.
 
 ## Where settings are stored
 
