@@ -4119,6 +4119,22 @@ void MainWindow::alertReceived(const QString &message) {
 }
 
 void MainWindow::imapError(const QString &message) {
+  // The box goes away once read; the log keeps the server's words for later
+  if (m_mailAutomation) {
+    using UiUtils::ActivityLog;
+    const QString accountId = m_accounts->activeAccount();
+    ActivityLog::Entry entry;
+    entry.key = QLatin1String("imap-error:") + accountId;
+    entry.kind = ActivityLog::Kind::Sync;
+    entry.state = ActivityLog::State::Failed;
+    entry.accountId = accountId;
+    entry.title = i18nc("@info %1 is an account", "Server error in %1",
+                        m_accounts->displayName(accountId));
+    entry.detail = i18nc("@info", "The protocol log shows the exchange with "
+                                  "the server.");
+    entry.error = message;
+    m_mailAutomation->activity()->record(entry);
+  }
   Gui::Util::messageBoxCritical(this, tr("IMAP Protocol Error"), message);
   // Show the IMAP logger -- maybe some user will take that as a hint that they
   // shall include it in the bug report.
@@ -5713,6 +5729,11 @@ void MainWindow::setupMailAutomation() {
           &MainWindow::recordSyncActivity);
   MailSafetyPrompt::setActivityLog(m_mailAutomation->activity());
   m_nextcloudTransfers->setActivityLog(m_mailAutomation->activity());
+  QPointer<Common::AccountRegistry> registry = m_accounts;
+  m_mailAutomation->activity()->setAccountNames(
+      [registry](const QString &accountId) {
+        return registry ? registry->displayName(accountId) : QString();
+      });
   connect(this, &MainWindow::accountsChanged, m_mailAutomation, updateNames);
 }
 
@@ -9329,8 +9350,33 @@ void MainWindow::slotMarkCurrentMailboxRead() {
 }
 
 void MainWindow::slotDownloadTextForSearch() {
+  downloadTextForSearch(m_actionDownloadSearchText->data().toString());
+}
+
+void MainWindow::offerSearchTextRetry(const UiUtils::ActivityLog::Entry &failed,
+                                      const QString &mailbox) {
+  using UiUtils::ActivityLog;
+  ActivityLog *log = m_mailAutomation->activity();
+  ActivityLog::Entry entry = failed;
+  entry.time = QDateTime();
+  entry.action = ActivityLog::Action::Retry;
+  log->record(entry);
+  log->setRetry(entry.key, [this, failed, mailbox]() {
+    const QObject *before = m_searchTextFetcher.data();
+    if (failed.accountId != m_accounts->activeAccount())
+      switchAccount(failed.accountId);
+    if (failed.accountId == m_accounts->activeAccount())
+      downloadTextForSearch(mailbox);
+    // Offline, declined or busy with another folder: the failure stands with
+    // its Retry
+    if (!m_searchTextFetcher || m_searchTextFetcher.data() == before ||
+        !m_searchTextFetcher->isRunning())
+      offerSearchTextRetry(failed, mailbox);
+  });
+}
+
+void MainWindow::downloadTextForSearch(const QString &mailbox) {
   using Imap::Mailbox::SearchTextFetcher;
-  const QString mailbox = m_actionDownloadSearchText->data().toString();
   Imap::Mailbox::SearchIndexer *indexer =
       m_imapAccess ? m_imapAccess->searchIndexer() : nullptr;
   Imap::Mailbox::Model *model = imapModel();
@@ -9400,10 +9446,16 @@ void MainWindow::slotDownloadTextForSearch() {
             job.detail =
                 i18ncp("@info", "%1 message downloaded",
                        "%1 messages downloaded", fetcher->downloaded());
-            if (fetcher->failed() > 0)
-              job.error = i18ncp("@info", "%1 message could not be downloaded",
-                                 "%1 messages could not be downloaded",
-                                 fetcher->failed());
+            if (fetcher->failed() > 0) {
+              job.error = i18ncp(
+                  "@info", "%1 message could not be downloaded: it did not "
+                           "arrive in time, is gone or has no text.",
+                  "%1 messages could not be downloaded: they did not arrive "
+                  "in time, are gone or have no text.",
+                  fetcher->failed());
+              offerSearchTextRetry(job, fetcher->mailbox());
+              return;
+            }
             m_mailAutomation->activity()->record(job);
           });
   connect(

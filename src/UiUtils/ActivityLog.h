@@ -4,11 +4,13 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 
 #include <QAbstractListModel>
 #include <QDateTime>
 #include <QHash>
 #include <QList>
+#include <QStringList>
 
 namespace UiUtils {
 
@@ -23,7 +25,12 @@ A failed entry whose work can run again carries Action::Retry and a handler set 
 The handler belongs to that failure: recording the entry again without Action::Retry, as when the work succeeds or
 fails in a way which retrying does not fix, forgets it.
 
-The log is kept for the session only.
+Each entry belongs to an account, or to none for work of the application itself, such as saving a file. The log
+names accounts through setAccountNames(), lists the accounts it has entries for and filters its rows by account, and
+puts everything it knows about an entry into plain text for the details pane and the clipboard.
+
+The log is kept for the session only: it is held in memory, nothing of it is written to disk, and it is empty again
+when the application starts.
 */
 class ActivityLog : public QAbstractListModel
 {
@@ -71,6 +78,8 @@ public:
         QString title;
         QString detail;
         QString error;
+        /** The underlying error or the server's own reply, word for word, when it says more than @a error */
+        QString response;
         Action action = Action::None;
         /** What the action applies to, such as a rule ID */
         QString target;
@@ -91,6 +100,7 @@ public:
         TimeRole,
         ProgressRole,
         KeyRole,
+        ResponseRole,
     };
 
     static constexpr int capacity = 200;
@@ -133,6 +143,26 @@ public:
 
     static QString stateName(State state);
     static QString actionName(Action action);
+    /** What kind of work an entry is about, such as a connection or a mail rule */
+    static QString kindName(Kind kind);
+
+    /** @short Name accounts through @arg names, which gives the display name of an account ID */
+    void setAccountNames(const std::function<QString(const QString &accountId)> &names);
+    /** @short The name of @arg accountId to show: its display name, else its ID; "Application" for no account */
+    QString accountName(const QString &accountId) const;
+    /** @short The accounts which have entries, sorted by name; an empty ID, for the application's own work, is last */
+    QStringList accounts() const;
+    /** @short Whether @arg entry belongs to @arg accountId; std::nullopt matches every entry, an empty ID those of no
+     * account */
+    static bool matchesAccount(const Entry &entry, const std::optional<QString> &accountId);
+    /** @short The rows of the entries which matchesAccount() @arg accountId, newest first */
+    QList<int> rows(const std::optional<QString> &accountId) const;
+    /** @short Everything known about the entry in @arg row as plain text, one fact per line
+
+    The title comes first, then the state, time, account, kind, detail, error, the underlying response and the action
+    which helps, leaving out what the entry does not have. Empty for a row which does not exist.
+    */
+    QString detailsText(int row) const;
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
@@ -150,6 +180,7 @@ private:
 
     QList<Entry> m_entries;
     QHash<QString, std::function<void()>> m_retries;
+    std::function<QString(const QString &)> m_accountNames;
 };
 
 }

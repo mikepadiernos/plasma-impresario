@@ -673,7 +673,7 @@ int MailAutomation::execute(Account &account, const QString &folder,
     if (tasks.isEmpty())
         return changed;
     auto pending = std::make_shared<int>(static_cast<int>(tasks.size()));
-    auto failure = std::make_shared<QString>();
+    auto failure = std::make_shared<QStringList>();
     const QString key = entry.key;
     QPointer<ActivityLog> log = m_activity;
     QPointer<MailAutomation> self = this;
@@ -682,19 +682,24 @@ int MailAutomation::execute(Account &account, const QString &folder,
             return;
         if (log->find(key) < 0 || log->entry(log->find(key)).state != ActivityLog::State::Running)
             return;
-        log->finish(key, failure->isEmpty() ? ActivityLog::State::Done : ActivityLog::State::Failed, *failure);
-        if (!failure->isEmpty() && self) {
+        log->finish(key, failure->isEmpty() ? ActivityLog::State::Done : ActivityLog::State::Failed,
+            failure->join(QLatin1Char('\n')));
+        if (!failure->isEmpty()) {
+            // The log offers the same way to the rule's settings as the notice does
             ActivityLog::Entry failed = log->entry(log->find(key));
             failed.action = ActivityLog::Action::OpenSettings;
             failed.target = failed.accountId;
-            self->report(OutputSurfaces::Event::RuleFailed, failed);
+            log->record(failed);
+            if (self)
+                self->report(OutputSurfaces::Event::RuleFailed, failed);
         }
     };
     for (const QPointer<Imap::Mailbox::ImapTask> &task : std::as_const(tasks)) {
         connect(task, &Imap::Mailbox::ImapTask::completed, this, [settle]() { settle(); });
         connect(task, &Imap::Mailbox::ImapTask::failed, this, [settle, failure](const QString &message) {
-            if (failure->isEmpty())
-                *failure = message;
+            // Each refusal the server gives, word for word, rather than only the first
+            if (!failure->contains(message))
+                *failure << message;
             settle();
         });
     }

@@ -159,6 +159,8 @@ void scanBeforeOpening(QWidget *parent, const QString &file, const QString &file
                 entry.error = scanResultText(result, fileName);
             else
                 entry.detail = i18nc("@info", "No threat found");
+            // What clamd or the system said, such as a size limit or a missing socket
+            entry.response = scanner->reason();
             log->record(entry);
         }
         if (!guard) {

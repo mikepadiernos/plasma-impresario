@@ -1180,6 +1180,13 @@ private:
    * with a Retry which opens it again */
   void recordFolderSyncFailed(const QString &accountId, const QString &mailbox,
                               const QString &message);
+  /** @short Ask whether to download the text which the local search index lacks
+   * in @p mailbox of the shown account, then do it */
+  void downloadTextForSearch(const QString &mailbox);
+  /** @short Let the failed text download @p failed of @p mailbox run again
+   * from the activity log, in its account */
+  void offerSearchTextRetry(const UiUtils::ActivityLog::Entry &failed,
+                            const QString &mailbox);
   /** @short The actions defined in ShortcutHandler, each with the menu or the
    * part of the window it belongs to */
   QList<UiUtils::ShortcutOverview::Entry> shortcutOverviewEntries() const;
