@@ -36,9 +36,11 @@ bool needsHeader(const TreeItemMessage *message)
     return message && message->uid() && !message->fetched() && !message->loading() && !message->isUnavailable();
 }
 
+// Only a message the server left out of an answer is asked for again. A message which got a partial answer stays
+// loading without a request in flight, so asking for it again would not help and would repeat the same answer.
 bool canRetryHeaderOnce(const TreeItemMessage *message, const QSet<uint> &retried)
 {
-    return message && message->uid() && !message->fetched() && (message->loading() || message->isUnavailable())
+    return message && message->uid() && !message->fetched() && message->isUnavailable()
         && !retried.contains(message->uid());
 }
 
