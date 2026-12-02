@@ -181,7 +181,9 @@ void SettingsSearchField::filter()
         if (!item)
             continue;
         QStringList texts{item->name(), item->header()};
-        texts += searchableTexts(item->widget());
+        // An empty search matches every group, so the widgets are read only while there is something to find
+        if (!query.trimmed().isEmpty())
+            texts += searchableTexts(item->widget());
         const bool match = UiUtils::SettingsSearch::matches(UiUtils::SettingsSearch::keywords(texts), query);
         if (list)
             list->setRowHidden(row, !match);

@@ -178,6 +178,8 @@ private:
     using Target = std::pair<QString, QString>;
     void fillScopes();
     void showOverrides();
+    /** @short The folders of an account; the account is asked only once it reports some */
+    QStringList knownFolders(const QString &accountId);
     UiUtils::SettingsSchema::Values storedValues(const Target &target) const;
     UiUtils::SettingsSchema::Values values(const Target &target) const;
     void setPending(const QString &key, const QVariant &value);
@@ -192,6 +194,8 @@ private:
     QLabel *m_foldersNote;
     /** Changes not saved yet; an invalid value removes the override */
     QMap<Target, UiUtils::SettingsSchema::Values> m_pending;
+    /** Folders already listed per account, so switching accounts does not list them again */
+    QMap<QString, QStringList> m_knownFolders;
 };
 
 /** @short Layout presets, the folder sidebar, the header, tabs and favorite

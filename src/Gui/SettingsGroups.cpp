@@ -5,6 +5,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCompleter>
 #include <QDateTime>
 #include <QFile>
 #include <QFontDatabase>
@@ -97,6 +98,39 @@ QString commandItem(const QString &item)
     if (item == QLatin1String("timeout"))
         return i18nc("@item keymap setting", "Key timeout");
     return Keymap::description(item);
+}
+
+/** @short Lets a long list of choices be narrowed by typing part of a name; a
+ * short list stays as it is */
+void makeFilterable(QComboBox *combo, const QString &accessibleName)
+{
+    constexpr int longList = 10;
+    const bool filterable = combo->count() > longList;
+    combo->setEditable(filterable);
+    combo->setInsertPolicy(QComboBox::NoInsert);
+    if (!filterable)
+        return;
+    // Editable combos bring a default completer of their own, which only matches
+    // the start of a name
+    QCompleter *completer = combo->findChild<QCompleter *>(QStringLiteral("choiceFilter"));
+    if (!completer) {
+        completer = new QCompleter(combo->model(), combo);
+        completer->setObjectName(QStringLiteral("choiceFilter"));
+        completer->setCaseSensitivity(Qt::CaseInsensitive);
+        completer->setFilterMode(Qt::MatchContains);
+    }
+    combo->setCompleter(completer);
+    QLineEdit *edit = combo->lineEdit();
+    // A typed name that is not chosen goes back to the choice shown before
+    if (!edit->property("revertsToChoice").toBool()) {
+        edit->setProperty("revertsToChoice", true);
+        QObject::connect(edit, &QLineEdit::editingFinished, combo, [combo] {
+            if (combo->currentIndex() >= 0)
+                combo->lineEdit()->setText(combo->itemText(combo->currentIndex()));
+        });
+    }
+    edit->setPlaceholderText(i18nc("@info:placeholder", "Type to filter…"));
+    edit->setAccessibleName(accessibleName);
 }
 
 } // namespace
@@ -299,6 +333,7 @@ AccountsGroup::AccountsGroup(const SettingsContext &context, QWidget *parent)
     m_scope->setObjectName(QStringLiteral("overrideScope"));
     for (const auto &account : context.accounts)
         m_account->addItem(account.name, account.id);
+    makeFilterable(m_account, i18nc("@label:listbox", "Account:"));
     QFormLayout *form = addSection(i18nc("@title:group", "Settings of an Account or Folder"));
     form->addRow(i18nc("@label:listbox", "Account:"), m_account);
     form->addRow(i18nc("@label:listbox", "Settings for:"), m_scope);
@@ -347,15 +382,27 @@ AccountsGroup::AccountsGroup(const SettingsContext &context, QWidget *parent)
     fillScopes();
 }
 
+QStringList AccountsGroup::knownFolders(const QString &accountId)
+{
+    if (accountId.isEmpty() || !m_context.folders)
+        return {};
+    const auto known = m_knownFolders.constFind(accountId);
+    if (known != m_knownFolders.constEnd())
+        return known.value();
+    QStringList folders = m_context.folders(accountId);
+    // An account which is not connected lists no folders yet, so it is asked again
+    if (!folders.isEmpty())
+        m_knownFolders.insert(accountId, folders);
+    return folders;
+}
+
 void AccountsGroup::fillScopes()
 {
     const QSignalBlocker blocker(m_scope);
     m_scope->clear();
     const QString accountId = m_account->currentData().toString();
     m_scope->addItem(i18nc("@item:inlistbox settings for", "The whole account"), QString());
-    QStringList folders;
-    if (!accountId.isEmpty() && m_context.folders)
-        folders = m_context.folders(accountId);
+    QStringList folders = knownFolders(accountId);
     // Folders are known only while their account is connected
     m_foldersNote->setVisible(!accountId.isEmpty() && folders.isEmpty());
     if (!accountId.isEmpty()) {
@@ -370,6 +417,7 @@ void AccountsGroup::fillScopes()
     folders.sort(Qt::CaseInsensitive);
     for (const QString &folder : std::as_const(folders))
         m_scope->addItem(i18nc("@item:inlistbox settings for %1 a folder", "Folder %1", folder), folder);
+    makeFilterable(m_scope, i18nc("@label:listbox", "Settings for:"));
     showOverrides();
 }
 
@@ -440,9 +488,7 @@ QWidget *AccountsGroup::editorFor(const SettingsSchema::Definition &definition, 
     default: {
         auto *combo = new QComboBox;
         combo->addItem(i18nc("@item:inlistbox start folder", "The folder shown last"), QString());
-        QStringList folders;
-        if (m_context.folders)
-            folders = m_context.folders(m_account->currentData().toString());
+        QStringList folders = knownFolders(m_account->currentData().toString());
         const QString current = value.toString();
         if (!current.isEmpty() && !folders.contains(current))
             folders.append(current);
@@ -450,6 +496,7 @@ QWidget *AccountsGroup::editorFor(const SettingsSchema::Definition &definition, 
         for (const QString &folder : std::as_const(folders))
             combo->addItem(folder, folder);
         combo->setCurrentIndex(std::max(0, combo->findData(current)));
+        makeFilterable(combo, settingLabel(definition.key));
         return combo;
     }
     }
