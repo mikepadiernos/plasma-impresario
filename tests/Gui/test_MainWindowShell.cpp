@@ -44,6 +44,8 @@
 #include <QToolBar>
 #include <QComboBox>
 #include <QClipboard>
+#include <QCoreApplication>
+#include <QEvent>
 #include <QApplication>
 #include <QScreen>
 #include <QMenu>
@@ -56,6 +58,7 @@
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStandardPaths>
+#include <QStatusBar>
 #include <QTemporaryDir>
 #include <QDialog>
 #include <QDir>
@@ -859,6 +862,81 @@ private slots:
       config->reparseConfiguration();
       QCOMPARE(KConfigGroup(config, QStringLiteral("Appearance")).readEntry("NavigationToolbarPosition", QString()),
           QStringLiteral("top"));
+  }
+
+  void navigationToolbarFullHeight() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup appearance(config, QStringLiteral("Appearance"));
+      appearance.writeEntry("NavigationToolbarPosition", QStringLiteral("full-left"));
+      QVERIFY(config->sync());
+
+      // The toolbar spans the shell's full height; the one status bar moves into
+      // the shell beside it, so its bottom lines up with the toolbar's bottom
+      auto checkFullHeight = [](Gui::MainWindow &window, Qt::ToolBarArea area) {
+          auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+          QVERIFY(toolbar);
+          QCOMPARE(window.toolBarArea(toolbar), area);
+          QCOMPARE(toolbar->orientation(),
+                   area == Qt::LeftToolBarArea || area == Qt::RightToolBarArea ? Qt::Vertical : Qt::Horizontal);
+          QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+          QCoreApplication::processEvents();
+          const QList<QStatusBar *> bars = window.findChildren<QStatusBar *>();
+          QCOMPARE(bars.size(), 1);
+          QStatusBar *statusBar = bars.first();
+          QVERIFY(statusBar->isVisible());
+          QCOMPARE(statusBar->parentWidget(), window.centralWidget());
+          QCOMPARE(window.findChild<QWidget *>(QStringLiteral("statusItems"))->parentWidget(), statusBar);
+
+          const auto globalRect = [](const QWidget *widget) {
+              return QRect(widget->mapToGlobal(QPoint(0, 0)), widget->size());
+          };
+          const QRect toolbarRect = globalRect(toolbar);
+          const QRect statusRect = globalRect(statusBar);
+          QVERIFY(qAbs(toolbarRect.bottom() - statusRect.bottom()) <= 2);
+          if (area == Qt::LeftToolBarArea)
+              QVERIFY(statusRect.left() > toolbarRect.right());
+          else
+              QVERIFY(statusRect.right() < toolbarRect.left());
+      };
+
+      {
+          Gui::MainWindow window(&settings);
+          window.resize(1000, 700);
+          window.show();
+          QVERIFY(QTest::qWaitForWindowExposed(&window));
+          checkFullHeight(window, Qt::LeftToolBarArea);
+
+          // The View menu moves the full-height toolbar to the right edge, with the
+          // status bar still beside it and still the only one
+          window.findChild<QAction *>(QStringLiteral("navigationToolbar_full-right"))->trigger();
+          checkFullHeight(window, Qt::RightToolBarArea);
+
+          // The default bottom edge gives the status bar back to the window
+          auto *bottom = window.findChild<QAction *>(QStringLiteral("navigationToolbar_bottom"));
+          QVERIFY(bottom);
+          bottom->trigger();
+          auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+          QCOMPARE(window.toolBarArea(toolbar), Qt::BottomToolBarArea);
+          QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+          const QList<QStatusBar *> bars = window.findChildren<QStatusBar *>();
+          QCOMPARE(bars.size(), 1);
+          QCOMPARE(bars.first()->parentWidget(), static_cast<QWidget *>(&window));
+          QCOMPARE(window.findChild<QWidget *>(QStringLiteral("statusItems"))->parentWidget(), bars.first());
+          window.findChild<QAction *>(QStringLiteral("navigationToolbar_full-left"))->trigger();
+          checkFullHeight(window, Qt::LeftToolBarArea);
+      }
+
+      // A restart applies the saved full-height setting in the same layout
+      Gui::MainWindow restored(&settings);
+      restored.resize(1000, 700);
+      restored.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&restored));
+      checkFullHeight(restored, Qt::LeftToolBarArea);
   }
 
   void panesSurviveRestart() {
