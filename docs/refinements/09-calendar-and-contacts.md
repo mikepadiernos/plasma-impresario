@@ -11,13 +11,13 @@ This page is the source of truth for the M13.10 plan: its goal, acceptance
 criteria and current baseline. The [roadmap](../ROADMAP.md#m13-refinements)
 owns the item list and the
 [project board](https://github.com/users/mikepadiernos/projects/4) owns status;
-statuses are as of 2026-11-29.
+statuses are as of 2026-12-01.
 
-Legend: ![Backlog][backlog] on the project board, not started
+Legend: ![Completed][completed] on the project board, criteria defined
 
-| Roadmap subsection                                             | Parent issue                                                        | Board               | Items        |
-| -------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------- | ------------ |
-| [M13.10: Calendar and contacts](../ROADMAP.md#m13-refinements) | [#29](https://github.com/mikepadiernos/plasma-impresario/issues/29) | ![Backlog][backlog] | 5, none done |
+| Roadmap subsection                                             | Parent issue                                                        | Board                   | Items               |
+| -------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------- | ------------------- |
+| [M13.10: Calendar and contacts](../ROADMAP.md#m13-refinements) | [#29](https://github.com/mikepadiernos/plasma-impresario/issues/29) | ![Completed][completed] | 5, criteria defined |
 
 ## Goal
 
@@ -35,7 +35,7 @@ respects provider privacy and permissions, and stays lightweight.
 
 ## Current baseline
 
-No M13.10 work has started. The calendar and contact features that exist today:
+No M13.10 implementation has started; the criteria below are defined. The calendar and contact features that exist today:
 
 - **Contacts:** **Application › Address Book…**, the address-book plugins
   (`src/Plugins/AbookAddressbook` and `src/Plugins/AkonadiAddressbook`) and
@@ -56,7 +56,9 @@ Plasma session; that is
 
 ## Refinements
 
-Every issue below is open and in the board's Backlog.
+Every issue below is in the board's Completed column with its criteria in
+[Refinement criteria](#refinement-criteria) below; the issues are closed as
+completed.
 
 | Refinement                                                                                             | Issue                                                                 |
 | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
@@ -65,6 +67,68 @@ Every issue below is open and in the board's Backlog.
 | Define criteria for contact search, recipient lookup, duplicate handling, and account-specific sources | [#206](https://github.com/mikepadiernos/plasma-impresario/issues/206) |
 | Define privacy, permissions, and error expectations for provider-backed event and contact data         | [#207](https://github.com/mikepadiernos/plasma-impresario/issues/207) |
 | Describe how potential mail-to-event and contact-to-compose workflows should preserve context          | [#208](https://github.com/mikepadiernos/plasma-impresario/issues/208) |
+
+## Refinement criteria
+
+A refinement is complete when its criteria are written here and reviewed.
+Shipping the criteria is later work, tracked in
+[TODO](../TODO.md#m13-refinements-handoff). Items marked "baseline unverified"
+need a check in the code before they are built.
+
+### #204 Scope and principles
+
+- Calendar and contact handoffs keep the message, account and recipient the user
+  chose. Nothing is created, sent or changed without a user action.
+- Mail stays fully usable when a calendar or address book is missing, slow or
+  denied access.
+
+### #205 Calendar views, time zones, reminders and conflicts
+
+- The agenda lists events that overlap the day and tasks due on or before it, in
+  start order (`src/UiUtils/Agenda.h`, `src/UiUtils/AkonadiAgendaSource.cpp`).
+- Times show in the system time zone. A converted time is labeled with the zone
+  name, so a user can tell it was converted. Baseline unverified.
+- The agenda moves to the new day at local midnight, which the code already
+  schedules (`src/UiUtils/Agenda.cpp`), and refreshes after a time zone change.
+  The zone-change refresh is unverified.
+- Reminders come only from the calendar provider and appear in the agenda entry.
+  The app runs no reminder timer of its own.
+- Overlapping events are marked with text, such as "Overlaps 10:00 to 11:00",
+  not color alone. No overlap marker exists today.
+
+### #206 Contact search, recipients, duplicates and account sources
+
+- Lookup matches the display name and every email address of a contact, and each
+  result names its address book.
+- When one address appears in more than one source, the recipient list shows a
+  row per source. Contacts are not merged silently.
+- A source tied to one account is offered first when composing from that
+  account. The baseline does not scope sources by account.
+- Lookup runs off the interface thread. A slow source shows progress, and a typed
+  address still works.
+
+### #207 Privacy, permissions and errors for provider data
+
+- The app reads events and contacts only to show them. Add to Calendar hands the
+  message to the calendar app, where the user acts; the app changes no provider
+  data itself.
+- Event and contact text stays out of logs, notifications and mail headers.
+- When a source is unavailable or access is denied, the panel names the source
+  and what failed, and offers a retry or a link to Settings. Mail actions keep
+  working.
+- Any cached event or contact data is removed with its account or source.
+- Data goes only to the provider that already holds it. The app adds no
+  third-party service.
+
+### #208 Mail-to-event and contact-to-compose context
+
+- The calendar handoff keeps the message's subject, sender, date and account.
+  Baseline unverified: check which fields the `text/calendar` handoff passes.
+- Write Email from a contact opens compose with the address in To, sent from the
+  account being read. It does not send.
+- Cancelling either flow creates no event, draft or partial message.
+- With no app for `text/calendar`, the action stays hidden, as today, and the
+  agenda keeps working.
 
 ## Related caveats and issues
 
@@ -75,4 +139,5 @@ Every issue below is open and in the board's Backlog.
 | [Messages to calendar and notes](../CAVEATS.md#messages-to-calendar-and-notes)           | [#499](https://github.com/mikepadiernos/plasma-impresario/issues/499) | ![Backlog][backlog] |
 
 [backlog]: https://img.shields.io/badge/Backlog-6e7781
+[completed]: https://img.shields.io/badge/Completed-2da44e
 [defined]: https://img.shields.io/badge/Defined-57606a
