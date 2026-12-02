@@ -118,6 +118,40 @@ private Q_SLOTS:
         // The mnemonic marker is not drawn, and the title stays the accessible text
         QCOMPARE(header->text(), QStringLiteral("&Places"));
     }
+
+    void titleStartsAtTheLeadingEdgeNotCentered()
+    {
+        QWidget window;
+        auto *header = new Gui::SectionHeader(&window);
+        header->setExpandable(true);
+        header->resize(240, header->sizeHint().height());
+        window.resize(header->size());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        // Compare the title against the same header without one, so the frame and the caret cancel out
+        const QImage empty = header->grab().toImage().convertToFormat(QImage::Format_RGB32);
+        header->setText(QStringLiteral("Folders"));
+        const QImage image = header->grab().toImage().convertToFormat(QImage::Format_RGB32);
+        QCOMPARE(image.size(), empty.size());
+        const qreal ratio = image.devicePixelRatio();
+        const int caretStart = qRound(header->caretRect().left() * ratio);
+        int firstX = -1;
+        int lastX = -1;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < caretStart; ++x) {
+                if (image.pixel(x, y) == empty.pixel(x, y))
+                    continue;
+                if (firstX < 0 || x < firstX)
+                    firstX = x;
+                lastX = qMax(lastX, x);
+            }
+        }
+        QVERIFY(firstX >= 0);
+        // The title starts at the margin, and a centered title would end past the middle of the row
+        QVERIFY(firstX <= qRound(header->titleRect().left() * ratio) + 2);
+        QVERIFY(lastX < image.width() / 2);
+    }
 };
 
 QTEST_MAIN(SectionHeaderTest)
