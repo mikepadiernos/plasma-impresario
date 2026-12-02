@@ -253,6 +253,21 @@ Both apps apply the same checks before using a stylesheet:
 5. A missing color scheme is reported, and Plasma's colors are used until it
    is installed again; the saved reference is kept.
 
+### Followed file limits
+
+The followed file is watched by path, not by directory. These limits are
+accepted for the current milestone and are shown in the Themes settings:
+
+- A file that is missing when it is chosen is not picked up if it appears
+  later. Follow it again after it is created.
+- A deleted file keeps the current appearance. If it is recreated, choose
+  Stop Following, then follow it again.
+- Atomic saves (write a temporary file, then rename it over the original) are
+  followed.
+
+Watching the file's directory would remove the first two limits. It is tracked
+as a caveat issue, not a milestone item.
+
 ## Component and layout scope
 
 The tokens style these components in both apps:
