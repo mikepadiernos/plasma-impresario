@@ -281,7 +281,16 @@ recommendations are in [caveats](CAVEATS.md).
 
 ## Pending board actions
 
-None as of 2026-11-29. That day
+- ![Development][development] **Pending, 2026-12-02:** the #151 progress comment for
+  commits `4fa1a96f`, `6853b6c0`, `37e6c791`, `6a40f0db` and `a5275512` is not
+  posted. The GitHub API returned 403 ("As an Enterprise Managed User, you cannot
+  access this content") on the comment create call, while reads work. Resume by
+  confirming that comment writes work with `gh`, then posting the comment with the
+  verification (`test_MainWindowShell` 35 of 35, `test_Appearance` 15 of 15,
+  `test_SettingsDialog` 39 of 39, full `ctest -E PGP` 276 of 279 with only #539 to
+  #541 failing). #151 stays in Development.
+
+Earlier, on 2026-11-29: that day
 [#519](https://github.com/mikepadiernos/plasma-impresario/issues/519) moved to
 ![Review][review] with a Target date of 2026-11-29 when
 [PR #545](https://github.com/mikepadiernos/plasma-impresario/pull/545)
