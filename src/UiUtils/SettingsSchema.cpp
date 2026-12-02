@@ -61,6 +61,8 @@ QList<Definition> makeDefinitions()
         {QStringLiteral("Appearance/SymbolicTrayIcon"), Group::Appearance, app, false, Feature::None, {}},
         {QStringLiteral("Appearance/MailboxSidebarPosition"), Group::Appearance, app, QStringLiteral("left"),
          Feature::None, {}},
+        {QStringLiteral("Appearance/NavigationToolbarPosition"), Group::Appearance, app, QStringLiteral("left"),
+         Feature::None, {}},
         {QStringLiteral("Appearance/ShowHeader"), Group::Appearance, app, false, Feature::None, {}},
         {QStringLiteral("Appearance/Layout"), Group::Appearance, app, Names::guiMainWindowLayoutCompact, Feature::None,
          Names::guiMainWindowLayout, instant},

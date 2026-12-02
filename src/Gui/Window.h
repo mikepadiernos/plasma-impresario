@@ -941,6 +941,9 @@ private:
   /** Place the mailbox sidebar on the requested side of the current layout. */
   void setMailboxSidebarRight(bool right);
 
+  /** Move the navigation toolbar to an edge of the window. */
+  void setNavigationToolbarPosition(Qt::ToolBarArea area);
+
   /** Create the shell: the header above the left, main and right columns, and a
    * footer below them. */
   void createShell();

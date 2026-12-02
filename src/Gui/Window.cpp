@@ -277,6 +277,21 @@ QString unifiedFolderTooltip(bool junkFolder, const QStringList &accounts) {
                             accounts.join(QLatin1Char('\n')));
 }
 
+/** @short The toolbar edge named by the Appearance/NavigationToolbarPosition
+ * setting; unknown names fall back to the left edge */
+Qt::ToolBarArea navigationToolbarArea(const QString &position)
+{
+    if (position == QLatin1String("top"))
+        return Qt::TopToolBarArea;
+    if (position == QLatin1String("bottom"))
+        return Qt::BottomToolBarArea;
+    if (position == QLatin1String("right"))
+        return Qt::RightToolBarArea;
+    if (position != QLatin1String("left"))
+        qWarning() << "Unknown navigation toolbar position:" << position;
+    return Qt::LeftToolBarArea;
+}
+
 void reselectShownFolder(Imap::ImapAccess *access);
 } // namespace
 
@@ -2426,6 +2441,30 @@ void MainWindow::createMenus() {
             if (!config->sync())
               qWarning() << "Unable to save mailbox sidebar position";
           });
+  const Qt::ToolBarArea navigationArea
+      = navigationToolbarArea(appearance.readEntry("NavigationToolbarPosition", QStringLiteral("left")));
+  QMenu *navigationMenu = viewMenu->addMenu(i18nc("@title:menu", "Navigation Toolbar Position"));
+  auto *navigationGroup = new QActionGroup(navigationMenu);
+  auto addNavigationPlacement = [&](const QString &position, const QString &label) {
+      auto *action = navigationMenu->addAction(label);
+      action->setObjectName(QStringLiteral("navigationToolbar_") + position);
+      action->setData(position);
+      action->setCheckable(true);
+      action->setChecked(navigationToolbarArea(position) == navigationArea);
+      navigationGroup->addAction(action);
+  };
+  addNavigationPlacement(QStringLiteral("top"), i18nc("@option:radio", "Top"));
+  addNavigationPlacement(QStringLiteral("bottom"), i18nc("@option:radio", "Bottom"));
+  addNavigationPlacement(QStringLiteral("left"), i18nc("@option:radio", "Left"));
+  addNavigationPlacement(QStringLiteral("right"), i18nc("@option:radio", "Right"));
+  connect(navigationGroup, &QActionGroup::triggered, this, [this, config](QAction *action) {
+      const QString position = action->data().toString();
+      setNavigationToolbarPosition(navigationToolbarArea(position));
+      KConfigGroup appearance(config, QStringLiteral("Appearance"));
+      appearance.writeEntry("NavigationToolbarPosition", position);
+      if (!config->sync())
+          qWarning() << "Unable to save navigation toolbar position";
+  });
   m_densityMenu =
       new DensityMenu(mboxTree, msgListWidget->tree, config, viewMenu);
   viewMenu->addMenu(m_densityMenu);
@@ -2617,7 +2656,7 @@ void MainWindow::createMenus() {
   connect(netOnline, &QAction::toggled, this,
           &MainWindow::updateNetworkIndication);
 
-  addToolBar(Qt::LeftToolBarArea, m_mainToolbar);
+  addToolBar(navigationArea, m_mainToolbar);
   m_mainToolbar->actions().constLast()->setVisible(
       true); // initial state to complement the default of the QMenuBar's
              // visibility
@@ -12269,6 +12308,14 @@ void MainWindow::setMailboxSidebarRight(bool right) {
   m_shellCoordinator->updateRegions(false, true);
 }
 
+void MainWindow::setNavigationToolbarPosition(Qt::ToolBarArea area)
+{
+    if (!m_mainToolbar)
+        return;
+    // Adding a toolbar that is already in the window moves it to the new edge
+    addToolBar(area, m_mainToolbar);
+}
+
 void MainWindow::createShell() {
   auto saveLater = [this](QSplitter *splitter) {
     connect(splitter, &QSplitter::splitterMoved, m_delayedStateSaving,
@@ -14017,6 +14064,10 @@ void MainWindow::applySizesAndState() {
 
   restoreState(
       m_settings->value(Common::SettingsNames::windowState).toByteArray());
+  // The saved window state records the toolbar edge too; the setting wins
+  setNavigationToolbarPosition(navigationToolbarArea(
+      KConfigGroup(KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Appearance"))
+          .readEntry("NavigationToolbarPosition", QStringLiteral("left"))));
 
   {
     const QList<int> legacyMainSizes = migrateLegacyPaneSizes();
