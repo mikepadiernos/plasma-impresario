@@ -269,6 +269,9 @@ void MailAutomationTest::refusedRuleActionsAreReported()
     QCOMPARE(log->entry(row).state, UiUtils::ActivityLog::State::Failed);
     QVERIFY2(
         log->entry(row).error.contains(QLatin1String("Flags are read-only here")), qPrintable(log->entry(row).error));
+    // The log entry itself leads to the rule's account settings, not only the notice
+    QCOMPARE(log->entry(row).action, UiUtils::ActivityLog::Action::OpenSettings);
+    QCOMPARE(log->entry(row).target, QStringLiteral("work"));
     QVERIFY(std::any_of(attention.cbegin(), attention.cend(), [](const UiUtils::ActivityLog::Entry &entry) {
         return entry.action == UiUtils::ActivityLog::Action::OpenSettings;
     }));
@@ -294,6 +297,7 @@ void MailAutomationTest::refusedRuleActionsAreReported()
     row = log->find(QStringLiteral("rules:work:a"));
     QCOMPARE(log->entry(row).state, UiUtils::ActivityLog::State::Failed);
     QVERIFY2(log->entry(row).error.contains(QLatin1String("copied to b")), qPrintable(log->entry(row).error));
+    QCOMPARE(log->entry(row).action, UiUtils::ActivityLog::Action::OpenSettings);
     QCOMPARE(msgListA.model()->rowCount(msgListA), 4);
     QVERIFY(!msgListA.model()->index(3, 0, msgListA).data(Imap::Mailbox::RoleMessageIsMarkedDeleted).toBool());
     cEmpty();

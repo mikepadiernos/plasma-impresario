@@ -1331,6 +1331,32 @@ private slots:
       QCOMPARE(log->entry(log->find(key)).error, QStringLiteral("Still locked"));
   }
 
+  void protocolErrorStaysInTheActivityLog()
+  {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+
+      Gui::MainWindow window(&settings);
+      auto *automation = window.findChild<Gui::MailAutomation *>(QStringLiteral("mailAutomation"));
+      QVERIFY(automation);
+      QVERIFY(window.imapModel());
+      UiUtils::ActivityLog *log = automation->activity();
+
+      // The message box goes away once read; the log keeps the server's words, with the account
+      emit window.imapModel()->imapError(QStringLiteral("Unexpected BYE: server shutting down"));
+      const int row = log->find(QStringLiteral("imap-error:account-1"));
+      QVERIFY(row >= 0);
+      const UiUtils::ActivityLog::Entry entry = log->entry(row);
+      QCOMPARE(entry.kind, UiUtils::ActivityLog::Kind::Sync);
+      QCOMPARE(entry.state, UiUtils::ActivityLog::State::Failed);
+      QCOMPARE(entry.accountId, QStringLiteral("account-1"));
+      QCOMPARE(entry.error, QStringLiteral("Unexpected BYE: server shutting down"));
+      QVERIFY(!entry.detail.isEmpty());
+      QVERIFY(log->detailsText(row).contains(entry.error));
+  }
+
   void accountStatusCombinesItsConnections()
   {
       QTemporaryDir directory;

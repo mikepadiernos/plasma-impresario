@@ -218,7 +218,7 @@ Settings and their schema, appearance and themes, new-mail notifications, the
 activity log and inline notices.
 
 ```sh
-ctest --test-dir build -R '^test_(SettingsDialog|SettingsSchema|SettingsSearch|SettingsStore|SettingsReference|ApplicationProfile|Appearance|Theme|Color|NewMail|NewMailWatcher|NotificationsDialog|ActivityLog|ActivityDialog|AccountNotices|InlineNotificationBar|OutputSurfaces|MainWindowShell_failedFolderSyncStaysInTheActivityLog|MainWindowAccounts_checkMailOfflineOffersToGoOnline)$'
+ctest --test-dir build -R '^test_(SettingsDialog|SettingsSchema|SettingsSearch|SettingsStore|SettingsReference|ApplicationProfile|Appearance|Theme|Color|NewMail|NewMailWatcher|NotificationsDialog|ActivityLog|ActivityDialog|AccountNotices|InlineNotificationBar|OutputSurfaces|MainWindowShell_(failedFolderSyncStaysInTheActivityLog|protocolErrorStaysInTheActivityLog)|MainWindowAccounts_checkMailOfflineOffersToGoOnline)$'
 ```
 
 Live: `live-imap-compose.sh`, slot `newMailRulesAndNotifications`, with a
