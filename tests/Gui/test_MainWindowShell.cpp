@@ -910,6 +910,44 @@ private slots:
       QVERIFY(!restored.menuBar()->isVisible());
   }
 
+  void collapsedColumnsSurviveRestart() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")),
+                         QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+      QList<int> savedRow;
+      {
+          Gui::MainWindow window(&settings);
+          window.resize(1000, 700);
+          window.show();
+          QVERIFY(QTest::qWaitForWindowExposed(&window));
+          auto *row = window.findChild<QSplitter *>(QStringLiteral("shellRow"));
+          QVERIFY(row);
+          // Collapse the account sidebar and keep the main column open
+          row->setSizes({0, 1000, 0});
+          QCoreApplication::processEvents();
+          savedRow = row->sizes();
+          QCOMPARE(savedRow.at(0), 0);
+          QVERIFY(savedRow.at(1) > 0);
+          QVERIFY(window.close());
+      }
+
+      Gui::MainWindow restored(&settings);
+      restored.resize(1000, 700);
+      restored.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&restored));
+      QCoreApplication::processEvents();
+      auto *row = restored.findChild<QSplitter *>(QStringLiteral("shellRow"));
+      QVERIFY(row);
+      QCOMPARE(row->sizes().size(), savedRow.size());
+      // A collapsed column stays collapsed, and the open main column stays open
+      QCOMPARE(row->sizes().at(0), 0);
+      QVERIFY(row->sizes().at(1) > 0);
+  }
+
   void headerRegionIsOptional() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

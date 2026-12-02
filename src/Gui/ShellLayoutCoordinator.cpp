@@ -105,7 +105,10 @@ void ShellLayoutCoordinator::rememberShellExtents() {
     int total = 0;
     for (int size : sizes)
       total += size;
-    if (total > 0 && index >= 0 && sizes.at(index) > 0)
+    if (total <= 0 || index < 0)
+      continue;
+    region->collapsed = sizes.at(index) == 0;
+    if (!region->collapsed)
       region->extent = sizes.at(index);
   }
 }
@@ -113,6 +116,7 @@ void ShellLayoutCoordinator::rememberShellExtents() {
 void ShellLayoutCoordinator::swapSideExtents() {
   rememberShellExtents();
   std::swap(m_left.extent, m_right.extent);
+  std::swap(m_left.collapsed, m_right.collapsed);
 }
 
 void ShellLayoutCoordinator::updateRegions(bool rememberCurrent, bool force) {
@@ -159,10 +163,14 @@ void ShellLayoutCoordinator::applyPendingSizes(QSplitter *only) {
           if (region->widget != widget || !region->shown)
             continue;
           ++visibleCount;
-          size = region->extent > 0 ? region->extent
-                                    : hintExtent(splitter, widget);
-          // A region never takes more than two fifths of the shell
-          size = std::clamp(size, 1, std::max(1, available * 2 / 5));
+          if (region->collapsed) {
+            size = 0;
+          } else {
+            size = region->extent > 0 ? region->extent
+                                      : hintExtent(splitter, widget);
+            // A region never takes more than two fifths of the shell
+            size = std::clamp(size, 1, std::max(1, available * 2 / 5));
+          }
         }
       }
       used += size;
@@ -289,6 +297,11 @@ void ShellLayoutCoordinator::saveExtents(QSettings &settings,
   settings.setValue(QStringLiteral("shellLeftColumnWidth"), m_left.extent);
   settings.setValue(QStringLiteral("shellRightColumnWidth"), m_right.extent);
   settings.setValue(QStringLiteral("shellFooterHeight"), m_footer.extent);
+  settings.setValue(QStringLiteral("shellLeftColumnCollapsed"),
+                    m_left.collapsed);
+  settings.setValue(QStringLiteral("shellRightColumnCollapsed"),
+                    m_right.collapsed);
+  settings.setValue(QStringLiteral("shellFooterCollapsed"), m_footer.collapsed);
   // Only sizes picked by moving a divider are kept; the others follow the
   // panels' size hints.
   for (EmbeddedPanel *panel : panels) {
@@ -320,6 +333,14 @@ void ShellLayoutCoordinator::restoreExtents(
   readExtent(QStringLiteral("shellRightColumnWidth"),
              swapSides ? m_left.extent : m_right.extent);
   readExtent(QStringLiteral("shellFooterHeight"), m_footer.extent);
+  auto readCollapsed = [&settings](const QString &key, bool &collapsed) {
+    collapsed = settings.value(key, false).toBool();
+  };
+  readCollapsed(QStringLiteral("shellLeftColumnCollapsed"),
+                swapSides ? m_right.collapsed : m_left.collapsed);
+  readCollapsed(QStringLiteral("shellRightColumnCollapsed"),
+                swapSides ? m_left.collapsed : m_right.collapsed);
+  readCollapsed(QStringLiteral("shellFooterCollapsed"), m_footer.collapsed);
 }
 
 QList<int> ShellLayoutCoordinator::savedSplitterSizes(const QByteArray &state) {
