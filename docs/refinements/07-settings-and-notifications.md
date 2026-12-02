@@ -17,9 +17,9 @@ Legend: ![Backlog][backlog] on the project board, not started ·
 ![Development][development] in progress ·
 ![Merged][merged] merged into `main`
 
-| Roadmap subsection                                                  | Parent issue                                                        | Board                       | Items      |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ---------- |
-| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Development][development] | 13, 6 done |
+| Roadmap subsection                                                  | Parent issue                                                        | Board                       | Items       |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ----------- |
+| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Development][development] | 13, 10 done |
 
 ## Goal
 
@@ -64,6 +64,12 @@ Settings and workspace configuration were built in
   because saving reconnects the account
   ([#193](https://github.com/mikepadiernos/plasma-impresario/issues/193);
   [Applying and cancelling](../reference/settings.md#applying-and-cancelling)).
+- **Saving problems and outside changes:** when a settings file cannot be
+  written, the dialog stays open with a notice that names the file and the
+  reason; an empty IMAP or SMTP host is marked on its field; and a change to
+  the file by another window or an editor, made while the dialog is open,
+  offers **Reload** or **Keep My Changes**
+  ([Saving problems and outside changes](../reference/settings.md#saving-problems-and-outside-changes)).
 - **Notifications:** **Application › Configure Notifications…** chooses which
   accounts and folders announce new mail, how often summaries come, whether
   to wait while the window is in use and whether senders and subjects are
@@ -100,7 +106,7 @@ Nothing has been checked in a real Plasma session; that is
 
 ## Refinements
 
-[#553](https://github.com/mikepadiernos/plasma-impresario/issues/553)–[#556](https://github.com/mikepadiernos/plasma-impresario/issues/556), [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188) and [#189](https://github.com/mikepadiernos/plasma-impresario/issues/189) are Completed and closed, [#190](https://github.com/mikepadiernos/plasma-impresario/issues/190) is in Review and [#191](https://github.com/mikepadiernos/plasma-impresario/issues/191) is in Development; the others are open and Defined.
+[#553](https://github.com/mikepadiernos/plasma-impresario/issues/553)–[#556](https://github.com/mikepadiernos/plasma-impresario/issues/556), [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188)–[#193](https://github.com/mikepadiernos/plasma-impresario/issues/193) are Completed and closed, [#194](https://github.com/mikepadiernos/plasma-impresario/issues/194) is in Review, [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195) is in Development and [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196) is Defined.
 
 | Refinement                                                                                                                            | Issue                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
