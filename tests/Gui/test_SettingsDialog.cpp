@@ -1,8 +1,12 @@
 /* Copyright (C) 2026 Plasma Impresario contributors
    SPDX-License-Identifier: GPL-2.0-or-later
 */
+#include <QAction>
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -11,13 +15,19 @@
 #include <QListView>
 #include <QListWidget>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QSpinBox>
 #include <QStandardPaths>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 
+#include <functional>
+#include <memory>
 #include <optional>
 
 #include <KConfigGroup>
@@ -26,13 +36,22 @@
 #include <KPageWidgetModel>
 #include <KSharedConfig>
 
+#include "Common/MetaTypes.h"
 #include "Common/SettingsNames.h"
 #include "Gui/AppearanceManager.h"
+#include "Gui/SettingsDialog.h"
 #include "Gui/SettingsGroups.h"
 #include "Gui/SettingsSearchField.h"
 #include "Gui/ThemeGroup.h"
+#include "Gui/Window.h"
+#include "Imap/Model/SystemNetworkWatcher.h"
 #include "UiUtils/Keymap.h"
 #include "UiUtils/SettingsStore.h"
+#include "configure.cmake.h"
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+#include "Gui/WebEngineMessageProfile.h"
+#endif
+#include "static_plugins.h"
 
 using namespace Gui;
 namespace SettingsStore = UiUtils::SettingsStore;
@@ -76,6 +95,53 @@ QStringList listedGroups(KPageWidget *pages)
             titles << pages->model()->index(row, 0).data().toString();
     }
     return titles;
+}
+
+/** @short Seed @arg settings with one account which stays offline, for a main window */
+void seedOneAccount(const QTemporaryDir &directory, QSettings &settings)
+{
+    settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
+    settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
+    settings.setValue(QStringLiteral("accounts/next"), 2);
+    settings.setValue(QStringLiteral("accounts/legacy"), QStringLiteral("account-1"));
+    settings.setValue(QStringLiteral("accounts/names/account-1"), QStringLiteral("Work"));
+    QSettings account(directory.filePath(QStringLiteral("main-account-1.conf")), QSettings::IniFormat);
+    account.setValue(Common::SettingsNames::imapMethodKey, Common::SettingsNames::methodSSL);
+    account.setValue(Common::SettingsNames::imapHostKey, QStringLiteral("work.example.test"));
+    account.setValue(Common::SettingsNames::imapStartMode, Common::SettingsNames::netOffline);
+    account.sync();
+}
+
+/** @short Run @arg check on the settings dialog which @arg trigger opens, and cancel the dialog if it is still open
+ * afterwards, as when a check failed; false when no dialog opened */
+bool withSettingsDialog(const std::function<void()> &trigger, const std::function<void(QDialog *)> &check)
+{
+    bool handled = false;
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, [&]() {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (handled || !dialog || !dialog->findChild<QTabWidget *>())
+            return;
+        handled = true;
+        check(dialog);
+        if (dialog->isVisible())
+            dialog->reject();
+    });
+    poll.start(20);
+    trigger();
+    return handled;
+}
+
+QPushButton *dialogButton(QDialog *dialog, QDialogButtonBox::StandardButton which)
+{
+    auto *buttons = dialog->findChild<QDialogButtonBox *>(QString(), Qt::FindDirectChildrenOnly);
+    return buttons ? buttons->button(which) : nullptr;
+}
+
+bool shownFlag(const QString &entry)
+{
+    return UiUtils::Theme::value(AppearanceManager::instance()->values(), entry).toBool();
 }
 
 } // namespace
@@ -1014,11 +1080,226 @@ private slots:
         appearance->apply(UiUtils::Theme::defaults(), {});
     }
 
+    void immediateControlsSayCancelKeepsThem()
+    {
+        m_context.configureNotifications = []() { };
+        m_context.plasmaNotificationSettings = []() { };
+        const auto noted = [](QWidget *group, const QString &name, const QString &noteName) {
+            auto *note = group->findChild<QLabel *>(QStringLiteral("immediateNote-") + noteName);
+            auto *control = group->findChild<QWidget *>(name);
+            QVERIFY2(note && control, qPrintable(name));
+            QVERIFY2(!note->isHidden(), qPrintable(name));
+            QVERIFY2(note->text().contains(QLatin1String("Cancel")), qPrintable(name));
+            // Read with the control, which a screen reader reaches without the note
+            QCOMPARE(control->accessibleDescription(), note->text());
+        };
+        AccountsGroup accounts(m_context, nullptr);
+        noted(&accounts, QStringLiteral("overridesConfigureNotifications"),
+            QStringLiteral("overridesConfigureNotifications"));
+        {
+            NotificationsGroup notifications(nullptr, m_context, nullptr);
+            noted(&notifications, QStringLiteral("configureNotifications"), QStringLiteral("configureNotifications"));
+            noted(&notifications, QStringLiteral("plasmaNotificationSettings"),
+                QStringLiteral("plasmaNotificationSettings"));
+        }
+        SearchGroup search(m_context, nullptr);
+        noted(&search, QStringLiteral("clearSearchHistory"), QStringLiteral("clearSearchHistory"));
+        noted(&search, QStringLiteral("manageSearchIndex"), QStringLiteral("manageSearchIndex"));
+        IntegrationsGroup integrations(m_context, nullptr);
+        noted(&integrations, QStringLiteral("connectNextcloud"), QStringLiteral("connectNextcloud"));
+        noted(&integrations, QStringLiteral("disconnectNextcloud"), QStringLiteral("connectNextcloud"));
+        KeyboardGroup keyboard(m_context, nullptr);
+        noted(&keyboard, QStringLiteral("importKeymap"), QStringLiteral("importKeymap"));
+        noted(&keyboard, QStringLiteral("undoKeymapImport"), QStringLiteral("importKeymap"));
+
+        // What waits for Save is not marked
+        QVERIFY(!search.findChild<QLabel *>(QStringLiteral("immediateNote-resetSearch")));
+        QVERIFY(!keyboard.findChild<QLabel *>(QStringLiteral("immediateNote-restoreDefaultKeys")));
+        QVERIFY(!keyboard.findChild<QLabel *>(QStringLiteral("immediateNote-chooseFollowedKeymap")));
+        QVERIFY(child<QWidget>(&keyboard, QStringLiteral("restoreDefaultKeys"))->accessibleDescription().isEmpty());
+
+        // Without Plasma's notification settings there is nothing to keep
+        m_context.plasmaNotificationSettings = {};
+        NotificationsGroup unavailable(nullptr, m_context, nullptr);
+        QVERIFY(child<QLabel>(&unavailable, QStringLiteral("immediateNote-plasmaNotificationSettings"))->isHidden());
+    }
+
+    void cancelledThemePreviewGoesBack()
+    {
+        auto *appearance = AppearanceManager::instance();
+        appearance->apply(UiUtils::Theme::defaults(), {});
+        QSettings unused;
+        {
+            ThemeGroup group(m_context, nullptr);
+            child<QCheckBox>(&group, QStringLiteral("livePreview"))->setChecked(true);
+            child<QCheckBox>(&group, QStringLiteral("theme-StripeRows"))->setChecked(false);
+            QVERIFY(!shownFlag(QStringLiteral("StripeRows")));
+            group.discardChanges();
+            QVERIFY(shownFlag(QStringLiteral("StripeRows")));
+
+            // As Apply does: saved, then changed again and cancelled
+            child<QCheckBox>(&group, QStringLiteral("theme-StripeRows"))->setChecked(false);
+            group.save(unused);
+            child<QCheckBox>(&group, QStringLiteral("theme-HoverHighlight"))->setChecked(false);
+            QVERIFY(!shownFlag(QStringLiteral("HoverHighlight")));
+            group.discardChanges();
+            QVERIFY(!shownFlag(QStringLiteral("StripeRows")));
+            QVERIFY(shownFlag(QStringLiteral("HoverHighlight")));
+
+            // Closed without Cancel, as when the window goes away
+            child<QCheckBox>(&group, QStringLiteral("theme-HoverHighlight"))->setChecked(false);
+        }
+        QVERIFY(shownFlag(QStringLiteral("HoverHighlight")));
+        QVERIFY(!shownFlag(QStringLiteral("StripeRows")));
+        appearance->apply(UiUtils::Theme::defaults(), {});
+    }
+
+    // The slots below share one main window, which the process can have only once
+
+    void applySavesWithoutClosingAndCancelKeepsIt()
+    {
+        MainWindow *main = window();
+        QVERIFY(!SettingsStore::value(*config(), QStringLiteral("Keyboard/VimMode")).toBool());
+        QVERIFY(withSettingsDialog([&]() { QMetaObject::invokeMethod(main, "slotShowSettings", Qt::DirectConnection); },
+            [&](QDialog *dialog) {
+                auto *settings = qobject_cast<SettingsDialog *>(dialog);
+                QPushButton *apply = dialogButton(dialog, QDialogButtonBox::Apply);
+                QPushButton *save = dialogButton(dialog, QDialogButtonBox::Save);
+                QPushButton *cancel = dialogButton(dialog, QDialogButtonBox::Cancel);
+                QVERIFY(settings && apply && save && cancel);
+                QVERIFY(save->toolTip().contains(QLatin1String("close")));
+                QVERIFY(apply->toolTip().contains(QLatin1String("keep the dialog open")));
+                QVERIFY(cancel->toolTip().contains(QLatin1String("since the last Save or Apply")));
+                // No dirty tracking, so Apply is always offered
+                QVERIFY(apply->isEnabled());
+
+                auto *keyboard = child<QWidget>(dialog, QStringLiteral("settingsGroup-keyboard"));
+                QVERIFY(keyboard);
+                auto *vim = child<QCheckBox>(keyboard, QStringLiteral("vimMode"));
+                QVERIFY(vim && !vim->isChecked());
+                QSignalSpy applied(settings, &SettingsDialog::applied);
+                vim->setChecked(true);
+                apply->click();
+                QTRY_COMPARE(applied.count(), 1);
+                QVERIFY(dialog->isVisible());
+                QVERIFY(apply->isEnabled() && save->isEnabled() && vim->isEnabled());
+                QVERIFY(SettingsStore::value(*config(), QStringLiteral("Keyboard/VimMode")).toBool());
+
+                // Cancel drops what changed since Apply, and only that
+                vim->setChecked(false);
+                cancel->click();
+                QVERIFY(!dialog->isVisible());
+            }));
+        QVERIFY(SettingsStore::value(*config(), QStringLiteral("Keyboard/VimMode")).toBool());
+    }
+
+    void cancelRestoresThePreviewedAppearanceButKeepsApplied()
+    {
+        MainWindow *main = window();
+        const auto open = [main]() { QMetaObject::invokeMethod(main, "slotShowSettings", Qt::DirectConnection); };
+        const auto themes
+            = [](QDialog *dialog) { return child<QWidget>(dialog, QStringLiteral("settingsGroup-theme")); };
+        QVERIFY(shownFlag(QStringLiteral("StripeRows")));
+
+        QVERIFY(withSettingsDialog(open, [&](QDialog *dialog) {
+            QWidget *page = themes(dialog);
+            QVERIFY(page);
+            child<QCheckBox>(page, QStringLiteral("livePreview"))->setChecked(true);
+            child<QCheckBox>(page, QStringLiteral("theme-StripeRows"))->setChecked(false);
+            QVERIFY(!shownFlag(QStringLiteral("StripeRows")));
+            dialogButton(dialog, QDialogButtonBox::Cancel)->click();
+        }));
+        QVERIFY(shownFlag(QStringLiteral("StripeRows")));
+        QCOMPARE(UiUtils::Theme::value(SettingsStore::theme(*config()), QStringLiteral("StripeRows")), QVariant(true));
+
+        QVERIFY(withSettingsDialog(open, [&](QDialog *dialog) {
+            QWidget *page = themes(dialog);
+            QVERIFY(page);
+            child<QCheckBox>(page, QStringLiteral("livePreview"))->setChecked(true);
+            child<QCheckBox>(page, QStringLiteral("theme-StripeRows"))->setChecked(false);
+            QPushButton *apply = dialogButton(dialog, QDialogButtonBox::Apply);
+            apply->click();
+            QTRY_VERIFY(apply->isEnabled());
+            child<QCheckBox>(page, QStringLiteral("theme-HoverHighlight"))->setChecked(false);
+            QVERIFY(!shownFlag(QStringLiteral("HoverHighlight")));
+            dialogButton(dialog, QDialogButtonBox::Cancel)->click();
+        }));
+        QVERIFY(!shownFlag(QStringLiteral("StripeRows")));
+        QVERIFY(shownFlag(QStringLiteral("HoverHighlight")));
+        QCOMPARE(UiUtils::Theme::value(SettingsStore::theme(*config()), QStringLiteral("StripeRows")), QVariant(false));
+        AppearanceManager::instance()->apply(UiUtils::Theme::defaults(), {});
+    }
+
+    void accountSettingsSaveAndCancelExplainThemselves()
+    {
+        MainWindow *main = window();
+        auto *action = main->findChild<QAction *>(QStringLiteral("action_account_settings"));
+        QVERIFY(action);
+        QVERIFY(withSettingsDialog([action]() { action->trigger(); },
+            [](QDialog *dialog) {
+                // Saving reconnects the account, whose connection the open tabs use, so there is no Apply
+                QVERIFY(!dialogButton(dialog, QDialogButtonBox::Apply));
+                QPushButton *save = dialogButton(dialog, QDialogButtonBox::Save);
+                QPushButton *cancel = dialogButton(dialog, QDialogButtonBox::Cancel);
+                QVERIFY(save && cancel);
+                QVERIFY(save->toolTip().contains(QLatin1String("every tab")));
+                QVERIFY(cancel->toolTip().contains(QLatin1String("without saving")));
+                cancel->click();
+            }));
+    }
+
+    void cleanupTestCase()
+    {
+        m_window.reset();
+        m_mainSettings.reset();
+    }
+
 private:
+    /** @short The main window, made at the first call; the tray stays off so that applying settings leaves it be */
+    MainWindow *window()
+    {
+        SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
+        if (!m_window) {
+            m_mainSettings
+                = std::make_unique<QSettings>(m_directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+            seedOneAccount(m_directory, *m_mainSettings);
+            m_window = std::make_unique<MainWindow>(m_mainSettings.get());
+        }
+        return m_window.get();
+    }
+
     QTemporaryDir m_directory;
     std::unique_ptr<QSettings> m_work;
     SettingsContext m_context;
+    std::unique_ptr<QSettings> m_mainSettings;
+    std::unique_ptr<MainWindow> m_window;
 };
 
-QTEST_MAIN(SettingsDialogTest)
+int main(int argc, char **argv)
+{
+    // The main window of the dialog's tests reads and writes the home folder
+    QTemporaryDir home;
+    if (!home.isValid())
+        return 1;
+    qputenv("HOME", home.path().toUtf8());
+    qputenv("XDG_CONFIG_HOME", home.filePath(QStringLiteral("config")).toUtf8());
+    qputenv("XDG_DATA_HOME", home.filePath(QStringLiteral("data")).toUtf8());
+    qputenv("XDG_CACHE_HOME", home.filePath(QStringLiteral("cache")).toUtf8());
+    qputenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/plasma-impresario-test");
+    qunsetenv("PLASMA_IMPRESARIO_PROFILE");
+    QStandardPaths::setTestModeEnabled(true);
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+    Gui::WebEngineMessageProfile::registerScheme();
+#endif
+    Common::registerMetaTypes();
+    QApplication app(argc, argv);
+    Q_INIT_RESOURCE(icons);
+    Q_INIT_RESOURCE(license);
+    KLocalizedString::setApplicationDomain("plasma-impresario");
+    if (!Imap::Mailbox::SystemNetworkWatcher::init())
+        return 1;
+    SettingsDialogTest test;
+    return QTest::qExec(&test, argc, argv);
+}
+
 #include "test_SettingsDialog.moc"
