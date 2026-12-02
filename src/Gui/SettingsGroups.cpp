@@ -665,6 +665,10 @@ AppearanceGroup::AppearanceGroup(FavoriteTagsPage *favoriteTags, const SettingsC
     m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Bottom"), QStringLiteral("bottom"));
     m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Left"), QStringLiteral("left"));
     m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Right"), QStringLiteral("right"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Full height, left"),
+                                 QStringLiteral("full-left"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Full height, right"),
+                                 QStringLiteral("full-right"));
     m_navigationToolbar->setCurrentIndex(std::max(
         0, m_navigationToolbar->findData(application(QStringLiteral("Appearance/NavigationToolbarPosition")))));
     form->addRow(i18nc("@label:listbox", "Navigation toolbar:"), m_navigationToolbar);

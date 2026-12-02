@@ -80,6 +80,7 @@ class QSplitter;
 class QSslCertificate;
 class QSslError;
 class QStackedWidget;
+class QStatusBar;
 class QToolButton;
 class QTreeView;
 
@@ -944,8 +945,13 @@ private:
   /** Place the mailbox sidebar on the requested side of the current layout. */
   void setMailboxSidebarRight(bool right);
 
-  /** Move the navigation toolbar to an edge of the window. */
-  void setNavigationToolbarPosition(Qt::ToolBarArea area);
+  /** Move the navigation toolbar to an edge of the window. A full-height
+   * placement is only meaningful for the left and right edges. */
+  void setNavigationToolbarPosition(Qt::ToolBarArea area, bool fullHeight);
+
+  /** Move the status bar into the shell for full-height navigation, or back
+   * below the window otherwise. */
+  void placeStatusBar(bool inShell);
 
   /** Create the shell: the header above the left, main and right columns, and a
    * footer below them. */
@@ -1696,6 +1702,12 @@ private:
 
   QAction *m_actionContactEditor = nullptr;
 
+  /** The one status bar of the window. QMainWindow owns it in the default
+   * placement; the shell layout owns it in the full-height placements. */
+  QStatusBar *m_statusBar = nullptr;
+  /** Container for the permanent status bar items; moves with the bar. */
+  QWidget *m_statusItems = nullptr;
+  QBoxLayout *m_statusItemsLayout = nullptr;
   QToolBar *m_mainToolbar = nullptr;
   QToolButton *m_menuFromToolBar = nullptr;
   QToolButton *m_replyButton = nullptr;

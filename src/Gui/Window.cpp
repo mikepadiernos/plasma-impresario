@@ -278,19 +278,28 @@ QString unifiedFolderTooltip(bool junkFolder, const QStringList &accounts) {
                             accounts.join(QLatin1Char('\n')));
 }
 
-/** @short The toolbar edge named by the Appearance/NavigationToolbarPosition
- * setting; unknown names fall back to the left edge */
-Qt::ToolBarArea navigationToolbarArea(const QString &position)
-{
-    if (position == QLatin1String("top"))
-        return Qt::TopToolBarArea;
-    if (position == QLatin1String("bottom"))
-        return Qt::BottomToolBarArea;
-    if (position == QLatin1String("right"))
-        return Qt::RightToolBarArea;
-    if (position != QLatin1String("left"))
-        qWarning() << "Unknown navigation toolbar position:" << position;
-    return Qt::LeftToolBarArea;
+/** @short The navigation toolbar edge and whether it spans the full window
+ * height, named by the Appearance/NavigationToolbarPosition setting; unknown
+ * names fall back to the left edge */
+struct NavigationToolbarPlacement {
+  Qt::ToolBarArea area;
+  bool fullHeight;
+};
+
+NavigationToolbarPlacement navigationToolbarPlacement(const QString &position) {
+  if (position == QLatin1String("top"))
+    return {Qt::TopToolBarArea, false};
+  if (position == QLatin1String("bottom"))
+    return {Qt::BottomToolBarArea, false};
+  if (position == QLatin1String("right"))
+    return {Qt::RightToolBarArea, false};
+  if (position == QLatin1String("full-right"))
+    return {Qt::RightToolBarArea, true};
+  if (position == QLatin1String("full-left"))
+    return {Qt::LeftToolBarArea, true};
+  if (position != QLatin1String("left"))
+    qWarning() << "Unknown navigation toolbar position:" << position;
+  return {Qt::LeftToolBarArea, false};
 }
 
 void reselectShownFolder(Imap::ImapAccess *access);
@@ -390,6 +399,8 @@ MainWindow::MainWindow(QSettings *settings)
       UiUtils::SettingsStore::value(
           *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Appearance/FocusLayout"))
           .toBool();
+  m_statusBar = new QStatusBar(this);
+  setStatusBar(m_statusBar);
   createWidgets();
 
   m_senderIdentities = new Composer::SenderIdentitiesModel(this);
@@ -418,11 +429,11 @@ MainWindow::MainWindow(QSettings *settings)
   applyTabSettings();
   registerAppearance();
   watchFollowedTheme();
-  m_vimPending = new QLabel(statusBar());
+  m_vimPending = new QLabel(m_statusItems);
   m_vimPending->setObjectName(QStringLiteral("vimPending"));
   m_vimPending->setAccessibleName(i18nc("@label", "Vim keys typed"));
   m_vimPending->hide();
-  statusBar()->addPermanentWidget(m_vimPending);
+  m_statusItemsLayout->addWidget(m_vimPending);
   m_vimMode = new VimMode(
       this, [this](QWidget *focus) { return vimContext(focus); }, this);
   connect(m_vimMode, &VimMode::commandTriggered, this,
@@ -2442,30 +2453,46 @@ void MainWindow::createMenus() {
             if (!config->sync())
               qWarning() << "Unable to save mailbox sidebar position";
           });
-  const Qt::ToolBarArea navigationArea
-      = navigationToolbarArea(appearance.readEntry("NavigationToolbarPosition", QStringLiteral("left")));
-  QMenu *navigationMenu = viewMenu->addMenu(i18nc("@title:menu", "Navigation Toolbar Position"));
+  const NavigationToolbarPlacement navigationPlacement =
+      navigationToolbarPlacement(appearance.readEntry(
+          "NavigationToolbarPosition", QStringLiteral("left")));
+  QMenu *navigationMenu =
+      viewMenu->addMenu(i18nc("@title:menu", "Navigation Toolbar Position"));
   auto *navigationGroup = new QActionGroup(navigationMenu);
-  auto addNavigationPlacement = [&](const QString &position, const QString &label) {
-      auto *action = navigationMenu->addAction(label);
-      action->setObjectName(QStringLiteral("navigationToolbar_") + position);
-      action->setData(position);
-      action->setCheckable(true);
-      action->setChecked(navigationToolbarArea(position) == navigationArea);
-      navigationGroup->addAction(action);
+  auto addNavigationPlacement = [&](const QString &position,
+                                    const QString &label) {
+    const NavigationToolbarPlacement placement =
+        navigationToolbarPlacement(position);
+    auto *action = navigationMenu->addAction(label);
+    action->setObjectName(QStringLiteral("navigationToolbar_") + position);
+    action->setData(position);
+    action->setCheckable(true);
+    action->setChecked(placement.area == navigationPlacement.area &&
+                       placement.fullHeight == navigationPlacement.fullHeight);
+    navigationGroup->addAction(action);
   };
   addNavigationPlacement(QStringLiteral("top"), i18nc("@option:radio", "Top"));
-  addNavigationPlacement(QStringLiteral("bottom"), i18nc("@option:radio", "Bottom"));
-  addNavigationPlacement(QStringLiteral("left"), i18nc("@option:radio", "Left"));
-  addNavigationPlacement(QStringLiteral("right"), i18nc("@option:radio", "Right"));
-  connect(navigationGroup, &QActionGroup::triggered, this, [this, config](QAction *action) {
-      const QString position = action->data().toString();
-      setNavigationToolbarPosition(navigationToolbarArea(position));
-      KConfigGroup appearance(config, QStringLiteral("Appearance"));
-      appearance.writeEntry("NavigationToolbarPosition", position);
-      if (!config->sync())
-          qWarning() << "Unable to save navigation toolbar position";
-  });
+  addNavigationPlacement(QStringLiteral("bottom"),
+                         i18nc("@option:radio", "Bottom"));
+  addNavigationPlacement(QStringLiteral("left"),
+                         i18nc("@option:radio", "Left"));
+  addNavigationPlacement(QStringLiteral("right"),
+                         i18nc("@option:radio", "Right"));
+  addNavigationPlacement(QStringLiteral("full-left"),
+                         i18nc("@option:radio", "Full height, left"));
+  addNavigationPlacement(QStringLiteral("full-right"),
+                         i18nc("@option:radio", "Full height, right"));
+  connect(navigationGroup, &QActionGroup::triggered, this,
+          [this, config](QAction *action) {
+            const QString position = action->data().toString();
+            const NavigationToolbarPlacement placement =
+                navigationToolbarPlacement(position);
+            setNavigationToolbarPosition(placement.area, placement.fullHeight);
+            KConfigGroup appearance(config, QStringLiteral("Appearance"));
+            appearance.writeEntry("NavigationToolbarPosition", position);
+            if (!config->sync())
+              qWarning() << "Unable to save navigation toolbar position";
+          });
   m_densityMenu =
       new DensityMenu(mboxTree, msgListWidget->tree, config, viewMenu);
   viewMenu->addMenu(m_densityMenu);
@@ -2657,7 +2684,7 @@ void MainWindow::createMenus() {
   connect(netOnline, &QAction::toggled, this,
           &MainWindow::updateNetworkIndication);
 
-  addToolBar(navigationArea, m_mainToolbar);
+  addToolBar(navigationPlacement.area, m_mainToolbar);
   m_mainToolbar->actions().constLast()->setVisible(
       true); // initial state to complement the default of the QMenuBar's
              // visibility
@@ -2667,13 +2694,21 @@ void MainWindow::createMenus() {
 }
 
 void MainWindow::createWidgets() {
-  m_connectionStatus = new QLabel(statusBar());
+  // Every permanent item sits in one container, so placeStatusBar() can move
+  // them together and keep their order when it replaces the bar
+  m_statusItems = new QWidget;
+  m_statusItems->setObjectName(QStringLiteral("statusItems"));
+  m_statusItemsLayout = new QHBoxLayout(m_statusItems);
+  m_statusItemsLayout->setContentsMargins(0, 0, 0, 0);
+  m_statusBar->addPermanentWidget(m_statusItems);
+
+  m_connectionStatus = new QLabel(m_statusItems);
   m_connectionStatus->setObjectName(QStringLiteral("connectionStatus"));
   m_connectionStatus->setAccessibleName(i18nc("@label", "Connection status"));
   m_connectionStatus->setText(i18nc("@info:status", "Not connected"));
-  statusBar()->addPermanentWidget(m_connectionStatus);
+  m_statusItemsLayout->addWidget(m_connectionStatus);
 
-  m_backgroundAlerts = new QToolButton(statusBar());
+  m_backgroundAlerts = new QToolButton(m_statusItems);
   m_backgroundAlerts->setObjectName(QStringLiteral("backgroundAccountAlerts"));
   m_backgroundAlerts->setAccessibleName(
       i18nc("@label", "Other accounts needing attention"));
@@ -2686,26 +2721,26 @@ void MainWindow::createWidgets() {
     switchAccount(m_backgroundAlerts->property("accountId").toString());
   });
   // Left of the shown account's connection status
-  statusBar()->insertPermanentWidget(0, m_backgroundAlerts);
+  m_statusItemsLayout->insertWidget(0, m_backgroundAlerts);
 
   m_activityButton =
-      new ActivityButton(m_mailAutomation->activity(), statusBar());
+      new ActivityButton(m_mailAutomation->activity(), m_statusItems);
   m_activityButton->setObjectName(QStringLiteral("activityButton"));
   connect(m_activityButton, &QToolButton::clicked, this,
           &MainWindow::showActivity);
-  statusBar()->insertPermanentWidget(0, m_activityButton);
+  m_statusItemsLayout->insertWidget(0, m_activityButton);
 
-  m_outboxButton = new QToolButton(statusBar());
+  m_outboxButton = new QToolButton(m_statusItems);
   m_outboxButton->setObjectName(QStringLiteral("outboxButton"));
   m_outboxButton->setAutoRaise(true);
   m_outboxButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
   m_outboxButton->setIcon(
       UiUtils::SymbolicIcon::fromTheme(QStringLiteral("mail-folder-outbox")));
   connect(m_outboxButton, &QToolButton::clicked, this, &MainWindow::showOutbox);
-  statusBar()->insertPermanentWidget(0, m_outboxButton);
+  m_statusItemsLayout->insertWidget(0, m_outboxButton);
   updateOutboxButton();
 
-  m_oauthSignIn = new QToolButton(statusBar());
+  m_oauthSignIn = new QToolButton(m_statusItems);
   m_oauthSignIn->setObjectName(QStringLiteral("oauthSignInButton"));
   m_oauthSignIn->setAutoRaise(true);
   m_oauthSignIn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -2717,7 +2752,7 @@ void MainWindow::createWidgets() {
   m_oauthSignIn->hide();
   connect(m_oauthSignIn, &QToolButton::clicked, this,
           [this]() { signInAccount(m_accounts->activeAccount()); });
-  statusBar()->insertPermanentWidget(1, m_oauthSignIn);
+  m_statusItemsLayout->insertWidget(1, m_oauthSignIn);
 
   // The state of the GUI is only saved after a certain time has passed. This is
   // just an optimization to make sure we do not hit the disk continually when
@@ -4566,12 +4601,12 @@ void MainWindow::applyApplicationSettings() {
     action->setChecked(true);
   const QString navigationPosition =
       appearance.readEntry("NavigationToolbarPosition", QStringLiteral("left"));
-  const Qt::ToolBarArea navigationArea =
-      navigationToolbarArea(navigationPosition);
-  if (m_mainToolbar && toolBarArea(m_mainToolbar) != navigationArea)
-    setNavigationToolbarPosition(navigationArea);
-  if (auto *action = findChild<QAction *>(
-          QStringLiteral("navigationToolbar_") + navigationPosition))
+  const NavigationToolbarPlacement navigationPlacement =
+      navigationToolbarPlacement(navigationPosition);
+  setNavigationToolbarPosition(navigationPlacement.area,
+                               navigationPlacement.fullHeight);
+  if (auto *action = findChild<QAction *>(QStringLiteral("navigationToolbar_") +
+                                          navigationPosition))
     action->setChecked(true);
   if (m_shellHeader)
     m_shellHeader->toggleAction()->setChecked(
@@ -4603,7 +4638,7 @@ void MainWindow::registerAppearance() {
                            AppearanceManager::FontTarget::MessageList);
   appearance->registerFont(mboxTree, AppearanceManager::FontTarget::FolderTree);
   appearance->registerFont(m_tabBar, AppearanceManager::FontTarget::Tabs);
-  appearance->registerFont(statusBar(),
+  appearance->registerFont(m_statusBar,
                            AppearanceManager::FontTarget::StatusBar);
   connect(appearance, &AppearanceManager::changed, this,
           &MainWindow::applyListAppearance);
@@ -12298,12 +12333,43 @@ void MainWindow::setMailboxSidebarRight(bool right) {
   m_shellCoordinator->updateRegions(false, true);
 }
 
-void MainWindow::setNavigationToolbarPosition(Qt::ToolBarArea area)
-{
-    if (!m_mainToolbar)
-        return;
-    // Adding a toolbar that is already in the window moves it to the new edge
+void MainWindow::setNavigationToolbarPosition(Qt::ToolBarArea area,
+                                              bool fullHeight) {
+  if (!m_mainToolbar)
+    return;
+  placeStatusBar(fullHeight);
+  // Adding a toolbar that is already in the window moves it to the new edge
+  if (toolBarArea(m_mainToolbar) != area)
     addToolBar(area, m_mainToolbar);
+}
+
+void MainWindow::placeStatusBar(bool inShell) {
+  if (!m_shellLayout || !m_statusBar || !m_statusItems)
+    return;
+  if ((m_shellLayout->indexOf(m_statusBar) >= 0) == inShell)
+    return;
+  // QMainWindow::setStatusBar() hides and deleteLater()s the bar it replaces,
+  // so the bar cannot be detached and kept. Replace it instead: the permanent
+  // items move to the new bar first, then the old bar is removed.
+  QStatusBar *previous = m_statusBar;
+  previous->removeWidget(m_statusItems);
+  m_statusBar = new QStatusBar(this);
+  m_statusBar->addPermanentWidget(m_statusItems);
+  m_statusItems->show();
+  AppearanceManager::instance()->registerFont(
+      m_statusBar, AppearanceManager::FontTarget::StatusBar);
+  if (inShell) {
+    setStatusBar(nullptr);
+    m_shellLayout->addWidget(m_statusBar);
+  } else {
+    m_shellLayout->removeWidget(previous);
+    previous->hide();
+    previous->deleteLater();
+    setStatusBar(m_statusBar);
+  }
+  // A layout shows a new child on a queued call, which would leave the bar
+  // hidden until the next event loop turn
+  m_statusBar->show();
 }
 
 void MainWindow::createShell() {
@@ -14055,9 +14121,13 @@ void MainWindow::applySizesAndState() {
   restoreState(
       m_settings->value(Common::SettingsNames::windowState).toByteArray());
   // The saved window state records the toolbar edge too; the setting wins
-  setNavigationToolbarPosition(navigationToolbarArea(
-      KConfigGroup(KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Appearance"))
-          .readEntry("NavigationToolbarPosition", QStringLiteral("left"))));
+  const NavigationToolbarPlacement startupPlacement = navigationToolbarPlacement(
+      KConfigGroup(
+          KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
+          QStringLiteral("Appearance"))
+          .readEntry("NavigationToolbarPosition", QStringLiteral("left")));
+  setNavigationToolbarPosition(startupPlacement.area,
+                               startupPlacement.fullHeight);
 
   {
     const QList<int> legacyMainSizes = migrateLegacyPaneSizes();
