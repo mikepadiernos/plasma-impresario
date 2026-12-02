@@ -1307,7 +1307,7 @@ criteria.
   - [x] Offer per-account and per-folder notification controls with privacy-conscious message previews [#191](https://github.com/mikepadiernos/plasma-impresario/issues/191)
   - [x] Surface sync, rule, and background-task failures with actionable details rather than silent status changes [#192](https://github.com/mikepadiernos/plasma-impresario/issues/192)
   - [x] Explain Apply, OK, and Cancel behavior, including live previews and changes committed immediately by external dialogs [#193](https://github.com/mikepadiernos/plasma-impresario/issues/193)
-  - [ ] Validate settings inline, explain unavailable options, and report save failures or conflicting external changes [#194](https://github.com/mikepadiernos/plasma-impresario/issues/194)
+  - [x] Validate settings inline, explain unavailable options, and report save failures or conflicting external changes [#194](https://github.com/mikepadiernos/plasma-impresario/issues/194)
   - [ ] Confirm page-specific or global resets and distinguish app-owned settings from shared KDE data and credentials [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195)
   - [ ] Keep settings search, keyboard navigation, and unsaved edits responsive while loading larger account or provider lists [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196)
   - [x] Record every setting's default, persistence key and scope, apply mode
