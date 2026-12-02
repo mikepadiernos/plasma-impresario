@@ -22,7 +22,8 @@ text, profiles and the stylesheet
 
 Every option follows Plasma until it is changed here, and nothing here changes
 the desktop. Changes can be previewed in the window before they are saved;
-closing the dialog without saving goes back to the saved appearance.
+cancelling or closing the dialog without saving goes back to the saved
+appearance, including what Apply saved.
 */
 class ThemeGroup : public SettingsGroupPage {
     Q_OBJECT
@@ -41,6 +42,9 @@ public:
     workspaces itself */
     void setWorkspaces(std::function<QList<UiUtils::Workspaces::Workspace>()> workspaces,
                        std::function<void(const UiUtils::Workspaces::Workspace &workspace)> update);
+
+    /** @short Go back from a preview to the saved appearance */
+    void discardChanges() override;
 
 protected:
     void saveSettings() override;
@@ -143,8 +147,8 @@ private:
     QLabel *m_styleSheetStatus = nullptr;
 
     bool m_loading = false;
+    /** Whether the window shows a preview that is not saved */
     bool m_previewed = false;
-    bool m_saved = false;
 };
 
 } // namespace Gui

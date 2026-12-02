@@ -128,6 +128,10 @@ QWidget *SettingsGroupPage::asWidget()
     return this;
 }
 
+void SettingsGroupPage::discardChanges()
+{
+}
+
 bool SettingsGroupPage::checkValidity() const
 {
     return true;
@@ -170,6 +174,15 @@ QLabel *SettingsGroupPage::addNote(QFormLayout *form, const QString &text)
     auto *note = new QLabel(text);
     makeSmall(note);
     form->addRow(note);
+    return note;
+}
+
+QLabel *SettingsGroupPage::addImmediateNote(QFormLayout *form, const QList<QWidget *> &controls, const QString &text)
+{
+    QLabel *note = addNote(form, text);
+    note->setObjectName(QStringLiteral("immediateNote-") + controls.first()->objectName());
+    for (QWidget *control : controls)
+        control->setAccessibleDescription(text);
     return note;
 }
 
@@ -306,6 +319,10 @@ AccountsGroup::AccountsGroup(const SettingsContext &context, QWidget *parent)
             m_context.configureNotifications();
     });
     newMail->addRow(row({notifications}));
+    addImmediateNote(newMail, {notifications},
+        i18nc("@info",
+            "Notification choices are saved when that dialog closes with OK; Cancel here does not "
+            "undo them."));
     contents()->addStretch();
     connect(m_account, &QComboBox::currentIndexChanged, this, &AccountsGroup::fillScopes);
     connect(m_scope, &QComboBox::currentIndexChanged, this, &AccountsGroup::showOverrides);
@@ -740,6 +757,10 @@ NotificationsGroup::NotificationsGroup(GeneralPage *general, const SettingsConte
             m_context.configureNotifications();
     });
     form->addRow(row({configure}));
+    addImmediateNote(form, {configure},
+        i18nc("@info",
+            "Notification choices are saved when that dialog closes with OK; Cancel here does not "
+            "undo them."));
     addNote(form,
         i18nc("@info",
             "Configure Notifications chooses which accounts and folders announce new mail, how often "
@@ -756,6 +777,9 @@ NotificationsGroup::NotificationsGroup(GeneralPage *general, const SettingsConte
             m_context.plasmaNotificationSettings();
     });
     desktop->addRow(row({plasma}));
+    QLabel *plasmaSaves = addImmediateNote(
+        desktop, {plasma}, i18nc("@info", "Plasma saves the changes made there; Cancel here does not undo them."));
+    plasmaSaves->setVisible(plasma->isEnabled());
     addNote(desktop, i18nc("@info", "Popups, sounds and Do Not Disturb are set in Plasma's notification settings."));
     QLabel *reason = addNote(desktop,
         i18nc("@info",
@@ -831,6 +855,7 @@ SearchGroup::SearchGroup(const SettingsContext &context, QWidget *parent)
             m_context.clearSearchHistory();
     });
     history->addRow(QString(), row({clear}));
+    addImmediateNote(history, {clear}, i18nc("@info", "Clears the history at once; Cancel does not bring it back."));
 
     QFormLayout *index = addSection(i18nc("@title:group", "Offline Index"));
     m_accounts->setColumnCount(3);
@@ -859,6 +884,8 @@ SearchGroup::SearchGroup(const SettingsContext &context, QWidget *parent)
             m_context.manageSearchIndex(this);
     });
     index->addRow(row({manage}));
+    addImmediateNote(
+        index, {manage}, i18nc("@info", "What is done in Manage Index takes effect at once; Cancel does not undo it."));
     addNote(index,
             i18nc("@info",
                   "Manage Index pauses indexing, leaves folders "
@@ -1037,11 +1064,13 @@ IntegrationsGroup::IntegrationsGroup(const SettingsContext &context, QWidget *pa
     nextcloudButtonsLayout->addWidget(m_disconnectNextcloud);
     nextcloudButtonsLayout->addStretch();
     nextcloud->addRow(nextcloudButtons);
+    addImmediateNote(nextcloud, {m_connectNextcloud, m_disconnectNextcloud},
+        i18nc("@info", "Connecting and disconnecting take effect at once; Cancel does not undo them."));
     nextcloud->addRow(m_nextcloudStatus);
     addNote(nextcloud,
-            i18nc("@info",
-                  "Connected accounts let you attach files from Nextcloud, save attachments there and "
-                  "insert links to files you shared. Changes here take effect at once."));
+        i18nc("@info",
+            "Connected accounts let you attach files from Nextcloud, save attachments there and "
+            "insert links to files you shared."));
     addNote(nextcloud, m_context.nextcloudOnlineAccounts
                            ? i18nc("@info",
                                    "Nextcloud accounts added in Online Accounts in System Settings are listed too; "
@@ -1594,6 +1623,10 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
     exportOpusButton->setToolTip(i18nc("@info:tooltip", "Save Vim mode, the hints, their delay and the sequence "
                                                         "timeout as a Plasma Opus keymap"));
     opus->addRow(row({importButton, exportButton, exportOpusButton, m_undo}));
+    addImmediateNote(opus, {importButton, m_undo},
+        i18nc("@info",
+            "Import and Undo Import are saved at once, with the other changes on this page; Cancel "
+            "does not undo them."));
     opus->addRow(m_follow);
     m_followed->setReadOnly(true);
     m_followed->setPlaceholderText(i18nc("@info:placeholder", "No keymap file chosen"));
@@ -1608,10 +1641,10 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
     opus->addRow(i18nc("@label:textbox", "Keymap file:"), followRow);
     opus->addRow(m_status);
     addNote(opus,
-            i18nc("@info",
-                  "Only Vim mode's settings and the keys shared with Plasma Opus are "
-                  "exchanged; mail actions "
-                  "keep their keys. An import is saved at once and can be undone."));
+        i18nc("@info",
+            "Only Vim mode's settings and the keys shared with Plasma Opus are "
+            "exchanged; mail actions "
+            "keep their keys."));
     contents()->addStretch();
 
     connect(m_bindings, &QTableWidget::itemChanged, this, [this](QTableWidgetItem *item) {

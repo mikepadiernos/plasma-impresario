@@ -166,7 +166,28 @@ SettingsDialog::SettingsDialog(MainWindow *parent, Scope scope, Composer::Sender
             layout->insertWidget(0, search);
     }
 
-    buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, Qt::Horizontal, this);
+    QDialogButtonBox::StandardButtons standardButtons = QDialogButtonBox::Save | QDialogButtonBox::Cancel;
+    // Saving account settings reconnects the account, whose connection the open tabs use, so only Save closes them
+    if (scope == Scope::Application)
+        standardButtons |= QDialogButtonBox::Apply;
+    buttons = new QDialogButtonBox(standardButtons, Qt::Horizontal, this);
+    if (scope == Scope::Account) {
+        buttons->button(QDialogButtonBox::Save)
+            ->setToolTip(i18nc("@info:tooltip", "Save the changes on every tab and close"));
+        buttons->button(QDialogButtonBox::Cancel)
+            ->setToolTip(i18nc("@info:tooltip", "Close without saving the changes on any tab"));
+    } else {
+        buttons->button(QDialogButtonBox::Save)
+            ->setToolTip(i18nc("@info:tooltip", "Save the changes on every page and close"));
+        buttons->button(QDialogButtonBox::Cancel)
+            ->setToolTip(i18nc("@info:tooltip",
+                "Close without saving the changes made since the last Save or Apply; changes marked as saved at "
+                "once stay"));
+        QPushButton *applyButton = buttons->button(QDialogButtonBox::Apply);
+        applyButton->setToolTip(
+            i18nc("@info:tooltip", "Save the changes on every page and keep the dialog open; Cancel then keeps them"));
+        connect(applyButton, &QPushButton::clicked, this, &SettingsDialog::apply);
+    }
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &SettingsDialog::reject);
     layout->addWidget(buttons);
@@ -311,7 +332,8 @@ void SettingsDialog::adjustSizeToScrollAreas()
     minSize.setHeight(qMax(area->height(), minSize.height()));
 
     // task #B: find the QStackedWidget inside the QTabWidget to determine its margins
-    Q_FOREACH(const QObject *o, stack->children()) {
+    const QObjectList children = stack->children();
+    for (const QObject *o : children) {
         if (const QStackedWidget *actualStack = qobject_cast<const QStackedWidget*>(o)) {
             minSize.setWidth(minSize.width() + stack->width() - actualStack->width());
             minSize.setHeight(minSize.height() + stack->height() - actualStack->height());
@@ -340,17 +362,27 @@ Imap::ImapAccess *SettingsDialog::imapAccess()
 
 void SettingsDialog::accept()
 {
-    m_saveSignalCount = 0;
+    savePages(AfterSaving::Close);
+}
 
-    Q_FOREACH(ConfigurationWidgetInterface *page, pages) {
+void SettingsDialog::apply()
+{
+    savePages(AfterSaving::StayOpen);
+}
+
+void SettingsDialog::savePages(AfterSaving after)
+{
+    // Still waiting for a page, such as for a password being stored
+    if (!m_savingPages.isEmpty())
+        return;
+    for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
         if (!page->checkValidity()) {
             if (stack)
                 stack->setCurrentWidget(page->asWidget());
             return;
         }
-        connect(page->asWidget(), SIGNAL(saved()), this, SLOT(slotAccept())); // new-signal-slot: we're abusing the type system a bit here, cannot use the new syntax
-        ++m_saveSignalCount;
     }
+    m_afterSaving = after;
 
 #ifndef Q_OS_WIN
     // Try to wour around QSettings' inability to set umask for its file access. We don't want to set umask globally.
@@ -360,12 +392,15 @@ void SettingsDialog::accept()
     accountFile.setPermissions(QFile::ReadUser | QFile::WriteUser);
 #endif
 
+    m_focusBeforeSaving = focusWidget();
     buttons->setEnabled(false);
-    Q_FOREACH(ConfigurationWidgetInterface *page, pages) {
+    for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
         page->asWidget()->setEnabled(false);
+        m_savingPages.insert(page->asWidget());
     }
 
-    Q_FOREACH(ConfigurationWidgetInterface *page, pages) {
+    m_askingPages = true;
+    for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
         page->save(*m_pageSettings.value(page));
     }
     // Only now do the settings say whether the SMTP page uses a sign-in made on the IMAP page
@@ -378,17 +413,24 @@ void SettingsDialog::accept()
     settingsFile.setPermissions(QFile::ReadUser | QFile::WriteUser);
     accountFile.setPermissions(QFile::ReadUser | QFile::WriteUser);
 #endif
+    m_askingPages = false;
+    if (m_savingPages.isEmpty())
+        finishSaving();
 }
 
-void SettingsDialog::slotAccept()
+void SettingsDialog::pageSaved()
 {
-    disconnect(sender(), SIGNAL(saved()), this, SLOT(slotAccept())); // new-signal-slot: we're abusing the type system a bit here, cannot use the new syntax
-    if (--m_saveSignalCount > 0) {
+    // A page saying so outside of Save or Apply, or twice, is not waited for
+    if (!m_savingPages.remove(sender()))
         return;
-    }
+    if (m_savingPages.isEmpty() && !m_askingPages)
+        finishSaving();
+}
 
+void SettingsDialog::finishSaving()
+{
     QStringList passwordFailures;
-    Q_FOREACH(ConfigurationWidgetInterface *page, pages) {
+    for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
         QString message;
         if (page->passwordFailures(message)) {
             passwordFailures << message;
@@ -401,7 +443,18 @@ void SettingsDialog::slotAccept()
     }
 
     buttons->setEnabled(true);
-    QDialog::accept();
+    if (m_afterSaving == AfterSaving::Close) {
+        QDialog::accept();
+        return;
+    }
+    for (ConfigurationWidgetInterface *page : std::as_const(pages))
+        page->asWidget()->setEnabled(true);
+    if (m_focusBeforeSaving)
+        m_focusBeforeSaving->setFocus();
+    // Cancel goes back to what is saved now, not to the plugins chosen when the dialog opened
+    setOriginalPlugins(
+        pluginManager()->passwordPlugin(), pluginManager()->addressbookPlugin(), pluginManager()->spellcheckerPlugin());
+    emit applied();
 }
 
 void SettingsDialog::reject()
@@ -415,6 +468,11 @@ void SettingsDialog::reject()
     HANDLE_PLUGIN(password, Password)
     HANDLE_PLUGIN(spellchecker, Spellchecker)
 #undef HANDLE_PLUGIN
+    // Such as a previewed appearance
+    for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
+        if (auto *group = dynamic_cast<SettingsGroupPage *>(page))
+            group->discardChanges();
+    }
     m_senderIdentities->loadFromSettings(*m_settings);
     m_accountIdentities->loadFromSettings(*m_accountSettings);
     m_favoriteTags->loadFromSettings(*m_settings);
@@ -423,16 +481,19 @@ void SettingsDialog::reject()
     QDialog::reject();
 }
 
-void SettingsDialog::addPage(ConfigurationWidgetInterface *page, const QString &title, QSettings *pageSettings)
+template <typename Page>
+void SettingsDialog::addPage(Page *page, const QString &title, QSettings *pageSettings)
 {
     stack->addTab(page->asWidget(), title);
     registerPage(page, pageSettings);
 }
 
-void SettingsDialog::registerPage(ConfigurationWidgetInterface *page, QSettings *pageSettings)
+template <typename Page>
+void SettingsDialog::registerPage(Page *page, QSettings *pageSettings)
 {
     m_pageSettings.insert(page, pageSettings);
-    connect(page->asWidget(), SIGNAL(widgetsUpdated()), SLOT(adjustSizeToScrollAreas())); // new-signal-slot: we're abusing the type system a bit here, cannot use the new syntax
+    connect(page, &Page::saved, this, &SettingsDialog::pageSaved);
+    connect(page, &Page::widgetsUpdated, this, &SettingsDialog::adjustSizeToScrollAreas);
     QMetaObject::invokeMethod(page->asWidget(), "updateWidgets", Qt::QueuedConnection);
     pages << page;
 }

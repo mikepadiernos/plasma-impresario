@@ -109,6 +109,9 @@ public:
     QWidget *asWidget() override;
     bool checkValidity() const override;
     bool passwordFailures(QString &message) const override;
+    /** @short Undo what the page shows in the window before it is saved, such as a preview, when the dialog is
+     * cancelled; what is already saved stays */
+    virtual void discardChanges();
 
 public slots:
     void updateWidgets();
@@ -124,6 +127,9 @@ protected:
     QFormLayout *addSection(const QString &title);
     /** @short A note under the rows of a section, in a smaller font */
     QLabel *addNote(QFormLayout *form, const QString &text);
+    /** @short A note under @arg controls, which take effect at once rather than on Save, saying that Cancel does not
+     * undo them; screen readers announce it with each control */
+    QLabel *addImmediateNote(QFormLayout *form, const QList<QWidget *> &controls, const QString &text);
     /** @short A note saying that the setting @arg key waits for a restart or a reconnection; nullptr when it does not
      */
     QLabel *addActivationNote(QFormLayout *form, const QString &key);

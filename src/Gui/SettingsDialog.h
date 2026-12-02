@@ -26,6 +26,7 @@
 #include <QDialog>
 #include <QHash>
 #include <QPointer>
+#include <QSet>
 #include <QSettings>
 #include <memory>
 #include "ui_EditIdentity.h"
@@ -467,14 +468,29 @@ public:
 
 signals:
     void reloadPasswordsRequested();
+    /** @short Apply saved the changes of every page, and the dialog stays open */
+    void applied();
 
 public slots:
+    /** @short Save the changes of every page and close */
     void accept() override;
+    /** @short Save the changes of every page and stay open; only the application settings offer it */
+    void apply();
+    /** @short Close without saving what changed since the last Save or Apply */
     void reject() override;
 private slots:
     void adjustSizeToScrollAreas();
-    void slotAccept();
+    void pageSaved();
+
 private:
+    enum class AfterSaving {
+        Close,
+        StayOpen,
+    };
+    /** @short Save every page unless one is not valid, then close or stay open once each has said it is saved */
+    void savePages(AfterSaving after);
+    void finishSaving();
+
     MainWindow *mainWindow;
     Scope m_scope;
     QDialogButtonBox *buttons;
@@ -492,7 +508,13 @@ private:
     Composer::SenderIdentitiesModel *m_accountIdentities;
     Imap::Mailbox::FavoriteTagsModel *m_favoriteTags;
     QSettings *m_settings;
-    int m_saveSignalCount = 0;
+    /** The pages which have not said yet that they are saved */
+    QSet<QObject *> m_savingPages;
+    /** Whether the pages are being asked to save, so that the last one to say so does not finish too early */
+    bool m_askingPages = false;
+    AfterSaving m_afterSaving = AfterSaving::Close;
+    /** Where the focus was before the pages were disabled for saving, to put it back after Apply */
+    QPointer<QWidget> m_focusBeforeSaving;
     QString m_originalPasswordPlugin;
     QString m_originalAddressbookPlugin;
     QString m_originalSpellcheckerPlugin;
@@ -502,9 +524,11 @@ private:
     SettingsDialog &operator=(const SettingsDialog &); // don't implement
 
     /** Add a page whose values are loaded from and saved to the given settings. */
-    void addPage(ConfigurationWidgetInterface *page, const QString &title, QSettings *pageSettings);
+    template <typename Page>
+    void addPage(Page *page, const QString &title, QSettings *pageSettings);
     /** Load and save the page with the dialog, without showing it in a tab */
-    void registerPage(ConfigurationWidgetInterface *page, QSettings *pageSettings);
+    template <typename Page>
+    void registerPage(Page *page, QSettings *pageSettings);
     /** The groups of the application settings, listed at the side */
     void addApplicationGroups();
 };

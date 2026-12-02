@@ -4485,13 +4485,19 @@ void MainWindow::slotShowSettings() {
   SettingsDialog dialog(this, SettingsDialog::Scope::Application,
                         m_senderIdentities, accountIdentitiesModel(),
                         m_favoriteTags, m_settings);
-  if (dialog.exec() == QDialog::Accepted) {
+  const auto useSaved = [this]() {
     m_desktop->removeTray();
     slotToggleSysTray();
     scheduleAccountUnreadRefresh();
     applyApplicationSettings();
+  };
+  // Apply saves without closing, so the window follows at once
+  connect(&dialog, &SettingsDialog::applied, this, useSaved);
+  if (dialog.exec() == QDialog::Accepted) {
+    useSaved();
   } else {
-    // A preview that was not saved goes back to the saved appearance
+    // A preview that was not saved goes back to the saved appearance, which
+    // includes what Apply saved
     applyAppearance();
   }
 }

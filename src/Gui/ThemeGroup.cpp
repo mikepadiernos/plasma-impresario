@@ -249,10 +249,17 @@ QString ThemeGroup::optionLabel(const QString &entry)
 
 ThemeGroup::~ThemeGroup()
 {
+    discardChanges();
+}
+
+void ThemeGroup::discardChanges()
+{
     // Back to the saved appearance; the window applies its workspace's appearance
     // on top again
-    if (m_previewed && !m_saved)
-        AppearanceManager::instance()->load(*config());
+    if (!m_previewed)
+        return;
+    m_previewed = false;
+    AppearanceManager::instance()->load(*config());
 }
 
 QComboBox *ThemeGroup::addChoice(QFormLayout *form, const QString &entry, const QString &label)
@@ -997,7 +1004,8 @@ void ThemeGroup::saveSettings()
     m_workspacesChanged = false;
     m_problems->setText(problems.join(QLatin1Char('\n')));
     m_problems->setVisible(!problems.isEmpty());
-    m_saved = true;
+    // What the window shows is saved now, so that Cancel after Apply keeps it
+    m_previewed = false;
 }
 
 void ThemeGroup::setWorkspaces(std::function<QList<Workspaces::Workspace>()> workspaces,
