@@ -67,7 +67,7 @@ seen earlier have not recurred: one `test_AccessibilityAudit` crash in
 | Area                                                                                       | Offscreen tests      | Live checks                                          | Result                   |
 | ------------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------- | ------------------------ |
 | [M13.01: Cross-product quality](#m1301-cross-product-quality)                              | 21 of 21             | Compose 9 of 9, workloads 1 of 1, Plasma Opus 8 of 8 | ![Pass][pass]            |
-| [M13.02: Shell and interaction](#m1302-shell-and-interaction)                              | 33 of 34             | Panels 1 of 1                                        | ![Known failures][known] |
+| [M13.02: Shell and interaction](#m1302-shell-and-interaction)                              | 34 of 35             | Panels 1 of 1                                        | ![Known failures][known] |
 | [M13.03: Accounts, sync and storage](#m1303-accounts-sync-and-storage)                     | 66 of 67             | Accounts 4 of 4, POP3 5 of 5, JMAP 6 of 6            | ![Known failures][known] |
 | [M13.04: Mail organization and triage](#m1304-mail-organization-and-triage)                | 32 of 32             | Operations 1 of 1, compose 9 of 9                    | ![Pass][pass]            |
 | [M13.05: Reading, composition and attachments](#m1305-reading-composition-and-attachments) | 30 of 30             | Compose 9 of 9, panels 1 of 1                        | ![Pass][pass]            |
@@ -132,7 +132,7 @@ Plan: [01 Shell and interaction](01-shell-and-interaction.md). Panes, layouts,
 tabs, density, focus order, keyboard flow and accessibility.
 
 ```sh
-ctest --test-dir build -R '^test_(DensityMenu|EmbeddedPanels|SectionHeader|VimMode|Accessibility|AccessibilityAudit|MainWindowDensity.*|MainWindowTabs|MailTabs|LayoutReadability.*|ShellLayoutCoordinator|Keymap|ShortcutOverview|MainWindowAccounts_(focus.*|escapeReturnsToMessageList|findMovesToSearchOrFindsInMessage|accountsSwitchFromTheKeyboard|shortcutOverviewAndSelectionOffline)|MainWindowShell_(header.*|legacy.*|capabilityGateHidesOnlyUnsupportedActions|unsupportedActionsFollowTheActiveAccount|everyVisibleControlHasAnAccessibleName|sidebarShowsHeadersOnlyForSeveralAccounts|sidebarGroupsAccountsInTheWindow|sidebarHeaderMenuActsOnItsAccount))$'
+ctest --test-dir build -R '^test_(DensityMenu|EmbeddedPanels|FollowedThemeWatcher|SectionHeader|VimMode|Accessibility|AccessibilityAudit|MainWindowDensity.*|MainWindowTabs|MailTabs|LayoutReadability.*|ShellLayoutCoordinator|Keymap|ShortcutOverview|MainWindowAccounts_(focus.*|escapeReturnsToMessageList|findMovesToSearchOrFindsInMessage|accountsSwitchFromTheKeyboard|shortcutOverviewAndSelectionOffline)|MainWindowShell_(header.*|legacy.*|capabilityGateHidesOnlyUnsupportedActions|unsupportedActionsFollowTheActiveAccount|everyVisibleControlHasAnAccessibleName|sidebarShowsHeadersOnlyForSeveralAccounts|sidebarGroupsAccountsInTheWindow|sidebarHeaderMenuActsOnItsAccount))$'
 ```
 
 Live: `live-imap-panels.sh` for embedded panels against live messages.
