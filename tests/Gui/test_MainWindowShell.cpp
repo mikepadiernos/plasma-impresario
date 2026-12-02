@@ -939,6 +939,120 @@ private slots:
       checkFullHeight(restored, Qt::LeftToolBarArea);
   }
 
+  // The toolbar position is a desktop setting shared by every test in this
+  // process, so each test starts from the default placement
+  void cleanup() {
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup(config, QStringLiteral("Appearance")).deleteEntry(QStringLiteral("NavigationToolbarPosition"));
+      config->sync();
+  }
+
+  void navigationToolbarInSideColumn() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup appearance(config, QStringLiteral("Appearance"));
+      appearance.writeEntry("NavigationToolbarPosition", QStringLiteral("left-column-top"));
+      QVERIFY(config->sync());
+
+      Gui::MainWindow window(&settings);
+      window.resize(1000, 700);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      auto *leftColumn = window.findChild<QSplitter *>(QStringLiteral("shellLeftColumn"));
+      auto *rightColumn = window.findChild<QSplitter *>(QStringLiteral("shellRightColumn"));
+      auto *sidebar = window.findChild<Gui::AccountSidebar *>();
+      QVERIFY(toolbar && leftColumn && rightColumn && sidebar);
+
+      // The toolbar leads the left column, runs across it, and the folder tree
+      // follows it
+      QCOMPARE(toolbar->parentWidget(), leftColumn);
+      QCOMPARE(leftColumn->indexOf(toolbar), 0);
+      QCOMPARE(leftColumn->indexOf(sidebar), 1);
+      QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+      QVERIFY(toolbar->isVisible());
+      QVERIFY(leftColumn->isVisible());
+
+      // The bottom of the right column takes the toolbar and shows that column
+      window.findChild<QAction *>(QStringLiteral("navigationToolbar_right-column-bottom"))->trigger();
+      QCOMPARE(toolbar->parentWidget(), rightColumn);
+      QCOMPARE(rightColumn->indexOf(toolbar), rightColumn->count() - 1);
+      QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+      QVERIFY(toolbar->isVisible());
+      QTRY_VERIFY(rightColumn->isVisible());
+      QCOMPARE(sidebar->parentWidget(), leftColumn);
+
+      // Moving back to the window's left edge makes the toolbar vertical again
+      // and hides the column it leaves
+      window.findChild<QAction *>(QStringLiteral("navigationToolbar_left"))->trigger();
+      QCOMPARE(window.toolBarArea(toolbar), Qt::LeftToolBarArea);
+      QCOMPARE(toolbar->orientation(), Qt::Vertical);
+      QVERIFY(toolbar->isVisible());
+      QTRY_VERIFY(!rightColumn->isVisible());
+
+      // A hidden toolbar stays hidden when it moves into a column
+      toolbar->hide();
+      window.findChild<QAction *>(QStringLiteral("navigationToolbar_left-column-bottom"))->trigger();
+      QCOMPARE(toolbar->parentWidget(), leftColumn);
+      QCOMPARE(leftColumn->indexOf(toolbar), leftColumn->count() - 1);
+      QVERIFY(toolbar->isHidden());
+      toolbar->show();
+      QTRY_VERIFY(toolbar->isVisible());
+
+      // The one-at-a-time layout owns the side columns, so the toolbar falls
+      // back to the window's left edge until that layout is left
+      QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutOneAtTime"));
+      QCOMPARE(window.toolBarArea(toolbar), Qt::LeftToolBarArea);
+      QCOMPARE(toolbar->orientation(), Qt::Vertical);
+      QVERIFY(toolbar->isVisible());
+      QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutCompact"));
+      QCOMPARE(toolbar->parentWidget(), leftColumn);
+      QCOMPARE(leftColumn->indexOf(toolbar), leftColumn->count() - 1);
+      QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+      QVERIFY(toolbar->isVisible());
+  }
+
+  void navigationToolbarColumnSurvivesRestart() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup appearance(config, QStringLiteral("Appearance"));
+      appearance.writeEntry("NavigationToolbarPosition", QStringLiteral("right-column-top"));
+      QVERIFY(config->sync());
+
+      {
+          Gui::MainWindow window(&settings);
+          window.resize(1000, 700);
+          window.show();
+          QVERIFY(QTest::qWaitForWindowExposed(&window));
+          auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+          auto *rightColumn = window.findChild<QSplitter *>(QStringLiteral("shellRightColumn"));
+          QVERIFY(toolbar && rightColumn);
+          QCOMPARE(toolbar->parentWidget(), rightColumn);
+          QCOMPARE(rightColumn->indexOf(toolbar), 0);
+      }
+
+      // The window state saved on exit does not undo the column the setting names
+      Gui::MainWindow restored(&settings);
+      restored.resize(1000, 700);
+      restored.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&restored));
+      auto *toolbar = restored.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      auto *rightColumn = restored.findChild<QSplitter *>(QStringLiteral("shellRightColumn"));
+      QVERIFY(toolbar && rightColumn);
+      QCOMPARE(toolbar->parentWidget(), rightColumn);
+      QCOMPARE(rightColumn->indexOf(toolbar), 0);
+      QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+      QVERIFY(toolbar->isVisible());
+  }
+
   void panesSurviveRestart() {
       QTemporaryDir directory;
       QVERIFY(directory.isValid());
