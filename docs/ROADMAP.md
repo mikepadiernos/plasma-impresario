@@ -1185,6 +1185,8 @@ criteria.
 
   **Project:** Shell and interaction [#21](https://github.com/mikepadiernos/plasma-impresario/issues/21)
 
+  Pending work and resume steps: [M13.02 handoff](TODO.md#m1302-shell-and-interaction).
+
   - [ ] Refine navigation, panes, toolbars, layouts, density, focus states, and keyboard interaction [#149](https://github.com/mikepadiernos/plasma-impresario/issues/149)
   - [ ] Preserve pane sizes, visibility, and focus across restarts and layout changes [#150](https://github.com/mikepadiernos/plasma-impresario/issues/150)
   - [ ] Make primary actions discoverable without crowding compact layouts.
