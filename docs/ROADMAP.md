@@ -77,7 +77,7 @@ status, with the pull request that merged the milestone.
 | [M10](#m10-reliability-sync-and-notification-quality)     | Reliability, sync and notification quality     | [#11](https://github.com/mikepadiernos/plasma-impresario/issues/11)   | ![12 of 12 done](https://img.shields.io/badge/12%2F12-100%25-1a7f37) | ![Merged][merged]: merged in [PR #510](https://github.com/mikepadiernos/plasma-impresario/pull/510)                                                |
 | [M11](#m11-release-readiness-and-polish)                  | Release readiness and polish                   | [#12](https://github.com/mikepadiernos/plasma-impresario/issues/12)   | ![10 of 10 done](https://img.shields.io/badge/10%2F10-100%25-1a7f37) | ![Merged][merged]: merged in [PR #513](https://github.com/mikepadiernos/plasma-impresario/pull/513)                                                |
 | [M12](#m12-nextcloud-and-digital-asset-management)        | Nextcloud and digital asset management         | [#31](https://github.com/mikepadiernos/plasma-impresario/issues/31)   | ![7 of 7 done](https://img.shields.io/badge/7%2F7-100%25-1a7f37)     | ![Merged][merged]: merged in [PR #516](https://github.com/mikepadiernos/plasma-impresario/pull/516)                                                |
-| [M13](#m13-refinements)                                   | Refinements                                    | [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)   | ![38 of 90 done](https://img.shields.io/badge/38%2F90-42%25-9a6700)  | ![Development][development]                                                                                                                        |
+| [M13](#m13-refinements)                                   | Refinements                                    | [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)   | ![39 of 90 done](https://img.shields.io/badge/39%2F90-43%25-9a6700)  | ![Development][development]                                                                                                                        |
 | [M14](#m14-real-plasma-session-verification)              | Real Plasma session verification               | [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319) | ![0 of 7 done](https://img.shields.io/badge/0%2F7-0%25-6e7781)       | ![Defined][defined]                                                                                                                                |
 | [M15](#m15-microsoft-accounts-and-exchange)               | Microsoft accounts and Exchange                | [#388](https://github.com/mikepadiernos/plasma-impresario/issues/388) | ![0 of 24 done](https://img.shields.io/badge/0%2F24-0%25-6e7781)     | ![Backlog][backlog]: blocked on [#396](https://github.com/mikepadiernos/plasma-impresario/issues/396), see [TODO](TODO.md#m15-microsoft-milestone) |
 
@@ -1140,7 +1140,7 @@ Permissions and transfers [#56](https://github.com/mikepadiernos/plasma-impresar
 ### M13: Refinements
 
 **Status:** ![Development][development]
-![38 of 90 done](https://img.shields.io/badge/38%2F90-42%25-9a6700) ·
+![39 of 90 done](https://img.shields.io/badge/39%2F90-43%25-9a6700) ·
 **Parent issue:** [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)
 
 **Project:** M13 milestone [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)
@@ -1210,7 +1210,7 @@ criteria.
         (50 to 200 percent of the widget style), accent color, corner radius and
         divider style, and optionally follow its theme profile, falling back to
         Plasma without it. Builds on M09.07 and the M09 theme sharing. [#487](https://github.com/mikepadiernos/plasma-impresario/issues/487)
-  - [ ] Draw the folder sidebar's accordion headers like Plasma Opus section
+  - [x] Draw the folder sidebar's accordion headers like Plasma Opus section
         titles: a dimmed title at the leading edge, the expand caret at the
         trailing edge, and the header's icon, when it has one, before the title.
         [#562](https://github.com/mikepadiernos/plasma-impresario/issues/562)
