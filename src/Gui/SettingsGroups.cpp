@@ -614,6 +614,7 @@ AppearanceGroup::AppearanceGroup(FavoriteTagsPage *favoriteTags, const SettingsC
     : SettingsGroupPage(Group::Appearance, context, parent)
     , m_preset(new QComboBox)
     , m_sidebar(new QComboBox)
+    , m_navigationToolbar(new QComboBox)
     , m_header(new QCheckBox(i18nc("@option:check", "Show the header above the window's columns")))
     , m_symbolicTray(new QCheckBox(i18nc("@option:check", "Use a monochrome icon in the system tray")))
     , m_tabs(new QCheckBox(i18nc("@option:check", "Open folders and messages in tabs")))
@@ -622,6 +623,7 @@ AppearanceGroup::AppearanceGroup(FavoriteTagsPage *favoriteTags, const SettingsC
 {
     m_preset->setObjectName(QStringLiteral("layoutPreset"));
     m_sidebar->setObjectName(QStringLiteral("sidebarPosition"));
+    m_navigationToolbar->setObjectName(QStringLiteral("navigationToolbarPosition"));
     m_header->setObjectName(QStringLiteral("showHeader"));
     m_symbolicTray->setObjectName(QStringLiteral("symbolicTrayIcon"));
     m_tabs->setObjectName(QStringLiteral("tabsEnabled"));
@@ -659,6 +661,13 @@ AppearanceGroup::AppearanceGroup(FavoriteTagsPage *favoriteTags, const SettingsC
     m_sidebar->setCurrentIndex(
         std::max(0, m_sidebar->findData(application(QStringLiteral("Appearance/MailboxSidebarPosition")))));
     form->addRow(i18nc("@label:listbox", "Folder sidebar:"), m_sidebar);
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Top"), QStringLiteral("top"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Bottom"), QStringLiteral("bottom"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Left"), QStringLiteral("left"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Right"), QStringLiteral("right"));
+    m_navigationToolbar->setCurrentIndex(std::max(
+        0, m_navigationToolbar->findData(application(QStringLiteral("Appearance/NavigationToolbarPosition")))));
+    form->addRow(i18nc("@label:listbox", "Navigation toolbar:"), m_navigationToolbar);
     m_header->setChecked(application(QStringLiteral("Appearance/ShowHeader")).toBool());
     form->addRow(QString(), m_header);
     m_symbolicTray->setChecked(application(QStringLiteral("Appearance/SymbolicTrayIcon")).toBool());
@@ -727,6 +736,8 @@ void AppearanceGroup::saveSettings()
     setApplication(QStringLiteral("Appearance/FocusLayout"), SettingsSchema::focusLayout(preset));
     setApplication(QStringLiteral("Appearance/SymbolicTrayIcon"), m_symbolicTray->isChecked());
     setApplication(QStringLiteral("Appearance/MailboxSidebarPosition"), m_sidebar->currentData().toString());
+    setApplication(QStringLiteral("Appearance/NavigationToolbarPosition"),
+                   m_navigationToolbar->currentData().toString());
     setApplication(QStringLiteral("Appearance/ShowHeader"), m_header->isChecked());
     setApplication(QStringLiteral("Tabs/Enabled"), m_tabs->isChecked());
     setApplication(QStringLiteral("Tabs/Region"), m_tabRegion->currentData().toString());

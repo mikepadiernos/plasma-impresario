@@ -4563,6 +4563,15 @@ void MainWindow::applyApplicationSettings() {
           findChild<QAction *>(right ? QStringLiteral("mailboxSidebarRight")
                                      : QStringLiteral("mailboxSidebarLeft")))
     action->setChecked(true);
+  const QString navigationPosition =
+      appearance.readEntry("NavigationToolbarPosition", QStringLiteral("left"));
+  const Qt::ToolBarArea navigationArea =
+      navigationToolbarArea(navigationPosition);
+  if (m_mainToolbar && toolBarArea(m_mainToolbar) != navigationArea)
+    setNavigationToolbarPosition(navigationArea);
+  if (auto *action = findChild<QAction *>(
+          QStringLiteral("navigationToolbar_") + navigationPosition))
+    action->setChecked(true);
   if (m_shellHeader)
     m_shellHeader->toggleAction()->setChecked(
         appearance.readEntry("ShowHeader", false));

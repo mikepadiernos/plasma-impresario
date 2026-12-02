@@ -214,6 +214,7 @@ private:
 
     QComboBox *m_preset;
     QComboBox *m_sidebar;
+    QComboBox *m_navigationToolbar;
     QCheckBox *m_header;
     QCheckBox *m_symbolicTray;
     QCheckBox *m_tabs;
