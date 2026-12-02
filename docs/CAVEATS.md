@@ -2644,7 +2644,10 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   menu or the status bar button, lists connections, offline text downloads
   with progress, attachment scans, rules and announcements, with **Retry**,
   **Sign In**, **Review Rule**, **Open Settings** or **Open Account** where
-  they help.
+  they help. Its details pane shows the selected entry's full error and the
+  server's or scanner's reply, **Copy Details** copies it, and the list can
+  be narrowed to one account. The history is kept in memory for the session
+  only, as the window's note says.
 - ![Limitation][limitation] Folders other than a background account's INBOX
   are announced from their unread counts, looked at every two minutes, so
   their notification gives a count rather than senders and subjects.

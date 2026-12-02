@@ -405,13 +405,13 @@ name.
 
 ## Rules, notifications and activity
 
-| What works                                                                                                                                                                       | Since | Status                        |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------- |
-| Ordered rules per account and folder on senders, recipients, subject, attachments, folder, tags and junk, which move, archive, delete, flag, mark read, tag or announce new mail | M07   | ![Offscreen tests][offscreen] |
-| Moving rules wait for a preview of their current version; **Apply to Folder…** asks first; rules can be made from searches and saved searches                                    | M07   | ![Offscreen tests][offscreen] |
-| One updatable notification per IMAP account with **Open**, **Mark as Read** and **Delete**, per-account modes and per-folder announcements                                       | M07   | ![Offscreen tests][offscreen] |
-| An **Activity** window for connections, offline text downloads, attachment scans, rules and announcements, with actions to resolve them                                          | M07   | ![Offscreen tests][offscreen] |
-| Failed background work stays in the activity log with **Retry** or **Retry All Failed** until resolved                                                                           | M10   | ![Offscreen tests][offscreen] |
+| What works                                                                                                                                                                        | Since | Status                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------- |
+| Ordered rules per account and folder on senders, recipients, subject, attachments, folder, tags and junk, which move, archive, delete, flag, mark read, tag or announce new mail  | M07   | ![Offscreen tests][offscreen] |
+| Moving rules wait for a preview of their current version; **Apply to Folder…** asks first; rules can be made from searches and saved searches                                     | M07   | ![Offscreen tests][offscreen] |
+| One updatable notification per IMAP account with **Open**, **Mark as Read** and **Delete**, per-account modes and per-folder announcements                                        | M07   | ![Offscreen tests][offscreen] |
+| An **Activity** window for connections, offline text downloads, attachment scans, rules and announcements, with actions to resolve them, full error details and an account filter | M07   | ![Offscreen tests][offscreen] |
+| Failed background work stays in the activity log with **Retry** or **Retry All Failed** until resolved                                                                            | M10   | ![Offscreen tests][offscreen] |
 
 > [!WARNING]
 >
@@ -444,7 +444,10 @@ name.
   it on there.
 - The **Activity** window, from the application menu or the status bar
   button, lists events newest first, with **Retry**, **Sign In** or **Review
-  Rule** where they help.
+  Rule** where they help. Choose an account to see only its events; the
+  details pane below the list shows the selected event's full error and the
+  server's reply, and **Copy Details** or Ctrl+C copies them for a bug report.
+  The history lasts until the application quits.
 
 </details>
 

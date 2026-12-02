@@ -72,9 +72,16 @@ Settings and workspace configuration were built in
   background account needs attention, the notification offers **Open
   Account** and, where relevant, **Sign In**.
 - **Background activity:** **Application › Activity…** (`ActivityDialog`)
-  lists background work and its results. **Check Mail** with no account online
-  leaves a warning in the window's notification bar that offers **Go Online**
-  and **Show Activity…**, rather than a passing status message.
+  lists background work and its results, with an Account column and a filter
+  for one account or the application's own work. A read-only details pane
+  shows everything known about the selected entry, including the underlying
+  error or the server's reply, and **Copy Details** or Ctrl+C copies it as
+  plain text. A note says the history lasts for this session only. Protocol
+  errors, failed virus scans with clamd's reason, every refused rule action
+  with **Open Settings**, and offline text downloads with **Retry** are kept
+  there rather than only in a message box or a status. **Check Mail** with no
+  account online leaves a warning in the window's notification bar that offers
+  **Go Online** and **Show Activity…**, rather than a passing status message.
 
 Nothing has been checked in a real Plasma session; that is
 [M14: Real Plasma session verification](../ROADMAP.md#m14-real-plasma-session-verification)
