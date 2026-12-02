@@ -148,6 +148,29 @@ the next Save replaces the values changed outside. A value which the dialog
 saved itself is not reported as a change from outside. The dialog watches the
 folder of the file, because the file is replaced when it is saved.
 
+### Resets and shared data
+
+Every reset on these pages stays pending until Save or Apply, as other edits
+do, and Cancel drops it. A reset that could discard work or reach past the
+application asks first. The dialog refuses the action when no confirmation is
+available, so it never runs unconfirmed.
+
+| Reset                       | Where      | Asks first                                 | Removes                                        | Keeps                                                                                                            |
+| --------------------------- | ---------- | ------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Reset Search Settings       | Search     | Yes                                        | The search defaults                            | Search history, the index and the other groups                                                                   |
+| Restore Default Keys        | Keyboard   | Yes, and Cancel brings the saved keys back | The custom keys on the page, at Save           | The other groups                                                                                                 |
+| Reset to Plasma Defaults    | Themes     | Yes                                        | Every global appearance option                 | Theme profiles, folder colour rules and account colours; Plasma's colours, fonts and icons are read, not changed |
+| Reset one option            | Themes     | Only when its theme profile is shared      | That option in the layer it is set             | The other options; a shared profile's change reaches every workspace using it                                    |
+| Clear (workspace overrides) | Workspaces | Yes, and names the workspace               | That workspace's appearance overrides, at Save | Other workspaces; Cancel keeps the overrides                                                                     |
+
+Two kinds of data are kept apart. App-owned settings are the KConfig file, the
+profile file, the account files and the state configuration; a reset changes
+only these, and only at Save. Shared data is changed by none of the reset
+pages: KDE Online Accounts, the password store (KWallet or the chosen password
+plugin, which other applications also use), and Plasma's own colour scheme,
+fonts and icons, which are read and never written. The note in the Passwords
+section of the Privacy page says the same.
+
 ## Where settings are stored
 
 | Store                                     | What it holds                                                                                                                                                                                                                             |

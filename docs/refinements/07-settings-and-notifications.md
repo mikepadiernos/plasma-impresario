@@ -19,7 +19,7 @@ Legend: ![Backlog][backlog] on the project board, not started ·
 
 | Roadmap subsection                                                  | Parent issue                                                        | Board                       | Items       |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ----------- |
-| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Development][development] | 13, 10 done |
+| [M13.08: Settings and notifications](../ROADMAP.md#m13-refinements) | [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27) | ![Development][development] | 13, 11 done |
 
 ## Goal
 
@@ -70,6 +70,15 @@ Settings and workspace configuration were built in
   the file by another window or an editor, made while the dialog is open,
   offers **Reload** or **Keep My Changes**
   ([Saving problems and outside changes](../reference/settings.md#saving-problems-and-outside-changes)).
+- **Resets:** Reset Search Settings, Restore Default Keys, Reset to Plasma
+  Defaults, the reset of a single theme option and Clear workspace overrides
+  ask before they change anything, and stay pending until Save. Restore
+  Default Keys and Clear keep the saved values on Cancel. The passwords section
+  on the Privacy page says that no reset changes saved passwords, which are
+  shared with other applications. The reset table in the
+  [settings reference](../reference/settings.md#resets-and-shared-data) lists
+  what each reset removes and keeps
+  ([#195](https://github.com/mikepadiernos/plasma-impresario/issues/195)).
 - **Notifications:** **Application › Configure Notifications…** chooses which
   accounts and folders announce new mail, how often summaries come, whether
   to wait while the window is in use and whether senders and subjects are
@@ -106,7 +115,7 @@ Nothing has been checked in a real Plasma session; that is
 
 ## Refinements
 
-[#553](https://github.com/mikepadiernos/plasma-impresario/issues/553)–[#556](https://github.com/mikepadiernos/plasma-impresario/issues/556), [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188)–[#193](https://github.com/mikepadiernos/plasma-impresario/issues/193) are Completed and closed, [#194](https://github.com/mikepadiernos/plasma-impresario/issues/194) is in Review, [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195) is in Development and [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196) is Defined.
+[#553](https://github.com/mikepadiernos/plasma-impresario/issues/553)–[#556](https://github.com/mikepadiernos/plasma-impresario/issues/556), [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188)–[#194](https://github.com/mikepadiernos/plasma-impresario/issues/194) are Completed and closed, [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195) is in Review and [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196) is Defined.
 
 | Refinement                                                                                                                            | Issue                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
