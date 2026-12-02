@@ -11,6 +11,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -195,6 +196,7 @@ ThemeGroup::ThemeGroup(const SettingsContext &context, QWidget *parent)
     addMarkers();
     showValues();
     fillProfiles();
+    explainFollowedFile();
 }
 
 QString ThemeGroup::optionLabel(const QString &entry)
@@ -1333,6 +1335,22 @@ void ThemeGroup::exportProfile()
     const auto target = m_exportForOpus->isChecked() ? ThemeProfiles::Target::Opus : ThemeProfiles::Target::Impresario;
     const QString error = ThemeProfiles::exportFile(profile, path, target, m_exportStyleSheet->isChecked());
     m_profileStatus->setText(error.isEmpty() ? i18nc("@info", "Exported %1.", profile.name) : error);
+}
+
+void ThemeGroup::explainFollowedFile()
+{
+    if (m_followed.isEmpty())
+        return;
+    // A followed file that cannot be used leaves the options as they were last applied; say so here
+    if (!QFileInfo::exists(m_followed)) {
+        m_profileStatus->setText(i18nc(
+            "@info", "The followed file is missing, so the options stay as they were last applied: %1", m_followed));
+        return;
+    }
+    const ThemeProfiles::ParseResult result = ThemeProfiles::importFile(m_followed);
+    if (!result.profile)
+        m_profileStatus->setText(i18nc("@info",
+            "The followed file cannot be used, so the options stay as they were last applied. %1", result.error));
 }
 
 void ThemeGroup::followTheme()

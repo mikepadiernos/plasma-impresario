@@ -1060,6 +1060,45 @@ private slots:
         QCOMPARE(rules.first().pattern, QStringLiteral("Lists"));
     }
 
+    void followedThemeExplainsWhenItCannotBeUsed()
+    {
+        // A missing followed file says that the options stay as they were last applied
+        SettingsStore::setFollowedTheme(*config(), m_directory.filePath(QStringLiteral("gone.json")));
+        config()->sync();
+        {
+            ThemeGroup group(m_context, nullptr);
+            QVERIFY(child<QLabel>(&group, QStringLiteral("profileStatus"))->text().contains(QStringLiteral("missing")));
+        }
+
+        // A file from a newer format is refused and explained
+        const QString newer = m_directory.filePath(QStringLiteral("newer.json"));
+        QFile file(newer);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(R"({"format":"plasma-opus-theme","version":2,"name":"Future","appearance":{}})");
+        file.close();
+        SettingsStore::setFollowedTheme(*config(), newer);
+        config()->sync();
+        {
+            ThemeGroup group(m_context, nullptr);
+            const QString status = child<QLabel>(&group, QStringLiteral("profileStatus"))->text();
+            QVERIFY(status.contains(QStringLiteral("cannot be used")));
+            QVERIFY(status.contains(QStringLiteral("newer")));
+        }
+
+        // A readable file explains nothing
+        const QString readable = m_directory.filePath(QStringLiteral("readable.json"));
+        QFile good(readable);
+        QVERIFY(good.open(QIODevice::WriteOnly));
+        good.write(R"({"format":"plasma-impresario-theme","version":1,"name":"Calm","appearance":{}})");
+        good.close();
+        SettingsStore::setFollowedTheme(*config(), readable);
+        config()->sync();
+        ThemeGroup group(m_context, nullptr);
+        QVERIFY(child<QLabel>(&group, QStringLiteral("profileStatus"))->text().isEmpty());
+        SettingsStore::setFollowedTheme(*config(), QString());
+        config()->sync();
+    }
+
     void themeMarkersShowLayersAndReset()
     {
         // The global theme profile, a workspace's theme profile and its overrides

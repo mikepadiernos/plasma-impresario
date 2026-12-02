@@ -56,6 +56,8 @@ private:
     QWidget *listsPage();
     QWidget *textPage();
     QWidget *profilesPage();
+    /** @short Say in the Profiles tab when the followed file is missing or cannot be read */
+    void explainFollowedFile();
     QWidget *styleSheetPage();
 
     QComboBox *addChoice(QFormLayout *form, const QString &entry, const QString &label);
