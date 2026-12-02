@@ -137,7 +137,7 @@ Plan: [01 Shell and interaction](01-shell-and-interaction.md). Panes, layouts,
 tabs, density, focus order, keyboard flow and accessibility.
 
 ```sh
-ctest --test-dir build -R '^test_(DensityMenu|EmbeddedPanels|FollowedThemeWatcher|SectionHeader|VimMode|Accessibility|AccessibilityAudit|MainWindowDensity.*|MainWindowTabs|MailTabs|LayoutReadability.*|ShellLayoutCoordinator|Keymap|ShortcutOverview|MainWindowAccounts_(focus.*|escapeReturnsToMessageList|findMovesToSearchOrFindsInMessage|accountsSwitchFromTheKeyboard|shortcutOverviewAndSelectionOffline)|MainWindowShell_(header.*|legacy.*|capabilityGateHidesOnlyUnsupportedActions|unsupportedActionsFollowTheActiveAccount|everyVisibleControlHasAnAccessibleName|sidebarShowsHeadersOnlyForSeveralAccounts|sidebarGroupsAccountsInTheWindow|sidebarHeaderMenuActsOnItsAccount))$'
+ctest --test-dir build -R '^test_(DensityMenu|EmbeddedPanels|FollowedThemeWatcher|SectionHeader|VimMode|Accessibility|AccessibilityAudit|MainWindowDensity.*|MainWindowTabs|MailTabs|LayoutReadability.*|ShellLayoutCoordinator|Keymap|ShortcutOverview|MainWindowAccounts_(focus.*|escapeReturnsToMessageList|findMovesToSearchOrFindsInMessage|accountsSwitchFromTheKeyboard|shortcutOverviewAndSelectionOffline)|MainWindowShell_(header.*|legacy.*|capabilityGateHidesOnlyUnsupportedActions|unsupportedActionsFollowTheActiveAccount|everyVisibleControlHasAnAccessibleName|sidebarShowsHeadersOnlyForSeveralAccounts|sidebarGroupsAccountsInTheWindow|sidebarHeaderMenuActsOnItsAccount|navigationToolbar.*))$'
 ```
 
 Live: `live-imap-panels.sh` for embedded panels against live messages.
