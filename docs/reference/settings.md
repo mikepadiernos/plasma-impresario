@@ -265,18 +265,19 @@ folder**, counting only saved overrides of accounts that still exist.
 
 ## Appearance
 
-| Setting                                            | Key                                 | Scope       | Stored in                                                   | Default        | Applies     | Takes effect |
-| -------------------------------------------------- | ----------------------------------- | ----------- | ----------------------------------------------------------- | -------------- | ----------- | ------------ |
-| Layout: row density                                | `Appearance/RowDensity`             | Application | KConfig                                                     | `"compact"`    | On Save     | At once      |
-| Layout: focus                                      | `Appearance/FocusLayout`            | Application | KConfig                                                     | `false`        | On Save     | At once      |
-| Folder sidebar                                     | `Appearance/MailboxSidebarPosition` | Application | KConfig                                                     | `"left"`       | On Save     | At once      |
-| Show the header above the window's columns         | `Appearance/ShowHeader`             | Application | KConfig                                                     | `false`        | On Save     | At once      |
-| Use a monochrome icon in the system tray           | `Appearance/SymbolicTrayIcon`       | Application | KConfig                                                     | `false`        | On Save     | At once      |
-| Open folders and messages in tabs                  | `Tabs/Enabled`                      | Application | KConfig                                                     | `false`        | On Save     | At once      |
-| Tab bar in                                         | `Tabs/Region`                       | Application | KConfig                                                     | `"header"`     | On Save     | At once      |
-| Tab bar orientation                                | `Tabs/Orientation`                  | Application | KConfig                                                     | `"horizontal"` | On Save     | At once      |
-| Arrangement of the list and the reader (View menu) | `Appearance/Layout`                 | Application | KConfig, migrated from `gui/mainWindow.layout`              | `"compact"`    | Immediately | At once      |
-| Show only subscribed folders (View menu)           | `MailboxList/ShowOnlySubscribed`    | Application | KConfig, migrated from `gui/mailboxList.showOnlySubscribed` | `false`        | Immediately | At once      |
+| Setting                                            | Key                                    | Scope       | Stored in                                                   | Default        | Applies     | Takes effect |
+| -------------------------------------------------- | -------------------------------------- | ----------- | ----------------------------------------------------------- | -------------- | ----------- | ------------ |
+| Layout: row density                                | `Appearance/RowDensity`                | Application | KConfig                                                     | `"compact"`    | On Save     | At once      |
+| Layout: focus                                      | `Appearance/FocusLayout`               | Application | KConfig                                                     | `false`        | On Save     | At once      |
+| Folder sidebar                                     | `Appearance/MailboxSidebarPosition`    | Application | KConfig                                                     | `"left"`       | On Save     | At once      |
+| Navigation toolbar edge                            | `Appearance/NavigationToolbarPosition` | Application | KConfig                                                     | `"left"`       | On Save     | At once      |
+| Show the header above the window's columns         | `Appearance/ShowHeader`                | Application | KConfig                                                     | `false`        | On Save     | At once      |
+| Use a monochrome icon in the system tray           | `Appearance/SymbolicTrayIcon`          | Application | KConfig                                                     | `false`        | On Save     | At once      |
+| Open folders and messages in tabs                  | `Tabs/Enabled`                         | Application | KConfig                                                     | `false`        | On Save     | At once      |
+| Tab bar in                                         | `Tabs/Region`                          | Application | KConfig                                                     | `"header"`     | On Save     | At once      |
+| Tab bar orientation                                | `Tabs/Orientation`                     | Application | KConfig                                                     | `"horizontal"` | On Save     | At once      |
+| Arrangement of the list and the reader (View menu) | `Appearance/Layout`                    | Application | KConfig, migrated from `gui/mainWindow.layout`              | `"compact"`    | Immediately | At once      |
+| Show only subscribed folders (View menu)           | `MailboxList/ShowOnlySubscribed`       | Application | KConfig, migrated from `gui/mailboxList.showOnlySubscribed` | `false`        | Immediately | At once      |
 
 The Layout preset is stored as the two Layout entries: Compact is `compact`
 rows, Comfortable is `comfortable` rows, and Focus is comfortable rows with
