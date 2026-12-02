@@ -696,6 +696,11 @@ QWidget *ThemeGroup::profilesPage()
                                   "the appearance on start and each time it is saved. "
                                   "Theme files only hold option values; nothing in them "
                                   "is run, and they cannot load other files.")));
+    files->addRow(noteLabel(i18nc("@info",
+                                  "A followed file that is missing when it is chosen "
+                                  "is not picked up if it appears later. A deleted file "
+                                  "is not followed again when it is recreated; choose "
+                                  "Stop Following, then follow it again.")));
     m_profileStatus = noteLabel(QString());
     m_profileStatus->setObjectName(QStringLiteral("profileStatus"));
     files->addRow(m_profileStatus);
