@@ -30,6 +30,7 @@ preferences to KConfig is
 ## Contents
 
 - [Searching the settings](#searching-the-settings)
+- [Long lists of choices](#long-lists-of-choices)
 - [How to read the tables](#how-to-read-the-tables)
 - [Applying and cancelling](#applying-and-cancelling)
 - [Where settings are stored](#where-settings-are-stored)
@@ -66,6 +67,16 @@ The field replaces the one built into KDE's page view, which matched only
 labels, buttons and choices, without accents or a note. The matching itself is
 `UiUtils::SettingsSearch`. Account Settings has no search: its tabs are those
 of a single account.
+
+## Long lists of choices
+
+A drop-down list with more than ten choices can be narrowed by typing any part
+of a name, ignoring case; the list shows only the choices that contain the text.
+Shorter lists work as before and show no filter. A typed name that matches no
+choice goes back to the choice shown before when Return is pressed or the box is
+left, so the setting never keeps text that is not a choice. Folder names are
+kept once an account has reported them, so a long list of accounts or folders
+does not slow the dialog down when the account changes.
 
 ## How to read the tables
 
