@@ -193,6 +193,12 @@ class MainWindowAccountsTest : public QObject
 {
     Q_OBJECT
 private slots:
+    // The IMAP cache lives in one shared directory, so a seeded mailbox would otherwise show up in later tests
+    void cleanup()
+    {
+        QDir(Common::writablePath(Common::LOCATION_CACHE)).removeRecursively();
+    }
+
     void migratesSingleProfileIntoFirstAccount()
     {
         QTemporaryDir directory;
