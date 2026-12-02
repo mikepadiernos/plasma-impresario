@@ -32,6 +32,7 @@ private slots:
     void accentColoursSelectionAndGoesBack();
     void fontsReachTheirWidgets();
     void menuMarkerReplacesTheArrow();
+    void menuMarkerOpensMenuFromKeyboard();
     void selectionStyles();
     void spacingScalesTheStyle();
     void animationsCanBeTurnedOff();
@@ -128,6 +129,36 @@ void AppearanceTest::menuMarkerReplacesTheArrow()
     instant.setPopupMode(QToolButton::InstantPopup);
     AppearanceStyle::addMenuMarker(&instant);
     QCOMPARE(instant.popupMode(), QToolButton::InstantPopup);
+}
+
+void AppearanceTest::menuMarkerOpensMenuFromKeyboard()
+{
+    QMenu menu;
+    menu.addAction(QStringLiteral("Other"));
+    // Showing the menu runs a nested loop, so close it again once it has opened
+    int opened = 0;
+    connect(&menu, &QMenu::aboutToShow, &menu, [&menu, &opened] {
+        ++opened;
+        QMetaObject::invokeMethod(&menu, &QMenu::hide, Qt::QueuedConnection);
+    });
+    QAction main(QStringLiteral("Reply"));
+    QToolButton button;
+    button.setToolButtonStyle(Qt::ToolButtonTextOnly);
+    button.setPopupMode(QToolButton::MenuButtonPopup);
+    button.setMenu(&menu);
+    button.setDefaultAction(&main);
+    AppearanceStyle::addMenuMarker(&button);
+    button.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&button));
+
+    // Alt+Down opens the menu without a mouse
+    QTest::keyClick(&button, Qt::Key_Down, Qt::AltModifier);
+    QCOMPARE(opened, 1);
+
+    // So does the context-menu key
+    QContextMenuEvent contextEvent(QContextMenuEvent::Keyboard, QPoint(1, 1));
+    QApplication::sendEvent(&button, &contextEvent);
+    QCOMPARE(opened, 2);
 }
 
 void AppearanceTest::selectionStyles()
