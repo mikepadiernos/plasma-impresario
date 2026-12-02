@@ -167,7 +167,9 @@ the shell and panels in detail.
 - <kbd>F6</kbd> and <kbd>Shift</kbd>+<kbd>F6</kbd> move focus through the
   header, folder sidebar, quick search, message list, reader and each visible
   panel in screen order.
-- The Navigation toolbar docks at the left window edge by default. The menu
+- The Navigation toolbar docks at the left window edge by default. **View ›
+  Navigation Toolbar Position** moves it to the top, bottom, left or right
+  edge, or runs it the full window height at the left or right edge. The menu
   bar is hidden; open the menus from the toolbar's main menu button or turn
   the bar on with **View › Show Main Menu Bar**.
 - Tabs, Vim mode and the shared keymap are set up in

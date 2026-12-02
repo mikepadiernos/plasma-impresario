@@ -111,8 +111,8 @@ entry is in [ROADMAP](ROADMAP.md) under M13.02. Work stopped at
 
 | Issue                                                                                                           | Board                       | Verified in the container                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Remaining                                                                                                                                                                                                                                                                                                   |
 | --------------------------------------------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#151](https://github.com/mikepadiernos/plasma-impresario/issues/151) toolbars and customization                | ![Development][development] | Navigation toolbar on the window edges (`bead067c`), placement test (`daab1cd6`), settings doc (`48744a9e`); settings-dialog control (`b14de9b3`) with test `navigationToolbarSettingAppliesWithoutRestart` (`128b6a4f`), which passes 30 of 30 in `test_MainWindowShell` and fails when the `Window.cpp` change is reverted                                                                                                                                                                                                                                                           | Full-app-height placement, blocked on a status-bar ownership decision (see [#151 blocker](#151-full-height-placement-blocker)); placement inside side columns; Opus-style mixed toolbar items and a shared customization mode                                                                               |
-| [#486](https://github.com/mikepadiernos/plasma-impresario/issues/486) icon menu corner marker                   | ![Development][development] | Keyboard opening with Alt+Down and the context-menu key (`c907d9d6`); enabled markers keep contrast with an accent-matched fill and follow layout direction (`c540f987`, tests `menuMarkerKeepsContrastWithItsFill` and `menuMarkerCornerFollowsLayoutDirection` in `test_Appearance`); the accessible description is required to say that a menu is available (`menuMarkerReplacesTheArrow`, negative check fails at the wording assertion); progress comment [7334165294](https://github.com/mikepadiernos/plasma-impresario/issues/486#issuecomment-7334165294)                     | Side-column and full-height placement (needs #151); navigation toolbar spec entry                                                                                                                                                                                                                           |
+| [#151](https://github.com/mikepadiernos/plasma-impresario/issues/151) toolbars and customization                | ![Development][development] | Navigation toolbar on the window edges (`bead067c`), placement test (`daab1cd6`), settings doc (`48744a9e`); settings-dialog control (`b14de9b3`) with test `navigationToolbarSettingAppliesWithoutRestart` (`128b6a4f`), which fails when the `Window.cpp` change is reverted; full-height placement at the left and right edges (`6cda5b5a`) with test `navigationToolbarFullHeight` (`1f05fe77`), offscreen only; `test_MainWindowShell` passes 32 of 32                                                                                                                            | Placement inside side columns; Opus-style mixed toolbar items and a shared customization mode; real-session check of full height in [M14](#m14-real-plasma-session-verification)                                                                                                                            |
+| [#486](https://github.com/mikepadiernos/plasma-impresario/issues/486) icon menu corner marker                   | ![Development][development] | Keyboard opening with Alt+Down and the context-menu key (`c907d9d6`); enabled markers keep contrast with an accent-matched fill and follow layout direction (`c540f987`, tests `menuMarkerKeepsContrastWithItsFill` and `menuMarkerCornerFollowsLayoutDirection` in `test_Appearance`); the accessible description is required to say that a menu is available (`menuMarkerReplacesTheArrow`, negative check fails at the wording assertion); progress comment [7334165294](https://github.com/mikepadiernos/plasma-impresario/issues/486#issuecomment-7334165294)                     | Side-column placement (needs #151); full-height checks are now possible but not yet done; navigation toolbar spec entry                                                                                                                                                                                     |
 | [#487](https://github.com/mikepadiernos/plasma-impresario/issues/487) sync with Plasma Opus                     | ![Development][development] | Followed theme file applied on start and after each save, including atomic saves; a deleted or invalid file keeps the appearance (`6fbbdc6f`, `test_FollowedThemeWatcher` 10 of 10); Themes settings name Plasma Opus on the label, button and dialog (`c0581c09`, `test_SettingsDialog` 39 of 39); fallback explained in the Profiles tab (`198c8244`); progress comments [7334211488](https://github.com/mikepadiernos/plasma-impresario/issues/487#issuecomment-7334211488) and [7345246243](https://github.com/mikepadiernos/plasma-impresario/issues/487#issuecomment-7345246243) | Limits: a file missing at start is not picked up later, and a deleted and recreated file is not followed again (see [#487 limits](#487-followed-theme-file-limits)); the 100 and 200 percent comparison on the same Plasma theme, which needs a real session ([M14](#m14-real-plasma-session-verification)) |
 | [#562](https://github.com/mikepadiernos/plasma-impresario/issues/562) accordion headers                         | ![Review][review]           | Implemented in `d645fa7b`; Start 2026-11-30, Target 2026-11-30                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Move to ![Completed][completed] when the next M13.02 feature enters Review; nothing has yet                                                                                                                                                                                                                 |
 | [#149](https://github.com/mikepadiernos/plasma-impresario/issues/149) navigation, panes, density and focus      | ![Defined][defined]         | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Umbrella item; covers navigation, panes, density, focus states and keyboard interaction                                                                                                                                                                                                                     |
@@ -130,9 +130,9 @@ entry is in [ROADMAP](ROADMAP.md) under M13.02. Work stopped at
 
 1. Confirm the board and issue status with `gh` before acting, and move items
    only forward.
-2. Decide the #151 status-bar ownership question (see
-   [#151 blocker](#151-full-height-placement-blocker)), then finish #151 and
-   #486; #486's side-column and full-height checks depend on #151's placement work.
+2. Finish #151's side-column placement, mixed toolbar items and customization
+   mode, then #486's side-column checks, which depend on that placement work.
+   Full-height placement is in place; its real-session check is in M14.
 3. For #487, the Opus label and watcher tests are done. The owner decides
    whether an Impresario-only file format needs its own opt-in; the real-session
    comparison stays pending until M14.
@@ -149,6 +149,15 @@ entry is in [ROADMAP](ROADMAP.md) under M13.02. Work stopped at
   without the close hangs for 300 seconds.
 - `src/Gui/Window.cpp` is a decomposition target. Put new followed-theme or
   placement logic in a helper, not in more `MainWindow` orchestration.
+- Full-height placement (#151): `QMainWindow::setStatusBar()` hides and
+  `deleteLater()`s the bar it replaces, so `placeStatusBar()` builds a new bar
+  and moves the permanent items (`statusItems`) into it. `MainWindow` keeps the
+  bar in `m_statusBar` and does not call `QMainWindow::statusBar()` in
+  full-height paths, because that would create a second bar.
+- Transient `showMessage()` text is lost when the placement changes, because
+  the replacement bar starts empty. The permanent items survive. Not covered by
+  a test yet.
+
 #### #487 followed theme file limits
 
 Found by reading `src/UiUtils/FollowedThemeWatcher.cpp`; the cases below are not covered by `test_FollowedThemeWatcher`:
@@ -171,34 +180,6 @@ Options for the owner to choose:
    settings and `docs/integrations/plasma-opus-design-system.md`.
 2. Watch the file's directory as well, and follow a file that appears later.
    This adds directory events and needs its own test.
-
-#### #151 full-height placement blocker
-
-Measured with a minimal offscreen `QMainWindow` (Qt 6.11, container):
-
-- A left toolbar stops at the top of the status bar. The status bar is a
-  full-width child of `QMainWindow`, so the toolbar ends 22 px above the
-  window bottom. This matches the current `left` placement.
-- `setCorner(TopLeftCorner/BottomLeftCorner, LeftDockWidgetArea)` alone does
-  not change that geometry. Corner ownership does not reach the status bar.
-- Moving the status bar into the shell column lets the toolbar span the full
-  window height. But `QMainWindow::statusBar()` then returns a different
-  object, so the indicators wired to the current bar would be lost.
-
-Options for the owner to choose:
-
-1. Keep the status bar in the shell column for every placement. This also
-   makes `left` full height, so it changes the current edge behavior.
-2. Own the status bar in `MainWindow` and move it only in the full-height
-   mode. This needs a `statusBar()` accessor that shadows the Qt one and
-   touches about 20 call sites.
-3. Build the full-height toolbar as a shell child with its own layout, not a
-   `QMainWindow` toolbar area. It still needs the status bar moved, so it has
-   the same identity problem as option 2.
-
-Resume step: pick an option, then add the full-height value to the schema,
-settings dialog, `docs/reference/settings.md`, and a geometry test that asserts
-the toolbar bottom equals the status-bar bottom.
 
 ### M13 refinements handoff
 

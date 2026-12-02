@@ -27,8 +27,9 @@ can be positioned in any shell region:
 
 - Within either side column it can dock to the top, bottom, left or right edge,
   including vertical placement.
-- A separate full-app-height option places it vertically at the left or right
-  window edge, from the top of the header to the bottom of the status bar.
+- A full-height placement at the left or right window edge runs the toolbar
+  the height of the window, down to the status bar. The status bar moves into
+  the shell column in that mode so it does not cut the toolbar short.
 - It reserves space rather than covering the header, content or status bar.
 
 Other toolbars remain horizontal.
@@ -80,7 +81,8 @@ Items appear in this order in the current toolbar. Separators follow
 | Menu corner markers               | —                                             | ![Exists][exists] Always                         | New Message, Reply, Move to Folder, the network indicator and the main menu button show a corner marker instead of an arrow; added in [M09](../../ROADMAP.md#m09-themes-and-branding-foundation) |
 | Corner markers in every placement | —                                             | ![Planned][planned]                              | Refined for vertical, side-column and right-to-left placements in [M13.02](../../ROADMAP.md#m13-refinements) ([#486](https://github.com/mikepadiernos/plasma-impresario/issues/486))             |
 | Customization mode                | —                                             | ![Planned][planned]                              | See [toolbars and customization](../../philosophy/designs.md#toolbars-and-customization)                                                                                                         |
-| Side-column docking               | —                                             | ![Planned][planned]                              | Docking inside a side column or at full app height                                                                                                                                               |
+| Full-height placement             | —                                             | ![Exists][exists] Left or right edge             | Runs the full window height, down to the status bar; offscreen tests only, real-session check pending in [M14](../../ROADMAP.md#m14-real-plasma-session-verification)                            |
+| Side-column docking               | —                                             | ![Planned][planned]                              | Docking inside a side column                                                                                                                                                                     |
 
 > [!NOTE]
 >
@@ -99,10 +101,15 @@ is hidden; switching accounts uses the folder sidebar or
 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>PgDown</kbd> and
 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>PgUp</kbd>.
 
+The **Navigation Toolbar Position** submenu of **View** also offers
+**Full height, left** and **Full height, right**. Those placements run the
+toolbar the full window height; the status bar moves into the shell column
+while they are active.
+
 Compared with this specification, the current toolbar has no customization
-mode and cannot dock inside a side column or at full app height. Its menu
-buttons already use corner markers; their placement in vertical and
-right-to-left layouts is still to be refined in
+mode and cannot dock inside a side column. Its menu buttons already use corner
+markers; their placement in vertical and right-to-left layouts is still to be
+refined in
 [#486](https://github.com/mikepadiernos/plasma-impresario/issues/486).
 
 ## Design rules

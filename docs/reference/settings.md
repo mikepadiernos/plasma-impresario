@@ -279,6 +279,10 @@ folder**, counting only saved overrides of accounts that still exist.
 | Arrangement of the list and the reader (View menu) | `Appearance/Layout`                    | Application | KConfig, migrated from `gui/mainWindow.layout`              | `"compact"`    | Immediately | At once      |
 | Show only subscribed folders (View menu)           | `MailboxList/ShowOnlySubscribed`       | Application | KConfig, migrated from `gui/mailboxList.showOnlySubscribed` | `false`        | Immediately | At once      |
 
+The navigation toolbar edge takes `top`, `bottom`, `left`, `right`, `full-left`
+or `full-right`. The full-height values run the toolbar the height of the window
+on the left or right edge.
+
 The Layout preset is stored as the two Layout entries: Compact is `compact`
 rows, Comfortable is `comfortable` rows, and Focus is comfortable rows with
 `FocusLayout` on. Row density and the sidebar side can also be changed from
