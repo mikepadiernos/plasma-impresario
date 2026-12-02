@@ -3003,6 +3003,7 @@ private slots:
         });
 
         Gui::MainWindow window(&settings);
+        QSignalSpy pluginsLoaded(window.pluginManager(), &Plugins::PluginManager::pluginsChanged);
         auto *switcher = accountSwitcher(window);
         auto *signIn = window.findChild<QToolButton *>(QStringLiteral("oauthSignInButton"));
         QVERIFY(switcher && signIn);
@@ -3022,10 +3023,11 @@ private slots:
         QVERIFY(!signIn->isHidden());
 
         // Signing in again reports its failure on the account, without a dialog: the fake browser cannot open, or
-        // without an encrypted credential store, the sign-in fails before it would
-        QTRY_VERIFY(window.pluginManager()->password() != nullptr);
-        const bool encrypted =
-            window.pluginManager()->password()->features() & Plugins::PasswordPlugin::FeatureEncryptedStorage;
+        // without an encrypted credential store, the sign-in fails before it would. The QtKeychain plugin is an
+        // optional shared module, so a build without it leaves no password plugin and takes the storage path.
+        QTRY_VERIFY(!pluginsLoaded.isEmpty());
+        const auto *password = window.pluginManager()->password();
+        const bool encrypted = password && (password->features() & Plugins::PasswordPlugin::FeatureEncryptedStorage);
         const QString failure =
             OAuth::errorMessage(encrypted ? OAuth::Error::BrowserUnavailable : OAuth::Error::StorageUnavailable);
         signIn->click();
