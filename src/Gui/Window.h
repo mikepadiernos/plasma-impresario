@@ -950,9 +950,13 @@ private:
   /** Place the mailbox sidebar on the requested side of the current layout. */
   void setMailboxSidebarRight(bool right);
 
-  /** Move the navigation toolbar to an edge of the window. A full-height
-   * placement is only meaningful for the left and right edges. */
-  void setNavigationToolbarPosition(Qt::ToolBarArea area, bool fullHeight);
+  /** Remember the navigation toolbar position named by the setting and move
+   * the toolbar there. A full-height placement is only meaningful for the left
+   * and right edges. */
+  void setNavigationToolbarPosition(const QString &position);
+  /** Put the navigation toolbar where m_navigationPosition says, if the layout
+   * allows it */
+  void placeNavigationToolbar();
 
   /** Move the status bar into the shell for full-height navigation, or back
    * below the window otherwise. */
@@ -963,6 +967,9 @@ private:
   void createShell();
   /** Put the mailbox tree into the column chosen for it. */
   void placeMailboxSidebar();
+  /** The index in @p region where the mailbox tree and the panels start: after
+   * the navigation toolbar when it is at the top of the column */
+  int firstShellIndex(const QSplitter *region) const;
   /** Move each embedded panel into the region chosen by its placement
    * preference. */
   void placeEmbeddedPanels();
@@ -1493,6 +1500,11 @@ private:
 
   LayoutMode m_layoutMode;
   bool m_mailboxSidebarOnRight = false;
+  /** The Appearance/NavigationToolbarPosition value in effect */
+  QString m_navigationPosition = QStringLiteral("left");
+  // True while applySizesAndState() restores the shell. Sizes read then are
+  // the pre-restore ones, so remembering them would undo the saved extents.
+  bool m_restoringShellState = false;
   /** Whether the side and footer regions are hidden, as in the Focus layout
    * preset */
   bool m_focusLayout = false;

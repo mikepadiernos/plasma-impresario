@@ -278,28 +278,44 @@ QString unifiedFolderTooltip(bool junkFolder, const QStringList &accounts) {
                             accounts.join(QLatin1Char('\n')));
 }
 
-/** @short The navigation toolbar edge and whether it spans the full window
- * height, named by the Appearance/NavigationToolbarPosition setting; unknown
- * names fall back to the left edge */
+/** @short Where the navigation toolbar sits, named by the
+ * Appearance/NavigationToolbarPosition setting. A column placement puts the
+ * toolbar at the top or bottom of the side column on @c area; otherwise it is a
+ * window edge, full height when @c fullHeight is set. */
 struct NavigationToolbarPlacement {
   Qt::ToolBarArea area;
-  bool fullHeight;
+  bool fullHeight = false;
+  bool inColumn = false;
+  bool atBottom = false;
 };
 
+/** Unknown names fall back to the left edge */
 NavigationToolbarPlacement navigationToolbarPlacement(const QString &position) {
   if (position == QLatin1String("top"))
-    return {Qt::TopToolBarArea, false};
+    return {Qt::TopToolBarArea};
   if (position == QLatin1String("bottom"))
-    return {Qt::BottomToolBarArea, false};
+    return {Qt::BottomToolBarArea};
   if (position == QLatin1String("right"))
-    return {Qt::RightToolBarArea, false};
+    return {Qt::RightToolBarArea};
   if (position == QLatin1String("full-right"))
     return {Qt::RightToolBarArea, true};
   if (position == QLatin1String("full-left"))
     return {Qt::LeftToolBarArea, true};
+  if (position == QLatin1String("left-column-top"))
+    return {Qt::LeftToolBarArea, false, true, false};
+  if (position == QLatin1String("left-column-bottom"))
+    return {Qt::LeftToolBarArea, false, true, true};
+  if (position == QLatin1String("right-column-top"))
+    return {Qt::RightToolBarArea, false, true, false};
+  if (position == QLatin1String("right-column-bottom"))
+    return {Qt::RightToolBarArea, false, true, true};
   if (position != QLatin1String("left"))
     qWarning() << "Unknown navigation toolbar position:" << position;
-  return {Qt::LeftToolBarArea, false};
+  return {Qt::LeftToolBarArea};
+}
+
+bool sameNavigationPlacement(const NavigationToolbarPlacement &a, const NavigationToolbarPlacement &b) {
+  return a.area == b.area && a.fullHeight == b.fullHeight && a.inColumn == b.inColumn && a.atBottom == b.atBottom;
 }
 
 void reselectShownFolder(Imap::ImapAccess *access);
@@ -1201,6 +1217,12 @@ void MainWindow::createActions() {
           &QAction::setChecked);
   connect(m_mainToolbar, &QToolBar::visibilityChanged, m_delayedStateSaving,
           static_cast<void (QTimer::*)()>(&QTimer::start));
+  // A toolbar in a side column shows or hides that column with it. The
+  // one-at-a-time layout updates the regions itself once it has the sidebar.
+  connect(m_mainToolbar, &QToolBar::visibilityChanged, this, [this]() {
+    if (m_shellRow && !m_mainStack && !m_restoringShellState)
+      m_shellCoordinator->updateRegions();
+  });
 
   configSettings = new QAction(UiUtils::loadIcon(QStringLiteral("configure")),
                                tr("&Settings..."), this);
@@ -2469,8 +2491,7 @@ void MainWindow::createMenus() {
     action->setObjectName(QStringLiteral("navigationToolbar_") + position);
     action->setData(position);
     action->setCheckable(true);
-    action->setChecked(placement.area == navigationPlacement.area &&
-                       placement.fullHeight == navigationPlacement.fullHeight);
+    action->setChecked(sameNavigationPlacement(placement, navigationPlacement));
     navigationGroup->addAction(action);
   };
   addNavigationPlacement(QStringLiteral("top"), i18nc("@option:radio", "Top"));
@@ -2484,12 +2505,18 @@ void MainWindow::createMenus() {
                          i18nc("@option:radio", "Full height, left"));
   addNavigationPlacement(QStringLiteral("full-right"),
                          i18nc("@option:radio", "Full height, right"));
+  addNavigationPlacement(QStringLiteral("left-column-top"),
+                         i18nc("@option:radio", "Left column, top"));
+  addNavigationPlacement(QStringLiteral("left-column-bottom"),
+                         i18nc("@option:radio", "Left column, bottom"));
+  addNavigationPlacement(QStringLiteral("right-column-top"),
+                         i18nc("@option:radio", "Right column, top"));
+  addNavigationPlacement(QStringLiteral("right-column-bottom"),
+                         i18nc("@option:radio", "Right column, bottom"));
   connect(navigationGroup, &QActionGroup::triggered, this,
           [this, config](QAction *action) {
             const QString position = action->data().toString();
-            const NavigationToolbarPlacement placement =
-                navigationToolbarPlacement(position);
-            setNavigationToolbarPosition(placement.area, placement.fullHeight);
+            setNavigationToolbarPosition(position);
             KConfigGroup appearance(config, QStringLiteral("Appearance"));
             appearance.writeEntry("NavigationToolbarPosition", position);
             if (!config->sync())
@@ -4603,10 +4630,7 @@ void MainWindow::applyApplicationSettings() {
     action->setChecked(true);
   const QString navigationPosition =
       appearance.readEntry("NavigationToolbarPosition", QStringLiteral("left"));
-  const NavigationToolbarPlacement navigationPlacement =
-      navigationToolbarPlacement(navigationPosition);
-  setNavigationToolbarPosition(navigationPlacement.area,
-                               navigationPlacement.fullHeight);
+  setNavigationToolbarPosition(navigationPosition);
   if (auto *action = findChild<QAction *>(QStringLiteral("navigationToolbar_") +
                                           navigationPosition))
     action->setChecked(true);
@@ -12335,14 +12359,57 @@ void MainWindow::setMailboxSidebarRight(bool right) {
   m_shellCoordinator->updateRegions(false, true);
 }
 
-void MainWindow::setNavigationToolbarPosition(Qt::ToolBarArea area,
-                                              bool fullHeight) {
+void MainWindow::setNavigationToolbarPosition(const QString &position) {
+  m_navigationPosition = position;
+  placeNavigationToolbar();
+}
+
+void MainWindow::placeNavigationToolbar() {
   if (!m_mainToolbar)
     return;
-  placeStatusBar(fullHeight);
-  // Adding a toolbar that is already in the window moves it to the new edge
-  if (toolBarArea(m_mainToolbar) != area)
-    addToolBar(area, m_mainToolbar);
+  NavigationToolbarPlacement placement = navigationToolbarPlacement(m_navigationPosition);
+  // The one-at-a-time layout owns the side columns, so a column placement falls
+  // back to its window edge until the layout is left
+  if (placement.inColumn && (!m_shellRow || m_mainStack))
+    placement.inColumn = false;
+  // Keep the size of the column being left, unless the one-at-a-time layout
+  // has already taken the sidebar out of its column
+  if (m_shellRow && !m_mainStack && !m_restoringShellState)
+    m_shellCoordinator->rememberShellExtents();
+  // Removing the toolbar from the window hides it, and so does reparenting it
+  const bool wasHidden = m_mainToolbar->isHidden();
+  placeStatusBar(placement.fullHeight);
+  if (placement.inColumn) {
+    if (toolBarArea(m_mainToolbar) != Qt::NoToolBarArea)
+      removeToolBar(m_mainToolbar);
+    QSplitter *column = m_shellCoordinator->region(placement.area == Qt::RightToolBarArea
+                                                       ? ShellLayoutCoordinator::Region::Right
+                                                       : ShellLayoutCoordinator::Region::Left);
+    const int index = placement.atBottom ? column->count() : 0;
+    column->insertWidget(index, m_mainToolbar);
+    // The toolbar runs across its column, like the panels above and below it
+    m_mainToolbar->setOrientation(Qt::Horizontal);
+    column->setStretchFactor(column->indexOf(m_mainToolbar), 0);
+    column->setCollapsible(column->indexOf(m_mainToolbar), false);
+  } else {
+    if (m_mainToolbar->parentWidget() != this)
+      m_mainToolbar->setParent(this);
+    // Adding a toolbar that is already in the window moves it to the new edge
+    if (toolBarArea(m_mainToolbar) != placement.area)
+      addToolBar(placement.area, m_mainToolbar);
+  }
+  m_mainToolbar->setVisible(!wasHidden);
+  // applySizesAndState() lays the regions out once the saved extents are back
+  if (m_shellRow && !m_restoringShellState)
+    m_shellCoordinator->updateRegions(false);
+}
+
+int MainWindow::firstShellIndex(const QSplitter *region) const {
+  // A toolbar at the top of its column goes ahead of the mailbox tree and the
+  // panels; at the bottom it comes after them
+  const bool toolbarAtTop = region->widget(0) == m_mainToolbar &&
+                            !navigationToolbarPlacement(m_navigationPosition).atBottom;
+  return toolbarAtTop ? 1 : 0;
 }
 
 void MainWindow::placeStatusBar(bool inShell) {
@@ -12529,8 +12596,10 @@ void MainWindow::placeMailboxSidebar() {
   QSplitter *column = m_shellCoordinator->region(
       m_mailboxSidebarOnRight ? ShellLayoutCoordinator::Region::Right
                               : ShellLayoutCoordinator::Region::Left);
-  column->insertWidget(0, m_accountSidebar);
-  column->setStretchFactor(0, 1);
+  const int index = firstShellIndex(column);
+  if (column->indexOf(m_accountSidebar) != index)
+    column->insertWidget(index, m_accountSidebar);
+  column->setStretchFactor(index, 1);
   m_accountSidebar->show();
 }
 
@@ -12542,10 +12611,11 @@ void MainWindow::placeEmbeddedPanels() {
     QSplitter *region = panelRegion(panel);
     if (!nextIndex.contains(region)) {
       // Panels follow the mailbox tree or the reader, in their canonical order.
+      const int first = firstShellIndex(region);
       const bool afterAnchor =
-          region->count() > 0 && (region->widget(0) == m_accountSidebar ||
-                                  region->widget(0) == m_messageWidget);
-      nextIndex.insert(region, afterAnchor ? 1 : 0);
+          region->count() > first && (region->widget(first) == m_accountSidebar ||
+                                      region->widget(first) == m_messageWidget);
+      nextIndex.insert(region, first + (afterAnchor ? 1 : 0));
     }
     int &index = nextIndex[region];
     if (region->indexOf(panel) != index)
@@ -12578,6 +12648,8 @@ bool MainWindow::shellRegionHasContent(const QSplitter *region) const {
     QWidget *widget = region->widget(i);
     if (widget == m_accountSidebar || (widget == m_tabBar && m_tabsEnabled))
       return true;
+    if (widget == m_mainToolbar && !m_mainToolbar->isHidden())
+      return true;
     if (auto panel = qobject_cast<EmbeddedPanel *>(widget);
         panel && panel->shouldBeShown())
       return true;
@@ -12602,6 +12674,7 @@ void MainWindow::slotLayoutCompact() {
   msgListWidget->show();
   m_readerColumn->show();
   delete m_mainStack;
+  placeNavigationToolbar();
   placeEmbeddedPanels();
 
   m_layoutMode = LAYOUT_COMPACT;
@@ -12626,6 +12699,7 @@ void MainWindow::slotLayoutWide() {
   msgListWidget->show();
   m_readerColumn->show();
   delete m_mainStack;
+  placeNavigationToolbar();
   placeEmbeddedPanels();
 
   m_layoutMode = LAYOUT_WIDE;
@@ -12646,6 +12720,7 @@ void MainWindow::slotLayoutOneAtTime() {
                                          m_oneAtTimeGoBack, m_accountSidebar);
   m_mainColumn->addWidget(m_mainStack);
   m_mainStack->show();
+  placeNavigationToolbar();
   placeEmbeddedPanels();
   m_shellCoordinator->updateRegions(false);
 
@@ -14186,16 +14261,15 @@ void MainWindow::applySizesAndState() {
     }
   }
 
+  m_restoringShellState = true;
   restoreState(
       m_settings->value(Common::SettingsNames::windowState).toByteArray());
   // The saved window state records the toolbar edge too; the setting wins
-  const NavigationToolbarPlacement startupPlacement = navigationToolbarPlacement(
+  setNavigationToolbarPosition(
       KConfigGroup(
           KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
           QStringLiteral("Appearance"))
           .readEntry("NavigationToolbarPosition", QStringLiteral("left")));
-  setNavigationToolbarPosition(startupPlacement.area,
-                               startupPlacement.fullHeight);
 
   {
     const QList<int> legacyMainSizes = migrateLegacyPaneSizes();
@@ -14214,6 +14288,7 @@ void MainWindow::applySizesAndState() {
     m_mainColumn->setOrientation(mainOrientation);
     m_shellCoordinator->updateRegions(false, true);
   }
+  m_restoringShellState = false;
 
   QHeaderView *listHeader = msgListWidget->tree->header();
   QByteArray s =
