@@ -9,6 +9,11 @@ if(NOT IS_DIRECTORY "${theme_dir}")
     return()
 endif()
 
+# A theme without a cache is read from its directories; refreshing would create a cache the package never shipped
+if(NOT EXISTS "${theme_dir}/icon-theme.cache")
+    return()
+endif()
+
 find_program(icon_cache_tool NAMES gtk-update-icon-cache)
 if(icon_cache_tool)
     execute_process(
