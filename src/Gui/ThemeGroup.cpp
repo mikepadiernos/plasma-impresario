@@ -964,12 +964,13 @@ void ThemeGroup::preview()
 
 void ThemeGroup::resetToPlasma()
 {
-    if (m_context.confirm &&
-        !m_context.confirm(this, i18nc("@title:window", "Reset Appearance"),
-                           i18nc("@info",
-                                 "Return every appearance option to Plasma's? "
-                                 "Theme profiles, folder colour rules "
-                                 "and account colours are kept.")))
+    if (m_context.confirm
+        && !m_context.confirm(this, i18nc("@title:window", "Reset Appearance"),
+            i18nc("@info",
+                "Return every appearance option to Plasma's? "
+                "Theme profiles, folder colour rules "
+                "and account colours are kept. Plasma's own colours, "
+                "fonts and icons are read, not changed.")))
         return;
     readWidgets();
     m_values = Theme::defaults();

@@ -752,6 +752,11 @@ PrivacyGroup::PrivacyGroup(GeneralPage *general, const SettingsContext &context,
     auto *passwordLabel = take<QLabel>(general, "passwordLabel");
     passwordLabel->setText(i18nc("@label:listbox", "Keep passwords in:"));
     passwords->addRow(passwordLabel, take<QComboBox>(general, "passwordBox"));
+    addNote(passwords,
+        i18nc("@info",
+            "The password plugin, such as KWallet, is shared with other apps that use it. "
+            "No reset on these pages changes saved passwords."))
+        ->setObjectName(QStringLiteral("passwordsNote"));
     contents()->addStretch();
 }
 
@@ -1392,10 +1397,14 @@ WorkspacesGroup::WorkspacesGroup(const SettingsContext &context, QWidget *parent
     connect(m_options, &QListWidget::itemChanged, this, &WorkspacesGroup::storeEditor);
     connect(capture, &QPushButton::clicked, this, &WorkspacesGroup::captureAppearance);
     connect(m_clearOverrides, &QPushButton::clicked, this, [this]() {
-        if (auto *workspace = current()) {
-            workspace->appearanceOverrides.clear();
-            storeEditor();
-        }
+        auto *workspace = current();
+        if (!workspace || !m_context.confirm
+            || !m_context.confirm(this, i18nc("@title:window", "Clear Workspace Overrides"),
+                i18nc("@info %1 workspace name", "Remove the overrides of %1? Save removes them; Cancel keeps them.",
+                    workspace->name)))
+            return;
+        workspace->appearanceOverrides.clear();
+        storeEditor();
     });
     connect(browse, &QPushButton::clicked, this, [this]() {
         if (!m_context.chooseFile)
@@ -1685,6 +1694,12 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
         updateProblems();
     });
     connect(defaults, &QPushButton::clicked, this, [this]() {
+        if (!m_context.confirm
+            || !m_context.confirm(this, i18nc("@title:window", "Restore Default Keys"),
+                i18nc("@info",
+                    "Replace the keys on this page with the defaults? Save keeps the "
+                    "defaults; Cancel brings back the saved keys.")))
+            return;
         m_keys = Keymap::defaultBindings();
         fillBindings();
     });
