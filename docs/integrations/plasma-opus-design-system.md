@@ -47,7 +47,7 @@ keymap code and exchanges files with it; see [Verification](#verification).
 | Import from Plasma Opus        | ![Offscreen tests][offscreen]             | Reads `plasma-impresario-theme` and `plasma-opus-theme` files; `profileRoundTrip` and `opusExchange` cover both                                                                                   | M09 [#268](https://github.com/mikepadiernos/plasma-impresario/issues/268)                                                                  |
 | Validation and stylesheets     | ![Offscreen tests][offscreen]             | Same size, count, name and stylesheet limits in both apps; `invalidProfiles` and `styleSheets` cover Plasma Impresario's side                                                                     | M09                                                                                                                                        |
 | Cross-repository round trip    | ![Offscreen tests][offscreen]             | `test_PlasmaOpusInterop` exports here, reads and rewrites with Plasma Opus's own `ThemeProfiles` and `KeymapFile`, and imports the result; aliases, fallbacks and validation are compared in code | [#531](https://github.com/mikepadiernos/plasma-impresario/issues/531), [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19) |
-| Spacing and theme kept in step | ![Planned][planned]                       | The shared spacing, accent, corner and divider tokens exist; keeping them in step or following Plasma Opus automatically is not implemented                                                       | M13.02 [#487](https://github.com/mikepadiernos/plasma-impresario/issues/487), Backlog                                                      |
+| Spacing and theme kept in step | ![Planned][planned]                       | The shared spacing, accent, corner and divider tokens exist; keeping them in step or following Plasma Opus automatically is not implemented                                                       | M13.02 [#487](https://github.com/mikepadiernos/plasma-impresario/issues/487), Development                                                  |
 | Real Plasma session            | ![Needs verification][needs-verification] | Blur, translucency and high-contrast suspension have offscreen tests only                                                                                                                         | [M14](../ROADMAP.md#m14-real-plasma-session-verification)                                                                                  |
 
 ## Sources
@@ -245,7 +245,7 @@ Both apps apply the same checks before using a stylesheet:
 ## Fallback behavior
 
 1. A missing or invalid profile keeps the current app appearance. A followed
-   file that cannot be read is skipped and logged, not shown to the user.
+   file that cannot be read is skipped and logged; the Themes settings explain it when they open.
 2. An unknown token in a profile is skipped; the rest applies.
 3. A missing token takes its default.
 4. In high contrast, with `SuspendEffectsInHighContrast` on, effects and
@@ -350,8 +350,8 @@ The exception affects only the defaults. An exported value is carried across
 unchanged in both directions.
 
 Still for [M14](../ROADMAP.md#m14-real-plasma-session-verification): exchanging
-profiles with a running Plasma Opus in a Plasma session, and **Follow Plasma
-Opus** reacting to its changes there.
+profiles with a running Plasma Opus in a Plasma session, and **Follow Plasma Opus
+File…** reacting to its changes there.
 
 [exists]: https://img.shields.io/badge/Exists-1a7f37
 [needs-verification]: https://img.shields.io/badge/Needs_verification-0969da

@@ -209,7 +209,7 @@ the user-facing workflow.
   the [fallback rules](plasma-opus-design-system.md#fallback-behavior)
   describe.
 - **Today:** The **Profiles** tab of the **Themes** settings imports a Plasma
-  Opus profile with **Import…** or keeps following its file with **Follow
+  Opus profile with **Import…** or keeps following its file with **Follow Plasma Opus
   File…**. **Export…** with **Export for Plasma Opus** writes the current
   options in Plasma Opus's format, which Plasma Opus needs to read the file.
   Applying a profile previews first and **Reset to Plasma Defaults** undoes
@@ -219,9 +219,10 @@ the user-facing workflow.
   profiles.
 - **Planned:** M13.02
   ([#487](https://github.com/mikepadiernos/plasma-impresario/issues/487),
-  Backlog) keeps spacing, accent color, corner radius and divider style in
+  Development) keeps spacing, accent color, corner radius and divider style in
   step with Plasma Opus and can optionally follow its theme profile, falling
-  back to Plasma without it.
+  back to Plasma without it. The 100 and 200 percent comparison on the same
+  Plasma theme is pending in [M14](../ROADMAP.md#m14-real-plasma-session-verification).
 - **Verify:** Test import, export, following changes, invalid and missing
   profiles, and use without Plasma Opus installed, with isolated
   configuration. A round trip through Plasma Opus's own profile code passes

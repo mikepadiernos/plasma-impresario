@@ -96,7 +96,7 @@ dated record. M09 is now ![Merged][merged], and the following exist:
   `AccentColor` settings in `src/UiUtils/Theme.cpp`.
 - **Theme profiles:** `src/UiUtils/ThemeProfiles.cpp` reads the
   `plasma-impresario-theme` and `plasma-opus-theme` version 1 formats, limited
-  to 512 KiB, 100 profiles and 100-character names. **Follow File…** and
+  to 512 KiB, 100 profiles and 100-character names. **Follow Plasma Opus File…** and
   **Stop Following** are in the appearance settings (`ThemeGroup`).
 
 The remaining recommendations are proposals for #486 and #487, not implemented
