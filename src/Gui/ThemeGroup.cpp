@@ -682,19 +682,20 @@ QWidget *ThemeGroup::profilesPage()
     m_followedFile->setPlaceholderText(i18nc("@info:placeholder", "No file is followed"));
     m_followedFile->setText(m_followed);
     auto *choose =
-        button(QStringLiteral("followTheme"), QStringLiteral("document-open"), i18nc("@action:button", "Follow File…"));
+        button(QStringLiteral("followTheme"), QStringLiteral("document-open"),
+               i18nc("@action:button", "Follow Plasma Opus File…"));
     auto *stop = button(QStringLiteral("stopFollowingTheme"), QStringLiteral("edit-clear"),
                         i18nc("@action:button", "Stop Following"));
     follow->addWidget(m_followedFile, 1);
     follow->addWidget(choose);
     follow->addWidget(stop);
-    files->addRow(i18nc("@label", "Follow:"), follow);
+    files->addRow(i18nc("@label", "Plasma Opus theme:"), follow);
     files->addRow(noteLabel(i18nc("@info",
-                                  "A followed file, such as a theme exported by "
-                                  "Plasma Opus, becomes the appearance "
-                                  "whenever it changes. Theme files only hold "
-                                  "option values; nothing in them is "
-                                  "run, and they cannot load other files.")));
+                                  "A followed theme file, such as one exported by "
+                                  "Plasma Opus or by Export for Plasma Opus, becomes "
+                                  "the appearance on start and each time it is saved. "
+                                  "Theme files only hold option values; nothing in them "
+                                  "is run, and they cannot load other files.")));
     m_profileStatus = noteLabel(QString());
     m_profileStatus->setObjectName(QStringLiteral("profileStatus"));
     files->addRow(m_profileStatus);
@@ -1357,7 +1358,7 @@ void ThemeGroup::followTheme()
 {
     if (!m_context.chooseFile)
         return;
-    const QString path = m_context.chooseFile(this, i18nc("@title:window", "Follow Theme File"),
+    const QString path = m_context.chooseFile(this, i18nc("@title:window", "Follow Plasma Opus Theme File"),
                                               SettingsContext::FileMode::Open, m_followed);
     if (path.isEmpty())
         return;
