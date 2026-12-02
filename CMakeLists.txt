@@ -2052,6 +2052,8 @@ if(BUILD_TESTING)
         target_link_libraries(test_AutomationSettings PRIVATE DesktopServices KF6::ConfigCore)
         impresario_test(Misc SettingsStore)
         target_link_libraries(test_SettingsStore PRIVATE DesktopServices UiUtils KF6::ConfigCore)
+        impresario_test(Misc SettingsSaving)
+        target_link_libraries(test_SettingsSaving PRIVATE DesktopServices UiUtils KF6::ConfigCore)
         impresario_test(Misc SettingsReference)
         target_link_libraries(test_SettingsReference PRIVATE DesktopServices UiUtils KF6::ConfigCore)
         # The test reads docs/reference/settings.md from the source tree

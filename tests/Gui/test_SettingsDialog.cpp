@@ -7,6 +7,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -14,6 +15,7 @@
 #include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSettings>
@@ -25,11 +27,14 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QWidget>
 
 #include <functional>
 #include <memory>
 #include <optional>
+#include <vector>
 
+#include <KConfig>
 #include <KConfigGroup>
 #include <KLocalizedString>
 #include <KPageWidget>
@@ -39,13 +44,16 @@
 #include "Common/MetaTypes.h"
 #include "Common/SettingsNames.h"
 #include "Gui/AppearanceManager.h"
+#include "Gui/InlineNotificationBar.h"
 #include "Gui/SettingsDialog.h"
+#include "Gui/SettingsFieldProblem.h"
 #include "Gui/SettingsGroups.h"
 #include "Gui/SettingsSearchField.h"
 #include "Gui/ThemeGroup.h"
 #include "Gui/Window.h"
 #include "Imap/Model/SystemNetworkWatcher.h"
 #include "UiUtils/Keymap.h"
+#include "UiUtils/SettingsSaving.h"
 #include "UiUtils/SettingsStore.h"
 #include "configure.cmake.h"
 #ifdef IMPRESARIO_HAVE_WEBENGINE
@@ -113,24 +121,33 @@ void seedOneAccount(const QTemporaryDir &directory, QSettings &settings)
     account.sync();
 }
 
-/** @short Run @arg check on the settings dialog which @arg trigger opens, and cancel the dialog if it is still open
- * afterwards, as when a check failed; false when no dialog opened */
-bool withSettingsDialog(const std::function<void()> &trigger, const std::function<void(QDialog *)> &check)
+/** @short Run each of @arg checks on the settings dialog which @arg trigger opens, one dialog after another as a Reload
+ * opens the dialog anew, and cancel a dialog which is still open after its check; true when every check ran */
+bool withSettingsDialogs(
+    const std::function<void()> &trigger, const std::vector<std::function<void(QDialog *)>> &checks)
 {
-    bool handled = false;
+    size_t next = 0;
+    QPointer<QDialog> last;
     QTimer poll;
     QObject::connect(&poll, &QTimer::timeout, [&]() {
         auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-        if (handled || !dialog || !dialog->findChild<QTabWidget *>())
+        if (next == checks.size() || !dialog || dialog == last.data() || !dialog->findChild<QTabWidget *>())
             return;
-        handled = true;
-        check(dialog);
+        last = dialog;
+        checks[next++](dialog);
         if (dialog->isVisible())
             dialog->reject();
     });
     poll.start(20);
     trigger();
-    return handled;
+    return next == checks.size();
+}
+
+/** @short Run @arg check on the settings dialog which @arg trigger opens, and cancel the dialog if it is still open
+ * afterwards, as when a check failed; false when no dialog opened */
+bool withSettingsDialog(const std::function<void()> &trigger, const std::function<void(QDialog *)> &check)
+{
+    return withSettingsDialogs(trigger, {check});
 }
 
 QPushButton *dialogButton(QDialog *dialog, QDialogButtonBox::StandardButton which)
@@ -142,6 +159,14 @@ QPushButton *dialogButton(QDialog *dialog, QDialogButtonBox::StandardButton whic
 bool shownFlag(const QString &entry)
 {
     return UiUtils::Theme::value(AppearanceManager::instance()->values(), entry).toBool();
+}
+
+/** @short Set Keyboard/VimMode in the file @arg path from another object, as a text editor or another window would */
+void writeVimModeOutside(const QString &path, bool value)
+{
+    KConfig file(path, KConfig::SimpleConfig);
+    file.group(QStringLiteral("Keyboard")).writeEntry(QStringLiteral("VimMode"), value);
+    file.sync();
 }
 
 } // namespace
@@ -1246,6 +1271,131 @@ private slots:
                 QVERIFY(cancel->toolTip().contains(QLatin1String("without saving")));
                 cancel->click();
             }));
+    }
+
+    void accountSettingsMarksAnEmptyHostUntilTyped()
+    {
+        MainWindow *main = window();
+        auto *action = main->findChild<QAction *>(QStringLiteral("action_account_settings"));
+        QVERIFY(action);
+        QVERIFY(withSettingsDialog([action]() { action->trigger(); },
+            [](QDialog *dialog) {
+                QLineEdit *host = child<QLineEdit>(dialog, QStringLiteral("imapHost"));
+                QVERIFY(host);
+                const QString original = host->text();
+                host->clear();
+                dialogButton(dialog, QDialogButtonBox::Save)->click();
+                // Nothing is saved, and the field with the problem is shown and marked
+                QVERIFY(dialog->isVisible());
+                QCOMPARE(Gui::SettingsFieldProblem::firstProblem(dialog), host);
+                QVERIFY(host->isVisibleTo(dialog));
+                QVERIFY(host->toolTip().contains(QLatin1String("hostname is missing")));
+                host->setText(original);
+                QVERIFY(!Gui::SettingsFieldProblem::firstProblem(dialog));
+                dialogButton(dialog, QDialogButtonBox::Cancel)->click();
+            }));
+    }
+
+    void saveFailureKeepsTheDialogOpenAndSaysWhy()
+    {
+        MainWindow *main = window();
+        const QString path = UiUtils::SettingsSaving::filePath(*config());
+        writeVimModeOutside(path, false);
+        config()->reparseConfiguration();
+        // A folder which has the name of the file cannot be written; the file is put back afterwards
+        QVERIFY(QFile::rename(path, path + QStringLiteral(".aside")));
+        QVERIFY(QDir().mkdir(path));
+        const auto open = [main]() { QMetaObject::invokeMethod(main, "slotShowSettings", Qt::DirectConnection); };
+        QVERIFY(withSettingsDialog(open, [](QDialog *dialog) {
+            auto *notice = child<Gui::InlineNotificationBar>(dialog, QStringLiteral("settingsSaveNotice"));
+            QVERIFY(notice);
+            QVERIFY(!notice->isVisible());
+            auto *keyboard = child<QWidget>(dialog, QStringLiteral("settingsGroup-keyboard"));
+            QVERIFY(keyboard);
+            child<QCheckBox>(keyboard, QStringLiteral("vimMode"))->setChecked(true);
+            dialogButton(dialog, QDialogButtonBox::Save)->click();
+            // Nothing is applied or closed, so the changes stay for another try
+            QVERIFY(dialog->isVisible());
+            QVERIFY(notice->isVisible());
+            QVERIFY(notice->text().contains(QLatin1String("could not be saved")));
+            dialogButton(dialog, QDialogButtonBox::Cancel)->click();
+        }));
+        QVERIFY(QDir(path).removeRecursively());
+        QVERIFY(QFile::rename(path + QStringLiteral(".aside"), path));
+        // Cancel dropped the rejected value, so the file still has the saved one and a later sync writes nothing new
+        KConfig restored(path, KConfig::SimpleConfig);
+        QVERIFY(!restored.group(QStringLiteral("Keyboard")).readEntry(QStringLiteral("VimMode"), true));
+        config()->reparseConfiguration();
+        QVERIFY(!SettingsStore::value(*config(), QStringLiteral("Keyboard/VimMode")).toBool());
+    }
+
+    void changeOutsideTheDialogOffersReloadAndKeep()
+    {
+        MainWindow *main = window();
+        const QString path = UiUtils::SettingsSaving::filePath(*config());
+        writeVimModeOutside(path, false);
+        config()->reparseConfiguration();
+        const auto open = [main]() { QMetaObject::invokeMethod(main, "slotShowSettings", Qt::DirectConnection); };
+        QVERIFY(withSettingsDialog(open, [&path](QDialog *dialog) {
+            auto *notice = child<Gui::InlineNotificationBar>(dialog, QStringLiteral("settingsChangeNotice"));
+            QVERIFY(notice);
+            QVERIFY(!notice->isVisible());
+            writeVimModeOutside(path, true);
+            QTRY_VERIFY(notice->isVisible());
+            QVERIFY(notice->offersAction(QStringLiteral("settingsChangeReload")));
+            QVERIFY(notice->offersAction(QStringLiteral("settingsChangeKeep")));
+            QVERIFY(notice->triggerAction(QStringLiteral("settingsChangeKeep")));
+            QVERIFY(!notice->isVisible());
+            dialogButton(dialog, QDialogButtonBox::Cancel)->click();
+        }));
+        writeVimModeOutside(path, false);
+        config()->reparseConfiguration();
+    }
+
+    void changeOutsideTheDialogReloadsTheSavedValues()
+    {
+        MainWindow *main = window();
+        const QString path = UiUtils::SettingsSaving::filePath(*config());
+        writeVimModeOutside(path, false);
+        config()->reparseConfiguration();
+        const auto open = [main]() { QMetaObject::invokeMethod(main, "slotShowSettings", Qt::DirectConnection); };
+        // Reload closes the dialog and opens it anew, which the second check sees
+        QVERIFY(withSettingsDialogs(open,
+            {[&path](QDialog *dialog) {
+                 auto *notice = child<Gui::InlineNotificationBar>(dialog, QStringLiteral("settingsChangeNotice"));
+                 QVERIFY(notice);
+                 writeVimModeOutside(path, true);
+                 QTRY_VERIFY(notice->isVisible());
+                 QVERIFY(notice->triggerAction(QStringLiteral("settingsChangeReload")));
+             },
+                [](QDialog *dialog) {
+                    auto *keyboard = child<QWidget>(dialog, QStringLiteral("settingsGroup-keyboard"));
+                    QVERIFY(keyboard);
+                    QVERIFY(child<QCheckBox>(keyboard, QStringLiteral("vimMode"))->isChecked());
+                    dialogButton(dialog, QDialogButtonBox::Cancel)->click();
+                }}));
+        writeVimModeOutside(path, false);
+        config()->reparseConfiguration();
+    }
+
+    void fieldProblemMarkClearsWhenTyped()
+    {
+        QWidget root;
+        auto *second = new QLineEdit(&root);
+        second->setToolTip(QStringLiteral("Enter the server"));
+        QVERIFY(!Gui::SettingsFieldProblem::firstProblem(&root));
+        Gui::SettingsFieldProblem::show(second, QStringLiteral("Missing"));
+        QCOMPARE(Gui::SettingsFieldProblem::firstProblem(&root), second);
+        QCOMPARE(second->toolTip(), QStringLiteral("Missing"));
+        QCOMPARE(second->accessibleDescription(), QStringLiteral("Missing"));
+        // A repeated check keeps the tooltip which was there before the first mark
+        Gui::SettingsFieldProblem::show(second, QStringLiteral("Still missing"));
+        QCOMPARE(second->toolTip(), QStringLiteral("Still missing"));
+        QCOMPARE(Gui::SettingsFieldProblem::firstProblem(&root), second);
+        second->setText(QStringLiteral("x"));
+        QVERIFY(!Gui::SettingsFieldProblem::firstProblem(&root));
+        QCOMPARE(second->toolTip(), QStringLiteral("Enter the server"));
+        QVERIFY(second->accessibleDescription().isEmpty());
     }
 
     void cleanupTestCase()
