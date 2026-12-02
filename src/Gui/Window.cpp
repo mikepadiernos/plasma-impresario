@@ -2487,6 +2487,7 @@ void MainWindow::createMenus() {
   ADD_ACTION(viewMenu, m_actionPreviousTab);
 
   QMenu *mailboxMenu = menuBar()->addMenu(tr("Mail&box"));
+  mailboxMenu->setToolTipsVisible(true);
   mailboxMenu->addMenu(m_goToFolderMenu);
   ADD_ACTION(mailboxMenu, m_goToFolder);
   ADD_ACTION(mailboxMenu, m_goToNextUnreadFolder);
@@ -3888,7 +3889,11 @@ void MainWindow::showContextMenuMboxTree(const QPoint &position) {
   }
   actionList.append(reloadAllMailboxes);
   actionList.append(m_actionShowOnlySubscribed);
-  QMenu::exec(actionList, mboxTree->mapToGlobal(position), nullptr, this);
+  // Tooltips say why an action such as Notify About New Mail is disabled
+  QMenu menu(this);
+  menu.setToolTipsVisible(true);
+  menu.addActions(actionList);
+  menu.exec(mboxTree->mapToGlobal(position));
 }
 
 QMenu *MainWindow::folderColorMenu(const QModelIndex &mailbox) {
@@ -5198,18 +5203,7 @@ SettingsContext MainWindow::settingsContext() {
   for (const QString &id : m_accounts->accountIds())
     context.accounts.append({id, m_accounts->displayName(id)});
   context.folders = [this](const QString &accountId) {
-    QStringList folders;
-    Imap::ImapAccess *access = m_accountAccess.value(accountId);
-    QAbstractItemModel *model = access ? access->mailboxModel() : nullptr;
-    if (!model)
-      return folders;
-    for (auto it = UiUtils::QaimDfsIterator(model->index(0, 0), model);
-         it != UiUtils::QaimDfsIterator(); ++it) {
-      const QString name = it->data(Imap::Mailbox::RoleMailboxName).toString();
-      if (!name.isEmpty())
-        folders.append(name);
-    }
-    return folders;
+    return knownFolders(accountId);
   };
   context.accountSettings = [this](const QString &accountId) {
     return m_accounts->settings(accountId);
@@ -5812,6 +5806,25 @@ void MainWindow::registerAutomationAccount(const QString &accountId,
     m_mailAutomation->removeAccount(accountId);
 }
 
+QStringList MainWindow::knownFolders(const QString &accountId,
+                                     bool selectableOnly) const {
+  QStringList folders;
+  Imap::ImapAccess *access = m_accountAccess.value(accountId);
+  QAbstractItemModel *model = access ? access->mailboxModel() : nullptr;
+  if (!model)
+    return folders;
+  for (auto it = UiUtils::QaimDfsIterator(model->index(0, 0), model);
+       it != UiUtils::QaimDfsIterator(); ++it) {
+    const QString name = it->data(Imap::Mailbox::RoleMailboxName).toString();
+    if (name.isEmpty() ||
+        (selectableOnly &&
+         !it->data(Imap::Mailbox::RoleMailboxIsSelectable).toBool()))
+      continue;
+    folders.append(name);
+  }
+  return folders;
+}
+
 QList<QPair<QString, QString>> MainWindow::automationAccounts() const {
   QList<QPair<QString, QString>> accounts;
   const QStringList covered =
@@ -6338,8 +6351,28 @@ void MainWindow::showOutbox() {
 }
 
 void MainWindow::configureNotifications() {
-  NotificationsDialog dialog(automationAccounts(),
-                             m_mailAutomation->notificationSettings(), this);
+  // POP3 and JMAP accounts are listed too, so that the dialog can say why
+  // their new mail is not announced
+  NotificationsDialog::Accounts accounts;
+  QStringList localStore;
+  const QStringList covered = m_mailAutomation->accounts();
+  for (const QString &accountId : m_accounts->accountIds()) {
+    const bool local = Imap::AccountCapabilities::forAccount(
+                           *m_accounts->settings(accountId))
+                           .protocol() != Imap::AccountProtocol::Imap;
+    if (!local && !covered.contains(accountId))
+      continue;
+    accounts.append({accountId, m_accounts->displayName(accountId)});
+    if (local)
+      localStore.append(accountId);
+  }
+  NotificationsDialog dialog(accounts, m_mailAutomation->notificationSettings(),
+                             this);
+  dialog.setLocalStoreAccounts(localStore);
+  for (const auto &account : std::as_const(accounts)) {
+    if (!localStore.contains(account.first))
+      dialog.setFolders(account.first, knownFolders(account.first, true));
+  }
   dialog.selectAccount(m_accounts->activeAccount());
   if (dialog.exec() == QDialog::Accepted)
     m_mailAutomation->setNotificationSettings(dialog.settings());
@@ -6383,11 +6416,35 @@ void MainWindow::prepareNotifyFolderAction(const QModelIndex &mailbox) {
   m_actionNotifyFolder->setData(folder);
   m_actionNotifyFolder->setChecked(!folder.isEmpty() &&
                                    settings.announces(accountId, folder));
-  m_actionNotifyFolder->setEnabled(
-      mailbox.isValid() && !folder.isEmpty() && !showsUnifiedList() &&
-      mailbox.data(Imap::Mailbox::RoleMailboxIsSelectable).toBool() &&
-      m_mailAutomation->accounts().contains(accountId) &&
-      settings.mode(accountId) != UiUtils::NewMail::Mode::Off);
+  // Say why it cannot be used, rather than leaving it greyed out silently
+  QString reason;
+  if (showsUnifiedList())
+    reason = i18nc("@info:tooltip", "Open a folder of one account to choose "
+                                    "whether its new mail is announced");
+  else if (m_accounts->accountIds().contains(accountId) &&
+           Imap::AccountCapabilities::forAccount(
+               *m_accounts->settings(accountId))
+                   .protocol() != Imap::AccountProtocol::Imap)
+    reason = i18nc("@info:tooltip",
+                   "New mail of POP3 and JMAP accounts is not announced, as "
+                   "it is kept on this computer where it is not watched");
+  else if (!m_mailAutomation->accounts().contains(accountId))
+    reason = i18nc("@info:tooltip", "This account's new mail can be announced "
+                                    "once it has connected");
+  else if (!mailbox.isValid() || folder.isEmpty())
+    reason = i18nc("@info:tooltip",
+                   "Select a folder to choose whether its new mail is "
+                   "announced");
+  else if (!mailbox.data(Imap::Mailbox::RoleMailboxIsSelectable).toBool())
+    reason = i18nc("@info:tooltip", "This folder only holds other folders, so "
+                                    "it gets no mail to announce");
+  else if (settings.mode(accountId) == UiUtils::NewMail::Mode::Off)
+    reason = i18nc("@info:tooltip",
+                   "This account announces nothing; choose otherwise in "
+                   "Configure Notifications");
+  m_actionNotifyFolder->setEnabled(reason.isEmpty());
+  m_actionNotifyFolder->setToolTip(reason);
+  m_actionNotifyFolder->setStatusTip(reason);
 }
 
 QStringList MainWindow::expandedMailboxes() const {

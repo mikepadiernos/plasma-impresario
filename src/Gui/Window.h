@@ -707,6 +707,11 @@ private:
   /** @short The accounts which the automation covers, with their names, in the
    * order of the accounts */
   QList<QPair<QString, QString>> automationAccounts() const;
+  /** @short The folders listed for @p accountId, in the order of its folder
+   * tree; only those which can hold messages when @p selectableOnly; empty
+   * when they are not known */
+  QStringList knownFolders(const QString &accountId,
+                           bool selectableOnly = false) const;
   /** @short Edit the mail rules, selecting @p ruleId; @p prepare runs once the
    * dialog is shown */
   void showMailRules(const QString &ruleId = QString(),

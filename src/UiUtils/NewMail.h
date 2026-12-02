@@ -38,6 +38,15 @@ enum class Mode {
     Off,
 };
 
+/** @short Whether the notifications of an account show senders and subjects */
+enum class Content {
+    /** As Settings::showContent says for every account */
+    Inherit,
+    Show,
+    /** Only counts and folders */
+    Hide,
+};
+
 struct Settings {
     /** The mode of each account; Mode::Each when not set */
     QHash<QString, Mode> accountModes;
@@ -47,6 +56,8 @@ struct Settings {
     bool quietWhileActive = true;
     /** Whether notifications show senders and subjects; otherwise only counts and folders */
     bool showContent = true;
+    /** The accounts whose own choice replaces showContent: true to show senders and subjects, false to hide them */
+    QHash<QString, bool> accountContent;
     /** Minutes between summaries, from minSummaryMinutes to maxSummaryMinutes */
     int summaryMinutes = 15;
     static constexpr int minSummaryMinutes = 1;
@@ -61,6 +72,11 @@ struct Settings {
     void setAnnounces(const QString &accountId, const QString &folder, bool announce);
     /** The folders of @arg accountId announced besides the INBOX */
     QStringList extraFolders(const QString &accountId) const;
+    /** The own choice of @arg accountId, or Content::Inherit */
+    Content content(const QString &accountId) const;
+    void setContent(const QString &accountId, Content content);
+    /** Whether the notifications of @arg accountId show senders and subjects: its own choice, or showContent */
+    bool showsContent(const QString &accountId) const;
     bool operator==(const Settings &other) const = default;
 };
 
@@ -168,6 +184,13 @@ private:
 /** The most messages listed in a notification; the rest are counted */
 constexpr int listedMessages = 4;
 
+/** @short The notification one new message in @arg folder of @arg accountId brings with @arg settings
+
+The message has a sample sender and subject, so that the text shows what the account's notifications reveal. The text
+is empty, with a count of 0, when such a message is not announced: the account's announcements are off or the folder
+is not announced.
+*/
+Text preview(const Settings &settings, const QString &accountId, const QString &accountName, const QString &folder);
 }
 
 }

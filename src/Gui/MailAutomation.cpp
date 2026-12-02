@@ -743,7 +743,7 @@ void MailAutomation::announce(const QString &accountId)
     case NewMail::Delivery::Now:
         break;
     }
-    const NewMail::Text text = m_digest.text(accountId, account->name, m_settings.showContent);
+    const NewMail::Text text = m_digest.text(accountId, account->name, m_settings.showsContent(accountId));
     m_notifier->show(accountId, text);
     if (mode == NewMail::Mode::Summary)
         account->lastShown = now;

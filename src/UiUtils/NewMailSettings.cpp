@@ -68,6 +68,8 @@ NewMail::Settings load(const KConfigBase &config)
         const QString mode = account.readEntry("Mode", QString());
         if (!mode.isEmpty() && modeFromKey(mode) != Mode::Each)
             settings.accountModes.insert(accountId, modeFromKey(mode));
+        if (account.hasKey("ShowContent"))
+            settings.accountContent.insert(accountId, account.readEntry("ShowContent", settings.showContent));
         const QStringList on = account.readEntry("AnnouncedFolders", QStringList());
         const QStringList off = account.readEntry("QuietFolders", QStringList());
         for (const QString &folder : on)
@@ -89,12 +91,15 @@ void save(KConfigBase &config, const NewMail::Settings &settings)
         if (name.startsWith(QLatin1String("Account ")))
             group.deleteGroup(name);
     }
-    QStringList accounts = settings.accountModes.keys() + settings.folders.keys();
+    QStringList accounts = settings.accountModes.keys() + settings.folders.keys() + settings.accountContent.keys();
     accounts.removeDuplicates();
     for (const QString &accountId : std::as_const(accounts)) {
         KConfigGroup account = group.group(accountGroupName(accountId));
         if (settings.mode(accountId) != Mode::Each)
             account.writeEntry("Mode", modeKey(settings.mode(accountId)));
+        const auto content = settings.accountContent.constFind(accountId);
+        if (content != settings.accountContent.constEnd())
+            account.writeEntry("ShowContent", content.value());
         QStringList on;
         QStringList off;
         const auto folders = settings.folders.value(accountId);
@@ -114,6 +119,7 @@ void removeAccount(KConfigBase &config, const QString &accountId)
     NewMail::Settings settings = load(config);
     settings.accountModes.remove(accountId);
     settings.folders.remove(accountId);
+    settings.accountContent.remove(accountId);
     save(config, settings);
 }
 
