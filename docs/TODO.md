@@ -224,6 +224,21 @@ because all their items are checked. #28 has no target date yet because
 | M13.07 security and privacy                 | [#26](https://github.com/mikepadiernos/plasma-impresario/issues/26) | [#181](https://github.com/mikepadiernos/plasma-impresario/issues/181)–[#187](https://github.com/mikepadiernos/plasma-impresario/issues/187), [#533](https://github.com/mikepadiernos/plasma-impresario/issues/533)                                                                                                                                               | Parent is Defined.                                                                                                                                 |
 | M13.09 desktop, services and assets         | [#28](https://github.com/mikepadiernos/plasma-impresario/issues/28) | [#197](https://github.com/mikepadiernos/plasma-impresario/issues/197), [#199](https://github.com/mikepadiernos/plasma-impresario/issues/199), [#200](https://github.com/mikepadiernos/plasma-impresario/issues/200)                                                                                                                                              | Defined. Criteria and refinement work; the real-session checks that were in this subsection are in [M14](#m14-real-plasma-session-verification).   |
 
+**Pre-existing test failures on the M13 branch**
+
+Checked in the dev container with `ctest -E PGP` on 2026-12-02: 273 of 279
+pass. None of these six comes from the #150 focus change. Each one is separate
+scoped work and must not be fixed inside an unrelated M13 change.
+
+| Test                                              | Cause                                                                                                                                  | Resume                                                           |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `test_MainWindowAccounts_focusFollowsScreenOrder` | Known, [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540)                                                           | Resolve in #540                                                  |
+| `test_Imap_HeaderBackfill`                        | Known, [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539)                                                           | Resolve in #539                                                  |
+| `test_ApplicationIconInstall`                     | Known, [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541)                                                           | Resolve in #541                                                  |
+| `test_WorkflowInventory` `menuBarIsCovered`       | The View > Navigation Toolbar Position menu items have no inventory rows. They came with the #151 commits                               | Add the inventory rows with #151, then re-run the test           |
+| `test_AcceptanceMap`                              | `test_FollowedThemeWatcher` belongs to no refinement area in `docs/refinements/acceptance.md`                                          | Add the test to the #487 area of the acceptance map              |
+| `test_ExternalExposure`                           | `src/Gui/SettingsGroups.cpp` (about line 892) starts a `kcmshell` launch that is missing from `docs/integrations/external-services.md` | Add the launch to the external-services register, with its scope |
+
 **Resume steps**
 
 1. Confirm the board and issue status with `gh` before acting, and move items
