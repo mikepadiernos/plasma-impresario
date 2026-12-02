@@ -10,10 +10,11 @@ issues, both open and fixed. Each entry links its `[bug]` issue on the
 [project board](https://github.com/users/mikepadiernos/projects/4).
 
 As of 2026-12-02, every status below matches its issue state and board status.
-Two bugs are open,
-[#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) and
-[#568](https://github.com/mikepadiernos/plasma-impresario/issues/568), both
-found on 2026-12-02 as failures in the full `test_MainWindowAccounts` run.
+One bug is open,
+[#568](https://github.com/mikepadiernos/plasma-impresario/issues/568), found on
+2026-12-02 as a failure in the full `test_MainWindowAccounts` run.
+[#567](https://github.com/mikepadiernos/plasma-impresario/issues/567), found in
+the same run, is merged.
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
 [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541), found as
 test failures on 2026-11-29, and
@@ -36,8 +37,8 @@ test failures on 2026-11-29, and
 
 | Status          | Issue                                                                 | Bug                                                                                 | Board               |
 | --------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------- |
-| ![Open][open]   | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) | messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts | ![Backlog][backlog] |
 | ![Open][open]   | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568) | oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run          | ![Backlog][backlog] |
+| ![Fixed][fixed] | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) | messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts | ![Merged][merged]   |
 | ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection                   | ![Merged][merged]   |
 | ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                               | ![Merged][merged]   |
 | ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                             | ![Merged][merged]   |
@@ -66,19 +67,6 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 
 ## Open issues
 
-### [bug] messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts
-
-| Field            | Details                                                                                                                                                                                        |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Issue**        | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567)                                                                                                                          |
-| **Status**       | ![Backlog][backlog]                                                                                                                                                                            |
-| **Reproduction** | Run the full `test_MainWindowAccounts` binary in the dev container with `QT_QPA_PLATFORM=offscreen`. Run `messageListFiltersOffline` alone to see it pass.                                     |
-| **Expected**     | `messageListFiltersOffline` passes whether it runs alone or after earlier tests.                                                                                                               |
-| **Actual**       | It passes alone. In the full run it fails at `tests/Gui/test_MainWindowAccounts.cpp:1596` (`"3 selected"`).                                                                                    |
-| **Cause**        | Not yet known. The test passes alone, so an earlier test in the binary leaves state behind. A likely source, not yet confirmed, is `plasma-impresariorc` keys that `cleanup()` does not reset. |
-| **Fix**          | Not started. Planned: reset the shared configuration in `cleanup()`, then confirm the full binary passes.                                                                                      |
-| **Notes**        | Found 2026-12-02 in the full run after the #540 fix. Separate from #568, which has its own root cause.                                                                                         |
-
 ### [bug] oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run
 
 | Field            | Details                                                                                                                                                                |
@@ -93,6 +81,19 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 | **Notes**        | Found 2026-12-02 in the same run. Separate from #567, which has its own root cause.                                                                                    |
 
 ## Fixed issues
+
+### [bug] messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts
+
+| Field            | Details                                                                                                                                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Issue**        | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567)                                                                                                                                                                                              |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                  |
+| **Reproduction** | Run the full `test_MainWindowAccounts` binary in the dev container with `QT_QPA_PLATFORM=offscreen`. Run `messageListFiltersOffline` after earlier tests in the binary.                                                                                            |
+| **Expected**     | `messageListFiltersOffline` passes whether it runs alone or after earlier tests.                                                                                                                                                                                   |
+| **Actual**       | In the full run it failed at `tests/Gui/test_MainWindowAccounts.cpp:1596` (`"3 selected"`); the status read `5 messages, 5 unread · 3 selected`.                                                                                                                   |
+| **Cause**        | `checkMailAndNextUnreadFolder()` seeds INBOX, with 5 messages, into the shared `impresario-imap-cache` under `XDG_CACHE_HOME`. A later window restored INBOX as its current folder.                                                                                |
+| **Fix**          | `MainWindowAccountsTest::cleanup()` removes the IMAP cache directory before each test. Merged through [PR #571](https://github.com/mikepadiernos/plasma-impresario/pull/571) (merge commit `0652fd7f`); `messageListFiltersOffline` passes in the full binary run. |
+| **Notes**        | Found 2026-12-02 in the full run after the #540 fix. Separate from #568, which is still open.                                                                                                                                                                      |
 
 ### [bug] A request made while switching folders aborts the IMAP connection
 
