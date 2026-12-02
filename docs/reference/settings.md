@@ -321,8 +321,17 @@ nearest limit. Per account they are in `[Notifications][Account <account id>]`:
 | Setting                   | Entry              | Default               |
 | ------------------------- | ------------------ | --------------------- |
 | How new mail is announced | `Mode`             | each message (`each`) |
+| Show sender and subject   | `ShowContent`      | not set: inherited    |
 | Folders announced as well | `AnnouncedFolders` | none                  |
 | Folders kept quiet        | `QuietFolders`     | none                  |
+
+An account's `ShowContent`, `true` or `false`, replaces
+`Notifications/ShowContent` for that account; without it the account follows
+`Notifications/ShowContent`, and choosing **As for every account** again
+removes it. When it is hidden, the notification gives only how many messages
+came to which folder. Removing the account removes its subgroup. POP3 and JMAP
+accounts are listed in Configure Notifications with their choices disabled,
+as their new mail is not announced; what is stored for them is kept.
 
 Popups, sounds and Do Not Disturb are left to Plasma's own notification
 settings, which this application neither reads nor writes. **Plasma

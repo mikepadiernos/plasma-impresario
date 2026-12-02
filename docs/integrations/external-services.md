@@ -73,9 +73,9 @@ Legend: ![Offscreen tests][offscreen] ·
    count. Error notifications name the account and its error. New-mail
    notifications name the account and folder, and also show senders and
    subjects unless **Show senders and subjects**, on by default, is turned
-   off. Plasma Search sees subjects and senders only when the user turns it
-   on. The file manager receives a folder path, and the calendar application
-   is only started. None of these sends anything off the computer by itself.
+   off for every account or for that account. Plasma Search sees subjects
+   and senders only when the user turns it on. The file manager receives a
+   folder path, and the calendar application is only started. None of these sends anything off the computer by itself.
 7. **Version details are optional.** The application name is always sent in
    the IMAP `ID` command and the `User-Agent` header. Its version and the
    operating system are sent unless **Reveal Plasma Impresario's version and

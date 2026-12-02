@@ -57,10 +57,18 @@ Settings and workspace configuration were built in
 - **Notifications:** **Application › Configure Notifications…** chooses which
   accounts and folders announce new mail, how often summaries come, whether
   to wait while the window is in use and whether senders and subjects are
-  shown. Popups, sounds and Do Not Disturb for the `accountNeedsAttention`,
+  shown, for every account and, where it should differ, per account. Folders
+  are checked in the account's folder list; an account that has not connected
+  lists the folders saved so far and takes others by name. A preview line
+  shows what a notification of the selected folder would reveal, as the
+  choices change. POP3 and JMAP accounts are listed with their choices
+  disabled and a note saying their new mail is not announced
+  ([#191](https://github.com/mikepadiernos/plasma-impresario/issues/191)).
+  Popups, sounds and Do Not Disturb for the `accountNeedsAttention`,
   `newMail` and `automationProblem` events are Plasma's; **Plasma Notification
   Settings…** on the Notifications settings page opens them through
-  `kcmshell6`. Each folder has **Mailbox › Notify About New Mail**. When a
+  `kcmshell6`. Each folder has **Mailbox › Notify About New Mail**, whose
+  tooltip and status tip say why it is disabled when it is. When a
   background account needs attention, the notification offers **Open
   Account** and, where relevant, **Sign In**.
 - **Background activity:** **Application › Activity…** (`ActivityDialog`)

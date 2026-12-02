@@ -438,8 +438,10 @@ name.
   mail arrives. Mail already read, old mail moved into the INBOX and the
   conversation you are reading are left out. **Configure Notifications…**
   sets each account to every message, a summary or nothing, chooses extra
-  folders, waits while the window is in use and can hide senders and
-  subjects; **Notify About New Mail** on a folder turns it on there.
+  folders from the account's folder list, waits while the window is in use
+  and can hide senders and subjects for every account or one, with a preview
+  of what a notification shows; **Notify About New Mail** on a folder turns
+  it on there.
 - The **Activity** window, from the application menu or the status bar
   button, lists events newest first, with **Retry**, **Sign In** or **Review
   Rule** where they help.

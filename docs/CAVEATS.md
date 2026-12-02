@@ -2635,9 +2635,11 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Resolved][resolved] **Configure Notifications…** in the application menu
   chooses per account **Each message, in one updated notification**, **A
   summary** (every 15 minutes at most by default) or **Nothing**, and the
-  folders announced besides the INBOX. **Wait while the window is in use**
-  and **Show senders and subjects** apply to every account. **Notify About
-  New Mail** on a folder turns it on or off there.
+  folders announced besides the INBOX, checked in the account's folder list.
+  **Wait while the window is in use** applies to every account; **Show
+  senders and subjects** too, unless an account chooses otherwise, and a
+  preview shows what a notification reveals. **Notify About New Mail** on a
+  folder turns it on or off there, and says why when it is disabled.
 - ![Resolved][resolved] The **Activity** window, opened from the application
   menu or the status bar button, lists connections, offline text downloads
   with progress, attachment scans, rules and announcements, with **Retry**,
@@ -2652,7 +2654,9 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   closed is announced only if it is unread and was received after the
   folder's last check, less ten minutes for delivery delays.
 - ![Limitation][limitation] POP3 and JMAP mail is not announced; their
-  connection state is still in the activity log.
+  connection state is still in the activity log. Configure Notifications
+  lists these accounts with their choices disabled and a note saying so, and
+  **Notify About New Mail** is disabled on their folders with that reason.
 - ![Limitation][limitation] The decisions are tested without a desktop; the
   notification and its actions are untried in a Plasma session. That is
   [M14](ROADMAP.md#m14-real-plasma-session-verification).
