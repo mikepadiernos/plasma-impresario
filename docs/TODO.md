@@ -154,7 +154,7 @@ entry is in [ROADMAP](ROADMAP.md) under M13.02. Work stopped at
 Milestone [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)
 is in ![Development][development] on `feature/m13-refinements`. Draft
 [PR #560](https://github.com/mikepadiernos/plasma-impresario/pull/560) stays
-open and unmerged. Checked against the board on 2026-12-01: 38 of 92 roadmap
+open and unmerged. Checked against the board on 2026-12-02: 38 of 90 roadmap
 items are checked. M13 is not complete. [M14](#m14-real-plasma-session-verification)
 was not started in this pass and must not be started until M13 is finished.
 
@@ -173,7 +173,7 @@ repeated here.
 These issues are Completed and closed. Parents #28, #29 and #30 stay in
 Development until the branch merges. #29 and #30 have target date 2026-12-01
 because all their items are checked. #28 has no target date yet because
-#198 to #200 and #202 remain open.
+#197 and #199 to #200 remain open.
 
 **Open items**
 
@@ -185,8 +185,7 @@ because all their items are checked. #28 has no target date yet because
 | M13.05 reading, composition and attachments | [#24](https://github.com/mikepadiernos/plasma-impresario/issues/24) | [#170](https://github.com/mikepadiernos/plasma-impresario/issues/170)–[#175](https://github.com/mikepadiernos/plasma-impresario/issues/175)                                                                                                                                                                                                                      | Parent is Defined.                                                                                                                                 |
 | M13.06 search, sorting and automation       | [#25](https://github.com/mikepadiernos/plasma-impresario/issues/25) | [#176](https://github.com/mikepadiernos/plasma-impresario/issues/176)–[#180](https://github.com/mikepadiernos/plasma-impresario/issues/180)                                                                                                                                                                                                                      | Parent is Defined.                                                                                                                                 |
 | M13.07 security and privacy                 | [#26](https://github.com/mikepadiernos/plasma-impresario/issues/26) | [#181](https://github.com/mikepadiernos/plasma-impresario/issues/181)–[#187](https://github.com/mikepadiernos/plasma-impresario/issues/187), [#533](https://github.com/mikepadiernos/plasma-impresario/issues/533)                                                                                                                                               | Parent is Defined.                                                                                                                                 |
-| M13.09 desktop, services and assets         | [#28](https://github.com/mikepadiernos/plasma-impresario/issues/28) | [#197](https://github.com/mikepadiernos/plasma-impresario/issues/197), [#198](https://github.com/mikepadiernos/plasma-impresario/issues/198)                                                                                                                                                                                                                     | Blocked on [M14](#m14-real-plasma-session-verification): a real Plasma session is needed.                                                          |
-| M13.09 desktop, services and assets         | [#28](https://github.com/mikepadiernos/plasma-impresario/issues/28) | [#199](https://github.com/mikepadiernos/plasma-impresario/issues/199), [#200](https://github.com/mikepadiernos/plasma-impresario/issues/200), [#202](https://github.com/mikepadiernos/plasma-impresario/issues/202)                                                                                                                                              | Implementation work, Defined.                                                                                                                      |
+| M13.09 desktop, services and assets         | [#28](https://github.com/mikepadiernos/plasma-impresario/issues/28) | [#197](https://github.com/mikepadiernos/plasma-impresario/issues/197), [#199](https://github.com/mikepadiernos/plasma-impresario/issues/199), [#200](https://github.com/mikepadiernos/plasma-impresario/issues/200)                                                                                                                                              | Defined. Criteria and refinement work; the real-session checks that were in this subsection are in [M14](#m14-real-plasma-session-verification).   |
 
 **Resume steps**
 
@@ -194,8 +193,9 @@ because all their items are checked. #28 has no target date yet because
    only forward.
 2. Finish M13.02 first, then M13.03 to M13.07 and the open M13.09 items, in
    roadmap order.
-3. Keep #197 and #198 open until M14 provides a real Plasma session check. This
-   pass does not claim either one as verified.
+3. Keep #197, #199 and #200 open until their criteria and implementation work is
+   complete. #198 and #202 moved to M14 on 2026-12-02 and need a real Plasma
+   session; this pass does not claim any of them as verified.
 4. Keep draft [PR #560](https://github.com/mikepadiernos/plasma-impresario/pull/560)
    unmerged until every M13 item is checked and the maintainer decides to merge.
 
@@ -205,7 +205,8 @@ because all their items are checked. #28 has no target date yet because
   under them is checked. Both stay in Development until merge.
 - Each criteria issue has a review comment that links its criteria anchor and
   this section.
-- M14 is not started, and this pass did not change its scope.
+- M14 is not started. #198 and #202 moved there from M13.09 on 2026-12-02; see
+  [the move](#m1309-items-moved-to-m14).
 
 ### Merged milestones with open caveats
 
@@ -613,7 +614,8 @@ These checks need a real KDE Plasma session, KWallet or a real provider
 account, which the headless dev container cannot provide. They were the M02.02
 subsection until 2026-11-25 and became their own milestone so that M02 can be
 completed and merged; the M06.01 desktop-session check joined them on
-2026-11-27 and the M11 renderer sandbox check on 2026-11-28.
+2026-11-27, the M11 renderer sandbox check on 2026-11-28 and two M13.09 checks
+on 2026-12-02.
 [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319), the
 former M02.02 subsection, is the M14 parent issue. M14 depends on M02, which
 is merged, and does not block later milestones.
@@ -626,6 +628,8 @@ is merged, and does not block later milestones.
 | [#317](https://github.com/mikepadiernos/plasma-impresario/issues/317) | OAuth sign-in with a real provider account (from [#218](https://github.com/mikepadiernos/plasma-impresario/issues/218))                  | ![Defined][defined] | ![Blocked][blocked] Needs a Plasma session and a provider account    |
 | [#469](https://github.com/mikepadiernos/plasma-impresario/issues/469) | Desktop-session startup, recovery and integration in Plasma (from [#101](https://github.com/mikepadiernos/plasma-impresario/issues/101)) | ![Defined][defined] | ![Blocked][blocked] Needs a real Plasma session                      |
 | [#512](https://github.com/mikepadiernos/plasma-impresario/issues/512) | Renderer sandbox on Ubuntu 24.04 and later (from [#381](https://github.com/mikepadiernos/plasma-impresario/issues/381))                  | ![Defined][defined] | ![Blocked][blocked] Needs Ubuntu with KDE Frameworks 6.26.0 or newer |
+| [#198](https://github.com/mikepadiernos/plasma-impresario/issues/198) | Plasma theme, icons, notifications, file dialogs and session behavior (moved from M13.09)                                                | ![Defined][defined] | ![Blocked][blocked] Needs a real Plasma session                      |
+| [#202](https://github.com/mikepadiernos/plasma-impresario/issues/202) | Mail integration with KDE Plasma services, KIO, file handling and session integration (moved from M13.09)                                | ![Defined][defined] | ![Blocked][blocked] Needs a real Plasma session                      |
 
 #### How to resume
 
@@ -634,7 +638,7 @@ is merged, and does not block later milestones.
    disposable account.
 2. Complete
    [#315](https://github.com/mikepadiernos/plasma-impresario/issues/315),
-   [#316](https://github.com/mikepadiernos/plasma-impresario/issues/316) and
+   [#316](https://github.com/mikepadiernos/plasma-impresario/issues/316), [#198](https://github.com/mikepadiernos/plasma-impresario/issues/198), [#202](https://github.com/mikepadiernos/plasma-impresario/issues/202) and
    [#469](https://github.com/mikepadiernos/plasma-impresario/issues/469) by
    following the acceptance criteria in each issue, and record the Plasma, Qt
    and KDE Frameworks versions.
@@ -939,6 +943,15 @@ links to them keep working; remove an entry when nothing links to it.
   [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319) in
   Defined, and the roadmap item moved to M14. M06 now has 26 roadmap items and
   M14 has 4; #101 links to #469.
+
+### M13.09 items moved to M14
+
+- ![Done][done] **Moved, 2026-12-02:** the M13.09 roadmap items "Verify Plasma
+  theme, icons, notifications, file dialogs, and session behavior" (#198) and
+  "Review mail integration with KDE Plasma services" (#202) need a real Plasma
+  session. Both became sub-issues of
+  [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319) in M14, which now has 7 roadmap items. #28 keeps #197, #199 and
+  #200 and has no target date until they are complete.
 
 ### M06 item cards
 
