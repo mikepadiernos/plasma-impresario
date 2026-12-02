@@ -465,6 +465,7 @@ set(libDesktopServices_SOURCES
     ${path_UiUtils}/NewMailSettings.cpp
     ${path_UiUtils}/PlasmaSearch.cpp
     ${path_UiUtils}/SavedSearches.cpp
+    ${path_UiUtils}/SettingsSaving.cpp
     ${path_UiUtils}/SettingsStore.cpp
     ${path_UiUtils}/SleepMonitor.cpp
 )
@@ -663,6 +664,7 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/RelatedMessagesPanel.cpp
     ${path_DesktopGui}/ReplaceCharValidator.cpp
     ${path_DesktopGui}/SettingsDialog.cpp
+    ${path_DesktopGui}/SettingsFieldProblem.cpp
     ${path_DesktopGui}/SettingsGroups.cpp
     ${path_DesktopGui}/SettingsSearchField.cpp
     ${path_DesktopGui}/AppearanceManager.cpp
@@ -1249,6 +1251,7 @@ if(WITH_DESKTOP)
             Qt::Network
             KF6::ColorScheme
             KF6::ConfigCore
+            KF6::CoreAddons
             KF6::I18n
             KF6::KIOGui
             KF6::KIOWidgets

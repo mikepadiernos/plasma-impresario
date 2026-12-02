@@ -29,6 +29,7 @@
 #include <QDialogButtonBox>
 #include <QDebug>
 #include <QDir>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QGroupBox>
@@ -52,6 +53,7 @@
 #include "Common/SettingsNames.h"
 #include "Composer/AccountIdentities.h"
 #include "Gui/HeaderInputGuard.h"
+#include "Gui/InlineNotificationBar.h"
 #include "Gui/StartAfterLogin.h"
 #include "Gui/ThemeGroup.h"
 #include "Gui/Util.h"
@@ -76,9 +78,11 @@
 #include "UiUtils/ServerDiscovery.h"
 #include "UiUtils/SettingsSchema.h"
 #include "UiUtils/SettingsStore.h"
+#include "SettingsFieldProblem.h"
 #include "SettingsGroups.h"
 #include "SettingsSearchField.h"
 #include <KConfigGroup>
+#include <KDirWatch>
 #include <KLocalizedString>
 #include <KPageWidget>
 #include <QAbstractItemView>
@@ -93,16 +97,16 @@ QString SettingsDialog::warningStyleSheet()
     return Util::cssWarningBorder() + QStringLiteral("font-weight: bold;");
 }
 
-/** @short Check a text field for being non empty. If it's empty, show an error to the user. */
-template<typename T>
-bool checkProblemWithEmptyTextField(T *field, const QString &message)
+/** @short Check a text field which the page needs for being non empty. If it is empty, mark the field and say so; a
+ * field the page does not need is unmarked. Returns whether there is a problem. */
+bool checkProblemWithEmptyTextField(QLineEdit *field, const QString &message, bool required = true)
 {
-    if (field->text().isEmpty()) {
-        QToolTip::showText(field->mapToGlobal(QPoint(10, field->height() / 2)), message, nullptr);
+    if (required && field->text().isEmpty()) {
+        Gui::SettingsFieldProblem::show(field, message);
         return true;
-    } else {
-        return false;
     }
+    Gui::SettingsFieldProblem::clear(field);
+    return false;
 }
 
 SettingsDialog::SettingsDialog(MainWindow *parent, Scope scope, Composer::SenderIdentitiesModel *sharedIdentities,
@@ -164,6 +168,24 @@ SettingsDialog::SettingsDialog(MainWindow *parent, Scope scope, Composer::Sender
         auto *search = new SettingsSearchField(m_pageWidget, this);
         if (!search->isInPageView())
             layout->insertWidget(0, search);
+    }
+
+    m_saveNotice = new Gui::InlineNotificationBar(this);
+    m_saveNotice->setObjectName(QStringLiteral("settingsSaveNotice"));
+    layout->addWidget(m_saveNotice);
+    if (scope == Scope::Application) {
+        // Settings saved by this dialog are compared with the file, so that a change made outside shows up
+        m_config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+        rebaseline();
+        // KConfigWatcher only reports writes made with KConfigBase::Notify, and KConfig saves by replacing the file, so
+        // the folder is watched; checkConfigChanged() compares the file itself
+        m_fileWatcher = new KDirWatch(this);
+        m_fileWatcher->addDir(
+            QFileInfo(UiUtils::SettingsSaving::filePath(*m_config)).absolutePath(), KDirWatch::WatchFiles);
+        connect(m_fileWatcher, &KDirWatch::dirty, this, &SettingsDialog::checkConfigChanged);
+        m_changeNotice = new Gui::InlineNotificationBar(this);
+        m_changeNotice->setObjectName(QStringLiteral("settingsChangeNotice"));
+        layout->insertWidget(0, m_changeNotice);
     }
 
     QDialogButtonBox::StandardButtons standardButtons = QDialogButtonBox::Save | QDialogButtonBox::Cancel;
@@ -377,8 +399,7 @@ void SettingsDialog::savePages(AfterSaving after)
         return;
     for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
         if (!page->checkValidity()) {
-            if (stack)
-                stack->setCurrentWidget(page->asWidget());
+            showProblemPage(page);
             return;
         }
     }
@@ -413,6 +434,7 @@ void SettingsDialog::savePages(AfterSaving after)
     settingsFile.setPermissions(QFile::ReadUser | QFile::WriteUser);
     accountFile.setPermissions(QFile::ReadUser | QFile::WriteUser);
 #endif
+    m_saveFailures = saveFailures();
     m_askingPages = false;
     if (m_savingPages.isEmpty())
         finishSaving();
@@ -443,12 +465,24 @@ void SettingsDialog::finishSaving()
     }
 
     buttons->setEnabled(true);
+    for (ConfigurationWidgetInterface *page : std::as_const(pages))
+        page->asWidget()->setEnabled(true);
+    if (!m_saveFailures.isEmpty()) {
+        // Nothing is applied or closed, so the changes stay for another try
+        m_saveNotice->showError(m_saveFailures.join(QLatin1Char(' ')));
+        if (m_focusBeforeSaving)
+            m_focusBeforeSaving->setFocus();
+        return;
+    }
+    m_saveNotice->dismiss();
+    if (m_config) {
+        rebaseline();
+        m_changeNotice->dismiss();
+    }
     if (m_afterSaving == AfterSaving::Close) {
         QDialog::accept();
         return;
     }
-    for (ConfigurationWidgetInterface *page : std::as_const(pages))
-        page->asWidget()->setEnabled(true);
     if (m_focusBeforeSaving)
         m_focusBeforeSaving->setFocus();
     // Cancel goes back to what is saved now, not to the plugins chosen when the dialog opened
@@ -478,7 +512,108 @@ void SettingsDialog::reject()
     m_favoriteTags->loadFromSettings(*m_settings);
     if (m_imapPage)
         m_imapPage->finish(*m_accountSettings);
+    discardUnsavedConfig();
     QDialog::reject();
+}
+
+bool SettingsDialog::reloadRequested() const
+{
+    return m_reloadRequested;
+}
+
+void SettingsDialog::showProblemPage(ConfigurationWidgetInterface *page)
+{
+    QWidget *widget = page->asWidget();
+    QLineEdit *problem = Gui::SettingsFieldProblem::firstProblem(widget);
+    if (stack) {
+        stack->setCurrentWidget(widget);
+    } else if (m_pageWidget && problem) {
+        // Each group is a page of its own, so the group which holds the problem is shown
+        KPageWidgetItem *group = nullptr;
+        for (QWidget *parent = problem; parent && !group; parent = parent->parentWidget()) {
+            for (KPageWidgetItem *item : std::as_const(m_groupItems)) {
+                if (item->widget() == parent) {
+                    group = item;
+                    break;
+                }
+            }
+        }
+        if (group)
+            m_pageWidget->setCurrentPage(group);
+    }
+    if (problem)
+        problem->setFocus();
+}
+
+QStringList SettingsDialog::saveFailures()
+{
+    using UiUtils::SettingsSaving::Failure;
+    QStringList failures;
+    const auto check = [&failures](Failure failure, const QString &fileName) {
+        if (failure != Failure::None)
+            failures << UiUtils::SettingsSaving::message(failure, fileName);
+    };
+    check(UiUtils::SettingsSaving::failure(m_settings->status(), m_settings->fileName()), m_settings->fileName());
+    if (m_scope == Scope::Account)
+        check(UiUtils::SettingsSaving::failure(m_accountSettings->status(), m_accountSettings->fileName()),
+            m_accountSettings->fileName());
+    if (m_config) {
+        const QString fileName = UiUtils::SettingsSaving::filePath(*m_config);
+        const auto configFailure = UiUtils::SettingsSaving::failure(m_config->sync(), fileName);
+        m_configPending = configFailure != Failure::None;
+        check(configFailure, fileName);
+    }
+    return failures;
+}
+
+void SettingsDialog::rebaseline()
+{
+    if (auto now = UiUtils::SettingsSaving::snapshot(UiUtils::SettingsSaving::filePath(*m_config)))
+        m_configSnapshot = std::move(*now);
+}
+
+void SettingsDialog::checkConfigChanged()
+{
+    const auto now = UiUtils::SettingsSaving::snapshot(UiUtils::SettingsSaving::filePath(*m_config));
+    if (!now || !m_configSnapshot)
+        return;
+    // The values this dialog wrote are not reported, so the notice is only for a change from outside
+    if (UiUtils::SettingsSaving::externalChanges(*m_configSnapshot, *now, *m_config).isEmpty())
+        return;
+    m_changeNotice->showWarning(
+        i18nc("@info",
+            "Settings were changed outside this dialog. Reload discards the unsaved changes made here and shows "
+            "the saved values. Keep My Changes keeps them, and Save then replaces the values changed outside."),
+        {{i18nc("@action:button", "Reload"), QStringLiteral("view-refresh"), QStringLiteral("settingsChangeReload"),
+             [this]() { reloadConfig(); }},
+            {i18nc("@action:button", "Keep My Changes"), QString(), QStringLiteral("settingsChangeKeep"),
+                [this]() { keepMyChanges(); }}});
+}
+
+void SettingsDialog::keepMyChanges()
+{
+    rebaseline();
+    m_changeNotice->dismiss();
+}
+
+void SettingsDialog::reloadConfig()
+{
+    m_reloadRequested = true;
+    discardUnsavedConfig();
+    reject();
+}
+
+void SettingsDialog::discardUnsavedConfig()
+{
+    if (!m_config)
+        return;
+    // reparseConfiguration() syncs pending values first, so a failed save's values are marked clean before the file is
+    // read
+    if (m_configPending) {
+        m_config->markAsClean();
+        m_configPending = false;
+    }
+    m_config->reparseConfiguration();
 }
 
 template <typename Page>
@@ -1374,14 +1509,15 @@ bool ImapPage::checkValidity() const
         // We don't require the username, and that's on purpose. Some servers *could* possibly support PREAUTH :)
         if (checkProblemWithEmptyTextField(imapHost, tr("The IMAP server hostname is missing here")))
             return false;
-        if (usesOAuth() && m_oauth->accountConfig().clientId.isEmpty()
-                && checkProblemWithEmptyTextField(m_oauth->clientId, tr("The OAuth client ID is missing here")))
+        if (checkProblemWithEmptyTextField(m_oauth->clientId, tr("The OAuth client ID is missing here"),
+                usesOAuth() && m_oauth->accountConfig().clientId.isEmpty()))
             return false;
         if (m_oauth->hasUnsavedClientSecret()) {
-            QToolTip::showText(m_oauth->clientSecret->mapToGlobal(QPoint(10, m_oauth->clientSecret->height() / 2)),
-                               tr("Sign in to store this client secret, or clear it"), nullptr);
+            Gui::SettingsFieldProblem::show(
+                m_oauth->clientSecret, tr("Sign in to store this client secret, or clear it"));
             return false;
         }
+        Gui::SettingsFieldProblem::clear(m_oauth->clientSecret);
         break;
     default:
         // PREAUTH must definitely be supported here -- think imap-over-ssh-with-ssh-keys etc.
@@ -1924,10 +2060,10 @@ bool JmapPage::checkValidity() const
         return false;
     const QUrl session = Jmap::Settings::sessionUrlFor(m_url->text());
     if (!session.isValid() || !Jmap::Settings::isAcceptable(session)) {
-        QToolTip::showText(m_url->mapToGlobal(QPoint(10, m_url->height() / 2)),
-                           i18nc("@info:tooltip", "Enter an https address or a host name here"), nullptr);
+        Gui::SettingsFieldProblem::show(m_url, i18nc("@info:tooltip", "Enter an https address or a host name here"));
         return false;
     }
+    Gui::SettingsFieldProblem::clear(m_url);
     return true;
 }
 
@@ -2284,18 +2420,26 @@ bool OutgoingPage::checkValidity() const
     case MSA::Account::Method::SSMTP:
         if (checkProblemWithEmptyTextField(smtpHost, tr("The SMTP server hostname is missing here")))
             return false;
-        if (smtpAuth->isChecked() && !smtpAuthReuseImapCreds->isChecked() && checkProblemWithEmptyTextField(smtpUser, tr("The SMTP username is missing here")))
+        if (checkProblemWithEmptyTextField(smtpUser, tr("The SMTP username is missing here"),
+                smtpAuth->isChecked() && !smtpAuthReuseImapCreds->isChecked()))
             return false;
+        Gui::SettingsFieldProblem::clear(sendmail);
         break;
     case MSA::Account::Method::SENDMAIL:
-        if (checkProblemWithEmptyTextField(sendmail, tr("The SMTP server hostname is missing here")))
+        if (checkProblemWithEmptyTextField(sendmail, tr("The sendmail command is missing here")))
             return false;
+        Gui::SettingsFieldProblem::clear(smtpHost);
+        Gui::SettingsFieldProblem::clear(smtpUser);
         break;
     case MSA::Account::Method::IMAP_SENDMAIL:
+        Gui::SettingsFieldProblem::clear(smtpHost);
+        Gui::SettingsFieldProblem::clear(smtpUser);
+        Gui::SettingsFieldProblem::clear(sendmail);
         break;
     }
 
-    if (!m_pop3 && saveToImap->isChecked() && checkProblemWithEmptyTextField(saveFolderName, tr("Please specify the folder name here")))
+    if (checkProblemWithEmptyTextField(
+            saveFolderName, tr("Please specify the folder name here"), !m_pop3 && saveToImap->isChecked()))
         return false;
 
     return true;

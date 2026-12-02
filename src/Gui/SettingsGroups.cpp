@@ -62,6 +62,23 @@ QWidget *row(std::initializer_list<QWidget *> widgets)
     return container;
 }
 
+QString needsVimMode()
+{
+    return i18nc("@info:tooltip", "Turn on Vim mode to change this");
+}
+
+QString needsVimHints()
+{
+    return i18nc("@info:tooltip", "Turn on Vim mode and key hints to change this");
+}
+
+// A disabled control says what turns it on, in a tooltip, unless it has one of its own
+void setEnabledWithReason(QWidget *widget, bool enabled, const QString &reason)
+{
+    widget->setEnabled(enabled);
+    widget->setToolTip(enabled ? QString() : reason);
+}
+
 void makeSmall(QLabel *label)
 {
     label->setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
@@ -313,7 +330,8 @@ AccountsGroup::AccountsGroup(const SettingsContext &context, QWidget *parent)
     auto *notifications = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("preferences-desktop-notification")),
         i18nc("@action:button", "Configure Notifications…"));
     notifications->setObjectName(QStringLiteral("overridesConfigureNotifications"));
-    notifications->setEnabled(bool(context.configureNotifications));
+    setEnabledWithReason(notifications, bool(context.configureNotifications),
+        i18nc("@info:tooltip", "Notification settings cannot be opened in this session."));
     connect(notifications, &QPushButton::clicked, this, [this]() {
         if (m_context.configureNotifications)
             m_context.configureNotifications();
@@ -751,7 +769,8 @@ NotificationsGroup::NotificationsGroup(GeneralPage *general, const SettingsConte
     auto *configure = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("preferences-desktop-notification")),
                                       i18nc("@action:button", "Configure Notifications…"));
     configure->setObjectName(QStringLiteral("configureNotifications"));
-    configure->setEnabled(bool(context.configureNotifications));
+    setEnabledWithReason(configure, bool(context.configureNotifications),
+        i18nc("@info:tooltip", "Notification settings cannot be opened in this session."));
     connect(configure, &QPushButton::clicked, this, [this]() {
         if (m_context.configureNotifications)
             m_context.configureNotifications();
@@ -1143,7 +1162,8 @@ void IntegrationsGroup::updateNextcloud()
     const QListWidgetItem *item = m_nextcloud->currentItem();
     const bool removable = item && !item->data(Qt::UserRole).toString().isEmpty()
         && !item->data(Qt::UserRole + 1).toBool();
-    m_connectNextcloud->setEnabled(bool(m_context.connectNextcloud));
+    setEnabledWithReason(m_connectNextcloud, bool(m_context.connectNextcloud),
+        i18nc("@info:tooltip", "Connecting a Nextcloud account is not available in this session."));
     m_disconnectNextcloud->setEnabled(removable && m_context.disconnectNextcloud);
     m_disconnectNextcloud->setToolTip(item && item->data(Qt::UserRole + 1).toBool()
                                           ? i18nc("@info:tooltip", "Remove this account in Online Accounts in System Settings")
@@ -1407,8 +1427,9 @@ Workspaces::Workspace *WorkspacesGroup::current()
 void WorkspacesGroup::showWorkspace()
 {
     const Workspaces::Workspace *workspace = current();
-    m_editor->setEnabled(workspace);
-    m_remove->setEnabled(workspace);
+    const QString noWorkspace = i18nc("@info:tooltip", "Select a workspace first");
+    setEnabledWithReason(m_editor, workspace, noWorkspace);
+    setEnabledWithReason(m_remove, workspace, noWorkspace);
     m_loading = true;
     m_name->setText(workspace ? workspace->name : QString());
     for (int i = 0; i < m_accounts->count(); ++i) {
@@ -1679,12 +1700,12 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
         }
     });
     connect(m_vimMode, &QAbstractButton::toggled, this, [this](bool on) {
-        m_timeout->setEnabled(on);
-        m_hints->setEnabled(on);
-        m_hintDelay->setEnabled(on && m_hints->isChecked());
+        setEnabledWithReason(m_timeout, on, needsVimMode());
+        setEnabledWithReason(m_hints, on, needsVimMode());
+        setEnabledWithReason(m_hintDelay, on && m_hints->isChecked(), needsVimHints());
     });
     connect(m_hints, &QAbstractButton::toggled, this,
-            [this](bool on) { m_hintDelay->setEnabled(on && m_vimMode->isChecked()); });
+        [this](bool on) { setEnabledWithReason(m_hintDelay, on && m_vimMode->isChecked(), needsVimHints()); });
     load();
 }
 
@@ -1694,9 +1715,9 @@ void KeyboardGroup::load()
     m_timeout->setValue(application(QStringLiteral("Keyboard/VimTimeout")).toInt());
     m_hints->setChecked(application(QStringLiteral("Keyboard/VimHints")).toBool());
     m_hintDelay->setValue(application(QStringLiteral("Keyboard/VimHintDelay")).toInt());
-    m_timeout->setEnabled(m_vimMode->isChecked());
-    m_hints->setEnabled(m_vimMode->isChecked());
-    m_hintDelay->setEnabled(m_vimMode->isChecked() && m_hints->isChecked());
+    setEnabledWithReason(m_timeout, m_vimMode->isChecked(), needsVimMode());
+    setEnabledWithReason(m_hints, m_vimMode->isChecked(), needsVimMode());
+    setEnabledWithReason(m_hintDelay, m_vimMode->isChecked() && m_hints->isChecked(), needsVimHints());
     m_keys = SettingsStore::bindings(*config());
     const QString followed = SettingsStore::followedProfile(*config());
     m_followed->setText(followed);

@@ -4480,25 +4480,30 @@ void MainWindow::slotResetReconnectState() {
 }
 
 void MainWindow::slotShowSettings() {
-  // Application settings are read where they are used, so the account
-  // connection stays as it is.
-  SettingsDialog dialog(this, SettingsDialog::Scope::Application,
-                        m_senderIdentities, accountIdentitiesModel(),
-                        m_favoriteTags, m_settings);
   const auto useSaved = [this]() {
     m_desktop->removeTray();
     slotToggleSysTray();
     scheduleAccountUnreadRefresh();
     applyApplicationSettings();
   };
-  // Apply saves without closing, so the window follows at once
-  connect(&dialog, &SettingsDialog::applied, this, useSaved);
-  if (dialog.exec() == QDialog::Accepted) {
-    useSaved();
-  } else {
+  bool reopen = true;
+  while (reopen) {
+    // Application settings are read where they are used, so the account
+    // connection stays as it is.
+    SettingsDialog dialog(this, SettingsDialog::Scope::Application,
+                          m_senderIdentities, accountIdentitiesModel(),
+                          m_favoriteTags, m_settings);
+    // Apply saves without closing, so the window follows at once
+    connect(&dialog, &SettingsDialog::applied, this, useSaved);
+    if (dialog.exec() == QDialog::Accepted) {
+      useSaved();
+      return;
+    }
     // A preview that was not saved goes back to the saved appearance, which
     // includes what Apply saved
     applyAppearance();
+    // Reloading the files from outside needs a dialog which reads them anew
+    reopen = dialog.reloadRequested();
   }
 }
 

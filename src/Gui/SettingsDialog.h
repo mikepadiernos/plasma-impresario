@@ -28,7 +28,9 @@
 #include <QPointer>
 #include <QSet>
 #include <QSettings>
+#include <QSharedData>
 #include <memory>
+#include <optional>
 #include "ui_EditIdentity.h"
 #include "ui_EditFavoriteTag.h"
 #include "ui_SettingsCachePage.h"
@@ -41,6 +43,7 @@
 #include "Composer/SenderIdentitiesModel.h"
 #include "Imap/Model/FavoriteTagsModel.h"
 #include "Plugins/PasswordPlugin.h"
+#include "UiUtils/SettingsSaving.h"
 
 class QCheckBox;
 class QComboBox;
@@ -50,6 +53,8 @@ class QLineEdit;
 class QRadioButton;
 class QSpinBox;
 class QTabWidget;
+class KDirWatch;
+class KSharedConfig;
 class KPageWidget;
 class KPageWidgetItem;
 
@@ -77,6 +82,7 @@ class Account;
 
 namespace Gui
 {
+class InlineNotificationBar;
 class MainWindow;
 class SettingsDialog;
 class SettingsOAuthControls;
@@ -458,6 +464,8 @@ public:
     /** @short Name the account whose settings an account-scope dialog edits, in its title and in the note above its
      * tabs */
     void setAccountName(const QString &name);
+    /** @short Whether Reload was chosen for a change made outside the dialog; the settings dialog then opens again */
+    bool reloadRequested() const;
 
     Plugins::PluginManager *pluginManager();
     Imap::ImapAccess* imapAccess();
@@ -481,6 +489,8 @@ public slots:
 private slots:
     void adjustSizeToScrollAreas();
     void pageSaved();
+    /** @short Show a notice when the application's KConfig file changed outside this dialog */
+    void checkConfigChanged();
 
 private:
     enum class AfterSaving {
@@ -490,6 +500,17 @@ private:
     /** @short Save every page unless one is not valid, then close or stay open once each has said it is saved */
     void savePages(AfterSaving after);
     void finishSaving();
+    /** @short Show the page with a problem, and the field with the problem in it */
+    void showProblemPage(ConfigurationWidgetInterface *page);
+    /** @short Why the files could not be saved, one sentence for each; empty when they were saved */
+    QStringList saveFailures();
+    /** @short Take the application's KConfig file as it is now as the one the dialog compares with */
+    void rebaseline();
+    void keepMyChanges();
+    /** @short Read the application's KConfig file again and open the dialog anew, as the discarded edits are gone */
+    void reloadConfig();
+    /** Re-reads m_config from its file, dropping values which a failed save left pending */
+    void discardUnsavedConfig();
 
     MainWindow *mainWindow;
     Scope m_scope;
@@ -519,6 +540,21 @@ private:
     QString m_originalAddressbookPlugin;
     QString m_originalSpellcheckerPlugin;
     ImapPage *m_imapPage = nullptr;
+    /** The application's KConfig file, which the Application scope saves with its groups */
+    QExplicitlySharedDataPointer<KSharedConfig> m_config;
+    /** The entries of m_config as the dialog last saw them on disk, to tell a change made outside from its own */
+    std::optional<UiUtils::SettingsSaving::Snapshot> m_configSnapshot;
+    /** Reports a change to m_config's file, whichever program made it */
+    KDirWatch *m_fileWatcher = nullptr;
+    /** Set while a save could not write m_config, so its values are still pending in memory */
+    bool m_configPending = false;
+    /** Shown above the pages when a change was made outside the dialog; the Application scope only */
+    Gui::InlineNotificationBar *m_changeNotice = nullptr;
+    /** Shown above the buttons when the files could not be saved, which keeps the dialog open */
+    Gui::InlineNotificationBar *m_saveNotice = nullptr;
+    /** The reasons the last Save or Apply could not save the files */
+    QStringList m_saveFailures;
+    bool m_reloadRequested = false;
 
     SettingsDialog(const SettingsDialog &); // don't implement
     SettingsDialog &operator=(const SettingsDialog &); // don't implement
