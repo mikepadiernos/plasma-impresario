@@ -148,7 +148,8 @@ void AppearanceTest::menuMarkerReplacesTheArrow()
     AppearanceStyle::addMenuMarker(&marked);
     QCOMPARE(marked.popupMode(), QToolButton::DelayedPopup);
     QCOMPARE(marked.menu(), &menu);
-    QVERIFY(!marked.accessibleDescription().isEmpty());
+    // Screen readers must hear that the button has a menu
+    QVERIFY(marked.accessibleDescription().contains(QStringLiteral("menu"), Qt::CaseInsensitive));
     // No room is kept for an arrow beside the button
     QVERIFY(marked.sizeHint().width() < arrow.sizeHint().width());
     // A button which only opens its menu keeps opening it at once
