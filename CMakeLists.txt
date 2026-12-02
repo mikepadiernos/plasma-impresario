@@ -398,6 +398,7 @@ set(libUiUtils_SOURCES
     ${path_UiUtils}/Color.cpp
     ${path_UiUtils}/Conversations.cpp
     ${path_UiUtils}/FolderColors.cpp
+    ${path_UiUtils}/FollowedThemeWatcher.cpp
     ${path_UiUtils}/Formatting.cpp
     ${path_UiUtils}/IconLoader.cpp
     ${path_UiUtils}/Keymap.cpp
@@ -1980,6 +1981,8 @@ if(BUILD_TESTING)
     target_link_libraries(test_MailTabs PRIVATE UiUtils)
     impresario_test(Misc Theme)
     target_link_libraries(test_Theme PRIVATE UiUtils)
+    impresario_test(Misc FollowedThemeWatcher)
+    target_link_libraries(test_FollowedThemeWatcher PRIVATE UiUtils)
     impresario_test(Misc PlasmaOpusInterop)
     target_link_libraries(test_PlasmaOpusInterop PRIVATE UiUtils)
     if(WITH_DBUS)

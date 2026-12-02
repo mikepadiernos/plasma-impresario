@@ -49,6 +49,7 @@
 #include "UiUtils/Agenda.h"
 #include "UiUtils/DesktopFeedback.h"
 #include "UiUtils/DestructiveActions.h"
+#include "UiUtils/FollowedThemeWatcher.h"
 #include "UiUtils/Keymap.h"
 #include "UiUtils/MailStatus.h"
 #include "UiUtils/MailTabs.h"
@@ -764,8 +765,10 @@ private:
   /** @short Watch the keymap shared with Plasma Opus, when it is followed, and
    * import it when it changes */
   void watchSharedKeymap();
-  /** @short Apply a followed theme profile file whenever it changes */
+  /** @short Follow the theme profile file in the settings, applying it on start and whenever it changes */
   void watchFollowedTheme();
+  /** @short Make @arg profile the global appearance, when it differs from the one in use */
+  void applyFollowedTheme(const UiUtils::ThemeProfiles::Profile &profile);
   /** @short Colours for the folder @arg mailbox of the active account, kept
    * locally */
   QMenu *folderColorMenu(const QModelIndex &mailbox);
@@ -1484,7 +1487,7 @@ private:
   bool m_focusLayout = false;
   PlasmaActivities *m_activities = nullptr;
   QFileSystemWatcher *m_keymapWatcher = nullptr;
-  QFileSystemWatcher *m_themeWatcher = nullptr;
+  UiUtils::FollowedThemeWatcher *m_themeWatcher = nullptr;
   QPointer<QMenu> m_folderColorMenu;
   MailTabBar *m_tabBar = nullptr;
   VimMode *m_vimMode = nullptr;

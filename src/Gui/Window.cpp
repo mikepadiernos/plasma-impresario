@@ -204,6 +204,7 @@
 #include "UiUtils/AccountNotices.h"
 #include "UiUtils/BackgroundRunning.h"
 #include "UiUtils/FolderColors.h"
+#include "UiUtils/FollowedThemeWatcher.h"
 #include "UiUtils/IconLoader.h"
 #include "UiUtils/Keymap.h"
 #include "UiUtils/MailSafetySettings.h"
@@ -4699,48 +4700,28 @@ void MainWindow::watchSharedKeymap() {
 }
 
 void MainWindow::watchFollowedTheme() {
+  if (!m_themeWatcher) {
+    m_themeWatcher = new UiUtils::FollowedThemeWatcher(this);
+    connect(m_themeWatcher, &UiUtils::FollowedThemeWatcher::profileRead, this,
+            &MainWindow::applyFollowedTheme);
+  }
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
-  const QString path = UiUtils::SettingsStore::followedTheme(*config);
-  if (m_themeWatcher) {
-    if (m_themeWatcher->files() == QStringList{path})
-      return;
-    delete m_themeWatcher;
-    m_themeWatcher = nullptr;
-  }
-  if (path.isEmpty())
+  m_themeWatcher->setPath(UiUtils::SettingsStore::followedTheme(*config));
+}
+
+void MainWindow::applyFollowedTheme(const UiUtils::ThemeProfiles::Profile &profile) {
+  const auto config =
+      KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+  const UiUtils::Theme::Values global =
+      UiUtils::SettingsStore::theme(*config);
+  const UiUtils::Theme::Values applied =
+      UiUtils::ThemeProfiles::appliedTo(global, profile);
+  if (applied == global)
     return;
-  m_themeWatcher = new QFileSystemWatcher(this);
-  const auto import = [this, path]() {
-    // Editors replace the file when saving it, which drops it from the watcher
-    if (m_themeWatcher && !m_themeWatcher->files().contains(path) &&
-        QFileInfo::exists(path))
-      m_themeWatcher->addPath(path);
-    if (!QFileInfo::exists(path))
-      return;
-    const UiUtils::ThemeProfiles::ParseResult result =
-        UiUtils::ThemeProfiles::importFile(path);
-    if (!result.profile) {
-      qWarning() << "The followed theme" << path
-                 << "could not be read:" << result.error;
-      return;
-    }
-    const auto config =
-        KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
-    const UiUtils::Theme::Values global =
-        UiUtils::SettingsStore::theme(*config);
-    const UiUtils::Theme::Values applied =
-        UiUtils::ThemeProfiles::appliedTo(global, *result.profile);
-    if (applied == global)
-      return;
-    UiUtils::SettingsStore::setTheme(*config, applied);
-    config->sync();
-    applyAppearance();
-  };
-  connect(m_themeWatcher, &QFileSystemWatcher::fileChanged, this, import);
-  if (QFileInfo::exists(path))
-    m_themeWatcher->addPath(path);
-  import();
+  UiUtils::SettingsStore::setTheme(*config, applied);
+  config->sync();
+  applyAppearance();
 }
 
 void MainWindow::applyVimSettings() {
