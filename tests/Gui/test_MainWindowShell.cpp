@@ -806,6 +806,61 @@ private slots:
       QCOMPARE(restored.toolBarArea(restoredToolbar), Qt::BottomToolBarArea);
   }
 
+  void navigationToolbarSettingAppliesWithoutRestart() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup(config, QStringLiteral("Appearance")).writeEntry("NavigationToolbarPosition", QStringLiteral("left"));
+      QVERIFY(config->sync());
+
+      Gui::MainWindow window(&settings);
+      window.resize(1000, 700);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      QVERIFY(toolbar);
+      QCOMPARE(window.toolBarArea(toolbar), Qt::LeftToolBarArea);
+
+      // On the left edge the toolbar runs the full height of the shell, from
+      // its top edge to its bottom edge, and does not reach the status bar
+      QWidget *shell = window.centralWidget();
+      QVERIFY(shell);
+      const int shellTop = shell->mapToGlobal(QPoint(0, 0)).y();
+      const int shellBottom = shellTop + shell->height();
+      const int toolbarTop = toolbar->mapToGlobal(QPoint(0, 0)).y();
+      const int toolbarBottom = toolbarTop + toolbar->height();
+      QVERIFY(qAbs(toolbarTop - shellTop) <= 2);
+      QVERIFY(qAbs(toolbarBottom - shellBottom) <= 2);
+
+      // The settings dialog offers the edge with the saved value selected, and
+      // saving it moves the toolbar without a restart
+      bool sawControl = false;
+      answerNextDialog([&sawControl](QWidget *widget) {
+          auto *dialog = qobject_cast<QDialog *>(widget);
+          QVERIFY(dialog);
+          auto *edge = dialog->findChild<QComboBox *>(QStringLiteral("navigationToolbarPosition"));
+          QVERIFY(edge);
+          QCOMPARE(edge->currentData().toString(), QStringLiteral("left"));
+          sawControl = true;
+          edge->setCurrentIndex(edge->findData(QStringLiteral("top")));
+          dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Save)->click();
+      });
+      QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection);
+      QVERIFY(sawControl);
+      QCOMPARE(window.toolBarArea(toolbar), Qt::TopToolBarArea);
+      QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+      auto *top = window.findChild<QAction *>(QStringLiteral("navigationToolbar_top"));
+      QVERIFY(top && top->isChecked());
+      auto *left = window.findChild<QAction *>(QStringLiteral("navigationToolbar_left"));
+      QVERIFY(left && !left->isChecked());
+      config->reparseConfiguration();
+      QCOMPARE(KConfigGroup(config, QStringLiteral("Appearance")).readEntry("NavigationToolbarPosition", QString()),
+          QStringLiteral("top"));
+  }
+
   void panesSurviveRestart() {
       QTemporaryDir directory;
       QVERIFY(directory.isValid());
