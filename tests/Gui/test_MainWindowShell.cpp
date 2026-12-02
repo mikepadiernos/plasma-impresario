@@ -41,6 +41,7 @@
 #include <QAbstractSpinBox>
 #include <QAccessible>
 #include <QAction>
+#include <QToolBar>
 #include <QComboBox>
 #include <QClipboard>
 #include <QApplication>
@@ -745,6 +746,64 @@ private slots:
     QVERIFY(question.contains(QStringLiteral("Work")));
     QCOMPARE(active(), QStringLiteral("account-2"));
     QVERIFY(sidebar->headers().isEmpty());
+  }
+
+  void navigationToolbarPlacement()
+  {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      // Current settings version, so the legacy conversion does not clear the saved state
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup appearance(config, QStringLiteral("Appearance"));
+      appearance.writeEntry("NavigationToolbarPosition", QStringLiteral("top"));
+      QVERIFY(config->sync());
+
+      QByteArray savedState;
+      {
+          Gui::MainWindow window(&settings);
+          window.show();
+          QVERIFY(QTest::qWaitForWindowExposed(&window));
+          auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+          QVERIFY(toolbar);
+          // The setting places the toolbar on the top edge, where it runs across
+          QCOMPARE(window.toolBarArea(toolbar), Qt::TopToolBarArea);
+          QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+
+          // The View menu moves it to the right edge, where it runs vertically
+          auto *right = window.findChild<QAction *>(QStringLiteral("navigationToolbar_right"));
+          QVERIFY(right);
+          QVERIFY(!right->isChecked());
+          right->trigger();
+          QVERIFY(right->isChecked());
+          QCOMPARE(window.toolBarArea(toolbar), Qt::RightToolBarArea);
+          QCOMPARE(toolbar->orientation(), Qt::Vertical);
+          config->reparseConfiguration();
+          QCOMPARE(KConfigGroup(config, QStringLiteral("Appearance")).readEntry("NavigationToolbarPosition", QString()),
+              QStringLiteral("right"));
+
+          // Moving the toolbar does not show it when the user has hidden it
+          toolbar->hide();
+          window.findChild<QAction *>(QStringLiteral("navigationToolbar_left"))->trigger();
+          QCOMPARE(window.toolBarArea(toolbar), Qt::LeftToolBarArea);
+          QVERIFY(toolbar->isHidden());
+          toolbar->show();
+          savedState = window.saveState();
+      }
+
+      // The saved window state records the toolbar on the left edge; the bottom
+      // edge chosen in the settings must still win over it
+      appearance.writeEntry("NavigationToolbarPosition", QStringLiteral("bottom"));
+      QVERIFY(config->sync());
+      settings.setValue(Common::SettingsNames::windowState, savedState);
+      Gui::MainWindow restored(&settings);
+      restored.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&restored));
+      auto *restoredToolbar = restored.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      QVERIFY(restoredToolbar);
+      QCOMPARE(restored.toolBarArea(restoredToolbar), Qt::BottomToolBarArea);
   }
 
   void headerRegionIsOptional() {
