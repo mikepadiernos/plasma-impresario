@@ -110,13 +110,15 @@ Compared with this specification, the current toolbar has no customization
 mode and cannot dock inside a side column. Its menu buttons use corner markers
 in every navigation placement. An offscreen test checks that each visible marked
 button draws its marker in the lower trailing corner
-(`navigationToolbarMenuMarkersInEveryPlacement`). At the default column width,
-side-column placements show only New Message and Reply; the other marked buttons
-move into the overflow menu until the layout work in
-[#151](https://github.com/mikepadiernos/plasma-impresario/issues/151) changes
-that. Right-to-left mirroring is covered by a unit test only, not by a placement
-test. Refinements are tracked in
-[#486](https://github.com/mikepadiernos/plasma-impresario/issues/486).
+(`navigationToolbarMenuMarkersInEveryPlacement`). At the default column width
+(256 px against a 476 px horizontal size hint at a 1400 px window), side-column
+placements show only New Message and Reply. The other marked buttons move into
+the overflow menu. This is the accepted behavior for the horizontal toolbar;
+a vertical orientation or a wider column is a layout decision for
+[#151](https://github.com/mikepadiernos/plasma-impresario/issues/151). Whether
+overflowed menu buttons keep their menus is not yet checked. Right-to-left
+mirroring is covered by a unit test only, not by a placement test. Refinements
+are tracked in [#486](https://github.com/mikepadiernos/plasma-impresario/issues/486).
 
 ## Design rules
 
