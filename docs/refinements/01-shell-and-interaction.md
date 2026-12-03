@@ -81,6 +81,8 @@ marks a refinement recorded only in this plan, not on the roadmap.
 | Restore windows to a usable visible position after display changes without overriding window-manager placement                                                                 | [#156](https://github.com/mikepadiernos/plasma-impresario/issues/156) |
 | Keep controls usable with long translations, right-to-left layouts, and reduced-motion preferences                                                                             | [#157](https://github.com/mikepadiernos/plasma-impresario/issues/157) |
 
+The Focus layout for #149 is covered by two offscreen tests in `test_MainWindowShell`. How keyboard focus reaches folders in Focus is an open decision, recorded in the [M13.02 handoff](../TODO.md#m1302-shell-and-interaction).
+
 ## Recommendations for overlapping items
 
 These recommendations were written on 2026-11-27, before M09 merged, to shape
