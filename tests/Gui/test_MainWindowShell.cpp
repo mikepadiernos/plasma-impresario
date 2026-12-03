@@ -1930,6 +1930,84 @@ private slots:
       QCOMPARE(kind(), Common::AccountStatusKind::Connected);
   }
 
+  // The focus layout takes the side columns out of the window: the list and the
+  // reader take the width, and F6 cycles through what is on screen only
+  void focusLayoutKeepsReadingAndCyclesVisiblePanes()
+  {
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("Appearance/FocusLayout"), true);
+    auto reset = qScopeGuard([] {
+      UiUtils::SettingsStore::setAppValue(QStringLiteral("Appearance/FocusLayout"), false);
+    });
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+    seedTwoAccounts(directory, settings);
+    settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+    Gui::MainWindow window(&settings);
+    window.resize(1000, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto *row = window.findChild<QSplitter *>(QStringLiteral("shellRow"));
+    auto *mailboxes = window.findChild<Gui::MailBoxTreeView *>();
+    auto *messages = window.findChild<Gui::MsgListView *>(QStringLiteral("messageListView"));
+    auto *reader = window.findChild<QSplitter *>(QStringLiteral("readerColumn"));
+    auto *next = window.findChild<QAction *>(QStringLiteral("action_focus_next_region"));
+    auto *toList = window.findChild<QAction *>(QStringLiteral("action_focus_msg_list"));
+    QVERIFY(row && mailboxes && messages && reader && next && toList);
+
+    QTRY_VERIFY(!row->widget(0)->isVisible());
+    QVERIFY(!row->widget(2)->isVisible());
+    QVERIFY(!mailboxes->isVisible());
+    QVERIFY(row->sizes().at(1) > 0);
+    QVERIFY(messages->isVisible() && !messages->visibleRegion().isEmpty());
+    QVERIFY(reader->isVisible() && !reader->visibleRegion().isEmpty());
+
+    // From the list, F6 visits the reader and comes back to the list within one round,
+    // never stopping on the hidden folder tree
+    toList->trigger();
+    QList<QWidget *> stops;
+    for (int i = 0; i < 12; ++i) {
+      next->trigger();
+      QWidget *focus = window.focusWidget();
+      if (focus == messages)
+        break;
+      stops << focus;
+    }
+    QCOMPARE(window.focusWidget(), messages);
+    QVERIFY(!stops.isEmpty());
+    bool readerStop = false;
+    for (QWidget *stop : stops) {
+      QVERIFY(stop);
+      QVERIFY(stop != mailboxes);
+      QVERIFY(stop->isVisible() && !stop->visibleRegion().isEmpty());
+      readerStop = readerStop || reader->isAncestorOf(stop);
+    }
+    QVERIFY(readerStop);
+  }
+
+  void focusLayoutOffKeepsSideColumns()
+  {
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("Appearance/FocusLayout"), false);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+    seedTwoAccounts(directory, settings);
+    settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+    Gui::MainWindow window(&settings);
+    window.resize(1000, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *row = window.findChild<QSplitter *>(QStringLiteral("shellRow"));
+    auto *mailboxes = window.findChild<Gui::MailBoxTreeView *>();
+    QVERIFY(row && mailboxes);
+    QTRY_VERIFY(mailboxes->isVisible() && !mailboxes->visibleRegion().isEmpty());
+    QVERIFY(row->sizes().first() > 0);
+  }
+
   void headerShowsFolderAndStatus() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
