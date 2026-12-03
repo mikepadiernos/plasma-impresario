@@ -62,6 +62,7 @@
 #include <QTemporaryDir>
 #include <QDialog>
 #include <QDir>
+#include <QImage>
 #include <QLineEdit>
 #include <QInputDialog>
 #include <QMessageBox>
@@ -230,6 +231,37 @@ void verifyClose(bool background) {
   QCOMPARE(window.close(), !background);
   QVERIFY(window.isHidden());
   UiUtils::BackgroundRunning::setRunsInBackground(*config, false);
+}
+
+// The pixels the menu marker paints on @arg button, found by drawing the
+// button with and without the marker property
+QList<QPoint> menuMarkerPixels(QToolButton *button)
+{
+    const char *property = "plasmaImpresarioMenuMarker";
+    const bool marked = button->property(property).toBool();
+    const QImage withMarker = button->grab().toImage();
+    button->setProperty(property, false);
+    const QImage withoutMarker = button->grab().toImage();
+    button->setProperty(property, marked);
+    QList<QPoint> changed;
+    for (int y = 0; y < withMarker.height(); ++y) {
+        for (int x = 0; x < withMarker.width(); ++x) {
+            if (withMarker.pixel(x, y) != withoutMarker.pixel(x, y))
+                changed.append(QPoint(x, y));
+        }
+    }
+    return changed;
+}
+
+// Menu-marked buttons in @arg toolbar, optionally only the ones shown
+int markedShownCount(QToolBar *toolbar, bool onlyShown)
+{
+    int count = 0;
+    for (QToolButton *button : toolbar->findChildren<QToolButton *>()) {
+        if (button->property("plasmaImpresarioMenuMarker").toBool() && (!onlyShown || button->isVisible()))
+            ++count;
+    }
+    return count;
 }
 
 } // namespace
@@ -1014,6 +1046,71 @@ private slots:
       QCOMPARE(leftColumn->indexOf(toolbar), leftColumn->count() - 1);
       QCOMPARE(toolbar->orientation(), Qt::Horizontal);
       QVERIFY(toolbar->isVisible());
+  }
+
+  // Each placement keeps the menu markers in the bottom trailing corner of the
+  // toolbar buttons that are shown, across a column or down a window edge
+  void navigationToolbarMenuMarkersInEveryPlacement() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+      Gui::MainWindow window(&settings);
+      window.resize(1400, 800);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      QVERIFY(toolbar);
+
+      const QStringList placements = {
+          QStringLiteral("top"),
+          QStringLiteral("bottom"),
+          QStringLiteral("left"),
+          QStringLiteral("right"),
+          QStringLiteral("full-left"),
+          QStringLiteral("full-right"),
+          QStringLiteral("left-column-top"),
+          QStringLiteral("left-column-bottom"),
+          QStringLiteral("right-column-top"),
+          QStringLiteral("right-column-bottom"),
+      };
+      // The menu-marked buttons that are shown; the toolbar lays out its items
+      // asynchronously after a move, so callers wait for it to settle
+      auto markedShown = [toolbar]() {
+          QList<QToolButton *> shown;
+          for (QToolButton *button : toolbar->findChildren<QToolButton *>()) {
+              if (button->property("plasmaImpresarioMenuMarker").toBool() && button->isVisible())
+                  shown.append(button);
+          }
+          return shown;
+      };
+      // New Message, Reply, Move to Folder, the network indicator and the main menu
+      QCOMPARE(markedShownCount(toolbar, false), 5);
+      for (const QString &placement : placements) {
+          window.findChild<QAction *>(QStringLiteral("navigationToolbar_") + placement)->trigger();
+          QTRY_VERIFY(toolbar->isVisible());
+          // Compose and reply lead the toolbar, so at least those are always shown
+          QTRY_VERIFY(markedShown().size() >= 2);
+          QTRY_VERIFY(toolbar->height() > 0 && markedShown().first()->height() > 0);
+          const QList<QToolButton *> shown = markedShown();
+          for (QToolButton *button : shown) {
+              const QList<QPoint> pixels = menuMarkerPixels(button);
+              QVERIFY2(pixels.size() >= 5,
+                       qPrintable(QStringLiteral("%1: no marker on %2 (%3, %4 x %5)")
+                                      .arg(placement, button->objectName(), button->text())
+                                      .arg(button->width())
+                                      .arg(button->height())));
+              for (const QPoint &pixel : pixels) {
+                  QVERIFY2(pixel.x() >= button->width() - 12 && pixel.y() >= button->height() - 12,
+                           qPrintable(QStringLiteral("%1: marker pixel %2,%3 is outside the corner")
+                                          .arg(placement)
+                                          .arg(pixel.x())
+                                          .arg(pixel.y())));
+              }
+          }
+      }
   }
 
   void navigationToolbarColumnSurvivesRestart() {
