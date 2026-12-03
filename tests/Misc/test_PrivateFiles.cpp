@@ -287,7 +287,9 @@ void PrivateFilesTest::copiesChangedBeforeAreRemoved()
     const QString current = Private::createOpenedAttachment(folder, QStringLiteral("current.txt"));
     QVERIFY(!left.isEmpty());
     QVERIFY(!current.isEmpty());
-    const QDateTime started = QDateTime::currentDateTimeUtc();
+    // File times have nanoseconds and QDateTime only milliseconds, so a folder created in this millisecond could
+    // otherwise count as changed after the start
+    const QDateTime started = QDateTime::currentDateTimeUtc().addMSecs(1);
     // Left behind before the start, and written to by a composer opened after it
     for (const QString &copy : {left, current}) {
         QFile file(copy);

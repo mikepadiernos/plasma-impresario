@@ -8,12 +8,14 @@
 
 This page is the source of truth for the workload measurements and budgets of
 large folders, long conversations, bulk changes, attachments, the offline
-search index and background header loading. The measurements were recorded on
-2026-11-27 and 2026-11-28 for
+search index, background header loading and startup. The measurements were
+recorded from 2026-11-27 to 2026-11-30 for
 [#131](https://github.com/mikepadiernos/plasma-impresario/issues/131),
 [#52](https://github.com/mikepadiernos/plasma-impresario/issues/52),
-[#357](https://github.com/mikepadiernos/plasma-impresario/issues/357) and
-[#379](https://github.com/mikepadiernos/plasma-impresario/issues/379). Limits
+[#357](https://github.com/mikepadiernos/plasma-impresario/issues/357),
+[#379](https://github.com/mikepadiernos/plasma-impresario/issues/379),
+[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) and
+[#18](https://github.com/mikepadiernos/plasma-impresario/issues/18). Limits
 found here are tracked as the
 [performance caveat](../CAVEATS.md#performance-and-resource-use)
 ([#506](https://github.com/mikepadiernos/plasma-impresario/issues/506)).
@@ -27,9 +29,10 @@ responsiveness budgets · ![Limitation][limitation] known limitation, see
 >
 > These are measurements in a Debug configuration, which this project compiles
 > with `-O2` and assertions on, in a Linux container: of the IMAP model against
-> fake servers, and of the whole window against a local Dovecot server. They are
-> not measurements of a remote server, a Release build or a Plasma session. Use
-> them to compare changes and to spot growth, not as user-facing timings.
+> fake servers, and of the whole window against a local Dovecot server. Only
+> [startup](#startup) was also measured in a Release build. They are not
+> measurements of a remote server or a Plasma session. Use them to compare
+> changes and to spot growth, not as user-facing timings.
 
 ## Contents
 
@@ -38,8 +41,10 @@ responsiveness budgets · ![Limitation][limitation] known limitation, see
 - [Results](#results)
 - [Four times the size](#four-times-the-size)
 - [Live server](#live-server)
+- [Removals](#removals)
 - [Search index](#search-index)
 - [Background header loading](#background-header-loading)
+- [Startup](#startup)
 - [Findings](#findings)
 - [Budgets](#budgets)
 - [Not measured yet](#not-measured-yet)
@@ -82,7 +87,9 @@ stop responding.
 
 ## Results
 
-Recorded on 2026-11-27 in the [environment](#environment) above.
+Recorded on 2026-11-27 in the [environment](#environment) above; the removal
+rows were measured again on 2026-11-30, after [removals](#removals) were
+tuned.
 
 | Workload                                 | Size                                 | Time       | Longest pass | Memory                             | Status                          |
 | ---------------------------------------- | ------------------------------------ | ---------- | ------------ | ---------------------------------- | ------------------------------- |
@@ -90,8 +97,9 @@ Recorded on 2026-11-27 in the [environment](#environment) above.
 | Unread quick filter on and off           | 50,000 messages                      | ~110 ms    | 70 to 100 ms | —                                  | ![Within budget][within-budget] |
 | Long conversation                        | 2,000 messages, 200-deep reply chain | 1 to 2 ms  | —            | —                                  | ![Within budget][within-budget] |
 | Bulk mark as read                        | 10,000 messages                      | ~33 ms     | ~21 ms       | +2 to 4 MiB                        | ![Within budget][within-budget] |
-| Removal reported one `EXPUNGE` at a time | 10,000 of 50,000 messages            | ~790 ms    | ~20 ms       | —                                  | ![Within budget][within-budget] |
-| Removal reported as one `VANISHED` range | 10,000 of 50,000 messages            | ~465 ms    | ~465 ms      | —                                  | ![Limitation][limitation]       |
+| Removal reported one `EXPUNGE` at a time | 10,000 of 50,000 messages            | ~170 ms    | ~16 ms       | —                                  | ![Within budget][within-budget] |
+| Removal reported as one `VANISHED` range | 10,000 of 50,000 messages            | ~2 ms      | ~2 ms        | —                                  | ![Within budget][within-budget] |
+| Every fifth message in one `VANISHED`    | 10,000 of 50,000 messages            | ~35 ms     | ~34 ms       | —                                  | ![Within budget][within-budget] |
 | Message with many attachments            | 200 attachments                      | under 2 ms | —            | +0.5 MiB                           | ![Within budget][within-budget] |
 | Large attachment opened                  | 20 MiB                               | ~53 ms     | ~35 ms       | +47 MiB, about 2.3 times its size  | ![Within budget][within-budget] |
 
@@ -112,8 +120,9 @@ they grow. Budgets are not enforced at this scale.
 | Unread quick filter on and off           | 200,000 messages           | 1.45 s | 1.2 s        | —        |
 | Long conversation                        | 8,000 messages             | 4 ms   | —            | —        |
 | Bulk mark as read                        | 40,000 messages            | 126 ms | —            | —        |
-| Removal reported one `EXPUNGE` at a time | 40,000 of 200,000 messages | 13.9 s | —            | —        |
-| Removal reported as one `VANISHED` range | 40,000 of 200,000 messages | 8.06 s | 8.06 s       | —        |
+| Removal reported one `EXPUNGE` at a time | 40,000 of 200,000 messages | 2.6 s  | 60 ms        | —        |
+| Removal reported as one `VANISHED` range | 40,000 of 200,000 messages | 11 ms  | 11 ms        | —        |
+| Every fifth message in one `VANISHED`    | 40,000 of 200,000 messages | 0.48 s | 0.48 s       | —        |
 | Message with many attachments            | 800 attachments            | 5 ms   | —            | —        |
 | Large attachment opened                  | 80 MiB                     | 193 ms | 157 ms       | +83 MiB  |
 
@@ -174,6 +183,41 @@ The server's own removal through `doveadm` takes about 0.2 s, so the removal
 step is almost entirely the window applying it. The whole process uses about
 215 MiB after opening the folder. At 5,000 messages the folder opened in 0.8 s
 before the changes, so the old costs grew with the square of the folder size.
+Since the [removal tuning](#removals), the removal step takes about 0.1 s in
+the window.
+
+## Removals
+
+Tuned on 2026-11-30 for
+[#18](https://github.com/mikepadiernos/plasma-impresario/issues/18).
+Removing a message used to renumber every later message at once, so removing
+many messages grew with the square of the folder size, and a `VANISHED`
+response was applied one message at a time in a single pass. Now:
+
+- A removal only records the first row whose number may be out of date, and
+  the list renumbers once, when a row is next asked for.
+- When every message's UID is known, a `VANISHED` response removes each run of
+  adjacent messages at once. Right after new arrivals, while some UIDs are
+  still unknown, it keeps removing one message at a time.
+
+Median of three runs, in the [environment](#environment) above and against the
+[live server](#live-server):
+
+| Workload                        | Size                       | Before: time | Before: longest pass | After: time | After: longest pass |
+| ------------------------------- | -------------------------- | ------------ | -------------------- | ----------- | ------------------- |
+| One `EXPUNGE` at a time         | 10,000 of 50,000 messages  | 616 ms       | 15 ms                | 172 ms      | 16 ms               |
+| One `EXPUNGE` at a time         | 40,000 of 200,000 messages | 10.5 s       | 60 ms                | 2.6 s       | 60 ms               |
+| One `VANISHED` range            | 10,000 of 50,000 messages  | 444 ms       | 444 ms               | 2 ms        | 2 ms                |
+| One `VANISHED` range            | 40,000 of 200,000 messages | 7.3 s        | 7.3 s                | 11 ms       | 11 ms               |
+| Every fifth message, `VANISHED` | 10,000 of 50,000 messages  | not measured | not measured         | 35 ms       | 34 ms               |
+| Every fifth message, `VANISHED` | 40,000 of 200,000 messages | not measured | not measured         | 0.48 s      | 0.48 s              |
+| Live: another client removes    | 10,000 of 50,000 messages  | ~6.2 s       | ~463 ms              | ~0.1 s      | ~77 ms              |
+
+Every fifth message is the worst case for one response: each removed message
+is its own run, and each run moves the rest of the list once, so the time
+still grows with the number of runs times the folder size, in a single pass.
+The live run keeps the server's own removal through `doveadm`, about 0.2 s,
+out of the window's time.
 
 ## Search index
 
@@ -254,6 +298,74 @@ answer, and anything the user asks for in the meantime goes first.
 > [background header loading caveat](../CAVEATS.md#background-header-loading)
 > ([#509](https://github.com/mikepadiernos/plasma-impresario/issues/509)).
 
+## Startup
+
+Measured on 2026-11-30 for
+[#145](https://github.com/mikepadiernos/plasma-impresario/issues/145) with
+`tools/benchmark-startup.py`, 10 runs per mode, in the
+[environment](#environment) above: once in the Debug build and once in a Release
+build compiled with `-O3 -DNDEBUG`.
+
+```bash
+cmake --build build --target trojita
+python3 tools/benchmark-startup.py --app build/plasma-impresario            # 10 cold and 10 warm runs
+python3 tools/benchmark-startup.py --app build/plasma-impresario --budgets  # fail when over budget
+```
+
+The harness starts the application offscreen with an isolated home folder,
+which holds one IMAP account that starts offline, and a private D-Bus session
+bus, so that no network is used and no running instance is reused. With
+`IMPRESARIO_STARTUP_TRACE` set, the application appends timing marks
+(`src/UiUtils/StartupTrace.h`); with `IMPRESARIO_STARTUP_TRACE_EXIT=1` as
+well, it opens the settings twice once the window responds, then quits. Times
+run from just before the process is started, on the monotonic clock the marks
+share, so the harness runs on Linux only. `test_StartupBenchmark` runs one cold
+and one warm start in the suite and fails when a mark is missing or the
+application does not exit.
+
+| Term                   | Meaning                                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Cold                   | A fresh profile for every run: no cache, saved state or window layout                                            |
+| Warm                   | One profile reused after a priming run, which is not counted                                                     |
+| Ready                  | The first event-loop pass after the window is first shown, when it would answer input                            |
+| Operating-system cache | Warm in every run: `/proc/sys/vm/drop_caches` cannot be written in the container, so disk reads are not measured |
+
+Medians of 10 runs:
+
+| Phase                               | Debug, cold | Debug, warm | Release, cold | Release, warm |
+| ----------------------------------- | ----------- | ----------- | ------------- | ------------- |
+| Process start to `main()`           | 235 ms      | 238 ms      | 237 ms        | 237 ms        |
+| Process start to window constructed | 432 ms      | 404 ms      | 437 ms        | 400 ms        |
+| Process start to window ready       | 446 ms      | 420 ms      | 451 ms        | 415 ms        |
+| Settings, first open to ready       | 30 ms       | 31 ms       | 30 ms         | 31 ms         |
+| Settings, second open to ready      | 21 ms       | 21 ms       | 21 ms         | 21 ms         |
+| Whole run, start to exit            | 567 ms      | 519 ms      | 568 ms        | 516 ms        |
+| Resident memory, window ready       | 150.0 MB    | 145.6 MB    | 148.7 MB      | 145.7 MB      |
+| Resident memory, settings opened    | 155.3 MB    | 155.9 MB    | 155.2 MB      | 154.6 MB      |
+
+Every run reached a ready window within 15% of its median: from 437 to 472 ms
+cold and 406 to 425 ms warm in Debug, and from 438 to 518 ms cold and 409 to
+437 ms warm in Release.
+
+Where the time goes:
+
+- **Before `main()`, about 235 ms.** The binary loads 461 shared libraries and
+  applies about 230,000 symbol relocations before any of its own code runs.
+  Loading QtWebEngine and the libraries it needs takes about 183 ms on its own
+  in a fresh process, the KDE Frameworks about 62 ms and QtWidgets about 7 ms.
+  This is why the Release build is no faster.
+- **Building the main window, about 165 to 195 ms.** Warm runs are about 30 ms
+  faster here; the difference is probably the caches a first start writes into
+  the home folder, such as fontconfig's, which a cold profile lacks.
+- **Showing the window and answering input, under 15 ms** offscreen. Painting
+  in a Plasma session is not measured.
+- **The settings dialog** is ready about 30 ms after it is requested, and about
+  21 ms the second time.
+
+No change was made against this baseline. The settings dialog is already fast,
+so loading its pages on demand would save little; the largest cost is loading
+QtWebEngine at startup, described under [findings](#findings).
+
 ## Findings
 
 - ![Within budget][within-budget] Sync, conversations, bulk flag changes and
@@ -266,15 +378,24 @@ answer, and anything the user asks for in the meantime goes first.
   loading](#background-header-loading) keeps each event-loop pass under 25 ms
   and loads the 500 recent headers of a 50,000-message folder in about 0.3 s
   after the folder is open.
-- ![Limitation][limitation] **Removals grow with the square of the size.** Each
-  removed message renumbers every message after it. One `EXPUNGE` at a time
-  keeps the window responding, because each response is a separate pass, but
-  takes about 14 s for 40,000 of 200,000 messages. One `VANISHED` range is
-  handled in a single pass, so the window stops responding for its whole
-  duration: about 0.5 s at 10,000 of 50,000 and 8 s at 40,000 of 200,000.
-  Against the [live server](#live-server), another client removing 10,000 of
-  50,000 messages takes about 6 s, and the window stops responding for up to
-  about 0.5 s at a time.
+- ![Within budget][within-budget] [Startup](#startup) reaches a responding
+  window in about 0.42 to 0.45 s offscreen, in Debug and Release alike, and
+  opens the settings in about 30 ms.
+- ![Limitation][limitation] **QtWebEngine is loaded before the application
+  starts.** Loading it takes about 0.18 s of the roughly 0.24 s spent before
+  `main()`, although only the message reader and the message source view use
+  it, and only once a message is shown. Loading it later is a design change,
+  not a tuning step: `main()` registers the reader's URL scheme with it before
+  the application object exists, as QtWebEngine requires.
+- ![Within budget][within-budget] **[Removals](#removals) grow about
+  linearly** when the removed messages are adjacent: one `VANISHED` range of
+  40,000 of 200,000 messages takes about 11 ms, and the same removal one
+  `EXPUNGE` at a time about 2.6 s, keeping the window responding. Against the
+  [live server](#live-server), another client removing 10,000 of 50,000
+  messages takes about 0.1 s in the window.
+- ![Limitation][limitation] **Scattered removals still take one pass.** One
+  `VANISHED` response naming every fifth message takes about 35 ms at 50,000
+  messages and 0.48 s at 200,000, during which the window does not respond.
 - ![Limitation][limitation] **Quick filters re-filter the whole list in one
   pass**, which blocks the window for about 1.2 s at 200,000 messages.
 - ![Limitation][limitation] **An opened attachment stays in memory** at about
@@ -286,9 +407,7 @@ Details, workarounds and proposed improvements are in the
 ## Budgets
 
 With `IMPRESARIO_WORKLOAD_BUDGETS=1`, each workload must finish within its time
-budget, and no single event-loop pass may take longer than 250 ms. The
-exception is the `VANISHED` workload, which is allowed 1,500 ms per pass
-because of the limitation above; lower it when removals are batched.
+budget, and no single event-loop pass may take longer than 250 ms.
 
 | Workload                  | Time budget | Pass budget  |
 | ------------------------- | ----------- | ------------ |
@@ -297,7 +416,8 @@ because of the limitation above; lower it when removals are batched.
 | `long-conversation`       | 500 ms      | 250 ms       |
 | `bulk-mark-read`          | 1,000 ms    | 250 ms       |
 | `bulk-expunge`            | 8,000 ms    | 250 ms       |
-| `bulk-vanished`           | 3,000 ms    | 1,500 ms     |
+| `bulk-vanished`           | 3,000 ms    | 250 ms       |
+| `scattered-vanished`      | 3,000 ms    | 250 ms       |
 | `many-attachments`        | 500 ms      | 250 ms       |
 | `large-attachment`        | 2,000 ms    | 250 ms       |
 | `backfill-recent-headers` | 3,000 ms    | 250 ms       |
@@ -307,16 +427,25 @@ The budgets are several times the measured values so that slower machines and
 loaded CI runners pass; they catch large regressions, not small ones. The
 search index budgets are listed under [search index](#search-index).
 
+`tools/benchmark-startup.py --budgets` fails when a median of its runs is over
+one of these:
+
+| Startup measurement            | Budget   |
+| ------------------------------ | -------- |
+| Process start to window ready  | 2,000 ms |
+| Settings, first open to ready  | 500 ms   |
+| Settings, second open to ready | 250 ms   |
+| Resident memory, window ready  | 300 MB   |
+
 ## Not measured yet
 
-| Area                                 | Status                        | Plan                                                                                                        |
-| ------------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Network latency                      | ![Not measured][not-measured] | Repeat the [live workloads](#live-server) with added latency, or against a remote test server               |
-| A Release build                      | ![Not measured][not-measured] | Repeat the same workloads in a Release build                                                                |
-| Painting the message list and reader | ![Not measured][not-measured] | Measure with the GUI drawing, in a Plasma session                                                           |
-| Startup time                         | ![Not measured][not-measured] | Planned in M13 ([#145](https://github.com/mikepadiernos/plasma-impresario/issues/145), ![Backlog][backlog]) |
+| Area                                 | Status                        | Plan                                                                                                      |
+| ------------------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Network latency                      | ![Not measured][not-measured] | Repeat the [live workloads](#live-server) with added latency, or against a remote test server             |
+| A Release build                      | ![Not measured][not-measured] | Repeat the workloads in a Release build; only [startup](#startup) has been measured in one                |
+| Painting the message list and reader | ![Not measured][not-measured] | Measure with the GUI drawing, in a Plasma session                                                         |
+| Startup from an emptied disk cache   | ![Not measured][not-measured] | Run the [startup benchmark](#startup) as root outside a container, or after a reboot, in a Plasma session |
 
-[backlog]: https://img.shields.io/badge/Backlog-6e7781
 [limitation]: https://img.shields.io/badge/Limitation-bc4c00
 [not-measured]: https://img.shields.io/badge/Not_measured-6e7781
 [within-budget]: https://img.shields.io/badge/Within_budget-1a7f37

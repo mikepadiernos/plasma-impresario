@@ -3,6 +3,7 @@
 */
 #pragma once
 
+#include <QDateTime>
 #include <QFlags>
 #include <QKeySequence>
 #include <QList>
@@ -133,11 +134,13 @@ private:
 
 Written as a JSON object with "format": "plasma-keymap", "version": 1, the settings and the bindings of shared
 commands. Unknown commands and fields are ignored when reading, so that newer profiles stay readable.
+
+Plasma Opus's own keymap files, "format": "plasma-opus-keymap", are read too; see fromJson() and toOpusJson().
 */
 struct Profile {
     bool vimMode = false;
     bool hints = true;
-    int hintDelay = 400;
+    int hintDelay = 500;
     int timeout = 1000;
     /** Bindings of shared commands only */
     Bindings bindings;
@@ -148,20 +151,25 @@ struct Profile {
 };
 
 constexpr int ProfileVersion = 1;
+/** @short The shortest and longest sequence timeout, in milliseconds */
+constexpr int MinimumTimeout = 200;
+constexpr int MaximumTimeout = 5000;
+/** @short The longest hint delay, in milliseconds, here and in Plasma Opus */
+constexpr int MaximumHintDelay = 5000;
+
+/** @short The "application" of Plasma Opus's keymap files, which Plasma Opus requires */
+constexpr char OpusApplication[] = "opus-file-manager";
 
 QByteArray toJson(const Profile &profile);
 
-struct ParseResult {
-    std::optional<Profile> profile;
-    /** Why the profile could not be read */
-    QString error;
-    /** Commands of the profile which were skipped: unknown, app-local or with invalid keys */
-    QStringList ignored;
-};
-ParseResult fromJson(const QByteArray &json);
+/** @short @arg profile as a Plasma Opus keymap file, which Plasma Opus's Import can read
 
-/** @short @arg bindings without the mail-only commands, as exported */
-Bindings sharedOnly(const Bindings &bindings);
+Only the settings are written, under Plasma Opus's configuration entry names (VimNavigation, ShortcutHints,
+ShortcutHintDelay and KeySequenceTimeout), with an empty list of actions: Plasma Opus's files name the window
+actions of Plasma Opus, and its Vim-style keys are not part of them. Plasma Opus keeps the shortcuts of actions a
+file does not list unless its import is told to reset them. @arg exported is written when valid.
+*/
+QByteArray toOpusJson(const Profile &profile, const QDateTime &exported = QDateTime());
 
 /** @short A difference between the current settings and a profile, for the preview before importing */
 struct Change {
@@ -172,6 +180,39 @@ struct Change {
 
     bool operator==(const Change &other) const = default;
 };
+
+/** @short Which application's format a keymap file has */
+enum class Format {
+    Impresario,
+    PlasmaOpus,
+};
+
+struct ParseResult {
+    std::optional<Profile> profile;
+    Format format = Format::Impresario;
+    /** Why the profile could not be read */
+    QString error;
+    /** Commands of the profile which were skipped: unknown, app-local or with invalid keys
+
+    For a Plasma Opus keymap, the window actions it lists, which have no counterpart here.
+    */
+    QStringList ignored;
+    /** Settings of a Plasma Opus keymap which have no counterpart here or an invalid value, by entry name */
+    QStringList ignoredSettings;
+    /** Values changed to fit here, such as a Plasma Opus timeout of 0, which waits for Escape */
+    QList<Change> adjusted;
+};
+/** @short Reads a keymap of this application or of Plasma Opus
+
+Settings missing from the file keep their values in @arg base. For a Plasma Opus keymap, a sequence timeout of 0
+(wait for Escape) becomes MaximumTimeout and other timeouts are kept within MinimumTimeout and MaximumTimeout; each
+such change is listed in ParseResult::adjusted.
+*/
+ParseResult fromJson(const QByteArray &json, const Profile &base = Profile());
+
+/** @short @arg bindings without the mail-only commands, as exported */
+Bindings sharedOnly(const Bindings &bindings);
+
 QList<Change> preview(const Profile &current, const Profile &incoming);
 
 /** @short @arg current with the settings and shared bindings of @arg incoming; mail-only bindings stay */

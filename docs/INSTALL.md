@@ -237,7 +237,7 @@ installer.
 | ------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | KDE Plasma 6 on Wayland, Linux x86_64       | ![Verified][verified] build and install; ![Needs verification][needs-verification] session | The release target. Built, tested and installed on CachyOS; use in a real Plasma session is checked in M14 ([#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)).                                                                                                 |
 | Linux aarch64                               | ![Verified][verified] build and tests                                                      | The full test suite and the installer's mock suite run offscreen in the headless Fedora 44 [dev container](../CONTRIBUTING.md#building-outside-plasma). No desktop session has been tried.                                                                                          |
-| Arch, Debian and Ubuntu, Fedora, openSUSE   | ![Needs verification][needs-verification]                                                  | The installer maps packages for each; see [requirements by distribution](#requirements-by-distribution).                                                                                                                                                                            |
+| Arch, Debian and Ubuntu, Fedora, openSUSE   | ![Verified][verified] package names; ![Needs verification][needs-verification] full builds | The installer's package names resolve on each; see [requirements by distribution](#requirements-by-distribution) and [environments](quality/environments.md#distributions).                                                                                                         |
 | Ubuntu 24.04 and later                      | ![Needs verification][needs-verification]                                                  | These releases restrict unprivileged user namespaces, which the QtWebEngine renderer sandbox uses; the installer adds a [profile](#renderer-sandbox-on-ubuntu) for them. Untried on Ubuntu; checked in M14 ([#512](https://github.com/mikepadiernos/plasma-impresario/issues/512)). |
 | KDE Plasma 6 on X11                         | ![Limitation][limitation]                                                                  | Not a release target. It may work, but problems specific to X11 are not fixed.                                                                                                                                                                                                      |
 | KDE Plasma 5 and earlier                    | ![Unsupported][unsupported]                                                                | The build needs Qt 6 and KDE Frameworks 6.                                                                                                                                                                                                                                          |
@@ -283,12 +283,12 @@ CMake needs a C++20 compiler, Qt 6.7.0 or later and KDE Frameworks and ECM
 6.26.0 or later. `./install.sh --deps` prints the packages for the machine it
 runs on; `--install-deps` installs the missing ones.
 
-| Family        | `ID` or `ID_LIKE` values                                   | Package manager and command                                      | WebEngine package            | Status                                                                                             |
-| ------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| Arch          | `arch`, `cachyos`, `manjaro`, `endeavouros`, `garuda`      | `pacman -S --needed`                                             | `qt6-webengine`              | ![Verified][verified] CachyOS package names; ![Needs verification][needs-verification] the rewrite |
-| Fedora/RHEL   | `fedora`, `rhel`, `centos`, `rocky`, `almalinux`, `nobara` | `dnf install`                                                    | `qt6-qtwebengine-devel`      | ![Needs verification][needs-verification]; the names match the Fedora 44 dev container             |
-| Debian/Ubuntu | `debian`, `ubuntu`, `neon`, `linuxmint`, `pop`             | `apt-get update`, then `apt-get install --no-install-recommends` | `qt6-webengine-dev`          | ![Needs verification][needs-verification]                                                          |
-| openSUSE/SUSE | `opensuse*`, `suse`, `sles`                                | `zypper install`                                                 | `qt6-webenginewidgets-devel` | ![Needs verification][needs-verification]                                                          |
+| Family        | `ID` or `ID_LIKE` values                                   | Package manager and command                                      | WebEngine package            | Status                                                                                 |
+| ------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------- |
+| Arch          | `arch`, `cachyos`, `manjaro`, `endeavouros`, `garuda`      | `pacman -S --needed`                                             | `qt6-webengine`              | ![Verified][verified] CachyOS install; 34 of 35 names on Arch, `mimetic` is in the AUR |
+| Fedora/RHEL   | `fedora`, `rhel`, `centos`, `rocky`, `almalinux`, `nobara` | `dnf install`                                                    | `qt6-qtwebengine-devel`      | ![Verified][verified] Fedora 44, 35 of 35 names; the dev container's full build        |
+| Debian/Ubuntu | `debian`, `ubuntu`, `neon`, `linuxmint`, `pop`             | `apt-get update`, then `apt-get install --no-install-recommends` | `qt6-webengine-dev`          | ![Verified][verified] names on Debian sid and Ubuntu 26.04, 35 of 35                   |
+| openSUSE/SUSE | `opensuse*`, `suse`, `sles`                                | `zypper install`                                                 | `qt6-webenginewidgets-devel` | ![Verified][verified] names on Tumbleweed, 34 of 34                                    |
 
 - **Confirmation.** The package manager asks before installing anything; the
   installer passes no `--noconfirm` or `-y`.
@@ -296,14 +296,12 @@ runs on; `--install-deps` installs the missing ones.
   databases are old, run `sudo pacman -Syu` first. `mimetic` is in the AUR;
   install it with your AUR helper for encrypted and signed mail.
 - **Debian and Ubuntu.** Ubuntu 24.04 ships KDE Frameworks older than the
-  6.26.0 minimum, so CMake stops there at configuration; see
-  [M11 renderer sandbox check](TODO.md#m11-renderer-sandbox-check-moved-to-m14).
+  6.26.0 minimum, and so does Ubuntu 26.04 with 6.24, so CMake stops there at
+  configuration even though every package name resolves; see
+  [M11 renderer sandbox check](TODO.md#m11-renderer-sandbox-check-moved-to-m14)
+  and [environments](quality/environments.md#distributions).
 - **Optional packages** that are neither installed nor in the configured
   repositories are skipped with a warning; the features they enable stay off.
-- **Unmapped packages.** On Debian, the Akonadi and KDE Online Accounts
-  development packages are not mapped, and on openSUSE neither are the PIM,
-  crypto and QtKeychain ones. `--deps` says "install its development files"
-  for them; their names vary between releases.
 - **Unknown distributions.** `--deps` lists the components to install by
   name, and `--install-deps` stops with "unsupported distribution".
 
@@ -320,9 +318,10 @@ left out with `--without-webengine`.
 | `apt-get`       | `build-essential` `cmake` `ninja-build` `extra-cmake-modules` `gettext` `pkg-config` `qt6-base-dev` `qt6-5compat-dev` `qt6-svg-dev` `libkf6itemmodels-dev` `libkf6colorscheme-dev` `libkf6config-dev` `libkf6coreaddons-dev` `libkf6i18n-dev` `libkf6kio-dev` `libkf6widgetsaddons-dev` `libkf6windowsystem-dev` `qt6-webengine-dev`                        |
 | `zypper`        | `gcc-c++` `cmake` `ninja` `kf6-extra-cmake-modules` `gettext-tools` `pkgconf` `qt6-base-devel` `qt6-qt5compat-devel` `qt6-svg-devel` `kf6-kitemmodels-devel` `kf6-kcolorscheme-devel` `kf6-kconfig-devel` `kf6-kcoreaddons-devel` `kf6-ki18n-devel` `kf6-kio-devel` `kf6-kwidgetsaddons-devel` `kf6-kwindowsystem-devel` `qt6-webenginewidgets-devel`       |
 
-Only the `pacman` names have been installed on a desktop; the `dnf` names
-match the dev container. The others have not been run on their
-distributions.
+Only the `pacman` names have been installed on a desktop, and the `dnf` names
+build the dev container. The `apt-get` and `zypper` names were checked against
+each distribution's repositories, without a full build; see
+[environments](quality/environments.md#distributions).
 
 </details>
 
@@ -571,6 +570,14 @@ connections, credentials, message content and cached data are protected today,
 and what is not yet protected. The installer downloads nothing itself: with
 `--install-deps`, packages come from the distribution's configured
 repositories.
+
+Builds made by the installer or by hand are hardened by default: the
+`IMPRESARIO_HARDENING` CMake option adds position-independent executables,
+stack protection, full RELRO and `_FORTIFY_SOURCE` for GCC and Clang.
+`-DIMPRESARIO_HARDENING=OFF` turns them off, for example when a distribution
+package supplies its own flags. The
+[security review](quality/security-review.md#binary-hardening) lists the flags and how
+they were checked.
 
 ## Development checks
 

@@ -57,9 +57,20 @@ public:
     void perform() override;
 
     bool handleStateHelper(const Imap::Responses::State *const resp) override;
+    void die(const QString &message) override;
     QVariant taskData(const int role) const override;
     bool needsMailbox() const override {return true;}
 private:
+    /** @short A change shown before the server confirmed it, which the ".SILENT" operations make */
+    struct OptimisticChange {
+        QPersistentModelIndex message;
+        QStringList before;
+        QStringList after;
+    };
+    /** @short Put back the flags of messages which this task changed ahead of a server which then did not */
+    void undoOptimisticChanges();
+
+    QList<OptimisticChange> m_optimistic;
     CommandHandle tag;
     ImapTask *conn;
     CopyMoveMessagesTask *copyMove;

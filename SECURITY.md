@@ -98,6 +98,10 @@ caveats behind it are:
 | Network calls besides mail  | [External services and outbound calls](docs/CAVEATS.md#external-services-and-outbound-calls)                                                                                                                                                                                        |
 | Renderer sandbox            | ![Limitation][limitation] Kept on; where Ubuntu 24.04 and later restrict user namespaces, the installer adds an [AppArmor profile](docs/INSTALL.md#renderer-sandbox-on-ubuntu). Untried on Ubuntu; checked in [#512](https://github.com/mikepadiernos/plasma-impresario/issues/512) |
 
+The [security review](docs/quality/security-review.md) records the static analysis,
+binary hardening, dependency and secret checks of 2026-11-30, what they fixed
+and the risks they leave.
+
 [Where data is stored](docs/INSTALL.md#where-data-is-stored) lists every file
 location, for backups and for removing data.
 

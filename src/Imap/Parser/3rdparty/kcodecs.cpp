@@ -130,7 +130,8 @@ void KCodecs::quotedPrintableEncode(const QByteArray& in, QByteArray& out, bool 
         (
          (i >= length)
          ||
-         ((i < end) && ((useCRLF && ('\r' == data[i + 1]) && ('\n' == data[i + 2]))
+         // A CRLF needs two more bytes; reading the second must not pass the end
+         ((i < end) && ((useCRLF && (i + 1 < end) && ('\r' == data[i + 1]) && ('\n' == data[i + 2]))
                         ||
                         (!useCRLF && ('\n' == data[i + 1]))))
         )

@@ -60,7 +60,7 @@ FlowLayout::FlowLayout(int margin, int hSpacing, int vSpacing)
 
 FlowLayout::~FlowLayout()
 {
-    QLayoutItem *item;
+    QLayoutItem *item = nullptr;
     while ((item = takeAt(0)))
         delete item;
 }
@@ -136,11 +136,11 @@ QSize FlowLayout::sizeHint() const
 QSize FlowLayout::minimumSize() const
 {
     QSize size;
-    QLayoutItem *item;
+    QLayoutItem *item = nullptr;
     foreach(item, itemList)
     size = size.expandedTo(item->minimumSize());
 
-    int left, top;
+    int left = 0, top = 0;
     getContentsMargins(&left, &top, nullptr, nullptr);
     size += QSize(2*left, 2*top);
     return size;
@@ -148,14 +148,14 @@ QSize FlowLayout::minimumSize() const
 
 int FlowLayout::doLayout(const QRect &rect, bool testOnly) const
 {
-    int left, top, right, bottom;
+    int left = 0, top = 0, right = 0, bottom = 0;
     getContentsMargins(&left, &top, &right, &bottom);
     QRect effectiveRect = rect.adjusted(+left, +top, -right, -bottom);
     int x = effectiveRect.x();
     int y = effectiveRect.y();
     int lineHeight = 0;
 
-    QLayoutItem *item;
+    QLayoutItem *item = nullptr;
     foreach(item, itemList) {
         QWidget *wid = item->widget();
         int spaceX = horizontalSpacing();

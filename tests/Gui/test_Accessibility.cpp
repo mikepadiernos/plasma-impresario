@@ -2,15 +2,19 @@
    SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "Common/SettingsNames.h"
-#include "Gui/AddressRowWidget.h"
 #include "Gui/ColoredItemDelegate.h"
-#include "Gui/OneEnvelopeAddress.h"
+#include "Gui/ProtocolLoggerWidget.h"
 #include "Gui/StateColors.h"
 #include "Gui/Util.h"
 #include "Imap/Parser/MailAddress.h"
 #include "Plugins/PluginManager.h"
 #include "UiUtils/Color.h"
 #include "UiUtils/IconLoader.h"
+#include "configure.cmake.h"
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+#include "Gui/AddressRowWidget.h"
+#include "Gui/OneEnvelopeAddress.h"
+#endif
 
 #include <QAccessible>
 #include <QApplication>
@@ -18,6 +22,7 @@
 #include <QFile>
 #include <QImage>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -156,6 +161,22 @@ private slots:
             QCOMPARE(text, highlightedText);
     }
 
+    void protocolLogShowsSourceLabelsAsText()
+    {
+        Gui::ProtocolLoggerWidget logger;
+        logger.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&logger));
+        logger.log(1,
+            Common::LogMessage(QDateTime::currentDateTime(), Common::LOG_TASKS, QStringLiteral("<b>Task</b> & co"),
+                QStringLiteral("started"), 0));
+        QPlainTextEdit *view = nullptr;
+        QTRY_VERIFY((view = logger.findChild<QPlainTextEdit *>()));
+        QTRY_VERIFY2(
+            view->toPlainText().contains(QLatin1String("<b>Task</b> & co started")), qPrintable(view->toPlainText()));
+    }
+
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+    // The address expander and links belong to the message reader
     void expanderIsAKeyboardButton()
     {
         Gui::Expander expander(nullptr, 3);
@@ -212,6 +233,7 @@ private slots:
         QCOMPARE(label.accessibleName(), address.prettyName(Imap::Message::MailAddress::FORMAT_READABLE));
         QVERIFY(label.accessibleName().contains(QLatin1String("jane@example.org")));
     }
+#endif
 };
 
 int main(int argc, char **argv)

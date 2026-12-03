@@ -606,7 +606,10 @@ void AppearanceStyle::drawMenuMarker(const QStyleOptionComplex *option, QPainter
 {
     const QRect r = option->rect.adjusted(2, 2, -2, -2);
     const int size = qBound(4, qMin(r.width(), r.height()) / 5, 8);
-    QColor color = AppearanceManager::instance()->accent();
+    // Non-text UI needs 3:1 against its background (WCAG 1.4.11), so an accent
+    // close to the button colour is moved away from it rather than disappearing
+    QColor color = UiUtils::ensureContrast(AppearanceManager::instance()->accent(),
+                                           option->palette.color(QPalette::Window), 3.0);
     if (!(option->state & State_Enabled))
         color = option->palette.color(QPalette::Disabled, QPalette::WindowText);
     const bool rtl = option->direction == Qt::RightToLeft;

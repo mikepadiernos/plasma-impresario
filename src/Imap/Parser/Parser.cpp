@@ -20,6 +20,7 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include <algorithm>
+#include <limits>
 #include <QDebug>
 #include <QStringList>
 #include <QMutexLocker>
@@ -757,7 +758,7 @@ void Parser::reallyReadLine()
             int offset = currentLine.lastIndexOf('{');
             if (offset < oldLiteralPosition)
                 throw ParseError("Got unmatched '}'", currentLine, currentLine.size() - 3);
-            bool ok;
+            bool ok = false;
             int number = currentLine.mid(offset + 1, currentLine.size() - offset - 4).toInt(&ok);
             if (!ok)
                 throw ParseError("Can't parse numeric literal size", currentLine, offset);
@@ -1062,7 +1063,7 @@ QSharedPointer<Responses::AbstractResponse> Parser::parseUntagged(const QByteArr
 {
     int pos = 2;
     LowLevelParser::eatSpaces(line, pos);
-    uint number;
+    uint number = 0;
     try {
         number = LowLevelParser::getUInt(line, pos);
         ++pos;
@@ -1080,12 +1081,17 @@ QSharedPointer<Responses::AbstractResponse> Parser::parseUntaggedNumber(
         throw NoData(line, start);
 
     QByteArray kindStr = LowLevelParser::getAtom(line, start);
-    Responses::Kind kind;
+    Responses::Kind kind{};
     try {
         kind = Responses::kindFromString(kindStr);
     } catch (UnrecognizedResponseKind &e) {
         throw UnrecognizedResponseKind(e.what(), line, start);
     }
+
+    // Sequence numbers and message counts become rows of the message list,
+    // which Qt's item models count with int
+    if (number > static_cast<uint>(std::numeric_limits<int>::max()))
+        throw ParseError("Message number is larger than the message list can hold", line, start);
 
     switch (kind) {
     case Responses::EXISTS:
@@ -1119,7 +1125,7 @@ QSharedPointer<Responses::AbstractResponse> Parser::parseUntaggedNumber(
 QSharedPointer<Responses::AbstractResponse> Parser::parseUntaggedText(
     const QByteArray &line, int &start)
 {
-    Responses::Kind kind;
+    Responses::Kind kind{};
     try {
         kind = Responses::kindFromString(LowLevelParser::getAtom(line, start));
     } catch (UnrecognizedResponseKind &e) {

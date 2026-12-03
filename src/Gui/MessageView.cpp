@@ -64,6 +64,7 @@
 #include "Imap/Network/MsgPartNetAccessManager.h"
 #include "Plugins/PluginManager.h"
 #include "UiUtils/IconLoader.h"
+#include "UiUtils/SettingsStore.h"
 
 namespace Gui
 {
@@ -386,7 +387,7 @@ void MessageView::showMessageNow()
         model->requestGmailLabels(message);
 
     UiUtils::PartLoadingOptions loadingMode;
-    if (readingSetting(QStringLiteral("Reading/PreferPlainText"), Common::SettingsNames::guiPreferPlaintextRendering, true)
+    if (readingSetting(QStringLiteral("Reading/PreferPlainText"))
             .toBool())
         loadingMode |= UiUtils::PART_PREFER_PLAINTEXT_OVER_HTML;
     auto viewer = factory->walk(messageModel->index(0,0, rootPartIndex), 0, loadingMode);
@@ -399,12 +400,12 @@ void MessageView::showMessageNow()
     m_stack->setCurrentWidget(m_messageWidget);
 
     if (m_netWatcher && m_netWatcher->effectiveNetworkPolicy() != Imap::Mailbox::NETWORK_OFFLINE
-            && readingSetting(QStringLiteral("Reading/AutoMarkRead"), Common::SettingsNames::autoMarkReadEnabled, true)
+            && readingSetting(QStringLiteral("Reading/AutoMarkRead"))
                    .toBool()) {
         // No additional delay is needed here because the MsgListView won't open a message while the user keeps scrolling,
         // which was AFAIK the original intention
         markAsReadTimer->start(
-                readingSetting(QStringLiteral("Reading/MarkReadDelay"), Common::SettingsNames::autoMarkReadSeconds, 0)
+                readingSetting(QStringLiteral("Reading/MarkReadDelay"))
                         .toUInt()
                 * 1000);
     }
@@ -560,14 +561,14 @@ void MessageView::setSettingResolver(
     m_settingResolver = resolver;
 }
 
-QVariant MessageView::readingSetting(const QString &key, const QString &legacyKey, const QVariant &fallback) const
+QVariant MessageView::readingSetting(const QString &key) const
 {
     if (m_settingResolver) {
         const QVariant value = m_settingResolver(key, message);
         if (value.isValid())
             return value;
     }
-    return m_settings->value(legacyKey, fallback);
+    return UiUtils::SettingsStore::appValue(key);
 }
 
 void MessageView::setAccountResolver(const std::function<QString(const QModelIndex &)> &resolver)

@@ -139,7 +139,7 @@ active account's folders are shown) ·
 | <kbd>F6</kbd> follows the screen order of panes and panels, also right to left; <kbd>Esc</kbd> returns from the reader or a panel to the list    | M04   | ![Verified][verified]         |
 | Optional mail tabs, off by default, in any shell region, horizontally or vertically, restored at the next start                                  | M08   | ![Offscreen tests][offscreen] |
 | Optional Vim keys, off by default, for the folder tree, message list and reader, with hints and a status indicator                               | M08   | ![Offscreen tests][offscreen] |
-| Keymap export, import with a preview, undo, and following a keymap shared with Plasma Opus                                                       | M08   | ![Offscreen tests][offscreen] |
+| Keymap export, import with a preview, undo, and following a shared keymap file, in Plasma Impresario's or Plasma Opus's format                   | M08   | ![Offscreen tests][offscreen] |
 
 The [design guide](philosophy/designs.md#current-interface) describes
 the shell and panels in detail.
@@ -167,7 +167,9 @@ the shell and panels in detail.
 - <kbd>F6</kbd> and <kbd>Shift</kbd>+<kbd>F6</kbd> move focus through the
   header, folder sidebar, quick search, message list, reader and each visible
   panel in screen order.
-- The Navigation toolbar docks at the left window edge by default. The menu
+- The Navigation toolbar docks at the left window edge by default. **View ›
+  Navigation Toolbar Position** moves it to the top, bottom, left or right
+  edge, or runs it the full window height at the left or right edge. The menu
   bar is hidden; open the menus from the toolbar's main menu button or turn
   the bar on with **View › Show Main Menu Bar**.
 - Tabs, Vim mode and the shared keymap are set up in
@@ -405,13 +407,13 @@ name.
 
 ## Rules, notifications and activity
 
-| What works                                                                                                                                                                       | Since | Status                        |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------- |
-| Ordered rules per account and folder on senders, recipients, subject, attachments, folder, tags and junk, which move, archive, delete, flag, mark read, tag or announce new mail | M07   | ![Offscreen tests][offscreen] |
-| Moving rules wait for a preview of their current version; **Apply to Folder…** asks first; rules can be made from searches and saved searches                                    | M07   | ![Offscreen tests][offscreen] |
-| One updatable notification per IMAP account with **Open**, **Mark as Read** and **Delete**, per-account modes and per-folder announcements                                       | M07   | ![Offscreen tests][offscreen] |
-| An **Activity** window for connections, offline text downloads, attachment scans, rules and announcements, with actions to resolve them                                          | M07   | ![Offscreen tests][offscreen] |
-| Failed background work stays in the activity log with **Retry** or **Retry All Failed** until resolved                                                                           | M10   | ![Offscreen tests][offscreen] |
+| What works                                                                                                                                                                        | Since | Status                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------- |
+| Ordered rules per account and folder on senders, recipients, subject, attachments, folder, tags and junk, which move, archive, delete, flag, mark read, tag or announce new mail  | M07   | ![Offscreen tests][offscreen] |
+| Moving rules wait for a preview of their current version; **Apply to Folder…** asks first; rules can be made from searches and saved searches                                     | M07   | ![Offscreen tests][offscreen] |
+| One updatable notification per IMAP account with **Open**, **Mark as Read** and **Delete**, per-account modes and per-folder announcements                                        | M07   | ![Offscreen tests][offscreen] |
+| An **Activity** window for connections, offline text downloads, attachment scans, rules and announcements, with actions to resolve them, full error details and an account filter | M07   | ![Offscreen tests][offscreen] |
+| Failed background work stays in the activity log with **Retry** or **Retry All Failed** until resolved                                                                            | M10   | ![Offscreen tests][offscreen] |
 
 > [!WARNING]
 >
@@ -438,11 +440,16 @@ name.
   mail arrives. Mail already read, old mail moved into the INBOX and the
   conversation you are reading are left out. **Configure Notifications…**
   sets each account to every message, a summary or nothing, chooses extra
-  folders, waits while the window is in use and can hide senders and
-  subjects; **Notify About New Mail** on a folder turns it on there.
+  folders from the account's folder list, waits while the window is in use
+  and can hide senders and subjects for every account or one, with a preview
+  of what a notification shows; **Notify About New Mail** on a folder turns
+  it on there.
 - The **Activity** window, from the application menu or the status bar
   button, lists events newest first, with **Retry**, **Sign In** or **Review
-  Rule** where they help.
+  Rule** where they help. Choose an account to see only its events; the
+  details pane below the list shows the selected event's full error and the
+  server's reply, and **Copy Details** or Ctrl+C copies them for a bug report.
+  The history lasts until the application quits.
 
 </details>
 
@@ -567,9 +574,12 @@ attachments in those drafts) ·
 - **Keyboard** turns on Vim mode: `j` and `k` move, sequences such as `gt`
   switch tabs, a hint popup lists what may follow and the status bar shows
   pending keys. **Export…**, **Import…**, **Undo Import** and **Follow
-  changes to a shared keymap file** share the keys with
-  [Plasma Opus](integrations/plasma-opus.md#vim-mode-and-shortcuts).
-- **Theme** changes how the app looks without touching the desktop. Every
+  changes to a shared keymap file** carry the keys between installations.
+  The same buttons read
+  [Plasma Opus](integrations/plasma-opus.md#keymap-files)'s keymap
+  files, and **Export for Plasma Opus…** writes one it imports; the two apps
+  exchange the Vim settings, not the keys.
+- **Themes** changes how the app looks without touching the desktop. Every
   option follows Plasma until changed, and **Preview changes in the window**
   shows a change before it is saved. Its tabs are **Colours**, **Effects**,
   **Lines and Lists**, **Text and Tabs**, **Profiles** and **Stylesheet**;

@@ -102,6 +102,8 @@ private:
     QSplitter *widget = nullptr;
     int extent = -1;
     bool shown = false;
+    // Dragged to zero; the last open extent is kept for when it reopens
+    bool collapsed = false;
   };
   ShellRegion &state(Region region);
   const ShellRegion &state(Region region) const;

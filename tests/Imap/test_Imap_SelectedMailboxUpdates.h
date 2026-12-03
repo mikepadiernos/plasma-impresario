@@ -39,6 +39,8 @@ private slots:
     void testGenericTrafficWithEnvelopes();
     void testVanishedUpdates();
     void testVanishedWithNonExisting();
+    void testVanishedRemovesRunsAndKeepsRows();
+    void testExpungeKeepsRows();
     void testMultipleArrivals();
     void testMultipleArrivalsBlockingFurtherActivity();
     void testInnocentUidValidityChange();

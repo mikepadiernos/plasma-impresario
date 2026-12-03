@@ -15,6 +15,7 @@
 
 #include "Imap/Model/ItemRoles.h"
 #include "Imap/Parser/MailAddress.h"
+#include "UiUtils/Formatting.h"
 
 namespace Gui {
 
@@ -252,7 +253,9 @@ void ContactPanel::applyDetails(QListWidgetItem *item)
     item->setData(KnownRole, known);
     item->setData(Qt::AccessibleTextRole, text);
     item->setData(Qt::AccessibleDescriptionRole, description);
-    item->setToolTip(organization.isEmpty() ? pretty : i18nc("@info:tooltip contact address and organization", "%1\n%2", pretty, organization));
+    item->setToolTip(UiUtils::Formatting::plainToolTip(organization.isEmpty()
+            ? pretty
+            : i18nc("@info:tooltip contact address and organization", "%1\n%2", pretty, organization)));
 }
 
 void ContactPanel::refresh()

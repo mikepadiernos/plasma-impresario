@@ -22,6 +22,7 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <algorithm>
 
@@ -54,6 +55,7 @@ private slots:
         settings.setValue(Common::SettingsNames::imapMethodKey, Common::SettingsNames::methodSSL);
         settings.setValue(Common::SettingsNames::imapStartMode, Common::SettingsNames::netOffline);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::msaMethodKey, Common::SettingsNames::methodSMTP);
 
         auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));

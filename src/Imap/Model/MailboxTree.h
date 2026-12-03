@@ -215,6 +215,16 @@ class TreeItemMsgList: public TreeItem
     int m_totalMessageCount;
     int m_unreadMessageCount;
     int m_recentMessageCount;
+    /** @short First row whose message may hold an outdated m_offset after a removal, or -1
+
+    Removing a message used to renumber every later message at once, which made removing many messages grow with the
+    square of the folder size. Removals now only record where the numbering went stale, and row() renumbers once when
+    it is next asked.
+    */
+    mutable int m_firstStaleOffset;
+    void markOffsetsStaleFrom(int row);
+    void refreshOffsets() const;
+
 public:
     explicit TreeItemMsgList(TreeItem *parent);
 

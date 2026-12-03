@@ -217,6 +217,9 @@
       <property name="text">
        <string>Use IMAP Credentials</string>
       </property>
+      <property name="buddy">
+       <cstring>smtpAuthReuseImapCreds</cstring>
+      </property>
      </widget>
     </item>
    </layout>

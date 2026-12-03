@@ -52,7 +52,7 @@ protected:
     void keyPressEvent(QKeyEvent *event) override;
     void paintEvent(QPaintEvent *pe) override;
 private:
-    int m_expanding;
+    int m_expanding = 0;
 };
 
 /** @short Widget displaying the message envelope */

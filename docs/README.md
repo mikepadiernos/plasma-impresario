@@ -9,8 +9,8 @@
 This hub is the index of every current document, as of 2026-11-30. Each topic
 has one source of truth; other documents link to it instead of repeating it.
 The uppercase files at the top of `docs/` track the work; every other page
-lives in a lowercase subfolder by topic, such as `quality/` for the gates and
-audits.
+lives in a lowercase subfolder by topic, such as `quality/` for the gates,
+audits and analyzer reports, and `reference/` for the settings reference.
 
 **Legend:** ![Backlog][backlog] or ![Defined][defined] board status of the
 work a document plans · ![Limitation][limitation] limits of shipped features
@@ -32,15 +32,16 @@ work a document plans · ![Limitation][limitation] limits of shipped features
 
 ## Start here
 
-| Guide                                         | What it covers                                                                       |
-| --------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [Project README](../README.md)                | Highlights, screenshots, installing, building and product direction                  |
-| [Features](FEATURES.md)                       | What works today by area, with milestones, verification, limits and the command line |
-| [Project status](../README.md#project-status) | Progress and board status of every milestone                                         |
-| [Installation](INSTALL.md)                    | Supported platforms, installer options, updates, data locations and troubleshooting  |
-| [Security policy](../SECURITY.md)             | Supported versions, private vulnerability reports and security posture               |
-| [Contributing](../CONTRIBUTING.md)            | Development workflow, documentation style and the headless container                 |
-| [Project instructions](../CLAUDE.md)          | Conventions for code, roadmap, board and branches                                    |
+| Guide                                         | What it covers                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [Project README](../README.md)                | Highlights, screenshots, installing, building and product direction                    |
+| [Features](FEATURES.md)                       | What works today by area, with milestones, verification, limits and the command line   |
+| [Project status](../README.md#project-status) | Progress and board status of every milestone                                           |
+| [Installation](INSTALL.md)                    | Supported platforms, installer options, updates, data locations and troubleshooting    |
+| [Settings reference](reference/settings.md)   | Every setting's default, key, scope, storage, apply mode and restart or reconnect need |
+| [Security policy](../SECURITY.md)             | Supported versions, private vulnerability reports and security posture                 |
+| [Contributing](../CONTRIBUTING.md)            | Development workflow, documentation style and the headless container                   |
+| [Project instructions](../CLAUDE.md)          | Conventions for code, roadmap, board and branches                                      |
 
 ## Plan and track
 
@@ -75,15 +76,24 @@ flowchart TD
 
 ## Quality and release
 
-| Document                                               | Source of truth for                                                    |
-| ------------------------------------------------------ | ---------------------------------------------------------------------- |
-| [Stabilization gate](quality/stabilization-gate.md)    | The M10 gate's criteria, script and latest result                      |
-| [Performance and resource use](quality/performance.md) | Workload measurements, budgets and how to repeat them                  |
-| [Sanitizer runs](quality/sanitizers.md)                | Sanitizer builds, findings and suppressions                            |
-| [Accessibility audit](quality/accessibility.md)        | The M11 accessible-name, keyboard, scaling and localization checks     |
-| [End-to-end coverage](quality/e2e-coverage.md)         | The M11 map of user workflows to the live and offscreen tests          |
-| [Release gate](quality/release-gate.md)                | The M11 release checks, how to run them and the latest result          |
-| [Release readiness](RELEASE.md)                        | Release criteria, the release decision, known issues and caveat triage |
+| Document                                                    | Source of truth for                                                                                      |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [Stabilization gate](quality/stabilization-gate.md)         | The M10 gate's criteria, script and latest result                                                        |
+| [Performance and resource use](quality/performance.md)      | Workload measurements, budgets and how to repeat them                                                    |
+| [Sanitizer runs](quality/sanitizers.md)                     | Sanitizer builds, findings and suppressions                                                              |
+| [Security review](quality/security-review.md)               | Static analysis, binary hardening, dependency and secret checks, and the residual risks                  |
+| [Static analysis](quality/static-analysis.md)               | Core Guidelines, clazy and GCC analyzer findings classified against KDE and Qt conventions               |
+| [Accessibility audit](quality/accessibility.md)             | The M11 accessible-name, keyboard, scaling and localization checks                                       |
+| [Environments and configurations](quality/environments.md)  | Accessibility, translations, scaling, optional builds and distributions checked, and what was not tested |
+| [End-to-end coverage](quality/e2e-coverage.md)              | The M11 map of user workflows to the live and offscreen tests                                            |
+| [Integration validation](quality/integration-validation.md) | The M13 check of providers, Nextcloud, desktop handoffs and Plasma Opus together                         |
+| [Mail operation outcomes](quality/operations-coverage.md)   | The M13 tests of each mail operation's failures and recovery                                             |
+| [Workflow inventory](quality/workflow-inventory.md)         | The M13 list of every entry point and the check that covers it                                           |
+| [Workflow friction](quality/workflow-friction.md)           | The M13 review of frequent tasks, their entry points and recovery, and the friction left                 |
+| [Inspiration gaps](quality/inspiration-gaps.md)             | The M13 comparison of supported workflows with the inspiration principles, and the ranked gaps           |
+| [Acceptance map](refinements/acceptance.md)                 | The M13 tests, live checks and latest result of each refinement area                                     |
+| [Release gate](quality/release-gate.md)                     | The M11 release checks, how to run them and the latest result                                            |
+| [Release readiness](RELEASE.md)                             | Release criteria, the release decision, known issues and caveat triage                                   |
 
 ## Reviews and refactoring
 
@@ -126,7 +136,7 @@ flowchart TD
 
 | Guide                                                                        | What it covers                                                    |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| ![Backlog][backlog] [Refinement plans](refinements/README.md)                | Release-quality review areas and acceptance criteria for M13      |
+| ![Development][development] [Refinement plans](refinements/README.md)        | Release-quality review areas and acceptance criteria for M13      |
 | ![Planned][planned] [Menu specifications](refinements/menus/README.md)       | Proposed application and context menus, mapped to today's actions |
 | ![Planned][planned] [Toolbar specifications](refinements/toolbars/README.md) | Proposed toolbars, mapped to today's actions                      |
 | [Backend parity](parity/backend.md)                                          | Current IMAP, sync and account behavior against parity targets    |

@@ -20,6 +20,7 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <QSignalSpy>
 #include <QTest>
 #include <QNetworkRequest>
 #include <QNetworkReply>
@@ -154,9 +155,14 @@ void CryptographyMessageModelTest::testCustomMessageParts()
     localHtml->setData(QByteArrayLiteral("<html>foobar</html>"));
     localRoot->setChild(1, Cryptography::MessagePart::Ptr(localHtml));
 
+    QSignalSpy inserted(&msgModel, &QAbstractItemModel::rowsInserted);
     msgModel.insertSubtree(rootPartIndex, Cryptography::MessagePart::Ptr(localRoot));
 
-    QVERIFY(msgModel.rowCount(rootPartIndex) > 0);
+    // One part was inserted, so the signal names exactly row 0
+    QCOMPARE(inserted.size(), 1);
+    QCOMPARE(inserted.at(0).at(1).toInt(), 0);
+    QCOMPARE(inserted.at(0).at(2).toInt(), 0);
+    QCOMPARE(msgModel.rowCount(rootPartIndex), 1);
 
     QModelIndex localRootIndex = rootPartIndex.model()->index(0, 0, rootPartIndex);
     QVERIFY(localRootIndex.isValid());

@@ -52,7 +52,7 @@ meanwhile; and **Proposed improvements**, changes not yet made.
 
 ### Caveat summary
 
-48 caveats are tracked: 2 in review, 43 in the backlog and 3 resolved and
+49 caveats are tracked: 2 in review, 44 in the backlog and 3 resolved and
 merged. Caveats in review come first, then the backlog in section order, then
 the resolved ones.
 
@@ -91,21 +91,22 @@ the resolved ones.
 | [My Day calendars and follow-up mail](#my-day-calendars-and-follow-up-mail)                 | [#465](https://github.com/mikepadiernos/plasma-impresario/issues/465) | ![Backlog][backlog]         | ![Limitation][limitation] | Every Akonadi calendar is shown and the Akonadi path is not run against a server; follow-up mail comes from search indexes and the shown folder, up to 50 messages                                                                                                                                                                                                                                                               |
 | [Messages to calendar and notes](#messages-to-calendar-and-notes)                           | [#499](https://github.com/mikepadiernos/plasma-impresario/issues/499) | ![Backlog][backlog]         | ![Limitation][limitation] | The notes folder is chosen by hand, encrypted messages are saved without text, events stay in the cache for a day and only the message in the reader is used                                                                                                                                                                                                                                                                     |
 | [Nextcloud files and share links](#nextcloud-files-and-share-links)                         | [#515](https://github.com/mikepadiernos/plasma-impresario/issues/515) | ![Backlog][backlog]         | ![Limitation][limitation] | File actions and the share check before sending need the server to be reachable, transfers are held in memory while their window is open, **Insert Links** uses existing public links only, and the KDE Online Accounts backend is compile-verified only                                                                                                                                                                         |
-| [Accessibility and theming](#accessibility-and-theming)                                     | [#472](https://github.com/mikepadiernos/plasma-impresario/issues/472) | ![Backlog][backlog]         | ![Limitation][limitation] | Icons, state colors and contrast follow Plasma's theme and the main controls have accessible names, but nothing is checked with a screen reader, a high-contrast scheme or in a Plasma session, and there are no translations yet                                                                                                                                                                                                |
+| [Accessibility and theming](#accessibility-and-theming)                                     | [#472](https://github.com/mikepadiernos/plasma-impresario/issues/472) | ![Backlog][backlog]         | ![Limitation][limitation] | Icons, state colors and contrast follow Plasma's theme and the main controls have accessible names, but nothing is checked with a screen reader, a high-contrast scheme or in a Plasma session, and translated locales show a mixed interface                                                                                                                                                                                    |
 | [Themes and appearance](#themes-and-appearance)                                             | [#502](https://github.com/mikepadiernos/plasma-impresario/issues/502) | ![Backlog][backlog]         | ![Limitation][limitation] | Turning translucency on or off applies when the window next opens, a widget style change drops the appearance proxy until restart, cards need the two-line layout and the symbolic tray icon has no count                                                                                                                                                                                                                        |
-| [Settings and workspaces](#settings-and-workspaces)                                         | [#496](https://github.com/mikepadiernos/plasma-impresario/issues/496) | ![Backlog][backlog]         | ![Limitation][limitation] | Activities are read over D-Bus only, workspaces do not scope contacts, index changes wait for a reconnect and start folders apply on account switches                                                                                                                                                                                                                                                                            |
-| [Mail tabs](#mail-tabs)                                                                     | [#497](https://github.com/mikepadiernos/plasma-impresario/issues/497) | ![Backlog][backlog]         | ![Limitation][limitation] | Restored message tabs show their folder until opened, a vertical tab bar in the header or footer makes the strip tall, and reconfiguring Next Tab drops Ctrl+Tab                                                                                                                                                                                                                                                                 |
-| [Vim mode and shared shortcuts](#vim-mode-and-shared-shortcuts)                             | [#498](https://github.com/mikepadiernos/plasma-impresario/issues/498) | ![Backlog][backlog]         | ![Limitation][limitation] | Vim keys cannot tell editable content in the HTML reader, Vim bindings are not KActions and the pending keys show in the status bar                                                                                                                                                                                                                                                                                              |
-| [Local data and opened attachments](#local-data-and-opened-attachments)                     | [#458](https://github.com/mikepadiernos/plasma-impresario/issues/458) | ![Backlog][backlog]         | ![Security][security]     | The cache and opened attachments are kept user-only, and opened copies are removed after a day, but the application does not encrypt the cache, and files created between starts are tightened at the next start                                                                                                                                                                                                                 |
-| [Junk and attachment safety](#junk-and-attachment-safety)                                   | [#474](https://github.com/mikepadiernos/plasma-impresario/issues/474) | ![Backlog][backlog]         | ![Security][security]     | Junk comes only from IMAP keywords, the optional ClamAV scan needs a local `clamd` socket and runs only on **Open**, and the reader banner's **Not Junk** does not move mail                                                                                                                                                                                                                                                     |
-| [External services and outbound calls](#external-services-and-outbound-calls)               | [#475](https://github.com/mikepadiernos/plasma-impresario/issues/475) | ![Backlog][backlog]         | ![Security][security]     | The outbound-call check works per file, GnuPG may fetch keys by its own settings, and version details are sent by default                                                                                                                                                                                                                                                                                                        |
-| [Performance and resource use](#performance-and-resource-use)                               | [#506](https://github.com/mikepadiernos/plasma-impresario/issues/506) | ![Backlog][backlog]         | ![Limitation][limitation] | Removing many messages at once slows down with folder size, and a single `VANISHED` report blocks the window while it is applied; quick filters on very large folders and open large attachments are costly                                                                                                                                                                                                                      |
-| [Sanitizers and data races](#sanitizers-and-data-races)                                     | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507) | ![Backlog][backlog]         | ![Limitation][limitation] | The suite and live tests run clean under ASan, LSan and UBSan, but ThreadSanitizer has not been run, so data races in work on other threads are not checked                                                                                                                                                                                                                                                                      |
-| [Release gate scope](#release-gate-scope)                                                   | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) | ![Backlog][backlog]         | ![Limitation][limitation] | The release gate runs by hand in the dev container, compares builds from one directory only, leaves 761 inherited files outside the formatting check and skips `test_Cryptography_PGP`                                                                                                                                                                                                                                           |
-| [Project naming and compatibility](#project-naming-and-compatibility)                       | [#503](https://github.com/mikepadiernos/plasma-impresario/issues/503) | ![Backlog][backlog]         | ![Limitation][limitation] | Settings location, launcher, plugin IDs, MIME types, cache keys, translations and `TROJITA_PROFILE` keep their Trojitá names for compatibility                                                                                                                                                                                                                                                                                   |
-| [Multiple accounts](#multiple-accounts)                                                     | [#262](https://github.com/mikepadiernos/plasma-impresario/issues/262) | ![Merged][merged]           | ![Resolved][resolved]     | One window holds several IMAP accounts, grouped by account in the folder sidebar; the limitations recorded for them are resolved                                                                                                                                                                                                                                                                                                 |
-| [Loading on demand](#loading-on-demand)                                                     | [#444](https://github.com/mikepadiernos/plasma-impresario/issues/444) | ![Merged][merged]           | ![Resolved][resolved]     | Refused parts and messages are tried once more on their own, the unavailable-message page is tested, and failed attachment saves go to the notification bar; the limitations recorded for them are resolved                                                                                                                                                                                                                      |
-| [Outgoing headers and Bcc](#outgoing-headers-and-bcc)                                       | [#459](https://github.com/mikepadiernos/plasma-impresario/issues/459) | ![Merged][merged]           | ![Resolved][resolved]     | Header input is cleaned as it is entered and the change is pointed out, delivered mail never lists Bcc, and the Sent copy always does; the limitations recorded for them are resolved                                                                                                                                                                                                                                            |
+| [Followed theme files](#followed-theme-files) | [#564](https://github.com/mikepadiernos/plasma-impresario/issues/564) | ![Backlog][backlog] | ![Limitation][limitation] | A followed file created after it was chosen, or recreated after deletion, is not picked up until it is followed again
+| [Settings and workspaces](#settings-and-workspaces)                           | [#496](https://github.com/mikepadiernos/plasma-impresario/issues/496) | ![Backlog][backlog]         | ![Limitation][limitation] | Activities are read over D-Bus only, workspaces do not scope contacts, index changes wait for a reconnect, start folders apply on account switches and profiles share their preferences                          |
+| [Mail tabs](#mail-tabs)                                                       | [#497](https://github.com/mikepadiernos/plasma-impresario/issues/497) | ![Backlog][backlog]         | ![Limitation][limitation] | Restored message tabs show their folder until opened, a vertical tab bar in the header or footer makes the strip tall, and reconfiguring Next Tab drops Ctrl+Tab                                                 |
+| [Vim mode and shared shortcuts](#vim-mode-and-shared-shortcuts)               | [#498](https://github.com/mikepadiernos/plasma-impresario/issues/498) | ![Development][development] | ![Limitation][limitation] | Vim keys cannot tell editable content in the HTML reader, Vim bindings are not KActions, the pending keys show in the status bar, and only the Vim settings, not the keys, are exchanged with Plasma Opus        |
+| [Local data and opened attachments](#local-data-and-opened-attachments)       | [#458](https://github.com/mikepadiernos/plasma-impresario/issues/458) | ![Backlog][backlog]         | ![Security][security]     | The cache and opened attachments are kept user-only, and opened copies are removed after a day, but the application does not encrypt the cache, and files created between starts are tightened at the next start |
+| [Junk and attachment safety](#junk-and-attachment-safety)                     | [#474](https://github.com/mikepadiernos/plasma-impresario/issues/474) | ![Backlog][backlog]         | ![Security][security]     | Junk comes only from IMAP keywords, the optional ClamAV scan needs a local `clamd` socket and runs only on **Open**, and the reader banner's **Not Junk** does not move mail                                     |
+| [External services and outbound calls](#external-services-and-outbound-calls) | [#475](https://github.com/mikepadiernos/plasma-impresario/issues/475) | ![Backlog][backlog]         | ![Security][security]     | The outbound-call check works per file, GnuPG may fetch keys by its own settings, and version details are sent by default                                                                                        |
+| [Performance and resource use](#performance-and-resource-use)                 | [#506](https://github.com/mikepadiernos/plasma-impresario/issues/506) | ![Backlog][backlog]         | ![Limitation][limitation] | A `VANISHED` report of scattered messages is applied in one pass that grows with the folder size; quick filters on very large folders and open large attachments are costly                                      |
+| [Sanitizers and data races](#sanitizers-and-data-races)                       | [#507](https://github.com/mikepadiernos/plasma-impresario/issues/507) | ![Backlog][backlog]         | ![Limitation][limitation] | The suite and live tests run clean under ASan, LSan and UBSan, but ThreadSanitizer has not been run, so data races in work on other threads are not checked                                                      |
+| [Release gate scope](#release-gate-scope)                                     | [#511](https://github.com/mikepadiernos/plasma-impresario/issues/511) | ![Backlog][backlog]         | ![Limitation][limitation] | The release gate runs by hand in the dev container, compares builds from one directory only, leaves 761 inherited files outside the formatting check and skips `test_Cryptography_PGP`                           |
+| [Project naming and compatibility](#project-naming-and-compatibility)         | [#503](https://github.com/mikepadiernos/plasma-impresario/issues/503) | ![Backlog][backlog]         | ![Limitation][limitation] | Settings location, launcher, plugin IDs, MIME types, cache keys, translations and `TROJITA_PROFILE` keep their Trojitá names for compatibility                                                                   |
+| [Multiple accounts](#multiple-accounts)                                       | [#262](https://github.com/mikepadiernos/plasma-impresario/issues/262) | ![Merged][merged]           | ![Resolved][resolved]     | One window holds several IMAP accounts, grouped by account in the folder sidebar; the limitations recorded for them are resolved                                                                                 |
+| [Loading on demand](#loading-on-demand)                                       | [#444](https://github.com/mikepadiernos/plasma-impresario/issues/444) | ![Merged][merged]           | ![Resolved][resolved]     | Refused parts and messages are tried once more on their own, the unavailable-message page is tested, and failed attachment saves go to the notification bar; the limitations recorded for them are resolved      |
+| [Outgoing headers and Bcc](#outgoing-headers-and-bcc)                         | [#459](https://github.com/mikepadiernos/plasma-impresario/issues/459) | ![Merged][merged]           | ![Resolved][resolved]     | Header input is cleaned as it is entered and the change is pointed out, delivered mail never lists Bcc, and the Sent copy always does; the limitations recorded for them are resolved                            |
 
 ### Limitations without a caveat issue
 
@@ -115,7 +116,7 @@ detailed under [Security and data protection](#security-and-data-protection).
 | Kind                      | Area              | Current constraint                                                                                                                                                                                                                                            |
 | ------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Limitation][limitation] | Product identity  | The product is renamed to Plasma Impresario ([#221](https://github.com/mikepadiernos/plasma-impresario/issues/221)), but the application remains based on Trojitá and the product redesign is not complete                                                    |
-| ![Limitation][limitation] | Message rendering | Qt WebEngine is required for the default reader; a renderer-free build cannot display message contents                                                                                                                                                        |
+| ![Limitation][limitation] | Message rendering | Qt WebEngine is required for the default reader; a renderer-free build cannot display message contents and has no embedded panels, though list navigation works ([environments](quality/environments.md#optional-dependencies))                               |
 | ![Security][security]     | Credentials       | QtKeychain is optional; new profiles default to it, but profiles with saved cleartext passwords keep the cleartext plugin, which stores secrets in `QSettings` ([details](#security-and-data-protection))                                                     |
 | ![Security][security]     | Transport         | Cleartext IMAP remains selectable; account configuration determines whether TLS is used ([details](#security-and-data-protection))                                                                                                                            |
 | ![Planned][planned]       | Integrations      | Microsoft accounts and Exchange ([M15](ROADMAP.md#m15-microsoft-accounts-and-exchange)) and cross-app workspace refinements ([M13](ROADMAP.md#m13-refinements)) remain planned                                                                                |
@@ -2635,14 +2636,19 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Resolved][resolved] **Configure Notifications…** in the application menu
   chooses per account **Each message, in one updated notification**, **A
   summary** (every 15 minutes at most by default) or **Nothing**, and the
-  folders announced besides the INBOX. **Wait while the window is in use**
-  and **Show senders and subjects** apply to every account. **Notify About
-  New Mail** on a folder turns it on or off there.
+  folders announced besides the INBOX, checked in the account's folder list.
+  **Wait while the window is in use** applies to every account; **Show
+  senders and subjects** too, unless an account chooses otherwise, and a
+  preview shows what a notification reveals. **Notify About New Mail** on a
+  folder turns it on or off there, and says why when it is disabled.
 - ![Resolved][resolved] The **Activity** window, opened from the application
   menu or the status bar button, lists connections, offline text downloads
   with progress, attachment scans, rules and announcements, with **Retry**,
   **Sign In**, **Review Rule**, **Open Settings** or **Open Account** where
-  they help.
+  they help. Its details pane shows the selected entry's full error and the
+  server's or scanner's reply, **Copy Details** copies it, and the list can
+  be narrowed to one account. The history is kept in memory for the session
+  only, as the window's note says.
 - ![Limitation][limitation] Folders other than a background account's INBOX
   are announced from their unread counts, looked at every two minutes, so
   their notification gives a count rather than senders and subjects.
@@ -2652,7 +2658,9 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   closed is announced only if it is unread and was received after the
   folder's last check, less ten minutes for delivery delays.
 - ![Limitation][limitation] POP3 and JMAP mail is not announced; their
-  connection state is still in the activity log.
+  connection state is still in the activity log. Configure Notifications
+  lists these accounts with their choices disabled and a note saying so, and
+  **Notify About New Mail** is disabled on their folders with that reason.
 - ![Limitation][limitation] The decisions are tested without a desktop; the
   notification and its actions are untried in a Plasma session. That is
   [M14](ROADMAP.md#m14-real-plasma-session-verification).
@@ -2963,32 +2971,43 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   main menu controls have accessible names, and a test checks that every
   visible focusable control in the main window has one.
 - ![Resolved][resolved] The [M11 audit](quality/accessibility.md) extends that check
-  to every settings page and tab and to 13 other dialogs, and names the
-  controls it found unnamed. It also checks that no enabled shortcut is
-  ambiguous, that Tab reaches every visible control, and that the checks pass
-  at 150% and 200% scale.
-- ![Limitation][limitation] The audit sees only what is open without a live
-  account: shortcuts of actions disabled at startup and windows that need a
-  connected account, such as the reader with a message open, are not audited.
+  to every settings page and tab and to 16 other windows, including account
+  settings for IMAP, POP3 and JMAP accounts, and names the controls it found
+  unnamed. It also checks that no enabled shortcut is ambiguous, that no two
+  actions share a sequence even when they are disabled at startup, that Tab
+  reaches every visible control, and that the checks pass at 150% and 200%
+  scale.
+- ![Resolved][resolved] Against the synthetic Dovecot server, the audit also
+  covers the reader with a message open, every panel filled with live mail and
+  the connected account's settings
+  ([#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)). Windows
+  that open only during live work, such as password prompts and certificate
+  warnings, are not audited.
 - ![Limitation][limitation] Menu items and buttons mix `...` (49 strings) and
   `…` (93). Changing them would break matching translations, so they are left
   as they are for now.
 - ![Limitation][limitation] Every source file is scanned for translatable
-  strings, but no `.po` catalog exists for the `plasma-impresario` domain, so
-  the interface is in English only.
+  strings, but no `.po` catalog exists for the `plasma-impresario` domain,
+  which holds 1,810 strings. The 1,451 strings inherited from Trojitá load
+  their 44 `trojita_qt` catalogs, which cover at most 59% of them, so a
+  translated locale shows a mixed interface
+  ([environments](quality/environments.md#translations)).
 - ![Limitation][limitation] Small icons built from sources other than the
   theme are not converted to symbolic ones; there is no `SymbolicIcon::wrap`.
-- ![Limitation][limitation] The protocol log inserts each entry's source label
-  without HTML escaping; the labels are internal names today.
+- ![Resolved][resolved] The protocol log shows each entry's source label as
+  text, never as HTML.
 - ![Resolved][resolved] Offscreen tests check that the wide and compact
   layouts keep every pane readable at 800x600, 1366x768 and 2560x1440, with 10
   and 16 pt text and at 200% scale, and that a high-contrast scheme can suspend
   appearance effects
   ([M09.08](ROADMAP.md#m09-themes-and-branding-foundation)).
+- ![Resolved][resolved] The audit passes offscreen at scale factors from 1
+  to 3 and right to left, and the layout checks pass at device pixel ratios
+  1.25 and 1.5 as well ([environments](quality/environments.md)).
 - ![Limitation][limitation] The tests use Qt's accessibility interfaces
   offscreen. Nothing is tried with a screen reader such as Orca, with Breeze
-  High Contrast, in right-to-left languages or in a Plasma session. That is
-  [M14](ROADMAP.md#m14-real-plasma-session-verification).
+  High Contrast, with a right-to-left translation or in a Plasma session. That
+  is [M14](ROADMAP.md#m14-real-plasma-session-verification).
 
 **Workarounds:**
 
@@ -2996,18 +3015,19 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   colors follow it.
 - To reach an address or a collapsed address list without a mouse, Tab through
   the message header.
+- For one language throughout instead of a mixed interface, start the
+  application with `LANGUAGE=en`.
 
 **Proposed improvements:**
 
-- Check the shell with Orca, keyboard only, at 200% scaling, in right-to-left
-  languages and with Breeze High Contrast in a Plasma 6 session.
-- Add `SymbolicIcon::wrap` for icons built from other sources, and escape the
-  protocol log's source label.
+- Check the shell with Orca, keyboard only, at 200% scaling, with a
+  right-to-left translation and with Breeze High Contrast in a Plasma 6
+  session.
+- Add `SymbolicIcon::wrap` for icons built from other sources.
 - Start translations for the `plasma-impresario` domain once the strings
   settle, and switch the remaining `...` to `…` in the same pass, before the
   first catalog is published.
-- Run the audit against a live account as well, so that the reader, account
-  settings and selection-dependent shortcuts are covered.
+- Audit the password and certificate prompts when the live tests raise them.
 
 #### Themes and appearance
 
@@ -3021,7 +3041,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 **Current behavior:**
 
 - ![Resolved][resolved] Every appearance option follows Plasma by default and
-  is on the **Theme** settings page. Changes preview live and can be reverted
+  is on the **Themes** settings page. Changes preview live and can be reverted
   before saving.
 - ![Resolved][resolved] The appearance is layered from Plasma's defaults
   through the global settings, the active workspace's theme profile and its
@@ -3076,6 +3096,37 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - Try blur, Breeze and Breeze High Contrast in a Plasma 6 session
   ([M14](ROADMAP.md#m14-real-plasma-session-verification)).
 
+#### Followed theme files
+
+![Backlog][backlog] ![Limitation][limitation] · Caveat issue
+[#564](https://github.com/mikepadiernos/plasma-impresario/issues/564) ·
+[Recommendation](https://github.com/mikepadiernos/plasma-impresario/issues/564#issuecomment-7346431602)
+
+- **Applies to:** [M13](ROADMAP.md#m13-refinements)
+  ([#487](https://github.com/mikepadiernos/plasma-impresario/issues/487))
+
+**Current behavior:**
+
+- ![Resolved][resolved] A followed theme file is applied on start and after each
+  save, including atomic saves. A deleted or invalid file keeps the current
+  appearance.
+- ![Limitation][limitation] The watcher follows the file path, not its
+  directory. A file that is missing when it is chosen is not picked up when it
+  is created later.
+- ![Limitation][limitation] A deleted file is not followed again when it is
+  recreated. Choosing the same path while it is followed does nothing.
+
+**Workarounds:**
+
+- Choose **Stop Following**, then **Follow Plasma Opus File…** again after the
+  file exists or has been recreated.
+- Restart the application after creating the file.
+
+**Proposed improvements:**
+
+- Watch the file's directory as well, and follow a file that appears later,
+  with a test for both cases in `test_FollowedThemeWatcher`.
+
 #### Settings and workspaces
 
 ![Backlog][backlog] ![Limitation][limitation] · Caveat issue
@@ -3119,11 +3170,23 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Limitation][limitation] The settings are tested offscreen; the Activity
   Manager and a Plasma session are not exercised. That is
   [M14](ROADMAP.md#m14-real-plasma-session-verification).
+- ![Resolved][resolved] Preferences which older versions kept in the profile
+  are copied to `plasma-impresariorc` once and read only from there
+  ([#554](https://github.com/mikepadiernos/plasma-impresario/issues/554);
+  [Migration from the profile](reference/settings.md#migration-from-the-profile)).
+- ![Limitation][limitation] `plasma-impresariorc` is shared by every profile.
+  After an upgrade the first profile started supplies the migrated values, and
+  from then on all profiles share them.
+- ![Limitation][limitation] Window geometry and pane sizes, favorite tags,
+  shortcuts, plugin choices and the answer to the close-to-tray question are
+  still kept in the profile's QSettings file.
 
 **Workarounds:**
 
 - Start the Activity Manager (it runs in every Plasma session) before relying
   on workspaces that follow activities.
+- After an upgrade with several profiles, start the profile whose preferences
+  should be kept first, or set the preferences again after the upgrade.
 - Use the account's address book settings to keep contacts apart; a workspace
   does not filter them.
 - After changing which accounts are indexed, take the account offline and
@@ -3138,6 +3201,10 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - Start or stop indexing at once when the setting changes.
 - Apply the start folder of the shown account at startup when no folder is
   restored.
+- Move window geometry and pane sizes to `openStateConfig()`, and favorite tags
+  and the close-to-tray answer to `plasma-impresariorc`.
+- Give each profile its own preferences file if profiles need different
+  preferences.
 - Try activities and workspaces in a Plasma 6 session
   ([M14](ROADMAP.md#m14-real-plasma-session-verification)).
 
@@ -3196,7 +3263,7 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 
 #### Vim mode and shared shortcuts
 
-![Backlog][backlog] ![Limitation][limitation] · Caveat issue
+![Development][development] ![Limitation][limitation] · Caveat issue
 [#498](https://github.com/mikepadiernos/plasma-impresario/issues/498) ·
 [Recommendation](https://github.com/mikepadiernos/plasma-impresario/issues/498#issuecomment-7225446051)
 
@@ -3216,8 +3283,19 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - ![Resolved][resolved] A hint popup lists what may follow a pending key; the
   shortcut overview lists the Vim commands while Vim mode is on.
 - ![Resolved][resolved] **Export…**, **Import…** with a preview, **Undo
-  Import** and **Follow changes to a shared keymap file** share Vim mode and
-  the shared commands with Plasma Opus; mail-only commands stay.
+  Import** and **Follow changes to a shared keymap file** carry Vim mode and
+  the shared commands in Plasma Impresario's keymap file; mail-only commands
+  stay.
+- ![Resolved][resolved] **Import…** and **Follow changes to a shared keymap
+  file** also read Plasma Opus's `plasma-opus-keymap` files: `VimNavigation`,
+  `ShortcutHints`, `ShortcutHintDelay` and `KeySequenceTimeout` set Vim mode,
+  the hints, their delay and the timeout, and settings a file leaves out keep
+  their values. The preview names the Plasma Opus window shortcuts and
+  settings that have no counterpart here and are left out.
+  **Export for Plasma Opus…** writes a keymap that Plasma Opus's **Import…**
+  accepts. It holds those four settings and an empty list of actions, so
+  Plasma Opus keeps its own shortcuts unless its import is told to reset
+  them.
 - ![Limitation][limitation] In the HTML message reader, Vim mode cannot tell
   whether an editable element inside the page has focus, so keys there are
   taken as commands.
@@ -3225,6 +3303,16 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   the settings, not as window actions; the shortcut settings do not list them.
 - ![Limitation][limitation] The pending keys and the **Vim** indicator are
   shown in the status bar only.
+- ![Limitation][limitation] Only the Vim settings are exchanged with Plasma
+  Opus, not the keys: Plasma Opus's keymap files carry its window shortcuts,
+  not its Vim-style keys. Plasma Opus does not read Plasma Impresario's own
+  `plasma-keymap` files, so a keymap for Plasma Opus must come from
+  **Export for Plasma Opus…**.
+- ![Limitation][limitation] The sequence timeout allows 200 to 5000 ms here
+  and 0 to 10000 ms in Plasma Opus, where 0 waits for <kbd>Escape</kbd>. A
+  Plasma Opus timeout of 0 becomes 5000 ms here, and others are brought
+  within range; the preview says so. Exporting it back gives Plasma Opus
+  5000 ms, not 0.
 - ![Limitation][limitation] Vim mode is tested offscreen with simulated keys,
   not in a Plasma session. That is
   [M14](ROADMAP.md#m14-real-plasma-session-verification).
@@ -3236,12 +3324,21 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
 - Edit Vim keys under **Keyboard** in the settings; check its conflict list
   after changing window shortcuts.
 - Keep the status bar shown while using Vim mode, or rely on the hint popup.
+- Set Vim keys by hand in each app; the
+  [Equivalent settings](integrations/plasma-opus.md#vim-mode-and-keymap)
+  list which settings match.
+- To keep waiting for <kbd>Escape</kbd> in Plasma Opus, set its timeout
+  back to 0 after importing a keymap exported here.
 
 **Proposed improvements:**
 
 - Ask the web view whether an editable element has focus before taking a key.
 - Expose Vim commands as actions so the shortcut settings can show them.
 - Offer the pending keys in the hint popup when the status bar is hidden.
+- Exchange the Vim keys of the shared commands once Plasma Opus's keymap
+  files carry its Vim-style keys, under command names both apps agree on.
+- Allow a timeout of 0, waiting for <kbd>Escape</kbd>, so that it survives a
+  round trip.
 - Try Vim mode and keymap following in a Plasma 6 session
   ([M14](ROADMAP.md#m14-real-plasma-session-verification)).
 
@@ -3458,16 +3555,19 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   and flag changes, and messages with many attachments grow about linearly
   with their size and stay well inside their budgets; the measurements are in
   [performance and resource use](quality/performance.md).
-- ![Limitation][limitation] Removing many messages slows down with the square
-  of the folder size, because each removed message renumbers every later one.
-  Reported one `EXPUNGE` at a time, as servers without QRESYNC do, the window
-  keeps responding, but removing 40,000 of 200,000 messages takes about 14 s.
-- ![Limitation][limitation] Reported as one `VANISHED` range, as QRESYNC
-  servers do, the same removal is applied in a single pass and the window stops
-  responding for its whole duration: about 0.5 s for 10,000 of 50,000 messages
-  and 8 s for 40,000 of 200,000. Against a local Dovecot server, another client
-  removing 10,000 of 50,000 messages takes about 6 s in the window, which stops
-  responding for up to about 0.5 s at a time.
+- ![Resolved][resolved] Removing many messages no longer grows with the
+  square of the folder size
+  ([#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)): the list
+  renumbers once after removals, and a `VANISHED` range removes each run of
+  adjacent messages at once. 40,000 of 200,000 messages take about 11 ms as one
+  `VANISHED` range and about 2.6 s one `EXPUNGE` at a time, with the window
+  responding. Against a local Dovecot server, another client removing 10,000
+  of 50,000 messages takes about 0.1 s in the window
+  ([removals](quality/performance.md#removals)).
+- ![Limitation][limitation] One `VANISHED` response naming scattered messages
+  is still applied in a single pass that grows with the number of separate
+  runs times the folder size: every fifth message takes about 35 ms at 50,000
+  messages and blocks the window for about 0.48 s at 200,000.
 - ![Limitation][limitation] The Unread quick filter re-filters the whole list
   in one pass, which blocks the window for about 1.2 s at 200,000 messages.
 - ![Limitation][limitation] Each synced message costs about 0.9 KiB before its
@@ -3478,29 +3578,39 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   down from about 56 s and 16 s before the window stopped updating its actions
   and scroll position for every changed message
   ([live server](quality/performance.md#live-server)).
+- ![Limitation][limitation] Starting takes about 0.42 to 0.45 s to a
+  responding window offscreen, in Debug and Release builds alike, and the
+  settings open in about 30 ms ([startup](quality/performance.md#startup)). About
+  0.18 s of each start is spent loading QtWebEngine before the application's
+  own code runs, although only the message reader and source view need it.
 - ![Limitation][limitation] The measurements use fake IMAP servers and a local
-  Dovecot server in a Linux container, in a Debug configuration compiled with
-  `-O2`; network latency, a Release build and a Plasma session are not
+  Dovecot server in a Linux container, mostly in a Debug configuration compiled
+  with `-O2`; only startup was also measured in a Release build. Network
+  latency, startup from an emptied disk cache and a Plasma session are not
   measured.
 
 **Workarounds:**
 
 - On folders of 100,000 messages or more, archive older mail into yearly
   folders, and search instead of using quick filters.
-- Delete or move large batches of messages in smaller selections, so that the
-  server reports smaller removals.
+- On folders of 100,000 messages or more, delete or move large scattered
+  selections in smaller steps, so that the server reports smaller removals.
 - Save large attachments instead of keeping them open in the reader.
 
 **Proposed improvements:**
 
-- Apply removals in batches: one model removal per run of adjacent messages and
-  one renumbering pass per response, for both `VANISHED` ranges and
-  consecutive `EXPUNGE` responses.
+- Apply a scattered `VANISHED` response in one compaction pass, or in slices
+  between event-loop passes, so that it no longer grows with the number of
+  runs.
 - Filter large lists incrementally, in chunks between event-loop passes.
 - Stream large attachments to a temporary file instead of keeping them in
   memory.
-- Repeat the measurements in a Release build, with network latency, and in a
-  Plasma session with the GUI painting.
+- Load QtWebEngine only when a message is first shown: move the web views and
+  the reader's URL scheme registration behind a plugin or a helper library
+  loaded on demand, and compare with `tools/benchmark-startup.py`.
+- Repeat the workload measurements in a Release build, with network latency,
+  and in a Plasma session with the GUI painting; run the startup benchmark
+  from an emptied disk cache.
 
 #### Sanitizers and data races
 
@@ -3705,6 +3815,17 @@ Both limitations recorded in #459 are resolved, and the issue is closed.
   review and regression tests to release checks.
 - Record tested configurations and residual risks without claiming that tests
   prove the client is secure.
+
+Current behavior: builds are hardened by default, and
+`tools/dev-container/security-checks.sh` checks binary hardening and runs
+clang-tidy, cppcheck and flawfinder. The [security review](quality/security-review.md)
+of 2026-11-30 records their findings, the dependency and secret checks, and
+the residual risks. `tools/dev-container/guideline-checks.sh` runs clang-tidy's
+Core Guidelines checks, clazy and, on request, GCC's `-fanalyzer`; the
+[static analysis classification](quality/static-analysis.md) of 2026-12-01
+sorts their findings against KDE and Qt conventions. The checks are not part
+of the [release gate](quality/release-gate.md) yet, the dependency review is
+manual and nothing has been fuzzed.
 
 ### Safe operating guidance
 

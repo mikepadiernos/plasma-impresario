@@ -49,6 +49,7 @@
 #include "UiUtils/Agenda.h"
 #include "UiUtils/DesktopFeedback.h"
 #include "UiUtils/DestructiveActions.h"
+#include "UiUtils/FollowedThemeWatcher.h"
 #include "UiUtils/Keymap.h"
 #include "UiUtils/MailStatus.h"
 #include "UiUtils/MailTabs.h"
@@ -79,6 +80,7 @@ class QSplitter;
 class QSslCertificate;
 class QSslError;
 class QStackedWidget;
+class QStatusBar;
 class QToolButton;
 class QTreeView;
 
@@ -178,6 +180,7 @@ class MainWindow : public QMainWindow {
   typedef QList<QPair<Composer::RecipientKind, QString>> RecipientsType;
 
   typedef enum { LAYOUT_COMPACT, LAYOUT_WIDE, LAYOUT_ONE_AT_TIME } LayoutMode;
+  typedef enum { FOCUS_NONE, FOCUS_FOLDERS, FOCUS_LIST, FOCUS_READER } FocusPane;
 
 public:
   MainWindow(QSettings *settings);
@@ -556,6 +559,10 @@ private slots:
   void slotLayoutWide();
   void slotLayoutOneAtTime();
   void saveSizesAndState();
+  void trackFocusPane(QWidget *focus);
+  void restoreFocusPane(FocusPane pane);
+  static QString focusPaneName(FocusPane pane);
+  static FocusPane focusPaneFromName(const QString &name);
   void flushUiState();
   void saveRawStateSetting(bool enabled);
   void possiblyLoadMessageOnSplittersChanged();
@@ -707,6 +714,11 @@ private:
   /** @short The accounts which the automation covers, with their names, in the
    * order of the accounts */
   QList<QPair<QString, QString>> automationAccounts() const;
+  /** @short The folders listed for @p accountId, in the order of its folder
+   * tree; only those which can hold messages when @p selectableOnly; empty
+   * when they are not known */
+  QStringList knownFolders(const QString &accountId,
+                           bool selectableOnly = false) const;
   /** @short Edit the mail rules, selecting @p ruleId; @p prepare runs once the
    * dialog is shown */
   void showMailRules(const QString &ruleId = QString(),
@@ -759,8 +771,10 @@ private:
   /** @short Watch the keymap shared with Plasma Opus, when it is followed, and
    * import it when it changes */
   void watchSharedKeymap();
-  /** @short Apply a followed theme profile file whenever it changes */
+  /** @short Follow the theme profile file in the settings, applying it on start and whenever it changes */
   void watchFollowedTheme();
+  /** @short Make @arg profile the global appearance, when it differs from the one in use */
+  void applyFollowedTheme(const UiUtils::ThemeProfiles::Profile &profile);
   /** @short Colours for the folder @arg mailbox of the active account, kept
    * locally */
   QMenu *folderColorMenu(const QModelIndex &mailbox);
@@ -936,11 +950,26 @@ private:
   /** Place the mailbox sidebar on the requested side of the current layout. */
   void setMailboxSidebarRight(bool right);
 
+  /** Remember the navigation toolbar position named by the setting and move
+   * the toolbar there. A full-height placement is only meaningful for the left
+   * and right edges. */
+  void setNavigationToolbarPosition(const QString &position);
+  /** Put the navigation toolbar where m_navigationPosition says, if the layout
+   * allows it */
+  void placeNavigationToolbar();
+
+  /** Move the status bar into the shell for full-height navigation, or back
+   * below the window otherwise. */
+  void placeStatusBar(bool inShell);
+
   /** Create the shell: the header above the left, main and right columns, and a
    * footer below them. */
   void createShell();
   /** Put the mailbox tree into the column chosen for it. */
   void placeMailboxSidebar();
+  /** The index in @p region where the mailbox tree and the panels start: after
+   * the navigation toolbar when it is at the top of the column */
+  int firstShellIndex(const QSplitter *region) const;
   /** Move each embedded panel into the region chosen by its placement
    * preference. */
   void placeEmbeddedPanels();
@@ -1057,6 +1086,7 @@ private:
    * selected messages */
   void swapMessageListModel(QAbstractItemModel *model);
   void connectMessageListSelection();
+  void updateOpenMessageWindow();
   /** @short Expand the groups except those which the user has collapsed */
   void applyGroupExpansion();
   /** @short Sort by relevance while @p searchConditions look for text,
@@ -1174,6 +1204,13 @@ private:
    * with a Retry which opens it again */
   void recordFolderSyncFailed(const QString &accountId, const QString &mailbox,
                               const QString &message);
+  /** @short Ask whether to download the text which the local search index lacks
+   * in @p mailbox of the shown account, then do it */
+  void downloadTextForSearch(const QString &mailbox);
+  /** @short Let the failed text download @p failed of @p mailbox run again
+   * from the activity log, in its account */
+  void offerSearchTextRetry(const UiUtils::ActivityLog::Entry &failed,
+                            const QString &mailbox);
   /** @short The actions defined in ShortcutHandler, each with the menu or the
    * part of the window it belongs to */
   QList<UiUtils::ShortcutOverview::Entry> shortcutOverviewEntries() const;
@@ -1338,8 +1375,8 @@ private:
   QComboBox *m_accountSwitcher = nullptr;
   Imap::ImapAccess *m_imapAccess;
 
-  Imap::Mailbox::PrettyMailboxModel *prettyMboxModel;
-  Imap::Mailbox::PrettyMsgListModel *prettyMsgListModel;
+  Imap::Mailbox::PrettyMailboxModel *prettyMboxModel = nullptr;
+  Imap::Mailbox::PrettyMsgListModel *prettyMsgListModel = nullptr;
   /** Shown on top of prettyMsgListModel while the messages are grouped by
    * something else than conversations */
   Imap::Mailbox::GroupingMsgListModel *m_groupingMsgListModel = nullptr;
@@ -1382,19 +1419,19 @@ private:
   Composer::SenderIdentitiesModel *m_noIdentities = nullptr;
   Imap::Mailbox::FavoriteTagsModel *m_favoriteTags;
 
-  MailBoxTreeView *mboxTree;
-  MessageListWidget *msgListWidget;
-  QTreeView *allTree;
-  QDockWidget *allDock;
-  QTreeView *taskTree;
-  QDockWidget *taskDock;
-  QTreeView *mailMimeTree;
-  QDockWidget *mailMimeDock;
+  MailBoxTreeView *mboxTree = nullptr;
+  MessageListWidget *msgListWidget = nullptr;
+  QTreeView *allTree = nullptr;
+  QDockWidget *allDock = nullptr;
+  QTreeView *taskTree = nullptr;
+  QDockWidget *taskDock = nullptr;
+  QTreeView *mailMimeTree = nullptr;
+  QDockWidget *mailMimeDock = nullptr;
 
 #ifdef IMPRESARIO_HAVE_WEBENGINE
-  CompleteMessageWidget *m_messageWidget;
+  CompleteMessageWidget *m_messageWidget = nullptr;
 #else
-  QLabel *m_messageWidget;
+  QLabel *m_messageWidget = nullptr;
 #endif
   /** The reader and the embedded panels which follow its message, stacked
    * vertically */
@@ -1449,11 +1486,11 @@ private:
   /** Hides the actions which the active account's protocol does not support */
   CapabilityActionGate *m_capabilityGate = nullptr;
 
-  ProtocolLoggerWidget *protocolLogger;
-  QDockWidget *protocolLoggerDock;
+  ProtocolLoggerWidget *protocolLogger = nullptr;
+  QDockWidget *protocolLoggerDock = nullptr;
 
   QPointer<QStackedWidget> m_mainStack;
-  QLabel *m_connectionStatus;
+  QLabel *m_connectionStatus = nullptr;
   /** Footer button listing the other accounts that need attention */
   QToolButton *m_backgroundAlerts = nullptr;
   /** Footer button which signs the shown OAuth account in again after its
@@ -1463,12 +1500,17 @@ private:
 
   LayoutMode m_layoutMode;
   bool m_mailboxSidebarOnRight = false;
+  /** The Appearance/NavigationToolbarPosition value in effect */
+  QString m_navigationPosition = QStringLiteral("left");
+  // True while applySizesAndState() restores the shell. Sizes read then are
+  // the pre-restore ones, so remembering them would undo the saved extents.
+  bool m_restoringShellState = false;
   /** Whether the side and footer regions are hidden, as in the Focus layout
    * preset */
   bool m_focusLayout = false;
   PlasmaActivities *m_activities = nullptr;
   QFileSystemWatcher *m_keymapWatcher = nullptr;
-  QFileSystemWatcher *m_themeWatcher = nullptr;
+  UiUtils::FollowedThemeWatcher *m_themeWatcher = nullptr;
   QPointer<QMenu> m_folderColorMenu;
   MailTabBar *m_tabBar = nullptr;
   VimMode *m_vimMode = nullptr;
@@ -1490,65 +1532,76 @@ private:
    */
   UiUtils::MailTabs::Tab m_newTabCandidate;
   bool m_skipSavingOfUI;
+  /** Set while the window is destroyed: the reader's web page answers pending
+   * requests, such as quoting for a reply, while its children are deleted, and
+   * QPointer<MainWindow> is cleared only after that */
+  bool m_destroying = false;
+  /** Pane that held keyboard focus, restored once at startup */
+  FocusPane m_focusedPane = FOCUS_NONE;
+  bool m_focusRestorePending = true;
   QTimer *m_delayedStateSaving;
 
-  QAction *reloadMboxList;
-  QAction *reloadAllMailboxes;
-  QAction *resyncMbox;
-  QAction *netOffline;
-  QAction *netExpensive;
-  QAction *netOnline;
-  QAction *m_netToolbarDefaultAction;
-  QAction *exitAction;
-  QAction *showFullView;
-  QAction *showTaskView;
-  QAction *showMimeView;
-  QAction *showProtocolLogger;
-  QAction *logPersistent;
-  QAction *showImapCapabilities;
-  QAction *showMenuBar;
-  QAction *showToolBar;
-  QAction *configSettings;
-  QAction *m_actionAddAccount;
-  QAction *m_actionAccountSettings;
-  QAction *m_actionRenameAccount;
-  QAction *m_actionRemoveAccount;
-  QAction *m_oneAtTimeGoBack;
-  QAction *composeMail;
-  QAction *m_editDraft;
-  QAction *m_replyPrivate;
-  QAction *m_replyAllButMe;
-  QAction *m_replyAll;
-  QAction *m_replyList;
-  QAction *m_replyGuess;
-  QAction *m_forwardAsAttachment;
-  QAction *m_resend;
-  QAction *expunge;
-  QAction *createChildMailbox;
-  QAction *createTopMailbox;
-  QAction *deleteCurrentMailbox;
+  QAction *reloadMboxList = nullptr;
+  QAction *reloadAllMailboxes = nullptr;
+  QAction *resyncMbox = nullptr;
+  QAction *netOffline = nullptr;
+  QAction *netExpensive = nullptr;
+  QAction *netOnline = nullptr;
+  QAction *m_netToolbarDefaultAction = nullptr;
+  QAction *exitAction = nullptr;
+  QAction *showFullView = nullptr;
+  QAction *showTaskView = nullptr;
+  QAction *showMimeView = nullptr;
+  QAction *showProtocolLogger = nullptr;
+  QAction *logPersistent = nullptr;
+  QAction *showImapCapabilities = nullptr;
+  QAction *showMenuBar = nullptr;
+  QAction *showToolBar = nullptr;
+  QAction *configSettings = nullptr;
+  QAction *m_actionAddAccount = nullptr;
+  QAction *m_actionAccountSettings = nullptr;
+  QAction *m_actionRenameAccount = nullptr;
+  QAction *m_actionRemoveAccount = nullptr;
+  QAction *m_oneAtTimeGoBack = nullptr;
+  QAction *composeMail = nullptr;
+  QAction *m_editDraft = nullptr;
+  QAction *m_replyPrivate = nullptr;
+  QAction *m_replyAllButMe = nullptr;
+  QAction *m_replyAll = nullptr;
+  QAction *m_replyList = nullptr;
+  QAction *m_replyGuess = nullptr;
+  QAction *m_forwardAsAttachment = nullptr;
+  QAction *m_resend = nullptr;
+  QAction *expunge = nullptr;
+  QAction *createChildMailbox = nullptr;
+  QAction *createTopMailbox = nullptr;
+  QAction *deleteCurrentMailbox = nullptr;
   QAction *m_renameMailbox = nullptr;
   QAction *m_emptyTrash = nullptr;
   QAction *m_emptyJunk = nullptr;
-  QAction *aboutTrojita;
+  QAction *aboutTrojita = nullptr;
 
-  QAction *tag1;
-  QAction *tag2;
-  QAction *tag3;
-  QAction *tag4;
-  QAction *tag5;
-  QAction *tag6;
-  QAction *tag7;
-  QAction *tag8;
-  QAction *tag9;
-  QAction *markAsRead;
-  QAction *markAsDeleted;
-  QAction *markAsFlagged;
-  QAction *markAsJunk;
-  QAction *markAsNotJunk;
-  QAction *moveToArchive;
+  QAction *tag1 = nullptr;
+  QAction *tag2 = nullptr;
+  QAction *tag3 = nullptr;
+  QAction *tag4 = nullptr;
+  QAction *tag5 = nullptr;
+  QAction *tag6 = nullptr;
+  QAction *tag7 = nullptr;
+  QAction *tag8 = nullptr;
+  QAction *tag9 = nullptr;
+  QAction *markAsRead = nullptr;
+  QAction *markAsDeleted = nullptr;
+  QAction *markAsFlagged = nullptr;
+  QAction *markAsJunk = nullptr;
+  QAction *markAsNotJunk = nullptr;
+  QAction *moveToArchive = nullptr;
   QAction *m_markAsUnread = nullptr;
   QAction *m_moveToFolder = nullptr;
+  /** Presses the notice's Undo button from the keyboard while it is offered */
+  QAction *m_undoMove = nullptr;
+  /** Opens the list's current message in a window of its own */
+  QAction *m_openMessageWindow = nullptr;
   QAction *m_copyToFolder = nullptr;
   QMenu *m_moveToMenu = nullptr;
   QMenu *m_copyToMenu = nullptr;
@@ -1563,25 +1616,25 @@ private:
    * unset until the mode is first applied */
   std::optional<QString> m_deleteActionTrash;
   bool m_messageFlagsUpdatePending = false;
-  QAction *saveWholeMessage;
-  QAction *viewMsgSource;
-  QAction *viewMsgHeaders;
-  QAction *m_nextMessage;
-  QAction *m_previousMessage;
+  QAction *saveWholeMessage = nullptr;
+  QAction *viewMsgSource = nullptr;
+  QAction *viewMsgHeaders = nullptr;
+  QAction *m_nextMessage = nullptr;
+  QAction *m_previousMessage = nullptr;
 
-  QAction *actionThreadMsgList;
-  QAction *actionHideRead;
-  QAction *m_actionSortByArrival;
-  QAction *m_actionSortByCc;
-  QAction *m_actionSortByDate;
-  QAction *m_actionSortByFrom;
-  QAction *m_actionSortBySize;
-  QAction *m_actionSortBySubject;
-  QAction *m_actionSortByTo;
-  QAction *m_actionSortThreading;
+  QAction *actionThreadMsgList = nullptr;
+  QAction *actionHideRead = nullptr;
+  QAction *m_actionSortByArrival = nullptr;
+  QAction *m_actionSortByCc = nullptr;
+  QAction *m_actionSortByDate = nullptr;
+  QAction *m_actionSortByFrom = nullptr;
+  QAction *m_actionSortBySize = nullptr;
+  QAction *m_actionSortBySubject = nullptr;
+  QAction *m_actionSortByTo = nullptr;
+  QAction *m_actionSortThreading = nullptr;
   QAction *m_actionSortNone;
-  QAction *m_actionSortAscending;
-  QAction *m_actionSortDescending;
+  QAction *m_actionSortAscending = nullptr;
+  QAction *m_actionSortDescending = nullptr;
   QAction *m_actionSortByRelevance = nullptr;
   QActionGroup *m_groupByActions = nullptr;
   QMenu *m_groupByMenu = nullptr;
@@ -1589,10 +1642,10 @@ private:
   QAction *m_actionViewForAllFolders = nullptr;
   QAction *m_actionResetFolderView = nullptr;
   QAction *m_actionCollapseAllGroups = nullptr;
-  QAction *m_actionLayoutCompact;
-  QAction *m_actionLayoutWide;
-  QAction *m_actionLayoutOneAtTime;
-  QAction *m_actionMarkMailboxAsRead;
+  QAction *m_actionLayoutCompact = nullptr;
+  QAction *m_actionLayoutWide = nullptr;
+  QAction *m_actionLayoutOneAtTime = nullptr;
+  QAction *m_actionMarkMailboxAsRead = nullptr;
   QAction *m_actionDownloadSearchText = nullptr;
   QPointer<Imap::Mailbox::SearchTextFetcher> m_searchTextFetcher;
   QAction *m_actionSearchIndex = nullptr;
@@ -1649,13 +1702,13 @@ private:
   QAction *m_actionShortcutOverview = nullptr;
   QPointer<ShortcutOverviewDialog> m_shortcutOverview;
 
-  QAction *m_actionSubscribeMailbox;
-  QAction *m_actionShowOnlySubscribed;
+  QAction *m_actionSubscribeMailbox = nullptr;
+  QAction *m_actionShowOnlySubscribed = nullptr;
 
-  QAction *m_goToFolder;
+  QAction *m_goToFolder = nullptr;
   /** Opens the search builder of the message list */
-  QAction *m_searchBuilder;
-  QAction *m_actionFind;
+  QAction *m_searchBuilder = nullptr;
+  QAction *m_actionFind = nullptr;
   /** Clears the search and the quick filters of the message list at once */
   QAction *m_clearSearchAndFilters = nullptr;
   QAction *m_goToNextUnreadFolder = nullptr;
@@ -1664,20 +1717,26 @@ private:
   /** The unread INBOX count of each account last read, negative while not known
    */
   QHash<QString, int> m_inboxUnread;
-  QMenu *m_goToFolderMenu;
+  QMenu *m_goToFolderMenu = nullptr;
   QMap<Imap::Mailbox::SpecialUse, QAction *> m_goToSpecialFolderActions;
 
-  QAction *m_actionContactEditor;
+  QAction *m_actionContactEditor = nullptr;
 
-  QToolBar *m_mainToolbar;
-  QToolButton *m_menuFromToolBar;
-  QToolButton *m_replyButton;
-  QMenu *m_replyMenu;
-  QToolButton *m_composeButton;
-  QMenu *m_composeMenu;
+  /** The one status bar of the window. QMainWindow owns it in the default
+   * placement; the shell layout owns it in the full-height placements. */
+  QStatusBar *m_statusBar = nullptr;
+  /** Container for the permanent status bar items; moves with the bar. */
+  QWidget *m_statusItems = nullptr;
+  QBoxLayout *m_statusItemsLayout = nullptr;
+  QToolBar *m_mainToolbar = nullptr;
+  QToolButton *m_menuFromToolBar = nullptr;
+  QToolButton *m_replyButton = nullptr;
+  QMenu *m_replyMenu = nullptr;
+  QToolButton *m_composeButton = nullptr;
+  QMenu *m_composeMenu = nullptr;
 
-  TaskProgressIndicator *busyParsersIndicator;
-  QToolButton *networkIndicator;
+  TaskProgressIndicator *busyParsersIndicator = nullptr;
+  QToolButton *networkIndicator = nullptr;
 
   bool m_ignoreStoredPassword;
 

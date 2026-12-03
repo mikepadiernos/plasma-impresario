@@ -10,7 +10,7 @@ with the [Plasma Opus](https://github.com/mikepadiernos/plasma-opus) file
 manager: files, search, workspaces, themes, keyboard profiles and the planned
 calendar, contacts and notes handoffs. The appearance tokens and theme profile
 format belong to the [shared design system](plasma-opus-design-system.md).
-Statuses are as of 2026-11-29.
+Statuses are as of 2026-12-01.
 
 Legend: ![Needs verification][needs-verification] implemented, not yet tried
 with Plasma Opus in a Plasma session · ![Planned][planned] not implemented
@@ -32,6 +32,7 @@ with Plasma Opus in a Plasma session · ![Planned][planned] not implemented
 - [Workspaces and Plasma Activities](#workspaces-and-plasma-activities)
 - [Themes and appearance](#themes-and-appearance)
 - [Vim mode and shortcuts](#vim-mode-and-shortcuts)
+- [Equivalent settings](#equivalent-settings)
 - [Calendar and scheduling](#calendar-and-scheduling)
 - [Contacts and address books](#contacts-and-address-books)
 - [Notes and journal](#notes-and-journal)
@@ -58,7 +59,7 @@ contacts, notes and Opus-aware mail-flow work is planned in
 | [Workspaces and Plasma Activities](#workspaces-and-plasma-activities) | ![Needs verification][needs-verification] | **Workspaces** group accounts, a notes folder and a Plasma Activity; the window can follow the current Activity                                                           | M08                                                                                                                                                                                                                        |
 | [Themes and appearance](#themes-and-appearance)                       | ![Needs verification][needs-verification] | Import, follow and export theme profiles in Plasma Opus's format                                                                                                          | M09                                                                                                                                                                                                                        |
 | Spacing and theme in step with Plasma Opus                            | ![Planned][planned]                       | The shared spacing, accent, corner and divider options exist; keeping them in step is not implemented                                                                     | M13.02 [#487](https://github.com/mikepadiernos/plasma-impresario/issues/487)                                                                                                                                               |
-| [Vim mode and shortcuts](#vim-mode-and-shortcuts)                     | ![Needs verification][needs-verification] | Optional Vim mode, off by default; keyboard profiles are exported, imported with a preview or followed                                                                    | M08                                                                                                                                                                                                                        |
+| [Vim mode and shortcuts](#vim-mode-and-shortcuts)                     | ![Needs verification][needs-verification] | Optional Vim mode, off by default; keyboard profiles are exported, imported with a preview or followed, in either app's keymap format                                     | M08                                                                                                                                                                                                                        |
 | Nextcloud handoff                                                     | ![Needs verification][needs-verification] | Lists the Nextcloud accounts of KDE Online Accounts and reviews a share link handed over with `--nextcloud-share` before inserting it into a draft                        | M12                                                                                                                                                                                                                        |
 | [Calendar and scheduling](#calendar-and-scheduling)                   | ![Planned][planned]                       | Not implemented                                                                                                                                                           | M13.10 [#204](https://github.com/mikepadiernos/plasma-impresario/issues/204)–[#208](https://github.com/mikepadiernos/plasma-impresario/issues/208)                                                                         |
 | [Contacts and address books](#contacts-and-address-books)             | ![Planned][planned]                       | Not implemented as a Plasma Opus handoff                                                                                                                                  | M13.10 [#206](https://github.com/mikepadiernos/plasma-impresario/issues/206)                                                                                                                                               |
@@ -207,8 +208,8 @@ the user-facing workflow.
   current appearance when a profile is missing, invalid or unsupported, as
   the [fallback rules](plasma-opus-design-system.md#fallback-behavior)
   describe.
-- **Today:** The **Profiles** tab of the **Theme** settings imports a Plasma
-  Opus profile with **Import…** or keeps following its file with **Follow
+- **Today:** The **Profiles** tab of the **Themes** settings imports a Plasma
+  Opus profile with **Import…** or keeps following its file with **Follow Plasma Opus
   File…**. **Export…** with **Export for Plasma Opus** writes the current
   options in Plasma Opus's format, which Plasma Opus needs to read the file.
   Applying a profile previews first and **Reset to Plasma Defaults** undoes
@@ -218,14 +219,15 @@ the user-facing workflow.
   profiles.
 - **Planned:** M13.02
   ([#487](https://github.com/mikepadiernos/plasma-impresario/issues/487),
-  Backlog) keeps spacing, accent color, corner radius and divider style in
+  Development) keeps spacing, accent color, corner radius and divider style in
   step with Plasma Opus and can optionally follow its theme profile, falling
-  back to Plasma without it.
+  back to Plasma without it. The 100 and 200 percent comparison on the same
+  Plasma theme is pending in [M14](../ROADMAP.md#m14-real-plasma-session-verification).
 - **Verify:** Test import, export, following changes, invalid and missing
   profiles, and use without Plasma Opus installed, with isolated
-  configuration. A round trip between the two repositories is not yet
-  verified; see the
-  [shared design system](plasma-opus-design-system.md#verification).
+  configuration. A round trip through Plasma Opus's own profile code passes
+  offscreen; trying it with a running Plasma Opus remains for M14. See the
+  [shared design system](plasma-opus-design-system.md#cross-repository-checks).
 
 ## Vim mode and shortcuts
 
@@ -256,11 +258,202 @@ Implemented in [M08](../ROADMAP.md#m08-settings-and-workspace-configuration)
   a versioned JSON profile, imports one with a preview and **Undo Import**,
   and can follow a profile file as it changes. Mail-only commands stay
   app-local. Vim bindings are kept in KConfig rather than as KDE shortcut
-  actions; see
+  actions. **Import…** and following also read Plasma Opus's
+  `plasma-opus-keymap` files, and **Export for Plasma Opus…** writes one that
+  Plasma Opus imports; they exchange the four settings of
+  [Equivalent settings](#vim-mode-and-keymap), not keys. See
   [Vim mode and shared shortcuts](../CAVEATS.md#vim-mode-and-shared-shortcuts).
 - **Verify:** Test import, export, following changes, conflicts with existing
   single-key shortcuts, invalid and missing profiles, text-input pass-through,
-  and use without Plasma Opus installed, with isolated configuration.
+  and use without Plasma Opus installed, with isolated configuration. Keyboard
+  settings survive a trip through Plasma Opus's own keymap code offscreen; see
+  the
+  [shared design system](plasma-opus-design-system.md#cross-repository-checks).
+
+## Equivalent settings
+
+Written for
+[#555](https://github.com/mikepadiernos/plasma-impresario/issues/555) of
+[M13.08](../ROADMAP.md#m13-refinements). Plasma Impresario's side comes from
+the [settings reference](../reference/settings.md). Plasma Opus's side comes from its
+[keyboard documentation](https://github.com/mikepadiernos/plasma-opus/blob/main/docs/keyboard.md)
+and its settings schema, `src/core/opusfilemanager.kcfg`, on its `main` branch
+as of 2026-11-29. The equivalence is in meaning only: neither app reads the
+other's configuration, and values travel only through the files described in
+[Themes and appearance](#themes-and-appearance) and
+[Vim mode and shortcuts](#vim-mode-and-shortcuts).
+
+![Issue #555](https://img.shields.io/badge/Issue-%23555-0969da)
+![Plasma Impresario: plasma-impresariorc](https://img.shields.io/badge/Plasma_Impresario-plasma--impresariorc-1f883d)
+![Plasma Opus: opus-file-managerrc](https://img.shields.io/badge/Plasma_Opus-opus--file--managerrc-8250df)
+
+> [!NOTE]
+>
+> **Scope and apply mode in Plasma Opus.** Every Plasma Opus setting below is
+> kept for the whole application in `opus-file-managerrc` and saved by
+> **OK** or **Apply** in its settings dialog, a `KConfigDialog`. Its
+> workspaces can also apply an attached theme profile and appearance. Plasma
+> Impresario's scope and apply mode are given per row, with the meanings in
+> [How to read the tables](../reference/settings.md#how-to-read-the-tables).
+
+Each table lists only settings with a counterpart, then the ones that belong
+to one app. The **Difference** column says why a difference is kept; **Same**
+means the meaning, the choices and the default match.
+
+### Appearance tokens and spacing
+
+The **Themes** options of both apps are one list. Plasma Impresario's
+`[Theme]` group and Plasma Opus's `[Themes]` group use the same entry names,
+choices and defaults for these options, all of application scope that apply
+**On Save, with preview** in Plasma Impresario:
+
+`ColorScheme`, `AccentColor`, `CustomColors`, `PaneTint`, `PaneTintColor`,
+`PaneTintStrength`, `BackgroundBlur`, `WindowOpacity`, `PaneOpacity`,
+`PanelOpacity`, `CornerRadius`, `CustomCornerRadius`, `Dividers`,
+`RevealDividersOnHover`, `TreeLines`, `TreeLineColors`, `TreeLineColor`,
+`TreeLinePalette`, `HoverHighlight`, `SelectionStyle`, `FolderColorStyle`,
+`FolderColorRules`, `FolderTreeFont`, `TabFont`, `StatusBarFont`,
+`SpacingScale`, `TabShape`, `TabIndicator`, `TabColorStrength`,
+`StatusBarStyle`, `Animations`, `UseCustomStyleSheet`, `CustomStyleSheet` and
+`SuspendEffectsInHighContrast`.
+
+The spacing scale is one of them: `SpacingScale`, 50 to 200 percent of
+Plasma's widget style, default `100`, in both. The options that differ:
+
+| Setting               | Plasma Impresario                                                                                    | Default                                       | Plasma Opus                                    | Default | Difference                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Font of the main list | `Theme/MessageListFont`                                                                              | `""`                                          | `Themes/FileListFont`                          | `""`    | Named after each app's main list. Theme profiles translate the name.                                                                                    |
+| Stripe the main list  | `Theme/StripeRows`                                                                                   | `true`                                        | `Themes/StripeDetailsRows`                     | `false` | The message list has always alternated its rows, and the default keeps that. Profiles translate the name and carry the value.                           |
+| Workspace appearance  | A theme profile and overrides per workspace in `[Workspaces]`                                        | None                                          | `WorkspaceSettings/WorkspaceDefaultAppearance` | `true`  | Plasma Impresario stores the appearance with each workspace; Plasma Opus also has a default for whether new workspaces apply theirs.                    |
+| Mail only             | `Theme/MessageListStyle`, `Theme/StripeFolderTree`, `Theme/MessageHeaderFont`, `Theme/PlainTextFont` | See [Themes](../reference/settings.md#themes) | None                                           | None    | Rows or cards, the folder tree's stripes and the reader's fonts have no file manager counterpart and are left out of profiles exported for Plasma Opus. |
+
+The [shared design system](plasma-opus-design-system.md) defines the tokens,
+their aliases and the profile format.
+
+### Tabs
+
+The look of tabs is shared through the tokens above (`TabShape`,
+`TabIndicator`, `TabColorStrength`, `TabFont`). Their behaviour is not:
+
+| Setting                           | Plasma Impresario                                             | Scope, applies       | Plasma Opus                                                                          | Default        | Difference                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Open folders and messages in tabs | `Tabs/Enabled`, `false`                                       | Application, On Save | Always on; `Panes/AlwaysShowTabBar`                                                  | `true`         | Mail opens in one reader, so tabs are an optional way of working in Plasma Impresario; a file manager's panes always hold tabs. |
+| Where the tab bar is              | `Tabs/Region`, `"header"`; `Tabs/Orientation`, `"horizontal"` | Application, On Save | `Tabs/HorizontalFirstTabPosition` and the other position entries                     | `0`            | Plasma Impresario has one tab bar for the window; Plasma Opus places one per pane and layout. Not comparable.                   |
+| File manager only                 | None                                                          | None                 | `Tabs/ShowIcons`, `Tabs/ShowTabCloseButtons`, `Panes/NewTabsAfterCurrent` and others | See its schema | Behaviour of pane tabs.                                                                                                         |
+
+### Vim mode and keymap
+
+| Setting                     | Plasma Impresario             | Default | Plasma Opus                                                                                                                   | Default               | Difference                                                                                                                                                                                                  |
+| --------------------------- | ----------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Use Vim-style keys          | `Keyboard/VimMode`            | `false` | `Keyboard/VimNavigation`                                                                                                      | `false`               | Same meaning and default; the entry names differ.                                                                                                                                                           |
+| Wait for the next key (ms)  | `Keyboard/VimTimeout`         | `1000`  | `Keyboard/KeySequenceTimeout`                                                                                                 | `1000`                | Same default. Plasma Impresario allows 200 to 5000 ms; Plasma Opus allows 0 to 10000, where 0 waits until <kbd>Escape</kbd>. Not a deliberate difference; an imported 0 becomes 5000. See the caveat below. |
+| Show which keys can follow  | `Keyboard/VimHints`           | `true`  | `Keyboard/ShortcutHints`                                                                                                      | `true`                | Same default. Plasma Opus shows the hints for every key sequence, Plasma Impresario for Vim sequences.                                                                                                      |
+| Show hints after (ms)       | `Keyboard/VimHintDelay`       | `500`   | `Keyboard/ShortcutHintDelay`                                                                                                  | `500`                 | Same, 0 to 5000 in both. Plasma Impresario's default was 400 ms until #555 aligned it.                                                                                                                      |
+| Follow a shared keymap file | `Keyboard/FollowSharedKeymap` | `false` | None                                                                                                                          | None                  | Plasma Opus documents importing keymap files, not following them.                                                                                                                                           |
+| File manager only           | None                          | None    | `Keyboard/ExtraNavigationShortcuts`, `Keyboard/KeyboardHintKeys`, `Keyboard/KeyboardHintItemAction`, `YaziMode/YaziKeyPreset` | See its documentation | Pane, Yazi mode and keyboard hint navigation.                                                                                                                                                               |
+
+All five Plasma Impresario settings are of application scope, are stored in
+KConfig and apply **On Save**.
+
+#### Keymap files
+
+| Direction                              | How                                                                                                               | What is carried                                                                                                                                                                                               |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plasma Opus to Plasma Impresario       | **Keyboard › Import…**, or **Follow changes to a shared keymap file**, with a file from Plasma Opus's **Export…** | `VimNavigation`, `ShortcutHints`, `ShortcutHintDelay` and `KeySequenceTimeout`. Settings the file leaves out keep their values. A timeout of 0 becomes 5000 ms, and others are brought within 200 to 5000 ms. |
+| Plasma Impresario to Plasma Opus       | **Keyboard › Export for Plasma Opus…**, then **Preferences › Keyboard › Shortcuts › Import…** in Plasma Opus      | The same four settings, with `"application": "opus-file-manager"` and an empty `actions` list. Plasma Opus keeps its shortcuts unless its import is told to reset them.                                       |
+| Plasma Impresario to Plasma Impresario | **Export…** and **Import…**                                                                                       | Plasma Impresario's own `plasma-keymap` format: the four settings and the keys of the shared Vim commands. Plasma Opus does not read it.                                                                      |
+
+> [!NOTE]
+>
+> The preview before importing a Plasma Opus keymap names its window
+> shortcuts and file manager settings, which have no counterpart here and are
+> left out. Plasma Opus's keymap files do not carry its Vim-style keys, so
+> keys are not exchanged; see the
+> [Vim mode and shared shortcuts caveat](../CAVEATS.md#vim-mode-and-shared-shortcuts).
+
+### Workspaces and Plasma Activities
+
+| Setting                     | Plasma Impresario                          | Default | Plasma Opus                                                              | Default                | Difference                                                                                                                                                                                                                     |
+| --------------------------- | ------------------------------------------ | ------- | ------------------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Follow the current Activity | `Workspaces/FollowActivity`                | `true`  | `Activities/ActivityAssociations`; `Activities/OfferActivityAssociation` | `false`; `true`        | Plasma Impresario acts only for a workspace the user has linked to an Activity, so the link is the opt-in, and switching only changes which account is shown. Plasma Opus asks first because applying replaces panes and tabs. |
+| What the window starts with | `Shell/StartFolder` (application, account) | `""`    | `Startup/StartupMode`; `WorkspaceSettings/StartupWorkspace`              | `RestoreSession`; `""` | A folder to start in against a session or workspace to restore. Not comparable.                                                                                                                                                |
+| File manager only           | None                                       | None    | The `WorkspaceSettings` restore and confirmation entries                 | See its schema         | Plasma Impresario's workspaces hold no window layout to restore or overwrite.                                                                                                                                                  |
+
+`Workspaces/FollowActivity` is of application scope and applies **On Save**;
+the workspaces themselves are a list in `[Workspaces]`.
+
+### Search defaults
+
+| Setting                | Plasma Impresario                                              | Default         | Plasma Opus                       | Default         | Difference                                                                                                                      |
+| ---------------------- | -------------------------------------------------------------- | --------------- | --------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Where a search starts  | `Search/DefaultPlaces`                                         | `"current"`     | `Search/DefaultSearchScope`       | `CurrentFolder` | Same: the current folder.                                                                                                       |
+| Remember searches      | `QuickSearch/RememberSearches`; `Search/HistoryLimit`          | `true`; `20`    | `Search/RetainSearchHistory`      | `true`          | Same default. Plasma Impresario also limits how many are kept.                                                                  |
+| Index or live search   | `Search/UseIndex`                                              | `"automatic"`   | `Search/SearchOfferLiveFallback`  | `true`          | Plasma Impresario chooses between its offline index and the server itself; Plasma Opus offers to repeat an indexed search live. |
+| Limit to the workspace | None                                                           | None            | `Search/WorkspaceSearchByDefault` | `true`          | A Plasma Impresario workspace groups accounts rather than locations, and searches already start in the current folder.          |
+| Mail only              | `QuickSearch/SuggestWhileTyping`, `QuickSearch/AllowRawSearch` | `true`, `false` | None                              | None            | Suggestions while typing and raw IMAP search.                                                                                   |
+
+The Plasma Impresario settings are of application scope; the raw search
+switch applies **Immediately** from the search field's menu, the others
+**On Save**. The query syntax is compared in
+[Search and indexing](#search-and-indexing).
+
+### Animations
+
+| Setting   | Plasma Impresario  | Default          | Plasma Opus         | Default        | Difference                                                                                             |
+| --------- | ------------------ | ---------------- | ------------------- | -------------- | ------------------------------------------------------------------------------------------------------ |
+| Animation | `Theme/Animations` | `"FollowPlasma"` | `Themes/Animations` | `FollowPlasma` | Same choices: follow Plasma's speed, `Reduced` or `Off`. Application scope, **On Save, with preview**. |
+
+Both apps also suspend blur, translucency and other effects in high contrast
+(`SuspendEffectsInHighContrast`, `true`). Plasma Opus sets animations on its
+**Motion and Accessibility** tab; Plasma Impresario shows the two settings in
+the **Motion** and **Accessibility** sections of its **Effects** tab.
+
+### Confirmations, tray and closing
+
+| Setting                         | Plasma Impresario            | Default | Plasma Opus                                | Default          | Difference                                                                                                                                            |
+| ------------------------------- | ---------------------------- | ------- | ------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What a drop does                | `Reading/FolderDropAction`   | `"ask"` | `Confirmations/DropAction`                 | `Ask`            | Same default and choices: ask, move or copy. Plasma Impresario's applies to messages dropped on folders.                                              |
+| Show a system tray icon         | `General/ShowTrayIcon`       | `true`  | `Tray/ShowTrayIcon`                        | `true`           | Same.                                                                                                                                                 |
+| Start hidden                    | `General/StartMinimized`     | `false` | `Tray/StartHiddenInTray`                   | `false`          | Same default. Takes effect at the next start in Plasma Impresario.                                                                                    |
+| Keep running when closed        | `Background/RunInBackground` | `false` | `Tray/CloseToTray`; `Tray/MinimizeToTray`  | `false`; `false` | Same default. When it is on, Plasma Impresario explains once why the window only hides, and the profile's `gui/onSystrayClose` remembers that it did. |
+| Start after login               | `Background/StartAfterLogin` | `false` | None                                       | None             | Mail only: needed to announce mail without opening the window.                                                                                        |
+| Ask before closing several tabs | None                         | None    | `Confirmations/ConfirmClosingMultipleTabs` | `true`           | Plasma Impresario restores its open tabs at the next start, so closing loses nothing.                                                                 |
+
+The Plasma Impresario settings in KConfig are of application scope and apply
+**On Save**.
+
+### Desktop integration
+
+| Setting                  | Plasma Impresario                                              | Default                                                     | Plasma Opus                            | Default | Difference                                                                                                                             |
+| ------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Results in Plasma Search | `PlasmaSearch/ShowMail`                                        | `false`                                                     | `KRunner/RunnerEnabled`                | `true`  | Senders and subjects are private, so Plasma Impresario offers mail only when asked; Plasma Opus offers saved workspaces and Favorites. |
+| Notifications            | `Notifications/*`, per account `[Notifications]`               | See [Notifications](../reference/settings.md#notifications) | `Notifications/Notify*`                | `true`  | Each app announces its own events: new mail, or finished file tasks.                                                                   |
+| KDE Online Accounts      | Nextcloud accounts in `[Nextcloud]`, found again at each start | None                                                        | `OnlineAccounts/OnlineAccountsEnabled` | `false` | Plasma Impresario reads only Nextcloud accounts, to insert share links; Plasma Opus can browse every account's folders.                |
+
+### Grouping and labels
+
+Compared with Plasma Opus's current dialog and its
+[M32.04 proposal](https://github.com/mikepadiernos/plasma-opus/blob/main/docs/refinements/04-settings.md),
+which is a design, not yet its dialog:
+
+| Plasma Impresario | Plasma Opus today                          | Plasma Opus M32.04 proposal        | Alignment                                                                                                                                                                                                                                                            |
+| ----------------- | ------------------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| General           | General; KDE Plasma › System Tray          | General; Integrations › KDE Plasma | Starting, closing and the tray stay together on one page in Plasma Impresario, because running in the background is how a mail client keeps announcing mail.                                                                                                         |
+| Accounts          | None                                       | None                               | Mail only: accounts and their overrides.                                                                                                                                                                                                                             |
+| Appearance        | Interface; View                            | Appearance; Panels; File › Views   | Same task: layout, density, panes and tabs.                                                                                                                                                                                                                          |
+| Themes            | Themes (12 tabs)                           | Appearance › Themes                | Renamed from **Theme** in #555 to match. Its six tabs cover Plasma Opus's twelve without extra nesting and reuse its names: the **Effects**, **Profiles** and **Stylesheet** tabs and the **Colour Scheme**, **Folder Colours**, **Fonts** and **Spacing** sections. |
+| Reading           | None                                       | None                               | Mail only.                                                                                                                                                                                                                                                           |
+| Composition       | None                                       | None                               | Mail only.                                                                                                                                                                                                                                                           |
+| Privacy           | None                                       | None                               | Mail only: what the app tells servers and Plasma, and attachment safety.                                                                                                                                                                                             |
+| Notifications     | KDE Plasma › Notifications                 | Integrations › KDE Plasma          | A group of its own in Plasma Impresario, since new mail is its main notification.                                                                                                                                                                                    |
+| Search            | Tools › Search                             | Search                             | Already its own group, as M32.04 proposes.                                                                                                                                                                                                                           |
+| Integrations      | KDE Plasma; Applications; Remote and Cloud | Integrations                       | Same task. Plasma Impresario has one page, as it has four integrations.                                                                                                                                                                                              |
+| Workspaces        | Workspaces; KDE Plasma › Activities        | Workspaces                         | Same label. Plasma Impresario keeps Activities with workspaces, as its only use of Activities.                                                                                                                                                                       |
+| Keyboard          | Keyboard                                   | Shortcuts                          | Same label as the current dialog. Revisit if Plasma Opus adopts **Shortcuts**.                                                                                                                                                                                       |
+
+Both dialogs keep one level of groups with tabs or sections inside, and the
+same concept has the same label where both have it. Plasma Impresario's
+status bar is singular in **Tabs and Status Bar**, as it has one.
 
 ## Calendar and scheduling
 

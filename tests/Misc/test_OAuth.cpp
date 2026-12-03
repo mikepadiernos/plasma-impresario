@@ -16,6 +16,7 @@
 #include <QUrlQuery>
 #include <QtTest>
 #include <memory>
+#include <utility>
 #include "test_OAuth.h"
 #include "Common/SettingsNames.h"
 #include "MSA/SMTP.h"
@@ -43,6 +44,8 @@ public:
         , m_value(value)
     {
     }
+
+    void finish();
 
 protected:
     void doStart() override;
@@ -86,6 +89,17 @@ public:
     QStringList credentialTypes;
     bool failReads = false;
     bool failWrites = false;
+    /** @short Keep reads pending until releaseReads(), like a wallet waiting to be unlocked */
+    bool holdReads = false;
+    QList<FakePasswordJob *> heldReads;
+
+    void releaseReads()
+    {
+        holdReads = false;
+        const QList<FakePasswordJob *> jobs = std::exchange(heldReads, {});
+        for (FakePasswordJob *job : jobs)
+            job->finish();
+    }
 
 private:
     Plugins::PasswordJob *job(FakePasswordJob::Operation operation, const QString &accountId, const QString &type,
@@ -99,6 +113,15 @@ private:
 };
 
 void FakePasswordJob::doStart()
+{
+    if (m_operation == Operation::Read && m_plugin->holdReads) {
+        m_plugin->heldReads << this;
+        return;
+    }
+    finish();
+}
+
+void FakePasswordJob::finish()
 {
     switch (m_operation) {
     case Operation::Read:
@@ -1122,6 +1145,65 @@ void OAuthTest::signOutRevocation()
     // The local grant is gone whatever the provider answered
     QVERIFY(fixture.plugin.entries.isEmpty());
     QCOMPARE(fixture.endpoint.requests.size(), status ? 2 : 1);
+}
+
+/** @short A second sign-out while the first still loads the grant neither revokes again nor mixes up the replies */
+void OAuthTest::signOutTwiceRevokesOnce()
+{
+    Fixture fixture;
+    auto session = fixture.session(QStringLiteral("account-1"));
+    QVERIFY(authorize(fixture, *session));
+    fixture.endpoint.reply(200, QByteArray());
+    fixture.endpoint.reply(503, QByteArray());
+    QSignalSpy signedOut(session.get(), &OAuth::Session::signedOut);
+    QSignalSpy signOutFailed(session.get(), &OAuth::Session::signOutFailed);
+    session->signOut();
+    session->signOut();
+    QVERIFY(signedOut.wait(5000));
+    // Give a second revocation, if one was sent, the time to finish
+    QTest::qWait(300);
+    QCOMPARE(signedOut.size(), 1);
+    QCOMPARE(signedOut.first().first().value<OAuth::Session::Revocation>(), OAuth::Session::Revocation::Revoked);
+    QVERIFY(signOutFailed.isEmpty());
+    QCOMPARE(fixture.endpoint.requests.size(), 2);
+    QVERIFY(fixture.plugin.entries.isEmpty());
+
+    // Once it has finished, signing out runs again
+    session->signOut();
+    QVERIFY(signedOut.wait(1000));
+    QCOMPARE(signedOut.last().first().value<OAuth::Session::Revocation>(), OAuth::Session::Revocation::NotNeeded);
+}
+
+void OAuthTest::cancelledSignInDoesNotExchangeItsCode()
+{
+    Fixture fixture;
+    auto session = fixture.session(QStringLiteral("account-1"));
+    fixture.endpoint.reply(200, tokenReply(QStringLiteral("access-1"), 3600, QStringLiteral("refresh-1")));
+    QSignalSpy authorized(session.get(), &OAuth::Session::authorized);
+    QSignalSpy failed(session.get(), &OAuth::Session::authorizationFailed);
+
+    // Without a client secret in the settings, the code waits for the one stored with a previous grant
+    fixture.plugin.holdReads = true;
+    session->authorize();
+    QTRY_COMPARE(fixture.plugin.heldReads.size(), 1);
+    session->cancel();
+    QCOMPARE(failed.size(), 1);
+
+    session->authorize();
+    QTRY_COMPARE(fixture.plugin.heldReads.size(), 2);
+    const QString redirect = session->redirectUri();
+    fixture.plugin.releaseReads();
+
+    // Only the current sign-in exchanges its code, with its own redirect URI
+    QVERIFY(authorized.wait(5000));
+    QTest::qWait(300);
+    QCOMPARE(authorized.size(), 1);
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(fixture.endpoint.requests.size(), 1);
+    const QUrlQuery exchange = fixture.endpoint.requests.first();
+    QCOMPARE(exchange.queryItemValue(QStringLiteral("redirect_uri"), QUrl::FullyDecoded), redirect);
+    const QString stored = fixture.plugin.entries.value(FakePasswordPlugin::key(QStringLiteral("account-1")));
+    QCOMPARE(OAuth::Grant::fromJson(stored).refreshToken, QStringLiteral("refresh-1"));
 }
 
 void OAuthTest::clientSecretIsStoredWithTheGrant()

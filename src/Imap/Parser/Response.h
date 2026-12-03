@@ -280,7 +280,7 @@ public:
     State(const QByteArray &tag, const Kind kind, const QByteArray &line, int &start);
 
     /** @short Default destructor that makes containers and QtTest happy */
-    State(): respCode(NONE) {}
+    State(): kind(BAD), respCode(NONE) {}
 
     /** @short helper for operator<<( QTextStream& ) */
     QTextStream &dump(QTextStream &s) const override;

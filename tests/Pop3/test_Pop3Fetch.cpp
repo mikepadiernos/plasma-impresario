@@ -35,6 +35,8 @@ public:
     QByteArray password = "secret";
     /** Close the connection while sending this message number; 0 never */
     int dropDuringRetr = 0;
+    /** Send only the start of this message number and then wait; 0 never */
+    int stallDuringRetr = 0;
     QList<Message> messages;
     QList<QByteArray> commands;
 
@@ -175,6 +177,10 @@ private:
                 m_socket = nullptr;
                 return;
             }
+            if (number == stallDuringRetr) {
+                m_socket->write("+OK\r\nSubject: half\r\n");
+                return;
+            }
             writeMultiLine("+OK", messages.at(number - 1).content);
         } else if (command == "DELE" && valid) {
             m_deleted.insert(number);
@@ -220,6 +226,7 @@ private slots:
     void reportsWrongPassword();
     void reportsBusyMailbox();
     void keepsMailWhenTheConnectionDrops();
+    void keepsMailWhenCancelled();
     void removesMailAfterDownload();
     void keepsRecentMailForDays();
     void refusesToSignInWithoutStls();
@@ -425,6 +432,47 @@ void Pop3FetchTest::keepsMailWhenTheConnectionDrops()
 
     server.dropDuringRetr = 0;
     result = run(settings);
+    QVERIFY2(result.ok, qPrintable(result.message));
+    QCOMPARE(result.downloaded, 1);
+    QCOMPARE(m_store->messages(QStringLiteral("INBOX")).size(), 2);
+    QCOMPARE(server.messages.size(), 0);
+}
+
+void Pop3FetchTest::keepsMailWhenCancelled()
+{
+    FakePop3Server server;
+    server.messages << FakePop3Server::Message{"u1", message("one", "x\r\n")}
+                    << FakePop3Server::Message{"u2", message("two", "y\r\n")};
+    server.stallDuringRetr = 2;
+    Pop3::Settings settings = settingsFor(server);
+    settings.retention = Pop3::Retention::AfterDownload;
+    {
+        Pop3::FetchJob job(settings, m_store);
+        QSignalSpy failed(&job, &Pop3::FetchJob::failed);
+        QSignalSpy succeeded(&job, &Pop3::FetchJob::succeeded);
+        job.start();
+        // Cancelled while the second message is arriving
+        QTRY_VERIFY_WITH_TIMEOUT(server.received("RETR 2"), 10000);
+        QTest::qWait(50);
+        job.abort();
+        QCOMPARE(failed.size(), 1);
+        QVERIFY(failed.first().at(1).toString().contains(QLatin1String("cancelled")));
+        QVERIFY(!job.isRunning());
+        // Cancelling again does nothing
+        job.abort();
+        QTest::qWait(50);
+        QCOMPARE(failed.size(), 1);
+        QVERIFY(succeeded.isEmpty());
+        QCOMPARE(job.downloaded(), 1);
+    }
+    // The finished message is kept; the half one is not stored, and nothing was removed from the server
+    QCOMPARE(m_store->messages(QStringLiteral("INBOX")).size(), 1);
+    QCOMPARE(server.messages.size(), 2);
+    QVERIFY(!server.received("DELE"));
+
+    // The next visit brings the rest
+    server.stallDuringRetr = 0;
+    const Result result = run(settings);
     QVERIFY2(result.ok, qPrintable(result.message));
     QCOMPARE(result.downloaded, 1);
     QCOMPARE(m_store->messages(QStringLiteral("INBOX")).size(), 2);

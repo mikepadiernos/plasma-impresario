@@ -34,6 +34,7 @@ private slots:
     void testBulkFlagChange();
     void testBulkExpunge();
     void testBulkVanished();
+    void testScatteredVanished();
     void testManyAttachments();
     void testLargeAttachment();
     void testHeaderBackfill();

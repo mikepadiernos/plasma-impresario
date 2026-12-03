@@ -384,7 +384,7 @@ void ImapAccess::doConnect()
                 cache->setRenewalThreshold(0);
             } else {
                 const int defaultCacheLifetime = 30;
-                bool ok;
+                bool ok = false;
                 int num = m_settings->value(Common::SettingsNames::cacheOfflineNumberDaysKey, defaultCacheLifetime).toInt(&ok);
                 if (!ok)
                     num = defaultCacheLifetime;
@@ -396,7 +396,7 @@ void ImapAccess::doConnect()
     m_imapModel = new Imap::Mailbox::Model(this, cache, std::move(factory), std::move(taskFactory));
     m_imapModel->setObjectName(QStringLiteral("imapModel-%1").arg(m_accountName));
     m_imapModel->setCapabilitiesBlacklist(m_settings->value(Common::SettingsNames::imapBlacklistedCapabilities).toStringList());
-    m_imapModel->setProperty("impresario-imap-id-no-versions", !m_appSettings->value(Common::SettingsNames::interopRevealVersions, true).toBool());
+    m_imapModel->setProperty("impresario-imap-id-no-versions", !m_revealVersions);
     m_imapModel->setProperty("impresario-imap-idle-renewal", m_appSettings->value(Common::SettingsNames::imapIdleRenewal).toUInt() * 60 * 1000);
     m_imapModel->setNumberRefreshInterval(numberRefreshInterval());
     // Empty means automatic: the server's \Archive folder, a folder called Archive, or All Mail on Gmail
@@ -766,6 +766,11 @@ void ImapAccess::setNumberRefreshInterval(const int interval)
     m_settings->setValue(Common::SettingsNames::imapNumberRefreshInterval, interval);
     if (m_imapModel)
         m_imapModel->setNumberRefreshInterval(interval);
+}
+
+void ImapAccess::setRevealVersions(bool reveal)
+{
+    m_revealVersions = reveal;
 }
 
 QString ImapAccess::accountName() const

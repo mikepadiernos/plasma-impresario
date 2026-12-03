@@ -41,8 +41,11 @@
 #include <QAbstractSpinBox>
 #include <QAccessible>
 #include <QAction>
+#include <QToolBar>
 #include <QComboBox>
 #include <QClipboard>
+#include <QCoreApplication>
+#include <QEvent>
 #include <QApplication>
 #include <QScreen>
 #include <QMenu>
@@ -51,12 +54,15 @@
 #include <QSettings>
 #include <QTextEdit>
 #include <QSignalSpy>
+#include <QScopeGuard>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStandardPaths>
+#include <QStatusBar>
 #include <QTemporaryDir>
 #include <QDialog>
 #include <QDir>
+#include <QImage>
 #include <QLineEdit>
 #include <QInputDialog>
 #include <QMessageBox>
@@ -84,6 +90,7 @@ void seedTwoAccounts(
     const QTemporaryDir &directory, QSettings &settings,
     Imap::AccountProtocol secondProtocol = Imap::AccountProtocol::Imap) {
   settings.setValue(Common::SettingsNames::guiShowSystray, false);
+  UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
   settings.setValue(
       QStringLiteral("accounts/ids"),
       QStringList{QStringLiteral("account-1"), QStringLiteral("account-2")});
@@ -182,6 +189,7 @@ QString seedLegacyLayout(QSettings &settings, const QString &layoutKey,
                          bool treeOnRight) {
   configureOffline(settings, QStringLiteral("work.example.test"));
   settings.setValue(Common::SettingsNames::guiShowSystray, false);
+  UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
   settings.setValue(Common::SettingsNames::settingsVersion, 2);
   const QString group = layoutKey.arg(QString::number(
       QGuiApplication::primaryScreen()->availableGeometry().width()));
@@ -223,6 +231,37 @@ void verifyClose(bool background) {
   QCOMPARE(window.close(), !background);
   QVERIFY(window.isHidden());
   UiUtils::BackgroundRunning::setRunsInBackground(*config, false);
+}
+
+// The pixels the menu marker paints on @arg button, found by drawing the
+// button with and without the marker property
+QList<QPoint> menuMarkerPixels(QToolButton *button)
+{
+    const char *property = "plasmaImpresarioMenuMarker";
+    const bool marked = button->property(property).toBool();
+    const QImage withMarker = button->grab().toImage();
+    button->setProperty(property, false);
+    const QImage withoutMarker = button->grab().toImage();
+    button->setProperty(property, marked);
+    QList<QPoint> changed;
+    for (int y = 0; y < withMarker.height(); ++y) {
+        for (int x = 0; x < withMarker.width(); ++x) {
+            if (withMarker.pixel(x, y) != withoutMarker.pixel(x, y))
+                changed.append(QPoint(x, y));
+        }
+    }
+    return changed;
+}
+
+// Menu-marked buttons in @arg toolbar, optionally only the ones shown
+int markedShownCount(QToolBar *toolbar, bool onlyShown)
+{
+    int count = 0;
+    for (QToolButton *button : toolbar->findChildren<QToolButton *>()) {
+        if (button->property("plasmaImpresarioMenuMarker").toBool() && (!onlyShown || button->isVisible()))
+            ++count;
+    }
+    return count;
 }
 
 } // namespace
@@ -613,6 +652,54 @@ private slots:
     sidebar->headers().at(1)->click();
     QCOMPARE(automation->activeAccount(), QStringLiteral("account-2"));
     QVERIFY(!automation->accounts().contains(QStringLiteral("account-2")));
+
+    // Notify About New Mail says why it is disabled, in the menu and the
+    // status bar
+    QAction *notify = action(window, QStringLiteral("action_notify_folder"));
+    QMenu *mailboxMenu = nullptr;
+    for (QObject *owner : notify->associatedObjects()) {
+      if (auto *menu = qobject_cast<QMenu *>(owner))
+        mailboxMenu = menu;
+    }
+    QVERIFY(mailboxMenu);
+    QVERIFY(mailboxMenu->toolTipsVisible());
+    Q_EMIT mailboxMenu->aboutToShow();
+    QVERIFY(!notify->isEnabled());
+    QVERIFY(notify->toolTip().contains(QLatin1String("POP3 and JMAP")));
+    QCOMPARE(notify->statusTip(), notify->toolTip());
+    sidebar->headers().at(0)->click();
+    Q_EMIT mailboxMenu->aboutToShow();
+    if (notify->isEnabled())
+      QVERIFY(notify->statusTip().isEmpty());
+    else
+      QVERIFY(!notify->statusTip().isEmpty());
+    QVERIFY(!notify->toolTip().contains(QLatin1String("POP3")));
+
+    // Configure Notifications lists the POP3 account to say why its choices
+    // do not apply
+    bool answered = false;
+    answerNextDialog([&answered](QWidget *dialog) {
+      auto *accountList = dialog->findChild<QComboBox *>(
+          QStringLiteral("notifyAccount"));
+      auto *note =
+          dialog->findChild<QWidget *>(QStringLiteral("notifyLocalStoreNote"));
+      auto *mode = dialog->findChild<QComboBox *>(QStringLiteral("notifyMode"));
+      QVERIFY(accountList && note && mode);
+      QCOMPARE(accountList->count(), 2);
+      QCOMPARE(accountList->currentData().toString(),
+               QStringLiteral("account-1"));
+      QVERIFY(!note->isVisible());
+      QVERIFY(mode->isEnabled());
+      accountList->setCurrentIndex(
+          accountList->findData(QStringLiteral("account-2")));
+      QVERIFY(note->isVisible());
+      QVERIFY(!mode->isEnabled());
+      answered = true;
+      qobject_cast<QDialog *>(dialog)->reject();
+    });
+    action(window, QStringLiteral("action_configure_notifications"))
+        ->trigger();
+    QTRY_VERIFY(answered);
   }
 
   void sidebarHeaderMenuActsOnItsAccount() {
@@ -694,6 +781,602 @@ private slots:
     QVERIFY(question.contains(QStringLiteral("Work")));
     QCOMPARE(active(), QStringLiteral("account-2"));
     QVERIFY(sidebar->headers().isEmpty());
+  }
+
+  void navigationToolbarPlacement()
+  {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      // Current settings version, so the legacy conversion does not clear the saved state
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup appearance(config, QStringLiteral("Appearance"));
+      appearance.writeEntry("NavigationToolbarPosition", QStringLiteral("top"));
+      QVERIFY(config->sync());
+
+      QByteArray savedState;
+      {
+          Gui::MainWindow window(&settings);
+          window.show();
+          QVERIFY(QTest::qWaitForWindowExposed(&window));
+          auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+          QVERIFY(toolbar);
+          // The setting places the toolbar on the top edge, where it runs across
+          QCOMPARE(window.toolBarArea(toolbar), Qt::TopToolBarArea);
+          QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+
+          // The View menu moves it to the right edge, where it runs vertically
+          auto *right = window.findChild<QAction *>(QStringLiteral("navigationToolbar_right"));
+          QVERIFY(right);
+          QVERIFY(!right->isChecked());
+          right->trigger();
+          QVERIFY(right->isChecked());
+          QCOMPARE(window.toolBarArea(toolbar), Qt::RightToolBarArea);
+          QCOMPARE(toolbar->orientation(), Qt::Vertical);
+          config->reparseConfiguration();
+          QCOMPARE(KConfigGroup(config, QStringLiteral("Appearance")).readEntry("NavigationToolbarPosition", QString()),
+              QStringLiteral("right"));
+
+          // Moving the toolbar does not show it when the user has hidden it
+          toolbar->hide();
+          window.findChild<QAction *>(QStringLiteral("navigationToolbar_left"))->trigger();
+          QCOMPARE(window.toolBarArea(toolbar), Qt::LeftToolBarArea);
+          QVERIFY(toolbar->isHidden());
+          toolbar->show();
+          savedState = window.saveState();
+      }
+
+      // The saved window state records the toolbar on the left edge; the bottom
+      // edge chosen in the settings must still win over it
+      appearance.writeEntry("NavigationToolbarPosition", QStringLiteral("bottom"));
+      QVERIFY(config->sync());
+      settings.setValue(Common::SettingsNames::windowState, savedState);
+      Gui::MainWindow restored(&settings);
+      restored.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&restored));
+      auto *restoredToolbar = restored.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      QVERIFY(restoredToolbar);
+      QCOMPARE(restored.toolBarArea(restoredToolbar), Qt::BottomToolBarArea);
+  }
+
+  void navigationToolbarSettingAppliesWithoutRestart() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup(config, QStringLiteral("Appearance")).writeEntry("NavigationToolbarPosition", QStringLiteral("left"));
+      QVERIFY(config->sync());
+
+      Gui::MainWindow window(&settings);
+      window.resize(1000, 700);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      QVERIFY(toolbar);
+      QCOMPARE(window.toolBarArea(toolbar), Qt::LeftToolBarArea);
+
+      // On the left edge the toolbar runs the full height of the shell, from
+      // its top edge to its bottom edge, and does not reach the status bar
+      QWidget *shell = window.centralWidget();
+      QVERIFY(shell);
+      const int shellTop = shell->mapToGlobal(QPoint(0, 0)).y();
+      const int shellBottom = shellTop + shell->height();
+      const int toolbarTop = toolbar->mapToGlobal(QPoint(0, 0)).y();
+      const int toolbarBottom = toolbarTop + toolbar->height();
+      QVERIFY(qAbs(toolbarTop - shellTop) <= 2);
+      QVERIFY(qAbs(toolbarBottom - shellBottom) <= 2);
+
+      // The settings dialog offers the edge with the saved value selected, and
+      // saving it moves the toolbar without a restart
+      bool sawControl = false;
+      answerNextDialog([&sawControl](QWidget *widget) {
+          auto *dialog = qobject_cast<QDialog *>(widget);
+          QVERIFY(dialog);
+          auto *edge = dialog->findChild<QComboBox *>(QStringLiteral("navigationToolbarPosition"));
+          QVERIFY(edge);
+          QCOMPARE(edge->currentData().toString(), QStringLiteral("left"));
+          sawControl = true;
+          edge->setCurrentIndex(edge->findData(QStringLiteral("top")));
+          dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Save)->click();
+      });
+      QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection);
+      QVERIFY(sawControl);
+      QCOMPARE(window.toolBarArea(toolbar), Qt::TopToolBarArea);
+      QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+      auto *top = window.findChild<QAction *>(QStringLiteral("navigationToolbar_top"));
+      QVERIFY(top && top->isChecked());
+      auto *left = window.findChild<QAction *>(QStringLiteral("navigationToolbar_left"));
+      QVERIFY(left && !left->isChecked());
+      config->reparseConfiguration();
+      QCOMPARE(KConfigGroup(config, QStringLiteral("Appearance")).readEntry("NavigationToolbarPosition", QString()),
+          QStringLiteral("top"));
+  }
+
+  void navigationToolbarFullHeight() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup appearance(config, QStringLiteral("Appearance"));
+      appearance.writeEntry("NavigationToolbarPosition", QStringLiteral("full-left"));
+      QVERIFY(config->sync());
+
+      // The toolbar spans the shell's full height; the one status bar moves into
+      // the shell beside it, so its bottom lines up with the toolbar's bottom
+      auto checkFullHeight = [](Gui::MainWindow &window, Qt::ToolBarArea area) {
+          auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+          QVERIFY(toolbar);
+          QCOMPARE(window.toolBarArea(toolbar), area);
+          QCOMPARE(toolbar->orientation(),
+                   area == Qt::LeftToolBarArea || area == Qt::RightToolBarArea ? Qt::Vertical : Qt::Horizontal);
+          QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+          QCoreApplication::processEvents();
+          const QList<QStatusBar *> bars = window.findChildren<QStatusBar *>();
+          QCOMPARE(bars.size(), 1);
+          QStatusBar *statusBar = bars.first();
+          QVERIFY(statusBar->isVisible());
+          QCOMPARE(statusBar->parentWidget(), window.centralWidget());
+          QCOMPARE(window.findChild<QWidget *>(QStringLiteral("statusItems"))->parentWidget(), statusBar);
+
+          const auto globalRect = [](const QWidget *widget) {
+              return QRect(widget->mapToGlobal(QPoint(0, 0)), widget->size());
+          };
+          const QRect toolbarRect = globalRect(toolbar);
+          const QRect statusRect = globalRect(statusBar);
+          QVERIFY(qAbs(toolbarRect.bottom() - statusRect.bottom()) <= 2);
+          if (area == Qt::LeftToolBarArea)
+              QVERIFY(statusRect.left() > toolbarRect.right());
+          else
+              QVERIFY(statusRect.right() < toolbarRect.left());
+      };
+
+      {
+          Gui::MainWindow window(&settings);
+          window.resize(1000, 700);
+          window.show();
+          QVERIFY(QTest::qWaitForWindowExposed(&window));
+          checkFullHeight(window, Qt::LeftToolBarArea);
+
+          // The View menu moves the full-height toolbar to the right edge, with the
+          // status bar still beside it and still the only one
+          window.findChild<QAction *>(QStringLiteral("navigationToolbar_full-right"))->trigger();
+          checkFullHeight(window, Qt::RightToolBarArea);
+
+          // The default bottom edge gives the status bar back to the window
+          auto *bottom = window.findChild<QAction *>(QStringLiteral("navigationToolbar_bottom"));
+          QVERIFY(bottom);
+          bottom->trigger();
+          auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+          QCOMPARE(window.toolBarArea(toolbar), Qt::BottomToolBarArea);
+          QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+          const QList<QStatusBar *> bars = window.findChildren<QStatusBar *>();
+          QCOMPARE(bars.size(), 1);
+          QCOMPARE(bars.first()->parentWidget(), static_cast<QWidget *>(&window));
+          QCOMPARE(window.findChild<QWidget *>(QStringLiteral("statusItems"))->parentWidget(), bars.first());
+          window.findChild<QAction *>(QStringLiteral("navigationToolbar_full-left"))->trigger();
+          checkFullHeight(window, Qt::LeftToolBarArea);
+      }
+
+      // A restart applies the saved full-height setting in the same layout
+      Gui::MainWindow restored(&settings);
+      restored.resize(1000, 700);
+      restored.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&restored));
+      checkFullHeight(restored, Qt::LeftToolBarArea);
+  }
+
+  // The toolbar position is a desktop setting shared by every test in this
+  // process, so each test starts from the default placement
+  void cleanup() {
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup(config, QStringLiteral("Appearance")).deleteEntry(QStringLiteral("NavigationToolbarPosition"));
+      config->sync();
+  }
+
+  void navigationToolbarInSideColumn() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup appearance(config, QStringLiteral("Appearance"));
+      appearance.writeEntry("NavigationToolbarPosition", QStringLiteral("left-column-top"));
+      QVERIFY(config->sync());
+
+      Gui::MainWindow window(&settings);
+      window.resize(1000, 700);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      auto *leftColumn = window.findChild<QSplitter *>(QStringLiteral("shellLeftColumn"));
+      auto *rightColumn = window.findChild<QSplitter *>(QStringLiteral("shellRightColumn"));
+      auto *sidebar = window.findChild<Gui::AccountSidebar *>();
+      QVERIFY(toolbar && leftColumn && rightColumn && sidebar);
+
+      // The toolbar leads the left column, runs across it, and the folder tree
+      // follows it
+      QCOMPARE(toolbar->parentWidget(), leftColumn);
+      QCOMPARE(leftColumn->indexOf(toolbar), 0);
+      QCOMPARE(leftColumn->indexOf(sidebar), 1);
+      QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+      QVERIFY(toolbar->isVisible());
+      QVERIFY(leftColumn->isVisible());
+
+      // The bottom of the right column takes the toolbar and shows that column
+      window.findChild<QAction *>(QStringLiteral("navigationToolbar_right-column-bottom"))->trigger();
+      QCOMPARE(toolbar->parentWidget(), rightColumn);
+      QCOMPARE(rightColumn->indexOf(toolbar), rightColumn->count() - 1);
+      QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+      QVERIFY(toolbar->isVisible());
+      QTRY_VERIFY(rightColumn->isVisible());
+      QCOMPARE(sidebar->parentWidget(), leftColumn);
+
+      // Moving back to the window's left edge makes the toolbar vertical again
+      // and hides the column it leaves
+      window.findChild<QAction *>(QStringLiteral("navigationToolbar_left"))->trigger();
+      QCOMPARE(window.toolBarArea(toolbar), Qt::LeftToolBarArea);
+      QCOMPARE(toolbar->orientation(), Qt::Vertical);
+      QVERIFY(toolbar->isVisible());
+      QTRY_VERIFY(!rightColumn->isVisible());
+
+      // A hidden toolbar stays hidden when it moves into a column
+      toolbar->hide();
+      window.findChild<QAction *>(QStringLiteral("navigationToolbar_left-column-bottom"))->trigger();
+      QCOMPARE(toolbar->parentWidget(), leftColumn);
+      QCOMPARE(leftColumn->indexOf(toolbar), leftColumn->count() - 1);
+      QVERIFY(toolbar->isHidden());
+      toolbar->show();
+      QTRY_VERIFY(toolbar->isVisible());
+
+      // The one-at-a-time layout owns the side columns, so the toolbar falls
+      // back to the window's left edge until that layout is left
+      QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutOneAtTime"));
+      QCOMPARE(window.toolBarArea(toolbar), Qt::LeftToolBarArea);
+      QCOMPARE(toolbar->orientation(), Qt::Vertical);
+      QVERIFY(toolbar->isVisible());
+      QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutCompact"));
+      QCOMPARE(toolbar->parentWidget(), leftColumn);
+      QCOMPARE(leftColumn->indexOf(toolbar), leftColumn->count() - 1);
+      QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+      QVERIFY(toolbar->isVisible());
+  }
+
+  // Each placement keeps the menu markers in the bottom trailing corner of the
+  // toolbar buttons that are shown, across a column or down a window edge
+  void navigationToolbarMenuMarkersInEveryPlacement() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+      Gui::MainWindow window(&settings);
+      window.resize(1400, 800);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      QVERIFY(toolbar);
+
+      const QStringList placements = {
+          QStringLiteral("top"),
+          QStringLiteral("bottom"),
+          QStringLiteral("left"),
+          QStringLiteral("right"),
+          QStringLiteral("full-left"),
+          QStringLiteral("full-right"),
+          QStringLiteral("left-column-top"),
+          QStringLiteral("left-column-bottom"),
+          QStringLiteral("right-column-top"),
+          QStringLiteral("right-column-bottom"),
+      };
+      // The menu-marked buttons that are shown; the toolbar lays out its items
+      // asynchronously after a move, so callers wait for it to settle
+      auto markedShown = [toolbar]() {
+          QList<QToolButton *> shown;
+          for (QToolButton *button : toolbar->findChildren<QToolButton *>()) {
+              if (button->property("plasmaImpresarioMenuMarker").toBool() && button->isVisible())
+                  shown.append(button);
+          }
+          return shown;
+      };
+      // New Message, Reply, Move to Folder, the network indicator and the main menu
+      QCOMPARE(markedShownCount(toolbar, false), 5);
+      for (const QString &placement : placements) {
+          window.findChild<QAction *>(QStringLiteral("navigationToolbar_") + placement)->trigger();
+          QTRY_VERIFY(toolbar->isVisible());
+          // Compose and reply lead the toolbar, so at least those are always shown
+          QTRY_VERIFY(markedShown().size() >= 2);
+          QTRY_VERIFY(toolbar->height() > 0 && markedShown().first()->height() > 0);
+          const QList<QToolButton *> shown = markedShown();
+          for (QToolButton *button : shown) {
+              const QList<QPoint> pixels = menuMarkerPixels(button);
+              QVERIFY2(pixels.size() >= 5,
+                       qPrintable(QStringLiteral("%1: no marker on %2 (%3, %4 x %5)")
+                                      .arg(placement, button->objectName(), button->text())
+                                      .arg(button->width())
+                                      .arg(button->height())));
+              for (const QPoint &pixel : pixels) {
+                  QVERIFY2(pixel.x() >= button->width() - 12 && pixel.y() >= button->height() - 12,
+                           qPrintable(QStringLiteral("%1: marker pixel %2,%3 is outside the corner")
+                                          .arg(placement)
+                                          .arg(pixel.x())
+                                          .arg(pixel.y())));
+              }
+          }
+      }
+  }
+
+  // The side-column toolbar cannot show every item at the default width. The
+  // menu-bearing buttons that overflow are hidden in the toolbar and are not
+  // listed in the extension menu, so their menus cannot be opened from there.
+  // This is a known gap (#151); the expected failure flips to a pass when the
+  // overflow presents those menus.
+  void sideColumnOverflowListsHiddenMenuButtons() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+      Gui::MainWindow window(&settings);
+      window.resize(1400, 800);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      QVERIFY(toolbar);
+      window.findChild<QAction *>(QStringLiteral("navigationToolbar_left-column-top"))->trigger();
+      QTRY_VERIFY(toolbar->isVisible());
+      auto *extension = toolbar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button"));
+      QVERIFY(extension);
+      QTRY_VERIFY(extension->isVisible());
+
+      int hiddenMenuButtons = 0;
+      for (QToolButton *button : toolbar->findChildren<QToolButton *>()) {
+          if (button != extension && button->menu() && !button->isVisible())
+              ++hiddenMenuButtons;
+      }
+      QVERIFY2(hiddenMenuButtons > 0, "the default column width should overflow menu buttons");
+
+      // The extension button shows its menu with a blocking event loop. Count
+      // the listed submenus from a queued aboutToShow and close the menu there;
+      // the timer is only a bound so a broken menu cannot hang the run.
+      QMenu *overflow = extension->menu();
+      QVERIFY(overflow);
+      int listedSubmenus = -1;
+      connect(
+          overflow, &QMenu::aboutToShow, overflow,
+          [overflow, &listedSubmenus]() {
+              listedSubmenus = 0;
+              for (QAction *action : overflow->actions()) {
+                  if (action->menu())
+                      ++listedSubmenus;
+              }
+              overflow->close();
+          },
+          Qt::QueuedConnection);
+      QTimer::singleShot(3000, overflow, [overflow]() {
+          if (overflow->isVisible())
+              overflow->close();
+      });
+      QTest::mouseClick(extension, Qt::LeftButton);
+
+      QEXPECT_FAIL("", "#151: hidden menu buttons are not listed in the overflow menu", Continue);
+      QCOMPARE(listedSubmenus, hiddenMenuButtons);
+  }
+
+  void mainToolbarSpacerPushesUtilityItemsToTheFarEnd() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+      Gui::MainWindow window(&settings);
+      window.resize(1400, 800);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      QVERIFY(toolbar);
+      window.findChild<QAction *>(QStringLiteral("navigationToolbar_top"))->trigger();
+      QTRY_VERIFY(toolbar->isVisible());
+      auto *spacer = toolbar->findChild<QWidget *>(QStringLiteral("mainToolbarSpacer"));
+      auto *moveButton = toolbar->findChild<QToolButton *>(QStringLiteral("moveToFolderButton"));
+      QVERIFY(spacer);
+      QVERIFY(moveButton);
+
+      // The spacer takes the free width after the mail actions, so the status
+      // indicators and the main menu end at the far side of the toolbar
+      QTRY_VERIFY(spacer->width() >= 100);
+      const int moveRight = moveButton->mapTo(toolbar, QPoint(moveButton->width(), 0)).x();
+      const int spacerLeft = spacer->mapTo(toolbar, QPoint(0, 0)).x();
+      const int spacerRight = spacerLeft + spacer->width();
+      QVERIFY2(moveRight <= spacerLeft,
+               qPrintable(QStringLiteral("mail ends at %1, spacer starts at %2").arg(moveRight).arg(spacerLeft)));
+
+      QWidget *last = nullptr;
+      QLayout *layout = toolbar->layout();
+      for (int i = 0; i < layout->count(); ++i) {
+          QWidget *widget = layout->itemAt(i)->widget();
+          if (widget && widget->isVisible())
+              last = widget;
+      }
+      QVERIFY(last);
+      const int lastRight = last->mapTo(toolbar, QPoint(last->width(), 0)).x();
+      QVERIFY2(lastRight >= spacerRight,
+               qPrintable(QStringLiteral("utility ends at %1, spacer ends at %2").arg(lastRight).arg(spacerRight)));
+      const int missing = toolbar->width() - lastRight;
+      QVERIFY2(missing <= 16, qPrintable(QStringLiteral("utility items stop %1 px short").arg(missing)));
+  }
+
+  void navigationToolbarColumnSurvivesRestart() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+      auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+      KConfigGroup appearance(config, QStringLiteral("Appearance"));
+      appearance.writeEntry("NavigationToolbarPosition", QStringLiteral("right-column-top"));
+      QVERIFY(config->sync());
+
+      {
+          Gui::MainWindow window(&settings);
+          window.resize(1000, 700);
+          window.show();
+          QVERIFY(QTest::qWaitForWindowExposed(&window));
+          auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+          auto *rightColumn = window.findChild<QSplitter *>(QStringLiteral("shellRightColumn"));
+          QVERIFY(toolbar && rightColumn);
+          QCOMPARE(toolbar->parentWidget(), rightColumn);
+          QCOMPARE(rightColumn->indexOf(toolbar), 0);
+      }
+
+      // The window state saved on exit does not undo the column the setting names
+      Gui::MainWindow restored(&settings);
+      restored.resize(1000, 700);
+      restored.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&restored));
+      auto *toolbar = restored.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      auto *rightColumn = restored.findChild<QSplitter *>(QStringLiteral("shellRightColumn"));
+      QVERIFY(toolbar && rightColumn);
+      QCOMPARE(toolbar->parentWidget(), rightColumn);
+      QCOMPARE(rightColumn->indexOf(toolbar), 0);
+      QCOMPARE(toolbar->orientation(), Qt::Horizontal);
+      QVERIFY(toolbar->isVisible());
+  }
+
+  void panesSurviveRestart() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+      QList<int> savedRow;
+      QList<int> savedMain;
+      {
+          Gui::MainWindow window(&settings);
+          window.resize(1000, 700);
+          window.show();
+          QVERIFY(QTest::qWaitForWindowExposed(&window));
+          auto *row = window.findChild<QSplitter *>(QStringLiteral("shellRow"));
+          auto *mainColumn = window.findChild<QSplitter *>(QStringLiteral("shellMainColumn"));
+          QVERIFY(row);
+          QVERIFY(mainColumn);
+          // The account sidebar opens on the left; the drag leaves it open
+          row->setSizes({300, 700, 0});
+          mainColumn->setSizes({180, 420});
+          QCoreApplication::processEvents();
+          savedRow = row->sizes();
+          savedMain = mainColumn->sizes();
+          QVERIFY(savedRow.at(0) > 0);
+          QVERIFY(savedMain.at(0) > 0);
+
+          window.menuBar()->setVisible(false);
+          QVERIFY(window.close());
+      }
+
+      Gui::MainWindow restored(&settings);
+      restored.resize(1000, 700);
+      restored.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&restored));
+      QCoreApplication::processEvents();
+      auto *row = restored.findChild<QSplitter *>(QStringLiteral("shellRow"));
+      auto *mainColumn = restored.findChild<QSplitter *>(QStringLiteral("shellMainColumn"));
+      QVERIFY(row);
+      QVERIFY(mainColumn);
+      QCOMPARE(row->sizes().size(), savedRow.size());
+      for (int i = 0; i < savedRow.size(); ++i)
+          QVERIFY(qAbs(row->sizes().at(i) - savedRow.at(i)) <= 2);
+      QCOMPARE(mainColumn->sizes().size(), savedMain.size());
+      for (int i = 0; i < savedMain.size(); ++i)
+          QVERIFY(qAbs(mainColumn->sizes().at(i) - savedMain.at(i)) <= 2);
+      QVERIFY(!restored.menuBar()->isVisible());
+  }
+
+  void collapsedColumnsSurviveRestart() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")),
+                         QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+      QList<int> savedRow;
+      {
+          Gui::MainWindow window(&settings);
+          window.resize(1000, 700);
+          window.show();
+          QVERIFY(QTest::qWaitForWindowExposed(&window));
+          auto *row = window.findChild<QSplitter *>(QStringLiteral("shellRow"));
+          QVERIFY(row);
+          // Collapse the account sidebar and keep the main column open
+          row->setSizes({0, 1000, 0});
+          QCoreApplication::processEvents();
+          savedRow = row->sizes();
+          QCOMPARE(savedRow.at(0), 0);
+          QVERIFY(savedRow.at(1) > 0);
+          QVERIFY(window.close());
+      }
+
+      Gui::MainWindow restored(&settings);
+      restored.resize(1000, 700);
+      restored.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&restored));
+      QCoreApplication::processEvents();
+      auto *row = restored.findChild<QSplitter *>(QStringLiteral("shellRow"));
+      QVERIFY(row);
+      QCOMPARE(row->sizes().size(), savedRow.size());
+      // A collapsed column stays collapsed, and the open main column stays open
+      QCOMPARE(row->sizes().at(0), 0);
+      QVERIFY(row->sizes().at(1) > 0);
+  }
+
+  static bool focusIsWithin(QWidget *pane) {
+    QWidget *focus = QApplication::focusWidget();
+    return focus && (focus == pane || pane->isAncestorOf(focus));
+  }
+
+  void focusPaneSurvivesRestart() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath(QStringLiteral("main.ini")),
+                       QSettings::IniFormat);
+    seedTwoAccounts(directory, settings);
+    settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+    {
+      Gui::MainWindow window(&settings);
+      window.resize(1000, 700);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      QVERIFY(QTest::qWaitForWindowActive(&window));
+      auto *messages = window.findChild<Gui::MsgListView *>(
+          QStringLiteral("messageListView"));
+      QVERIFY(messages);
+      window.activateWindow();
+      messages->setFocus(Qt::OtherFocusReason);
+      QTRY_VERIFY(focusIsWithin(messages));
+      QVERIFY(window.close());
+    }
+
+    Gui::MainWindow restored(&settings);
+    restored.resize(1000, 700);
+    restored.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&restored));
+    QVERIFY(QTest::qWaitForWindowActive(&restored));
+    auto *restoredMessages = restored.findChild<Gui::MsgListView *>(
+        QStringLiteral("messageListView"));
+    QVERIFY(restoredMessages);
+    restored.activateWindow();
+    QTRY_VERIFY(focusIsWithin(restoredMessages));
   }
 
   void headerRegionIsOptional() {
@@ -806,6 +1489,14 @@ private slots:
                        QSettings::IniFormat);
     settings.setValue(Common::SettingsNames::guiMainWindowLayout,
                       Common::SettingsNames::guiMainWindowLayoutWide);
+    // The layout is an application setting, shared by every test here
+    UiUtils::SettingsStore::setAppValue(
+        QStringLiteral("Appearance/Layout"),
+        Common::SettingsNames::guiMainWindowLayoutWide);
+    const auto resetLayout = qScopeGuard([] {
+      UiUtils::SettingsStore::setAppValue(QStringLiteral("Appearance/Layout"),
+                                          QVariant());
+    });
     const QString group = seedLegacyLayout(
         settings, Common::SettingsNames::guiSizesInMainWinWhenWide, outer,
         QByteArray(), true);
@@ -841,6 +1532,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
                                        Common::SettingsNames::methodSENDMAIL);
@@ -891,6 +1583,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
                                        Common::SettingsNames::methodSENDMAIL);
@@ -946,6 +1639,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     QVERIFY(window.nextcloudTransfers());
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
@@ -979,6 +1673,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
                                        Common::SettingsNames::methodSENDMAIL);
@@ -1025,6 +1720,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
                                        Common::SettingsNames::methodSENDMAIL);
@@ -1085,6 +1781,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     Gui::MainWindow window(&settings);
     window.accountSettings()->setValue(Common::SettingsNames::msaMethodKey,
                                        Common::SettingsNames::methodSENDMAIL);
@@ -1163,6 +1860,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     auto config =
         KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
     QVERIFY(UiUtils::DesktopFeedback::showsUnreadCount(*config));
@@ -1183,6 +1881,7 @@ private slots:
     configureOffline(settings, QStringLiteral("work.example.test"));
     settings.setValue(Common::SettingsNames::settingsVersion, 2);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     auto config =
         KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
     Gui::MainWindow window(&settings);
@@ -1200,14 +1899,14 @@ private slots:
     QTemporaryDir notes;
     QVERIFY(notes.isValid());
     UiUtils::SettingsStore::setApplication(
-        *config, &settings, QStringLiteral("Integrations/NotesFolder"),
+        *config, QStringLiteral("Integrations/NotesFolder"),
         notes.path());
     config->sync();
     QVERIFY(QMetaObject::invokeMethod(&window, "applyProductivitySettings"));
     QVERIFY(note->isVisible());
 
     UiUtils::SettingsStore::setApplication(
-        *config, &settings, QStringLiteral("Integrations/MailToNotes"), false);
+        *config, QStringLiteral("Integrations/MailToNotes"), false);
     config->sync();
     QVERIFY(QMetaObject::invokeMethod(&window, "applyProductivitySettings"));
     QVERIFY(!note->isVisible());
@@ -1264,6 +1963,32 @@ private slots:
       QCOMPARE(log->entry(log->find(key)).error, QStringLiteral("Still locked"));
   }
 
+  void protocolErrorStaysInTheActivityLog()
+  {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+
+      Gui::MainWindow window(&settings);
+      auto *automation = window.findChild<Gui::MailAutomation *>(QStringLiteral("mailAutomation"));
+      QVERIFY(automation);
+      QVERIFY(window.imapModel());
+      UiUtils::ActivityLog *log = automation->activity();
+
+      // The message box goes away once read; the log keeps the server's words, with the account
+      emit window.imapModel()->imapError(QStringLiteral("Unexpected BYE: server shutting down"));
+      const int row = log->find(QStringLiteral("imap-error:account-1"));
+      QVERIFY(row >= 0);
+      const UiUtils::ActivityLog::Entry entry = log->entry(row);
+      QCOMPARE(entry.kind, UiUtils::ActivityLog::Kind::Sync);
+      QCOMPARE(entry.state, UiUtils::ActivityLog::State::Failed);
+      QCOMPARE(entry.accountId, QStringLiteral("account-1"));
+      QCOMPARE(entry.error, QStringLiteral("Unexpected BYE: server shutting down"));
+      QVERIFY(!entry.detail.isEmpty());
+      QVERIFY(log->detailsText(row).contains(entry.error));
+  }
+
   void accountStatusCombinesItsConnections()
   {
       QTemporaryDir directory;
@@ -1305,6 +2030,84 @@ private slots:
       QCOMPARE(kind(), Common::AccountStatusKind::NetworkError);
       emit model->connectionStateChanged(45, Imap::CONN_STATE_AUTHENTICATED);
       QCOMPARE(kind(), Common::AccountStatusKind::Connected);
+  }
+
+  // The focus layout takes the side columns out of the window: the list and the
+  // reader take the width, and F6 cycles through what is on screen only
+  void focusLayoutKeepsReadingAndCyclesVisiblePanes()
+  {
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("Appearance/FocusLayout"), true);
+    auto reset = qScopeGuard([] {
+      UiUtils::SettingsStore::setAppValue(QStringLiteral("Appearance/FocusLayout"), false);
+    });
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+    seedTwoAccounts(directory, settings);
+    settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+    Gui::MainWindow window(&settings);
+    window.resize(1000, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto *row = window.findChild<QSplitter *>(QStringLiteral("shellRow"));
+    auto *mailboxes = window.findChild<Gui::MailBoxTreeView *>();
+    auto *messages = window.findChild<Gui::MsgListView *>(QStringLiteral("messageListView"));
+    auto *reader = window.findChild<QSplitter *>(QStringLiteral("readerColumn"));
+    auto *next = window.findChild<QAction *>(QStringLiteral("action_focus_next_region"));
+    auto *toList = window.findChild<QAction *>(QStringLiteral("action_focus_msg_list"));
+    QVERIFY(row && mailboxes && messages && reader && next && toList);
+
+    QTRY_VERIFY(!row->widget(0)->isVisible());
+    QVERIFY(!row->widget(2)->isVisible());
+    QVERIFY(!mailboxes->isVisible());
+    QVERIFY(row->sizes().at(1) > 0);
+    QVERIFY(messages->isVisible() && !messages->visibleRegion().isEmpty());
+    QVERIFY(reader->isVisible() && !reader->visibleRegion().isEmpty());
+
+    // From the list, F6 visits the reader and comes back to the list within one round,
+    // never stopping on the hidden folder tree
+    toList->trigger();
+    QList<QWidget *> stops;
+    for (int i = 0; i < 12; ++i) {
+      next->trigger();
+      QWidget *focus = window.focusWidget();
+      if (focus == messages)
+        break;
+      stops << focus;
+    }
+    QCOMPARE(window.focusWidget(), messages);
+    QVERIFY(!stops.isEmpty());
+    bool readerStop = false;
+    for (QWidget *stop : stops) {
+      QVERIFY(stop);
+      QVERIFY(stop != mailboxes);
+      QVERIFY(stop->isVisible() && !stop->visibleRegion().isEmpty());
+      readerStop = readerStop || reader->isAncestorOf(stop);
+    }
+    QVERIFY(readerStop);
+  }
+
+  void focusLayoutOffKeepsSideColumns()
+  {
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("Appearance/FocusLayout"), false);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+    seedTwoAccounts(directory, settings);
+    settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+    Gui::MainWindow window(&settings);
+    window.resize(1000, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *row = window.findChild<QSplitter *>(QStringLiteral("shellRow"));
+    auto *mailboxes = window.findChild<Gui::MailBoxTreeView *>();
+    QVERIFY(row && mailboxes);
+    QTRY_VERIFY(mailboxes->isVisible() && !mailboxes->visibleRegion().isEmpty());
+    QVERIFY(row->sizes().first() > 0);
   }
 
   void headerShowsFolderAndStatus() {

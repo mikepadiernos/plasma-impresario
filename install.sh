@@ -416,7 +416,10 @@ package_for() {
         debian:mimetic) echo libmimetic-dev ;;
         debian:gpgmepp) echo libgpgmepp-dev ;;
         debian:qgpgme) echo libqgpgmeqt6-dev ;;
-        debian:qtkeychain) echo qt6keychain-dev ;;
+        debian:qtkeychain) echo qtkeychain-qt6-dev ;;
+        debian:akonadi-contacts) echo libakonadicontact-dev ;;
+        debian:akonadi-calendar) echo libakonadicalendar-dev ;;
+        debian:kaccounts) echo libkaccounts6-dev ;;
         debian:ragel) echo ragel ;;
         debian:zlib) echo zlib1g-dev ;;
 
@@ -431,6 +434,12 @@ package_for() {
         suse:qt-quick) echo qt6-declarative-devel ;;
         suse:kf-kio|suse:kf-sonnet) echo "kf6-$module-devel" ;;
         suse:kf-*) echo "kf6-k$module-devel" ;;
+        suse:gpgmepp) echo gpgmepp-devel ;;
+        suse:qgpgme) echo libqgpgmeqt6-devel ;;
+        suse:qtkeychain) echo qtkeychain-qt6-devel ;;
+        suse:akonadi-contacts) echo akonadi-contacts-devel ;;
+        suse:akonadi-calendar) echo akonadi-calendar-devel ;;
+        suse:kaccounts) echo kaccounts-integration-devel ;;
         suse:ragel) echo ragel ;;
         suse:zlib) echo zlib-devel ;;
 
@@ -563,7 +572,9 @@ package_installed() {
 package_available() {
     case "$1" in
         arch) pacman -Si "$2" >/dev/null 2>&1 ;;
-        fedora) dnf -q info "$2" >/dev/null 2>&1 ;;
+        # Matches provides too: Fedora 42 and later ship zlib-devel as a
+        # provide of zlib-ng-compat-devel, which "dnf info" does not find
+        fedora) dnf -q repoquery --whatprovides "$2" 2>/dev/null | grep -q . ;;
         debian) apt-cache show "$2" >/dev/null 2>&1 ;;
         suse) zypper -q info "$2" 2>/dev/null | grep -q . ;;
         *) return 1 ;;

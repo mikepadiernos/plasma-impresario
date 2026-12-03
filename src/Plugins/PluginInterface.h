@@ -37,6 +37,8 @@ class AddressbookPlugin;
 class AddressbookPluginInterface
 {
 public:
+    virtual ~AddressbookPluginInterface() = default;
+
     /** @short Return name (internal identifier) of plugin. This string must not be translated! */
     virtual QString name() const = 0;
 
@@ -53,6 +55,8 @@ class PasswordPlugin;
 class PasswordPluginInterface
 {
 public:
+    virtual ~PasswordPluginInterface() = default;
+
     /** @short Return name (internal identifier) of plugin. This string must not be translated! */
     virtual QString name() const = 0;
 
@@ -68,6 +72,8 @@ class SpellcheckerPlugin;
 class SpellcheckerPluginInterface
 {
 public:
+    virtual ~SpellcheckerPluginInterface() = default;
+
     /** @short Return name (internal identifier) of plugin. This string must not be translated! */
     virtual QString name() const = 0;
 

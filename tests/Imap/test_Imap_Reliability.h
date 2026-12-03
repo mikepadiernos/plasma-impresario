@@ -27,6 +27,8 @@ private slots:
     void testRefusedMoveKeepsTheMessage();
     void testLostConnectionDuringMoveKeepsTheMessage();
     void testLostConnectionDuringFlagChangeIsReported();
+    void testRefusedDeleteAfterCopyKeepsEveryMessage();
+    void testMoveCompletesAfterReconnecting();
     void testRefusedSelectIsReported();
 };
 

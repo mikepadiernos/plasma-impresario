@@ -29,6 +29,7 @@
 #include <QDialogButtonBox>
 #include <QDebug>
 #include <QDir>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QGroupBox>
@@ -52,6 +53,7 @@
 #include "Common/SettingsNames.h"
 #include "Composer/AccountIdentities.h"
 #include "Gui/HeaderInputGuard.h"
+#include "Gui/InlineNotificationBar.h"
 #include "Gui/StartAfterLogin.h"
 #include "Gui/ThemeGroup.h"
 #include "Gui/Util.h"
@@ -75,8 +77,12 @@
 #include "UiUtils/PasswordWatcher.h"
 #include "UiUtils/ServerDiscovery.h"
 #include "UiUtils/SettingsSchema.h"
+#include "UiUtils/SettingsStore.h"
+#include "SettingsFieldProblem.h"
 #include "SettingsGroups.h"
+#include "SettingsSearchField.h"
 #include <KConfigGroup>
+#include <KDirWatch>
 #include <KLocalizedString>
 #include <KPageWidget>
 #include <QAbstractItemView>
@@ -91,16 +97,16 @@ QString SettingsDialog::warningStyleSheet()
     return Util::cssWarningBorder() + QStringLiteral("font-weight: bold;");
 }
 
-/** @short Check a text field for being non empty. If it's empty, show an error to the user. */
-template<typename T>
-bool checkProblemWithEmptyTextField(T *field, const QString &message)
+/** @short Check a text field which the page needs for being non empty. If it is empty, mark the field and say so; a
+ * field the page does not need is unmarked. Returns whether there is a problem. */
+bool checkProblemWithEmptyTextField(QLineEdit *field, const QString &message, bool required = true)
 {
-    if (field->text().isEmpty()) {
-        QToolTip::showText(field->mapToGlobal(QPoint(10, field->height() / 2)), message, nullptr);
+    if (required && field->text().isEmpty()) {
+        Gui::SettingsFieldProblem::show(field, message);
         return true;
-    } else {
-        return false;
     }
+    Gui::SettingsFieldProblem::clear(field);
+    return false;
 }
 
 SettingsDialog::SettingsDialog(MainWindow *parent, Scope scope, Composer::SenderIdentitiesModel *sharedIdentities,
@@ -116,6 +122,12 @@ SettingsDialog::SettingsDialog(MainWindow *parent, Scope scope, Composer::Sender
     QVBoxLayout *layout = new QVBoxLayout(this);
 
     if (scope == Scope::Account) {
+        m_accountHeader = new QLabel(this);
+        m_accountHeader->setObjectName(QStringLiteral("accountSettingsScope"));
+        m_accountHeader->setWordWrap(true);
+        m_accountHeader->setTextFormat(Qt::PlainText);
+        layout->addWidget(m_accountHeader);
+        setAccountName(QString());
         stack = new QTabWidget(this);
         layout->addWidget(stack);
         stack->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::MinimumExpanding);
@@ -147,14 +159,57 @@ SettingsDialog::SettingsDialog(MainWindow *parent, Scope scope, Composer::Sender
         m_pageWidget->setFaceType(KPageView::List);
         layout->addWidget(m_pageWidget);
         addApplicationGroups();
-        // KPageView leaves its group list and search field without names for screen readers
-        if (auto *groups = m_pageWidget->findChild<QAbstractItemView *>())
+        // KPageView leaves its group list without a name for screen readers
+        if (auto *groups = m_pageWidget->findChild<QAbstractItemView *>()) {
+            groups->setObjectName(QStringLiteral("settingsGroupList"));
             groups->setAccessibleName(i18nc("@label accessible name", "Settings groups"));
-        if (auto *search = m_pageWidget->findChild<QLineEdit *>())
-            search->setAccessibleName(i18nc("@label accessible name", "Search settings"));
+        }
+        // Finds a group by the text of its options too, rather than KPageView's own search
+        auto *search = new SettingsSearchField(m_pageWidget, this);
+        if (!search->isInPageView())
+            layout->insertWidget(0, search);
     }
 
-    buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, Qt::Horizontal, this);
+    m_saveNotice = new Gui::InlineNotificationBar(this);
+    m_saveNotice->setObjectName(QStringLiteral("settingsSaveNotice"));
+    layout->addWidget(m_saveNotice);
+    if (scope == Scope::Application) {
+        // Settings saved by this dialog are compared with the file, so that a change made outside shows up
+        m_config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+        rebaseline();
+        // KConfigWatcher only reports writes made with KConfigBase::Notify, and KConfig saves by replacing the file, so
+        // the folder is watched; checkConfigChanged() compares the file itself
+        m_fileWatcher = new KDirWatch(this);
+        m_fileWatcher->addDir(
+            QFileInfo(UiUtils::SettingsSaving::filePath(*m_config)).absolutePath(), KDirWatch::WatchFiles);
+        connect(m_fileWatcher, &KDirWatch::dirty, this, &SettingsDialog::checkConfigChanged);
+        m_changeNotice = new Gui::InlineNotificationBar(this);
+        m_changeNotice->setObjectName(QStringLiteral("settingsChangeNotice"));
+        layout->insertWidget(0, m_changeNotice);
+    }
+
+    QDialogButtonBox::StandardButtons standardButtons = QDialogButtonBox::Save | QDialogButtonBox::Cancel;
+    // Saving account settings reconnects the account, whose connection the open tabs use, so only Save closes them
+    if (scope == Scope::Application)
+        standardButtons |= QDialogButtonBox::Apply;
+    buttons = new QDialogButtonBox(standardButtons, Qt::Horizontal, this);
+    if (scope == Scope::Account) {
+        buttons->button(QDialogButtonBox::Save)
+            ->setToolTip(i18nc("@info:tooltip", "Save the changes on every tab and close"));
+        buttons->button(QDialogButtonBox::Cancel)
+            ->setToolTip(i18nc("@info:tooltip", "Close without saving the changes on any tab"));
+    } else {
+        buttons->button(QDialogButtonBox::Save)
+            ->setToolTip(i18nc("@info:tooltip", "Save the changes on every page and close"));
+        buttons->button(QDialogButtonBox::Cancel)
+            ->setToolTip(i18nc("@info:tooltip",
+                "Close without saving the changes made since the last Save or Apply; changes marked as saved at "
+                "once stay"));
+        QPushButton *applyButton = buttons->button(QDialogButtonBox::Apply);
+        applyButton->setToolTip(
+            i18nc("@info:tooltip", "Save the changes on every page and keep the dialog open; Cancel then keeps them"));
+        connect(applyButton, &QPushButton::clicked, this, &SettingsDialog::apply);
+    }
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &SettingsDialog::reject);
     layout->addWidget(buttons);
@@ -168,6 +223,10 @@ void SettingsDialog::addApplicationGroups()
 {
     using UiUtils::SettingsSchema::Group;
     m_context = std::make_unique<SettingsContext>(mainWindow->settingsContext());
+    m_context->showGroup = [this](UiUtils::SettingsSchema::Group group) {
+        if (KPageWidgetItem *item = m_groupItems.value(UiUtils::SettingsSchema::groupId(group)))
+            m_pageWidget->setCurrentPage(item);
+    };
     resize(900, 640);
 
     // The groups show the widgets of these pages, which still load and save them
@@ -181,6 +240,8 @@ void SettingsDialog::addApplicationGroups()
     registerPage(favoriteTags, m_settings);
 
     const SettingsContext &context = *m_context;
+    ThemeGroup *themes = nullptr;
+    WorkspacesGroup *workspaces = nullptr;
     const QList<std::tuple<SettingsGroupPage *, QString, QString>> groups {
         {new GeneralGroup(general, context, this), i18nc("@title:group of settings", "General"),
             QStringLiteral("preferences-system")},
@@ -188,7 +249,7 @@ void SettingsDialog::addApplicationGroups()
             QStringLiteral("system-users")},
         {new AppearanceGroup(favoriteTags, context, this), i18nc("@title:group of settings", "Appearance"),
             QStringLiteral("preferences-desktop-theme-global")},
-        {new ThemeGroup(context, this), i18nc("@title:group of settings", "Theme"),
+        {themes = new ThemeGroup(context, this), i18nc("@title:group of settings", "Themes"),
             QStringLiteral("preferences-desktop-color")},
         {new ReadingGroup(general, context, this), i18nc("@title:group of settings", "Reading"),
             QStringLiteral("mail-read")},
@@ -202,11 +263,16 @@ void SettingsDialog::addApplicationGroups()
             QStringLiteral("edit-find")},
         {new IntegrationsGroup(context, this), i18nc("@title:group of settings", "Integrations"),
             QStringLiteral("applications-office")},
-        {new WorkspacesGroup(context, this), i18nc("@title:group of settings", "Workspaces"),
+        {workspaces = new WorkspacesGroup(context, this), i18nc("@title:group of settings", "Workspaces"),
             QStringLiteral("activities")},
         {new KeyboardGroup(context, this), i18nc("@title:group of settings", "Keyboard"),
             QStringLiteral("preferences-desktop-keyboard")},
     };
+    // A workspace's option reset on the Themes page is saved with the Workspaces group, which would write it back
+    themes->setWorkspaces([workspaces]() { return workspaces->workspaces(); },
+                          [workspaces](const UiUtils::Workspaces::Workspace &changed) {
+                              workspaces->updateWorkspace(changed);
+                          });
 
     const QString last = KSharedConfig::openStateConfig()->group(QStringLiteral("SettingsDialog"))
                              .readEntry("LastGroup", QString());
@@ -217,6 +283,7 @@ void SettingsDialog::addApplicationGroups()
         item->setIcon(UiUtils::loadIcon(icon));
         const QString id = UiUtils::SettingsSchema::groupId(page->group());
         item->setProperty("groupId", id);
+        m_groupItems.insert(id, item);
         if (id == last)
             current = item;
     }
@@ -233,6 +300,26 @@ void SettingsDialog::addApplicationGroups()
 SettingsDialog::Scope SettingsDialog::scope() const
 {
     return m_scope;
+}
+
+void SettingsDialog::setAccountName(const QString &name)
+{
+    if (!m_accountHeader)
+        return;
+    setWindowTitle(name.isEmpty() ? i18nc("@title:window", "Account Settings")
+                                  : i18nc("@title:window %1 is the account name", "Account Settings: %1", name));
+    const QString text = name.isEmpty()
+        ? i18nc("@info",
+              "These settings apply only to this account. Settings for the whole application are in "
+              "Application › Settings…, whose Accounts page also sets reading settings for this account "
+              "and its folders.")
+        : i18nc("@info %1 is the account name",
+              "These settings apply only to the account %1. Settings for the whole application are in "
+              "Application › Settings…, whose Accounts page also sets reading settings for this account "
+              "and its folders.",
+              name);
+    m_accountHeader->setText(text);
+    m_accountHeader->setAccessibleName(text);
 }
 
 void SettingsDialog::setOriginalPlugins(const QString &passwordPlugin, const QString &addressBookPlugin,
@@ -267,7 +354,8 @@ void SettingsDialog::adjustSizeToScrollAreas()
     minSize.setHeight(qMax(area->height(), minSize.height()));
 
     // task #B: find the QStackedWidget inside the QTabWidget to determine its margins
-    Q_FOREACH(const QObject *o, stack->children()) {
+    const QObjectList children = stack->children();
+    for (const QObject *o : children) {
         if (const QStackedWidget *actualStack = qobject_cast<const QStackedWidget*>(o)) {
             minSize.setWidth(minSize.width() + stack->width() - actualStack->width());
             minSize.setHeight(minSize.height() + stack->height() - actualStack->height());
@@ -296,17 +384,26 @@ Imap::ImapAccess *SettingsDialog::imapAccess()
 
 void SettingsDialog::accept()
 {
-    m_saveSignalCount = 0;
+    savePages(AfterSaving::Close);
+}
 
-    Q_FOREACH(ConfigurationWidgetInterface *page, pages) {
+void SettingsDialog::apply()
+{
+    savePages(AfterSaving::StayOpen);
+}
+
+void SettingsDialog::savePages(AfterSaving after)
+{
+    // Still waiting for a page, such as for a password being stored
+    if (!m_savingPages.isEmpty())
+        return;
+    for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
         if (!page->checkValidity()) {
-            if (stack)
-                stack->setCurrentWidget(page->asWidget());
+            showProblemPage(page);
             return;
         }
-        connect(page->asWidget(), SIGNAL(saved()), this, SLOT(slotAccept())); // new-signal-slot: we're abusing the type system a bit here, cannot use the new syntax
-        ++m_saveSignalCount;
     }
+    m_afterSaving = after;
 
 #ifndef Q_OS_WIN
     // Try to wour around QSettings' inability to set umask for its file access. We don't want to set umask globally.
@@ -316,12 +413,15 @@ void SettingsDialog::accept()
     accountFile.setPermissions(QFile::ReadUser | QFile::WriteUser);
 #endif
 
+    m_focusBeforeSaving = focusWidget();
     buttons->setEnabled(false);
-    Q_FOREACH(ConfigurationWidgetInterface *page, pages) {
+    for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
         page->asWidget()->setEnabled(false);
+        m_savingPages.insert(page->asWidget());
     }
 
-    Q_FOREACH(ConfigurationWidgetInterface *page, pages) {
+    m_askingPages = true;
+    for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
         page->save(*m_pageSettings.value(page));
     }
     // Only now do the settings say whether the SMTP page uses a sign-in made on the IMAP page
@@ -334,17 +434,25 @@ void SettingsDialog::accept()
     settingsFile.setPermissions(QFile::ReadUser | QFile::WriteUser);
     accountFile.setPermissions(QFile::ReadUser | QFile::WriteUser);
 #endif
+    m_saveFailures = saveFailures();
+    m_askingPages = false;
+    if (m_savingPages.isEmpty())
+        finishSaving();
 }
 
-void SettingsDialog::slotAccept()
+void SettingsDialog::pageSaved()
 {
-    disconnect(sender(), SIGNAL(saved()), this, SLOT(slotAccept())); // new-signal-slot: we're abusing the type system a bit here, cannot use the new syntax
-    if (--m_saveSignalCount > 0) {
+    // A page saying so outside of Save or Apply, or twice, is not waited for
+    if (!m_savingPages.remove(sender()))
         return;
-    }
+    if (m_savingPages.isEmpty() && !m_askingPages)
+        finishSaving();
+}
 
+void SettingsDialog::finishSaving()
+{
     QStringList passwordFailures;
-    Q_FOREACH(ConfigurationWidgetInterface *page, pages) {
+    for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
         QString message;
         if (page->passwordFailures(message)) {
             passwordFailures << message;
@@ -357,7 +465,30 @@ void SettingsDialog::slotAccept()
     }
 
     buttons->setEnabled(true);
-    QDialog::accept();
+    for (ConfigurationWidgetInterface *page : std::as_const(pages))
+        page->asWidget()->setEnabled(true);
+    if (!m_saveFailures.isEmpty()) {
+        // Nothing is applied or closed, so the changes stay for another try
+        m_saveNotice->showError(m_saveFailures.join(QLatin1Char(' ')));
+        if (m_focusBeforeSaving)
+            m_focusBeforeSaving->setFocus();
+        return;
+    }
+    m_saveNotice->dismiss();
+    if (m_config) {
+        rebaseline();
+        m_changeNotice->dismiss();
+    }
+    if (m_afterSaving == AfterSaving::Close) {
+        QDialog::accept();
+        return;
+    }
+    if (m_focusBeforeSaving)
+        m_focusBeforeSaving->setFocus();
+    // Cancel goes back to what is saved now, not to the plugins chosen when the dialog opened
+    setOriginalPlugins(
+        pluginManager()->passwordPlugin(), pluginManager()->addressbookPlugin(), pluginManager()->spellcheckerPlugin());
+    emit applied();
 }
 
 void SettingsDialog::reject()
@@ -371,24 +502,133 @@ void SettingsDialog::reject()
     HANDLE_PLUGIN(password, Password)
     HANDLE_PLUGIN(spellchecker, Spellchecker)
 #undef HANDLE_PLUGIN
+    // Such as a previewed appearance
+    for (ConfigurationWidgetInterface *page : std::as_const(pages)) {
+        if (auto *group = dynamic_cast<SettingsGroupPage *>(page))
+            group->discardChanges();
+    }
     m_senderIdentities->loadFromSettings(*m_settings);
     m_accountIdentities->loadFromSettings(*m_accountSettings);
     m_favoriteTags->loadFromSettings(*m_settings);
     if (m_imapPage)
         m_imapPage->finish(*m_accountSettings);
+    discardUnsavedConfig();
     QDialog::reject();
 }
 
-void SettingsDialog::addPage(ConfigurationWidgetInterface *page, const QString &title, QSettings *pageSettings)
+bool SettingsDialog::reloadRequested() const
+{
+    return m_reloadRequested;
+}
+
+void SettingsDialog::showProblemPage(ConfigurationWidgetInterface *page)
+{
+    QWidget *widget = page->asWidget();
+    QLineEdit *problem = Gui::SettingsFieldProblem::firstProblem(widget);
+    if (stack) {
+        stack->setCurrentWidget(widget);
+    } else if (m_pageWidget && problem) {
+        // Each group is a page of its own, so the group which holds the problem is shown
+        KPageWidgetItem *group = nullptr;
+        for (QWidget *parent = problem; parent && !group; parent = parent->parentWidget()) {
+            for (KPageWidgetItem *item : std::as_const(m_groupItems)) {
+                if (item->widget() == parent) {
+                    group = item;
+                    break;
+                }
+            }
+        }
+        if (group)
+            m_pageWidget->setCurrentPage(group);
+    }
+    if (problem)
+        problem->setFocus();
+}
+
+QStringList SettingsDialog::saveFailures()
+{
+    using UiUtils::SettingsSaving::Failure;
+    QStringList failures;
+    const auto check = [&failures](Failure failure, const QString &fileName) {
+        if (failure != Failure::None)
+            failures << UiUtils::SettingsSaving::message(failure, fileName);
+    };
+    check(UiUtils::SettingsSaving::failure(m_settings->status(), m_settings->fileName()), m_settings->fileName());
+    if (m_scope == Scope::Account)
+        check(UiUtils::SettingsSaving::failure(m_accountSettings->status(), m_accountSettings->fileName()),
+            m_accountSettings->fileName());
+    if (m_config) {
+        const QString fileName = UiUtils::SettingsSaving::filePath(*m_config);
+        const auto configFailure = UiUtils::SettingsSaving::failure(m_config->sync(), fileName);
+        m_configPending = configFailure != Failure::None;
+        check(configFailure, fileName);
+    }
+    return failures;
+}
+
+void SettingsDialog::rebaseline()
+{
+    if (auto now = UiUtils::SettingsSaving::snapshot(UiUtils::SettingsSaving::filePath(*m_config)))
+        m_configSnapshot = std::move(*now);
+}
+
+void SettingsDialog::checkConfigChanged()
+{
+    const auto now = UiUtils::SettingsSaving::snapshot(UiUtils::SettingsSaving::filePath(*m_config));
+    if (!now || !m_configSnapshot)
+        return;
+    // The values this dialog wrote are not reported, so the notice is only for a change from outside
+    if (UiUtils::SettingsSaving::externalChanges(*m_configSnapshot, *now, *m_config).isEmpty())
+        return;
+    m_changeNotice->showWarning(
+        i18nc("@info",
+            "Settings were changed outside this dialog. Reload discards the unsaved changes made here and shows "
+            "the saved values. Keep My Changes keeps them, and Save then replaces the values changed outside."),
+        {{i18nc("@action:button", "Reload"), QStringLiteral("view-refresh"), QStringLiteral("settingsChangeReload"),
+             [this]() { reloadConfig(); }},
+            {i18nc("@action:button", "Keep My Changes"), QString(), QStringLiteral("settingsChangeKeep"),
+                [this]() { keepMyChanges(); }}});
+}
+
+void SettingsDialog::keepMyChanges()
+{
+    rebaseline();
+    m_changeNotice->dismiss();
+}
+
+void SettingsDialog::reloadConfig()
+{
+    m_reloadRequested = true;
+    discardUnsavedConfig();
+    reject();
+}
+
+void SettingsDialog::discardUnsavedConfig()
+{
+    if (!m_config)
+        return;
+    // reparseConfiguration() syncs pending values first, so a failed save's values are marked clean before the file is
+    // read
+    if (m_configPending) {
+        m_config->markAsClean();
+        m_configPending = false;
+    }
+    m_config->reparseConfiguration();
+}
+
+template <typename Page>
+void SettingsDialog::addPage(Page *page, const QString &title, QSettings *pageSettings)
 {
     stack->addTab(page->asWidget(), title);
     registerPage(page, pageSettings);
 }
 
-void SettingsDialog::registerPage(ConfigurationWidgetInterface *page, QSettings *pageSettings)
+template <typename Page>
+void SettingsDialog::registerPage(Page *page, QSettings *pageSettings)
 {
     m_pageSettings.insert(page, pageSettings);
-    connect(page->asWidget(), SIGNAL(widgetsUpdated()), SLOT(adjustSizeToScrollAreas())); // new-signal-slot: we're abusing the type system a bit here, cannot use the new syntax
+    connect(page, &Page::saved, this, &SettingsDialog::pageSaved);
+    connect(page, &Page::widgetsUpdated, this, &SettingsDialog::adjustSizeToScrollAreas);
     QMetaObject::invokeMethod(page->asWidget(), "updateWidgets", Qt::QueuedConnection);
     pages << page;
 }
@@ -499,14 +739,29 @@ bool FavoriteTagsPage::passwordFailures(QString &message) const
     return false;
 }
 
-GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &s):
+namespace {
+
+/** The application value of the schema setting @arg key, or its default from the schema when it is not set */
+QVariant schemaValue(const char *key)
+{
+    return UiUtils::SettingsStore::appValue(QLatin1String(key));
+}
+
+void setSchemaValue(const char *key, const QVariant &value)
+{
+    UiUtils::SettingsStore::setAppValue(QLatin1String(key), value);
+}
+
+}
+
+GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &):
     QScrollArea(parent), Ui_GeneralPage(), m_parent(parent)
 {
     Ui_GeneralPage::setupUi(this);
 
     Plugins::PluginManager *pluginManager = parent->pluginManager();
     QMap<QString, QString>::const_iterator it;
-    int i;
+    int i = 0;
 
 #define HANDLE_PLUGIN(LOWERCASE, UPPERCASE, DISABLE, NOTFOUND) \
     const QMap<QString, QString> &LOWERCASE##Plugins = pluginManager->available##UPPERCASE##Plugins(); \
@@ -541,11 +796,11 @@ GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &s):
     m_parent->setOriginalPlugins(passwordPlugin, addressbookPlugin, spellcheckerPlugin);
 
 
-    markReadCheckbox->setChecked(s.value(Common::SettingsNames::autoMarkReadEnabled, QVariant(true)).toBool());
-    markReadSeconds->setValue(s.value(Common::SettingsNames::autoMarkReadSeconds, QVariant(0)).toUInt());
+    markReadCheckbox->setChecked(schemaValue("Reading/AutoMarkRead").toBool());
+    markReadSeconds->setValue(schemaValue("Reading/MarkReadDelay").toInt());
     connect(markReadCheckbox, &QAbstractButton::toggled, markReadSeconds, &QWidget::setEnabled);
 
-    auto mboxDropAction = s.value(Common::SettingsNames::mboxDropAction, QVariant(QStringLiteral("ask"))).toString();
+    auto mboxDropAction = schemaValue("Reading/FolderDropAction").toString();
 
     connect(mboxDropActionCheckbox, &QAbstractButton::toggled, mboxDropActionBox, &QWidget::setEnabled);
     if (mboxDropAction != QStringLiteral("ask"))
@@ -558,8 +813,8 @@ GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &s):
     if (mboxDropAction == QStringLiteral("copy"))
         mboxDropActionBox->setCurrentIndex(mboxDropActionBox->count() - 1);
 
-    guiSystrayCheckbox->setChecked(s.value(Common::SettingsNames::guiShowSystray, QVariant(true)).toBool());
-    guiStartMinimizedCheckbox->setChecked(s.value(Common::SettingsNames::guiStartMinimized, QVariant(false)).toBool());
+    guiSystrayCheckbox->setChecked(schemaValue("General/ShowTrayIcon").toBool());
+    guiStartMinimizedCheckbox->setChecked(schemaValue("General/StartMinimized").toBool());
     {
         const auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
         guiRunInBackgroundCheckbox->setChecked(UiUtils::BackgroundRunning::runsInBackground(*config));
@@ -590,8 +845,9 @@ GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &s):
         guiMoveJunkCheckbox->setChecked(UiUtils::MailSafetySettings::movesJunk(*config));
     }
 
-    preferPlaintextCheckbox->setChecked(s.value(Common::SettingsNames::guiPreferPlaintextRendering).toBool());
-    revealImpresarioVersions->setChecked(s.value(Common::SettingsNames::interopRevealVersions, QVariant(true)).toBool());
+    // Read through the schema, so that a missing value shows the default which the reader uses
+    preferPlaintextCheckbox->setChecked(schemaValue("Reading/PreferPlainText").toBool());
+    revealImpresarioVersions->setChecked(schemaValue("Privacy/RevealVersions").toBool());
 
     connect(passwordBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, &GeneralPage::passwordPluginChanged);
 
@@ -639,6 +895,10 @@ IdentitiesPage::IdentitiesPage(SettingsDialog *parent, QSettings &account, QSett
     moveDownButton->setIcon(UiUtils::loadIcon(QStringLiteral("go-down")));
     moveUpButton->setToolTip(i18nc("@info:tooltip", "Move identity up"));
     moveDownButton->setToolTip(i18nc("@info:tooltip", "Move identity down"));
+    // Icon-only buttons; screen readers announce the tooltip text as their name
+    moveUpButton->setAccessibleName(moveUpButton->toolTip());
+    moveDownButton->setAccessibleName(moveDownButton->toolTip());
+    identityTabelView->setAccessibleName(i18nc("@label accessible name", "Identities"));
     identityTabelView->setSelectionBehavior(QAbstractItemView::SelectRows);
     identityTabelView->setSelectionMode(QAbstractItemView::SingleSelection);
     identityTabelView->setGridStyle(Qt::NoPen);
@@ -796,16 +1056,16 @@ bool IdentitiesPage::passwordFailures(QString &message) const
     return false;
 }
 
-void GeneralPage::save(QSettings &s)
+void GeneralPage::save(QSettings &)
 {
-    s.setValue(Common::SettingsNames::autoMarkReadEnabled, markReadCheckbox->isChecked());
-    s.setValue(Common::SettingsNames::autoMarkReadSeconds, markReadSeconds->value());
-    s.setValue(Common::SettingsNames::mboxDropAction,
+    setSchemaValue("Reading/AutoMarkRead", markReadCheckbox->isChecked());
+    setSchemaValue("Reading/MarkReadDelay", markReadSeconds->value());
+    setSchemaValue("Reading/FolderDropAction",
             mboxDropActionCheckbox->isChecked() ? mboxDropActionBox->currentData() : QStringLiteral("ask"));
-    s.setValue(Common::SettingsNames::guiPreferPlaintextRendering, preferPlaintextCheckbox->isChecked());
-    s.setValue(Common::SettingsNames::guiShowSystray, guiSystrayCheckbox->isChecked());
-    s.setValue(Common::SettingsNames::guiStartMinimized, guiStartMinimizedCheckbox->isChecked());
-    s.setValue(Common::SettingsNames::interopRevealVersions, revealImpresarioVersions->isChecked());
+    setSchemaValue("Reading/PreferPlainText", preferPlaintextCheckbox->isChecked());
+    setSchemaValue("General/ShowTrayIcon", guiSystrayCheckbox->isChecked());
+    setSchemaValue("General/StartMinimized", guiStartMinimizedCheckbox->isChecked());
+    setSchemaValue("Privacy/RevealVersions", revealImpresarioVersions->isChecked());
     {
         namespace Background = UiUtils::BackgroundRunning;
         const auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
@@ -884,7 +1144,7 @@ EditIdentity::EditIdentity(QWidget *parent, Composer::SenderIdentitiesModel *ide
     m_cleanedNote->setTextFormat(Qt::PlainText);
     m_cleanedNote->hide();
     int buttonRow = -1;
-    QFormLayout::ItemRole buttonRole;
+    QFormLayout::ItemRole buttonRole{};
     formLayout->getWidgetPosition(buttonBox, &buttonRow, &buttonRole);
     formLayout->insertRow(buttonRow, m_cleanedNote);
     auto *guard = new HeaderInputGuard(this);
@@ -1065,7 +1325,7 @@ ImapPage::ImapPage(SettingsDialog *parent, QSettings &s): QScrollArea(parent), U
     imapAuthMethod->addItem(tr("OAuth 2.0 sign-in with the provider"), SettingsNames::authMethodOAuth);
     imapAuthMethod->setCurrentIndex(OAuth::isEnabled(s, OAuth::Service::Imap) ? 1 : 0);
     int authRow = 0;
-    QFormLayout::ItemRole role;
+    QFormLayout::ItemRole role{};
     formLayout->getWidgetPosition(imapPass, &authRow, &role);
     formLayout->insertRow(authRow, tr("Authentication:"), imapAuthMethod);
     int oauthRow = 0;
@@ -1249,14 +1509,15 @@ bool ImapPage::checkValidity() const
         // We don't require the username, and that's on purpose. Some servers *could* possibly support PREAUTH :)
         if (checkProblemWithEmptyTextField(imapHost, tr("The IMAP server hostname is missing here")))
             return false;
-        if (usesOAuth() && m_oauth->accountConfig().clientId.isEmpty()
-                && checkProblemWithEmptyTextField(m_oauth->clientId, tr("The OAuth client ID is missing here")))
+        if (checkProblemWithEmptyTextField(m_oauth->clientId, tr("The OAuth client ID is missing here"),
+                usesOAuth() && m_oauth->accountConfig().clientId.isEmpty()))
             return false;
         if (m_oauth->hasUnsavedClientSecret()) {
-            QToolTip::showText(m_oauth->clientSecret->mapToGlobal(QPoint(10, m_oauth->clientSecret->height() / 2)),
-                               tr("Sign in to store this client secret, or clear it"), nullptr);
+            Gui::SettingsFieldProblem::show(
+                m_oauth->clientSecret, tr("Sign in to store this client secret, or clear it"));
             return false;
         }
+        Gui::SettingsFieldProblem::clear(m_oauth->clientSecret);
         break;
     default:
         // PREAUTH must definitely be supported here -- think imap-over-ssh-with-ssh-keys etc.
@@ -1353,6 +1614,7 @@ CachePage::CachePage(QWidget *parent, QSettings &s): QScrollArea(parent), Ui_Cac
     searchIndexAttachmentLimit->setSuffix(i18nc("@item:valuesuffix size in megabytes", " MB"));
     searchIndexAttachmentLimit->setValue(s.value(SettingsNames::searchIndexAttachmentLimitKey, 10).toInt());
     searchIndexAttachmentLimit->setToolTip(i18nc("@info:tooltip", "Largest attached file to read, per file"));
+    searchIndexAttachmentLimit->setAccessibleName(i18nc("@label accessible name", "Largest attachment to index"));
     attachmentLayout->addWidget(searchIndexAttachments);
     attachmentLayout->addWidget(searchIndexAttachmentLimit);
     attachmentLayout->addStretch();
@@ -1798,10 +2060,10 @@ bool JmapPage::checkValidity() const
         return false;
     const QUrl session = Jmap::Settings::sessionUrlFor(m_url->text());
     if (!session.isValid() || !Jmap::Settings::isAcceptable(session)) {
-        QToolTip::showText(m_url->mapToGlobal(QPoint(10, m_url->height() / 2)),
-                           i18nc("@info:tooltip", "Enter an https address or a host name here"), nullptr);
+        Gui::SettingsFieldProblem::show(m_url, i18nc("@info:tooltip", "Enter an https address or a host name here"));
         return false;
     }
+    Gui::SettingsFieldProblem::clear(m_url);
     return true;
 }
 
@@ -1877,7 +2139,7 @@ OutgoingPage::OutgoingPage(SettingsDialog *parent, QSettings &s): QScrollArea(pa
     smtpOAuthNote->setObjectName(QStringLiteral("smtpOAuthNote"));
     smtpOAuthNote->setWordWrap(true);
     int authRow = 0;
-    QFormLayout::ItemRole role;
+    QFormLayout::ItemRole role{};
     formLayout->getWidgetPosition(smtpAuthReuseImapCreds, &authRow, &role);
     formLayout->insertRow(authRow + 1, tr("Authentication method:"), smtpAuthMethod);
     formLayout->insertRow(authRow + 2, smtpOAuthNote);
@@ -2158,18 +2420,26 @@ bool OutgoingPage::checkValidity() const
     case MSA::Account::Method::SSMTP:
         if (checkProblemWithEmptyTextField(smtpHost, tr("The SMTP server hostname is missing here")))
             return false;
-        if (smtpAuth->isChecked() && !smtpAuthReuseImapCreds->isChecked() && checkProblemWithEmptyTextField(smtpUser, tr("The SMTP username is missing here")))
+        if (checkProblemWithEmptyTextField(smtpUser, tr("The SMTP username is missing here"),
+                smtpAuth->isChecked() && !smtpAuthReuseImapCreds->isChecked()))
             return false;
+        Gui::SettingsFieldProblem::clear(sendmail);
         break;
     case MSA::Account::Method::SENDMAIL:
-        if (checkProblemWithEmptyTextField(sendmail, tr("The SMTP server hostname is missing here")))
+        if (checkProblemWithEmptyTextField(sendmail, tr("The sendmail command is missing here")))
             return false;
+        Gui::SettingsFieldProblem::clear(smtpHost);
+        Gui::SettingsFieldProblem::clear(smtpUser);
         break;
     case MSA::Account::Method::IMAP_SENDMAIL:
+        Gui::SettingsFieldProblem::clear(smtpHost);
+        Gui::SettingsFieldProblem::clear(smtpUser);
+        Gui::SettingsFieldProblem::clear(sendmail);
         break;
     }
 
-    if (!m_pop3 && saveToImap->isChecked() && checkProblemWithEmptyTextField(saveFolderName, tr("Please specify the folder name here")))
+    if (checkProblemWithEmptyTextField(
+            saveFolderName, tr("Please specify the folder name here"), !m_pop3 && saveToImap->isChecked()))
         return false;
 
     return true;

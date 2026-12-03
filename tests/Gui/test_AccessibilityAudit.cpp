@@ -5,12 +5,14 @@
 #include "Common/SettingsNames.h"
 #include "Gui/SearchBuilderDialog.h"
 #include "Gui/Window.h"
+#include "Utils/AccessibilityAudit.h"
 #include "Imap/Model/SystemNetworkWatcher.h"
 #include "configure.cmake.h"
 #ifdef IMPRESARIO_HAVE_WEBENGINE
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KLocalizedString>
 #include <KPageWidget>
@@ -24,6 +26,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
+#include <QHash>
 #include <QHeaderView>
 #include <QLineEdit>
 #include <QMenu>
@@ -39,122 +42,9 @@
 #include <QTextEdit>
 #include <QTimer>
 
-namespace {
-
-QString describe(const QWidget *widget)
-{
-    QStringList path;
-    for (const QWidget *w = widget; w; w = w->parentWidget()) {
-        path.prepend(w->objectName().isEmpty()
-                ? QString::fromLatin1(w->metaObject()->className())
-                : QStringLiteral("%1#%2").arg(QString::fromLatin1(w->metaObject()->className()), w->objectName()));
-        if (w->isWindow())
-            break;
-    }
-    return path.join(QLatin1String(" > "));
-}
-
-bool isControl(const QWidget *widget)
-{
-    return qobject_cast<const QAbstractButton *>(widget) || qobject_cast<const QLineEdit *>(widget)
-        || qobject_cast<const QComboBox *>(widget) || qobject_cast<const QAbstractItemView *>(widget)
-        || qobject_cast<const QAbstractSpinBox *>(widget) || qobject_cast<const QAbstractSlider *>(widget)
-        || qobject_cast<const QTextEdit *>(widget);
-}
-
-/** @short Visible controls of @p root which a screen reader would announce without a name */
-QStringList unnamedControls(QWidget *root)
-{
-    QStringList found;
-    QList<QWidget *> widgets = root->findChildren<QWidget *>();
-    widgets.prepend(root);
-    for (QWidget *widget : std::as_const(widgets)) {
-        if (!widget->isVisible() || !isControl(widget) || widget->window() != root)
-            continue;
-        // Parts of a composite control, which Orca announces through the control itself
-        if (qobject_cast<QScrollBar *>(widget) || qobject_cast<QHeaderView *>(widget))
-            continue;
-        QWidget *parent = widget->parentWidget();
-        if (qobject_cast<QAbstractSpinBox *>(parent) || qobject_cast<QLineEdit *>(parent)
-            || qobject_cast<QComboBox *>(parent))
-            continue;
-        QAccessibleInterface *accessible = QAccessible::queryAccessibleInterface(widget);
-        if (!accessible || accessible->text(QAccessible::Name).trimmed().isEmpty())
-            found.append(describe(widget) + QStringLiteral(" [tooltip: %1]").arg(widget->toolTip()));
-    }
-    return found;
-}
-
-/** @short Unnamed controls of the window @p root on each of its settings pages and tabs */
-QStringList auditWindow(QWidget *root)
-{
-    QStringList found = unnamedControls(root);
-    const auto pageWidgets = root->findChildren<KPageWidget *>();
-    for (KPageWidget *pages : pageWidgets) {
-        auto *model = qobject_cast<KPageWidgetModel *>(pages->model());
-        if (!model)
-            continue;
-        QList<QModelIndex> pending{QModelIndex()};
-        while (!pending.isEmpty()) {
-            const QModelIndex parent = pending.takeFirst();
-            for (int row = 0; row < model->rowCount(parent); ++row) {
-                const QModelIndex index = model->index(row, 0, parent);
-                pending.append(index);
-                if (KPageWidgetItem *item = model->item(index)) {
-                    pages->setCurrentPage(item);
-                    QCoreApplication::processEvents();
-                    found += unnamedControls(root);
-                }
-            }
-        }
-    }
-    const auto tabWidgets = root->findChildren<QTabWidget *>();
-    for (QTabWidget *tabs : tabWidgets) {
-        for (int i = 0; i < tabs->count(); ++i) {
-            if (!tabs->isTabEnabled(i))
-                continue;
-            tabs->setCurrentIndex(i);
-            QCoreApplication::processEvents();
-            if (tabs->isVisible())
-                found += unnamedControls(root);
-        }
-    }
-    found.removeDuplicates();
-    return found;
-}
-
-/** @short Run @p open, audit the window which it opens and close that window again */
-QStringList auditOpenedWindow(const std::function<void()> &open, QString *title)
-{
-    const QWidgetList before = QApplication::topLevelWidgets();
-    QStringList found;
-    bool seen = false;
-    QTimer poll;
-    poll.setInterval(50);
-    QObject::connect(&poll, &QTimer::timeout, [&] {
-        const QWidgetList now = QApplication::topLevelWidgets();
-        for (QWidget *window : now) {
-            if (seen || before.contains(window) || !window->isVisible() || qobject_cast<QMenu *>(window))
-                continue;
-            seen = true;
-            *title = window->windowTitle();
-            found = auditWindow(window);
-            if (auto *dialog = qobject_cast<QDialog *>(window))
-                dialog->reject();
-            else
-                window->close();
-        }
-    });
-    poll.start();
-    open();
-    (void)QTest::qWaitFor([&] { return seen; }, 5000);
-    poll.stop();
-    if (!seen)
-        found.append(QStringLiteral("no window opened"));
-    return found;
-}
-
-}
+using AccessibilityAudit::auditOpenedWindow;
+using AccessibilityAudit::describe;
+using AccessibilityAudit::unnamedControls;
 
 /** @short Records ambiguous shortcut events and swallows every shortcut so that no action runs */
 class ShortcutRecorder : public QObject
@@ -191,12 +81,8 @@ private slots:
     void init()
     {
         QVERIFY(m_directory.isValid());
-        m_settings
-            = std::make_unique<QSettings>(m_directory.filePath(QStringLiteral("legacy.ini")), QSettings::IniFormat);
-        m_settings->setValue(Common::SettingsNames::imapMethodKey, Common::SettingsNames::methodSSL);
-        m_settings->setValue(Common::SettingsNames::imapStartMode, Common::SettingsNames::netOffline);
-        m_settings->setValue(Common::SettingsNames::guiShowSystray, false);
-        m_settings->setValue(Common::SettingsNames::msaMethodKey, Common::SettingsNames::methodSMTP);
+        m_settings = makeProfile(m_directory);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     }
 
     void mainWindowControlsHaveNames()
@@ -214,12 +100,15 @@ private slots:
     void dialogControlsHaveNames_data()
     {
         QTest::addColumn<QString>("action");
-        for (const char *name :
-            {"action_settings", "action_add_account", "action_search_index_status", "action_mail_rules",
-                "action_activity", "action_configure_notifications", "action_find_saved_files", "action_go_to_folder",
-                "action_compose_mail", "action_shortcut_overview", "action_configure_shortcuts", "action_about"}) {
+        for (const char *name : {"action_settings", "action_add_account", "action_search_index_status",
+                 "action_mail_rules", "action_activity", "action_configure_notifications", "action_find_saved_files",
+                 "action_go_to_folder", "action_compose_mail", "action_shortcut_overview", "action_configure_shortcuts",
+                 "action_about", "action_account_settings"}) {
             QTest::newRow(name) << QString::fromLatin1(name);
         }
+        // Account settings of a POP3 or JMAP account show that protocol's page instead of the IMAP one
+        QTest::newRow("action_account_settings-pop3") << QStringLiteral("action_account_settings-pop3");
+        QTest::newRow("action_account_settings-jmap") << QStringLiteral("action_account_settings-jmap");
         QTest::newRow("outbox") << QStringLiteral("outbox");
         QTest::newRow("searchBuilder") << QStringLiteral("searchBuilder");
     }
@@ -227,7 +116,29 @@ private slots:
     void dialogControlsHaveNames()
     {
         QFETCH(QString, action);
-        Gui::MainWindow window(m_settings.get());
+        QString protocolField;
+        QSettings *profile = m_settings.get();
+        // A POP3 or JMAP account gets a profile of its own, because it records what it did, such as going online,
+        // which the rows after it must not inherit
+        QTemporaryDir protocolDirectory;
+        std::unique_ptr<QSettings> protocolProfile;
+        if (const qsizetype dash = action.indexOf(QLatin1Char('-')); dash > 0) {
+            QVERIFY(protocolDirectory.isValid());
+            protocolProfile = makeProfile(protocolDirectory);
+            profile = protocolProfile.get();
+            const QString protocol = action.mid(dash + 1);
+            // The profile's first account keeps its settings beside it
+            QSettings account(
+                protocolDirectory.filePath(QStringLiteral("legacy-account-1.conf")), QSettings::IniFormat);
+            account.setValue(QStringLiteral("account.protocol"), protocol);
+            // Without a server the window asks for one before the audit can start
+            account.setValue(Common::SettingsNames::pop3HostKey, QStringLiteral("pop3.example.test"));
+            account.setValue(Common::SettingsNames::jmapUrlKey, QStringLiteral("https://jmap.example.test/"));
+            account.sync();
+            protocolField = protocol == QLatin1String("pop3") ? QStringLiteral("pop3Host") : QStringLiteral("jmapUrl");
+            action.truncate(dash);
+        }
+        Gui::MainWindow window(profile);
         window.resize(1366, 768);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -248,7 +159,14 @@ private slots:
             open = [trigger]() { trigger->trigger(); };
         }
         QString title;
-        const QStringList unnamed = auditOpenedWindow(open, &title);
+        bool protocolShown = protocolField.isEmpty();
+        // A POP3 or JMAP account checks its server as it starts, and may ask for a password meanwhile
+        const QStringList unnamed = auditOpenedWindow(
+            open, &title,
+            [&](QWidget *opened) { protocolShown = protocolShown || opened->findChild<QLineEdit *>(protocolField); },
+            [&protocolField](
+                QWidget *opened) { return protocolField.isEmpty() || opened->inherits("Gui::SettingsDialog"); });
+        QVERIFY2(protocolShown, qPrintable(protocolField));
         for (const QString &line : unnamed)
             qWarning().noquote() << "unnamed in" << title << ":" << line;
         QVERIFY2(
@@ -311,6 +229,58 @@ private slots:
         QVERIFY2(ambiguous.isEmpty(), qPrintable(QString::number(ambiguous.size())));
     }
 
+    /** Actions disabled at startup, such as those that need a selected message, cannot be pressed
+        offscreen, so their shortcuts are compared instead: two window-wide owners of one sequence
+        would be ambiguous once both are enabled. */
+    void shortcutsOfDisabledActionsAreDistinct()
+    {
+        Gui::MainWindow window(m_settings.get());
+        window.resize(1366, 768);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        QHash<QString, QStringList> owners;
+        const auto record = [&owners](const QKeySequence &sequence, const QString &owner) {
+            const QString key = sequence.toString(QKeySequence::PortableText);
+            if (!key.isEmpty() && !owners[key].contains(owner))
+                owners[key].append(owner);
+        };
+        const auto ownerName = [](const QObject *object, const QString &text) {
+            return object->objectName().isEmpty() ? text : object->objectName();
+        };
+        int disabled = 0;
+        const auto actions = window.findChildren<QAction *>();
+        for (QAction *action : actions) {
+            if (action->shortcutContext() == Qt::WidgetShortcut
+                || action->shortcutContext() == Qt::WidgetWithChildrenShortcut || action->shortcuts().isEmpty())
+                continue;
+            if (!action->isEnabled())
+                ++disabled;
+            for (const QKeySequence &sequence : action->shortcuts())
+                record(sequence, ownerName(action, action->text()));
+        }
+        const auto shortcuts = window.findChildren<QShortcut *>();
+        for (QShortcut *shortcut : shortcuts) {
+            if (shortcut->context() == Qt::WidgetShortcut || shortcut->context() == Qt::WidgetWithChildrenShortcut)
+                continue;
+            for (const QKeySequence &sequence : shortcut->keys())
+                record(sequence, ownerName(shortcut, describe(shortcut->parentWidget())));
+        }
+        qInfo("%lld window-wide sequences, %d of their actions disabled at startup",
+            static_cast<long long>(owners.size()), disabled);
+        QVERIFY(disabled > 0);
+
+        QStringList shared;
+        for (auto it = owners.constBegin(); it != owners.constEnd(); ++it) {
+            if (it.value().size() > 1)
+                shared.append(QStringLiteral("%1: %2").arg(it.key(), it.value().join(QLatin1String(", "))));
+        }
+        shared.sort();
+        for (const QString &line : std::as_const(shared))
+            qWarning().noquote() << "shared:" << line;
+        QVERIFY2(shared.isEmpty(), qPrintable(QString::number(shared.size())));
+    }
+
     void tabReachesVisibleControls()
     {
         Gui::MainWindow window(m_settings.get());
@@ -355,6 +325,18 @@ private slots:
     }
 
 private:
+    /** @short A profile with one IMAP account which stays offline */
+    static std::unique_ptr<QSettings> makeProfile(const QTemporaryDir &directory)
+    {
+        auto settings
+            = std::make_unique<QSettings>(directory.filePath(QStringLiteral("legacy.ini")), QSettings::IniFormat);
+        settings->setValue(Common::SettingsNames::imapMethodKey, Common::SettingsNames::methodSSL);
+        settings->setValue(Common::SettingsNames::imapStartMode, Common::SettingsNames::netOffline);
+        settings->setValue(Common::SettingsNames::guiShowSystray, false);
+        settings->setValue(Common::SettingsNames::msaMethodKey, Common::SettingsNames::methodSMTP);
+        return settings;
+    }
+
     QTemporaryDir m_directory;
     std::unique_ptr<QSettings> m_settings;
 };

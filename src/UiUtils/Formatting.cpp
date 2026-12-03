@@ -259,6 +259,14 @@ QString Formatting::htmlEscaped(const QString &input)
     return QLatin1String("<span>") + input.toHtmlEscaped() + QLatin1String("</span>");
 }
 
+QString Formatting::plainToolTip(const QString &text)
+{
+    // Tooltips detect rich text on their own, so text from a message could otherwise inject markup
+    if (text.isEmpty())
+        return QString();
+    return Qt::convertFromPlainText(text, Qt::WhiteSpaceNormal);
+}
+
 QObject *Formatting::factory(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(scriptEngine);

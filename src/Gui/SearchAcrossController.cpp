@@ -227,7 +227,7 @@ void SearchAcrossController::searchAccount(const QString &accountId,
   if (!local && model && model->isNetworkAvailable() &&
       UiUtils::SettingsStore::value(
           *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
-          nullptr, QStringLiteral("Search/UseIndex"))
+          QStringLiteral("Search/UseIndex"))
               .toString() == QLatin1String("server"))
     indexer = nullptr;
   QString problem;

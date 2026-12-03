@@ -182,6 +182,7 @@ void ClamdScannerTest::streamsTheFileInChunks()
   QVERIFY(clamd.ended);
   QTest::qWait(50);
   QCOMPARE(outcome->calls, 1);
+  QVERIFY(scanner.reason().isEmpty());
 }
 
 void ClamdScannerTest::emptyFileIsStillScanned()
@@ -210,6 +211,7 @@ void ClamdScannerTest::reportsTheThreat()
   QTRY_COMPARE(outcome->calls, 1);
   QCOMPARE(outcome->result, ScanResult::Infected);
   QCOMPARE(outcome->threat, QStringLiteral("Eicar-Signature"));
+  QVERIFY(scanner.reason().isEmpty());
 }
 
 void ClamdScannerTest::errorReplyIsAFailure()
@@ -223,6 +225,9 @@ void ClamdScannerTest::errorReplyIsAFailure()
   const auto outcome = startScan(scanner, file, clamd.server.fullServerName());
   QTRY_COMPARE(outcome->calls, 1);
   QCOMPARE(outcome->result, ScanResult::Failed);
+  // The reply itself, for the activity log
+  QVERIFY2(
+      scanner.reason().contains(QStringLiteral("INSTREAM size limit exceeded. ERROR")), qPrintable(scanner.reason()));
 }
 
 void ClamdScannerTest::closedConnectionIsAFailure()
@@ -236,6 +241,7 @@ void ClamdScannerTest::closedConnectionIsAFailure()
   const auto outcome = startScan(scanner, file, clamd.server.fullServerName());
   QTRY_COMPARE(outcome->calls, 1);
   QCOMPARE(outcome->result, ScanResult::Failed);
+  QVERIFY2(scanner.reason().contains(QStringLiteral("without an answer")), qPrintable(scanner.reason()));
 }
 
 void ClamdScannerTest::missingSocketIsUnavailable()
@@ -246,6 +252,7 @@ void ClamdScannerTest::missingSocketIsUnavailable()
   const auto outcome = startScan(scanner, file, socketPath(QStringLiteral("nobody.sock")));
   QTRY_COMPARE(outcome->calls, 1);
   QCOMPARE(outcome->result, ScanResult::Unavailable);
+  QVERIFY2(scanner.reason().contains(QStringLiteral("nobody.sock")), qPrintable(scanner.reason()));
 
   ClamdScanner unconfigured;
   const auto none = startScan(unconfigured, file, QString());
@@ -253,6 +260,7 @@ void ClamdScannerTest::missingSocketIsUnavailable()
   QCOMPARE(none->calls, 0);
   QTRY_COMPARE(none->calls, 1);
   QCOMPARE(none->result, ScanResult::Unavailable);
+  QVERIFY(!unconfigured.reason().isEmpty());
 }
 
 void ClamdScannerTest::unreadableFileIsAFailure()
@@ -265,6 +273,7 @@ void ClamdScannerTest::unreadableFileIsAFailure()
   QTRY_COMPARE(outcome->calls, 1);
   QCOMPARE(outcome->result, ScanResult::Failed);
   QVERIFY(clamd.command.isEmpty());
+  QVERIFY2(scanner.reason().contains(QStringLiteral("could not be read")), qPrintable(scanner.reason()));
 }
 
 void ClamdScannerTest::silentScannerTimesOut()
@@ -280,6 +289,7 @@ void ClamdScannerTest::silentScannerTimesOut()
   QTRY_COMPARE(outcome->calls, 1);
   QCOMPARE(outcome->result, ScanResult::Failed);
   QVERIFY(clamd.ended);
+  QVERIFY2(scanner.reason().contains(QStringLiteral("did not answer")), qPrintable(scanner.reason()));
 
   // A scanner destroyed during a scan stays quiet
   auto destroyed = std::make_unique<ClamdScanner>();

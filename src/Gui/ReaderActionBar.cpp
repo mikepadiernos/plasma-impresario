@@ -14,6 +14,7 @@
 #include <QToolButton>
 
 #include "Gui/AppearanceStyle.h"
+#include "Gui/Util.h"
 #include "Imap/Model/ItemRoles.h"
 #include "UiUtils/IconLoader.h"
 
@@ -40,6 +41,7 @@ ReaderActionBar::ReaderActionBar(QWidget *parent)
     m_toolBar->setObjectName(QStringLiteral("readerActionsToolBar"));
     m_toolBar->setMovable(false);
     m_toolBar->setFloatable(false);
+    Gui::Util::nameOverflowButton(m_toolBar);
     const int iconSize = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
     m_toolBar->setIconSize(QSize(iconSize, iconSize));
     layout->addWidget(m_toolBar);

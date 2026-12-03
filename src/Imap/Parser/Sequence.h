@@ -38,7 +38,7 @@ namespace Imap
 */
 class Sequence
 {
-    uint lo, hi;
+    uint lo = 0, hi = 0;
     Imap::Uids numbers;
     enum { DISTINCT, RANGE, UNLIMITED } kind;
 public:

@@ -301,7 +301,7 @@ void MessageDetailsPanel::refresh()
             tooltip << m_securityState.details;
         if (m_securityState.inlinePgp)
             tooltip << i18nc("@info:tooltip", "Inline PGP is detected but not verified or decrypted by the reader.");
-        m_securityRow->setToolTip(tooltip.join(QLatin1Char('\n')));
+        m_securityRow->setToolTip(UiUtils::Formatting::plainToolTip(tooltip.join(QLatin1Char('\n'))));
         m_form->setRowVisible(m_securityRow, !security.isEmpty());
         showContent();
     }

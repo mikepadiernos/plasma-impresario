@@ -59,7 +59,7 @@ namespace Gui
 
 SimplePartWidget::SimplePartWidget(QWidget *parent, Imap::Network::MsgPartNetAccessManager *manager,
                                    const QModelIndex &partIndex, MessageView *messageView):
-    EmbeddedWebView(parent, messageView->webEngineProfile(), messageView->profileSettings()),
+    EmbeddedWebView(parent, messageView->webEngineProfile()),
     m_partIndex(partIndex), m_messageView(messageView), m_netAccessManager(manager)
 {
     Q_ASSERT(partIndex.isValid());

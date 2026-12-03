@@ -1,8 +1,9 @@
 #!/bin/sh
 # Install Plasma Impresario and drive it through AT-SPI and the keyboard in a
 # headless X session against a synthetic Dovecot: setup, reading, hostile mail,
-# search, delete and undo, compose and send, the tray icon, notifications and a
-# restart. Each scenario leaves screenshots and a report line.
+# search, delete and undo, compose and send, the tray icon, notifications,
+# requests handed over by other applications and a restart. Each scenario
+# leaves screenshots and a report line.
 #
 # Usage: tools/dev-container/run.sh sh tools/dev-container/e2e-scenarios.sh [build-dir] [scenario,...]
 #

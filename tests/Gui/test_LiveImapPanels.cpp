@@ -32,6 +32,8 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
+#include "Utils/AccessibilityAudit.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -170,6 +172,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -284,6 +287,15 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutWide"));
         QTRY_VERIFY(details->isVisible() && related->isVisible() && attachments->isVisible() && contact->isVisible());
         snapshot(window, QStringLiteral("07-wide-panels-left-right-footer"));
+        // Filled with live mail, the panels and the reader still give every control a name, and so does the
+        // settings window of an account which is connected
+        QStringList unnamed = AccessibilityAudit::unnamedControls(&window);
+        QString settingsTitle;
+        auto *accountSettings = window.findChild<QAction *>(QStringLiteral("action_account_settings"));
+        QVERIFY(accountSettings);
+        unnamed += AccessibilityAudit::auditOpenedWindow(
+            [accountSettings]() { accountSettings->trigger(); }, &settingsTitle);
+        QVERIFY2(unnamed.isEmpty(), qPrintable(unnamed.join(QLatin1String(" | "))));
         QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutOneAtTime"));
         snapshot(window, QStringLiteral("08-one-at-a-time-panels"));
         QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutWide"));
@@ -573,6 +585,34 @@ private slots:
         menus.stop();
         QVERIFY(menuActions.contains(action(window, QStringLiteral("action_mark_as_flagged"))));
         QVERIFY(menuFlagged);
+        // The open message's row offers replying and forwarding first
+        const QStringList responses{QStringLiteral("action_reply_guess"), QStringLiteral("action_reply_all"),
+            QStringLiteral("action_forward_attachment")};
+        for (const QString &name : responses)
+            QVERIFY2(menuActions.contains(action(window, name)), qPrintable(name));
+        QVERIFY(menuActions.indexOf(action(window, QStringLiteral("action_reply_guess")))
+            < menuActions.indexOf(action(window, QStringLiteral("action_mark_as_flagged"))));
+        // The row's message opens in a window of its own from the menu
+        QAction *openWindow = action(window, QStringLiteral("action_open_messagewindow"));
+        QVERIFY(menuActions.contains(openWindow));
+        QVERIFY(openWindow->isEnabled());
+        const auto messageWindows = [] {
+            QList<Gui::CompleteMessageWidget *> windows;
+            for (QWidget *top : QApplication::topLevelWidgets()) {
+                if (auto *widget = qobject_cast<Gui::CompleteMessageWidget *>(top); widget && widget->isVisible())
+                    windows << widget;
+            }
+            return windows;
+        };
+        QVERIFY(messageWindows().isEmpty());
+        openWindow->trigger();
+        QTRY_COMPARE(messageWindows().size(), 1);
+        QCOMPARE(messageWindows().constFirst()->windowTitle(), QStringLiteral("Lunch on Friday"));
+        messageWindows().constFirst()->close();
+        QTRY_VERIFY(messageWindows().isEmpty());
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        messages->setFocus();
         QTest::keyClick(messages, Qt::Key_S);
         QTRY_VERIFY_WITH_TIMEOUT(!lunchRow.data(Imap::Mailbox::RoleMessageIsMarkedFlagged).toBool(), 10000);
 
@@ -599,7 +639,7 @@ private slots:
         barButton("readerZoomReset")->click();
         QTRY_VERIFY(!shownViews().isEmpty() && qFuzzyCompare(shownViews().constFirst()->zoomFactor(), 1.0));
         barButton("readerPlainText")->click();
-        QVERIFY(!settings.value(Common::SettingsNames::guiPreferPlaintextRendering).toBool());
+        QVERIFY(!UiUtils::SettingsStore::appValue(QStringLiteral("Reading/PreferPlainText")).toBool());
         shownText->clear();
         QTRY_VERIFY_WITH_TIMEOUT(readShown().contains(QLatin1String("HTML version")), 15000);
         QCOMPARE(details->message().data(Imap::Mailbox::RoleMessageSubject).toString(), QStringLiteral("Release digest"));

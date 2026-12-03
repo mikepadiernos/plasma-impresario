@@ -20,6 +20,7 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "AttachmentView.h"
+#include <KLocalizedString>
 #include <QDir>
 #include <QAction>
 #include <QApplication>
@@ -144,6 +145,11 @@ AttachmentView::AttachmentView(QWidget *parent, Imap::Network::MsgPartNetAccessM
         m_icon->setIcon(UiUtils::loadIcon(QStringLiteral("mail-attachment")));
     }
 
+    // The button shows only an icon, so screen readers announce the attachment it acts on
+    const QString fileName = partIndex.data(Imap::Mailbox::RolePartFileName).toString();
+    m_icon->setAccessibleName(i18nc("@action:button %1 is an attachment's file name or type", "Attachment %1",
+        fileName.isEmpty() ? mimeDescription : fileName));
+
     layout->addWidget(m_icon);
 
     // space between icon and label
@@ -164,7 +170,7 @@ AttachmentView::AttachmentView(QWidget *parent, Imap::Network::MsgPartNetAccessM
     QLabel *lbl = new QLabel(tr("%2, %3").arg(mimeDescription,
                                       UiUtils::Formatting::prettySize(partIndex.data(Imap::Mailbox::RolePartOctets).toULongLong())));
     if (rawMime != mimeDescription) {
-        lbl->setToolTip(rawMime);
+        lbl->setToolTip(UiUtils::Formatting::plainToolTip(rawMime));
     }
     QFont f(lbl->font());
     f.setItalic(true);

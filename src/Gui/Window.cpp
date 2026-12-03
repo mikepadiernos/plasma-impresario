@@ -204,6 +204,7 @@
 #include "UiUtils/AccountNotices.h"
 #include "UiUtils/BackgroundRunning.h"
 #include "UiUtils/FolderColors.h"
+#include "UiUtils/FollowedThemeWatcher.h"
 #include "UiUtils/IconLoader.h"
 #include "UiUtils/Keymap.h"
 #include "UiUtils/MailSafetySettings.h"
@@ -277,6 +278,46 @@ QString unifiedFolderTooltip(bool junkFolder, const QStringList &accounts) {
                             accounts.join(QLatin1Char('\n')));
 }
 
+/** @short Where the navigation toolbar sits, named by the
+ * Appearance/NavigationToolbarPosition setting. A column placement puts the
+ * toolbar at the top or bottom of the side column on @c area; otherwise it is a
+ * window edge, full height when @c fullHeight is set. */
+struct NavigationToolbarPlacement {
+  Qt::ToolBarArea area;
+  bool fullHeight = false;
+  bool inColumn = false;
+  bool atBottom = false;
+};
+
+/** Unknown names fall back to the left edge */
+NavigationToolbarPlacement navigationToolbarPlacement(const QString &position) {
+  if (position == QLatin1String("top"))
+    return {Qt::TopToolBarArea};
+  if (position == QLatin1String("bottom"))
+    return {Qt::BottomToolBarArea};
+  if (position == QLatin1String("right"))
+    return {Qt::RightToolBarArea};
+  if (position == QLatin1String("full-right"))
+    return {Qt::RightToolBarArea, true};
+  if (position == QLatin1String("full-left"))
+    return {Qt::LeftToolBarArea, true};
+  if (position == QLatin1String("left-column-top"))
+    return {Qt::LeftToolBarArea, false, true, false};
+  if (position == QLatin1String("left-column-bottom"))
+    return {Qt::LeftToolBarArea, false, true, true};
+  if (position == QLatin1String("right-column-top"))
+    return {Qt::RightToolBarArea, false, true, false};
+  if (position == QLatin1String("right-column-bottom"))
+    return {Qt::RightToolBarArea, false, true, true};
+  if (position != QLatin1String("left"))
+    qWarning() << "Unknown navigation toolbar position:" << position;
+  return {Qt::LeftToolBarArea};
+}
+
+bool sameNavigationPlacement(const NavigationToolbarPlacement &a, const NavigationToolbarPlacement &b) {
+  return a.area == b.area && a.fullHeight == b.fullHeight && a.inColumn == b.inColumn && a.atBottom == b.atBottom;
+}
+
 void reselectShownFolder(Imap::ImapAccess *access);
 } // namespace
 
@@ -287,7 +328,14 @@ MainWindow::MainWindow(QSettings *settings)
       m_ignoreStoredPassword(false), m_settings(settings),
       m_pluginManager(nullptr), m_msgActionHandler(this),
       m_networkErrorMessageBox(nullptr) {
+  // Preferences which predate KConfig move there before anything reads them
+  Imap::migrateSettings(m_settings);
+  UiUtils::SettingsStore::migrateProfile(
+      *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
+      *m_settings);
   setAttribute(Qt::WA_AlwaysShowToolTips);
+  connect(qApp, &QApplication::focusChanged, this,
+          [this](QWidget *, QWidget *now) { trackFocusPane(now); });
   m_searchAcrossController = std::make_unique<SearchAcrossController>(this);
   m_desktop = new DesktopIntegration(this);
   m_shellCoordinator = new ShellLayoutCoordinator(this);
@@ -367,12 +415,11 @@ MainWindow::MainWindow(QSettings *settings)
 
   m_focusLayout =
       UiUtils::SettingsStore::value(
-          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
-          m_settings, QStringLiteral("Appearance/FocusLayout"))
+          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Appearance/FocusLayout"))
           .toBool();
+  m_statusBar = new QStatusBar(this);
+  setStatusBar(m_statusBar);
   createWidgets();
-
-  Imap::migrateSettings(m_settings);
 
   m_senderIdentities = new Composer::SenderIdentitiesModel(this);
   m_senderIdentities->loadFromSettings(*m_settings);
@@ -400,11 +447,11 @@ MainWindow::MainWindow(QSettings *settings)
   applyTabSettings();
   registerAppearance();
   watchFollowedTheme();
-  m_vimPending = new QLabel(statusBar());
+  m_vimPending = new QLabel(m_statusItems);
   m_vimPending->setObjectName(QStringLiteral("vimPending"));
   m_vimPending->setAccessibleName(i18nc("@label", "Vim keys typed"));
   m_vimPending->hide();
-  statusBar()->addPermanentWidget(m_vimPending);
+  m_statusItemsLayout->addWidget(m_vimPending);
   m_vimMode = new VimMode(
       this, [this](QWidget *focus) { return vimContext(focus); }, this);
   connect(m_vimMode, &VimMode::commandTriggered, this,
@@ -545,11 +592,13 @@ MainWindow::MainWindow(QSettings *settings)
 
   CALL_LATER_NOARG(this, recoverDrafts);
 
+  const QString savedLayout =
+      UiUtils::SettingsStore::appValue(QStringLiteral("Appearance/Layout"))
+          .toString();
   if (m_actionLayoutWide->isEnabled() &&
-      m_settings->value(Common::SettingsNames::guiMainWindowLayout) ==
-          Common::SettingsNames::guiMainWindowLayoutWide) {
+      savedLayout == Common::SettingsNames::guiMainWindowLayoutWide) {
     m_actionLayoutWide->trigger();
-  } else if (m_settings->value(Common::SettingsNames::guiMainWindowLayout) ==
+  } else if (savedLayout ==
              Common::SettingsNames::guiMainWindowLayoutOneAtTime) {
     m_actionLayoutOneAtTime->trigger();
   } else {
@@ -587,6 +636,7 @@ MainWindow::MainWindow(QSettings *settings)
 }
 
 MainWindow::~MainWindow() {
+  m_destroying = true;
   // The message lists of the accounts go away with the child widgets, after
   // this destructor; the Unified Inbox would report their rows as removed to a
   // window which is no longer one
@@ -604,13 +654,13 @@ MainWindow::~MainWindow() {
 
 void MainWindow::reply(const Composer::ReplyMode mode) {
 #ifdef IMPRESARIO_HAVE_WEBENGINE
-  const QModelIndex messageIndex = m_messageWidget->message();
+  const QPersistentModelIndex messageIndex = m_messageWidget->message();
   const bool isCryptoMessage = m_messageWidget->isCryptoMessage();
   QPointer<MainWindow> window(this);
 
   m_messageWidget->quoteText([window, messageIndex, mode,
                               isCryptoMessage](const QString &text) {
-    if (!window || !messageIndex.isValid())
+    if (!window || window->m_destroying || !messageIndex.isValid())
       return;
 
     auto replyNow = [&]() {
@@ -856,6 +906,10 @@ void MainWindow::defineActions() {
   shortcutHandler->defineAction(
       QStringLiteral("action_copy_to_folder"), QStringLiteral("edit-copy"),
       i18nc("@action", "&Copy to Folder…"), QStringLiteral("Shift+V"));
+  shortcutHandler->defineAction(QStringLiteral("action_undo_move"),
+                                QStringLiteral("edit-undo"),
+                                i18nc("@action", "&Undo Move"),
+                                QKeySequence::Undo);
   shortcutHandler->defineAction(QStringLiteral("action_mark_as_unread"),
                                 QStringLiteral("mail-mark-unread"),
                                 i18nc("@action", "Mark as &Unread"),
@@ -1048,6 +1102,7 @@ void MainWindow::createActions() {
 
   m_mainToolbar = addToolBar(tr("Navigation"));
   m_mainToolbar->setObjectName(QStringLiteral("mainToolbar"));
+  Util::nameOverflowButton(m_mainToolbar);
 
   reloadMboxList = new QAction(style()->standardIcon(QStyle::SP_ArrowRight),
                                tr("&Update List of Child Mailboxes"), this);
@@ -1162,6 +1217,12 @@ void MainWindow::createActions() {
           &QAction::setChecked);
   connect(m_mainToolbar, &QToolBar::visibilityChanged, m_delayedStateSaving,
           static_cast<void (QTimer::*)()>(&QTimer::start));
+  // A toolbar in a side column shows or hides that column with it. The
+  // one-at-a-time layout updates the regions itself once it has the sidebar.
+  connect(m_mainToolbar, &QToolBar::visibilityChanged, this, [this]() {
+    if (m_shellRow && !m_mainStack && !m_restoringShellState)
+      m_shellCoordinator->updateRegions();
+  });
 
   configSettings = new QAction(UiUtils::loadIcon(QStringLiteral("configure")),
                                tr("&Settings..."), this);
@@ -1355,18 +1416,12 @@ void MainWindow::createActions() {
   msgListWidget->tree->addAction(markAsRead);
   connect(markAsRead, &QAction::triggered, this, &MainWindow::handleMarkAsRead);
 
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   m_nextMessage = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_next_unread"), this,
       &MainWindow::slotNextUnread, this);
-  msgListWidget->tree->addAction(m_nextMessage);
-  m_messageWidget->messageView->addAction(m_nextMessage);
-
   m_previousMessage = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_previous_unread"), this,
       &MainWindow::slotPreviousUnread, this);
-  msgListWidget->tree->addAction(m_previousMessage);
-  m_messageWidget->messageView->addAction(m_previousMessage);
 
   m_markReadNextUnread = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_mark_read_go_to_next_unread"), this,
@@ -1377,12 +1432,15 @@ void MainWindow::createActions() {
   m_previousAnyMessage = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_previous_message"), this,
       &MainWindow::slotPreviousMessage, this);
-  for (QAction *action :
-       {m_markReadNextUnread, m_nextAnyMessage, m_previousAnyMessage}) {
+  // Message navigation works from the list alone, also in a build without
+  // the message reader
+  for (QAction *action : {m_nextMessage, m_previousMessage, m_markReadNextUnread,
+                          m_nextAnyMessage, m_previousAnyMessage}) {
     msgListWidget->tree->addAction(action);
+#ifdef IMPRESARIO_HAVE_WEBENGINE
     m_messageWidget->messageView->addAction(action);
-  }
 #endif
+  }
   m_nextInConversation = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_go_to_next_in_conversation"), this);
   connect(m_nextInConversation, &QAction::triggered, this,
@@ -1497,9 +1555,14 @@ void MainWindow::createActions() {
       &MainWindow::slotViewMsgHeaders, this);
   msgListWidget->tree->addAction(viewMsgHeaders);
 
-  msgListWidget->tree->addAction(ShortcutHandler::instance()->createAction(
+  m_openMessageWindow = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_open_messagewindow"), this,
-      &MainWindow::openCompleteMessageWidget, this));
+      &MainWindow::openCompleteMessageWidget, this);
+  updateOpenMessageWindow();
+#ifndef IMPRESARIO_HAVE_WEBENGINE
+  m_openMessageWindow->setVisible(false);
+#endif
+  msgListWidget->tree->addAction(m_openMessageWindow);
 
   moveToArchive = ShortcutHandler::instance()->createAction(
       QStringLiteral("action_archive"), this);
@@ -1524,6 +1587,22 @@ void MainWindow::createActions() {
   msgListWidget->tree->addAction(m_copyToFolder);
   connect(m_copyToFolder, &QAction::triggered, this,
           &MainWindow::slotCopyToFolder);
+
+  // Undo stays a button on the notice after a move; this reaches the same
+  // button from the keyboard and is only enabled while the notice offers it.
+  // Text fields keep Ctrl+Z for their own editing. Each connection lives only
+  // as long as the object its lambda uses.
+  m_undoMove = ShortcutHandler::instance()->createAction(
+      QStringLiteral("action_undo_move"), this);
+  m_undoMove->setEnabled(false);
+  connect(m_undoMove, &QAction::triggered, m_notificationBar,
+          [bar = m_notificationBar]() {
+            bar->triggerAction(QStringLiteral("undoMove"));
+          });
+  connect(m_notificationBar, &InlineNotificationBar::changed, m_undoMove,
+          [action = m_undoMove, bar = m_notificationBar]() {
+            action->setEnabled(bar->offersAction(QStringLiteral("undoMove")));
+          });
 
   m_moveToMenu = new QMenu(i18nc("@title:menu", "Move &To"), this);
   m_moveToMenu->setObjectName(QStringLiteral("moveToMenu"));
@@ -2095,9 +2174,7 @@ void MainWindow::createActions() {
   m_readerActions->setReplyAction(m_replyButton->defaultAction());
   m_readerActions->setForwardAction(m_forwardAsAttachment);
   m_readerActions->setPreferPlainText(
-      m_settings
-          ->value(Common::SettingsNames::guiPreferPlaintextRendering,
-                  QVariant(true))
+      UiUtils::SettingsStore::appValue(QStringLiteral("Reading/PreferPlainText"))
           .toBool());
   m_messageWidget->setActionBar(m_readerActions);
 #endif
@@ -2149,9 +2226,8 @@ void MainWindow::createActions() {
           m_messageWidget->messageView, &MessageView::zoomOriginal);
   connect(m_readerActions, &ReaderActionBar::preferPlainTextToggled, this,
           [this](bool preferPlainText) {
-            m_settings->setValue(
-                Common::SettingsNames::guiPreferPlaintextRendering,
-                preferPlainText);
+            UiUtils::SettingsStore::setAppValue(
+                QStringLiteral("Reading/PreferPlainText"), preferPlainText);
             m_messageWidget->messageView->reloadMessage();
           });
   connect(m_readerActions, &ReaderActionBar::attachmentsRequested, this,
@@ -2196,6 +2272,7 @@ void MainWindow::createActions() {
   // Push the status indicators all the way to the other side of the toolbar --
   // either to the far right, or far bottom.
   QWidget *toolbarSpacer = new QWidget(m_mainToolbar);
+  toolbarSpacer->setObjectName(QStringLiteral("mainToolbarSpacer"));
   toolbarSpacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
   m_mainToolbar->addWidget(toolbarSpacer);
 
@@ -2401,6 +2478,51 @@ void MainWindow::createMenus() {
             if (!config->sync())
               qWarning() << "Unable to save mailbox sidebar position";
           });
+  const NavigationToolbarPlacement navigationPlacement =
+      navigationToolbarPlacement(appearance.readEntry(
+          "NavigationToolbarPosition", QStringLiteral("left")));
+  QMenu *navigationMenu =
+      viewMenu->addMenu(i18nc("@title:menu", "Navigation Toolbar Position"));
+  auto *navigationGroup = new QActionGroup(navigationMenu);
+  auto addNavigationPlacement = [&](const QString &position,
+                                    const QString &label) {
+    const NavigationToolbarPlacement placement =
+        navigationToolbarPlacement(position);
+    auto *action = navigationMenu->addAction(label);
+    action->setObjectName(QStringLiteral("navigationToolbar_") + position);
+    action->setData(position);
+    action->setCheckable(true);
+    action->setChecked(sameNavigationPlacement(placement, navigationPlacement));
+    navigationGroup->addAction(action);
+  };
+  addNavigationPlacement(QStringLiteral("top"), i18nc("@option:radio", "Top"));
+  addNavigationPlacement(QStringLiteral("bottom"),
+                         i18nc("@option:radio", "Bottom"));
+  addNavigationPlacement(QStringLiteral("left"),
+                         i18nc("@option:radio", "Left"));
+  addNavigationPlacement(QStringLiteral("right"),
+                         i18nc("@option:radio", "Right"));
+  addNavigationPlacement(QStringLiteral("full-left"),
+                         i18nc("@option:radio", "Full height, left"));
+  addNavigationPlacement(QStringLiteral("full-right"),
+                         i18nc("@option:radio", "Full height, right"));
+  addNavigationPlacement(QStringLiteral("left-column-top"),
+                         i18nc("@option:radio", "Left column, top"));
+  addNavigationPlacement(QStringLiteral("left-column-bottom"),
+                         i18nc("@option:radio", "Left column, bottom"));
+  addNavigationPlacement(QStringLiteral("right-column-top"),
+                         i18nc("@option:radio", "Right column, top"));
+  addNavigationPlacement(QStringLiteral("right-column-bottom"),
+                         i18nc("@option:radio", "Right column, bottom"));
+  connect(navigationGroup, &QActionGroup::triggered, this,
+          [this, config](QAction *action) {
+            const QString position = action->data().toString();
+            setNavigationToolbarPosition(position);
+            KConfigGroup appearance(config, QStringLiteral("Appearance"));
+            appearance.writeEntry("NavigationToolbarPosition", position);
+            if (!config->sync())
+              qWarning() << "Unable to save navigation toolbar position";
+          });
   m_densityMenu =
       new DensityMenu(mboxTree, msgListWidget->tree, config, viewMenu);
   viewMenu->addMenu(m_densityMenu);
@@ -2462,6 +2584,7 @@ void MainWindow::createMenus() {
   ADD_ACTION(viewMenu, m_actionPreviousTab);
 
   QMenu *mailboxMenu = menuBar()->addMenu(tr("Mail&box"));
+  mailboxMenu->setToolTipsVisible(true);
   mailboxMenu->addMenu(m_goToFolderMenu);
   ADD_ACTION(mailboxMenu, m_goToFolder);
   ADD_ACTION(mailboxMenu, m_goToNextUnreadFolder);
@@ -2502,12 +2625,10 @@ void MainWindow::createMenus() {
     connect(action, &QAction::toggled, this, &MainWindow::updateSortButton);
   updateSortButton();
   mailboxMenu->addSeparator();
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   ADD_ACTION(mailboxMenu, m_previousMessage);
   ADD_ACTION(mailboxMenu, m_nextMessage);
   ADD_ACTION(mailboxMenu, m_previousAnyMessage);
   ADD_ACTION(mailboxMenu, m_nextAnyMessage);
-#endif
   ADD_ACTION(mailboxMenu, m_previousInConversation);
   ADD_ACTION(mailboxMenu, m_nextInConversation);
   mailboxMenu->addSeparator();
@@ -2525,6 +2646,8 @@ void MainWindow::createMenus() {
   QMenu *messageMenu = menuBar()->addMenu(tr("&Message"));
   ADD_ACTION(messageMenu, composeMail);
   ADD_ACTION(messageMenu, m_editDraft);
+  // Not added to the window: its shortcut stays with the message list
+  messageMenu->addAction(m_openMessageWindow);
   messageMenu->addSeparator();
   ADD_ACTION(messageMenu, m_replyGuess);
   ADD_ACTION(messageMenu, m_replyPrivate);
@@ -2535,15 +2658,14 @@ void MainWindow::createMenus() {
   ADD_ACTION(messageMenu, m_forwardAsAttachment);
   ADD_ACTION(messageMenu, m_resend);
   messageMenu->addSeparator();
+  ADD_ACTION(messageMenu, m_undoMove);
   ADD_ACTION(messageMenu, markAsDeleted);
   ADD_ACTION(messageMenu, m_deletePermanently);
   ADD_ACTION(messageMenu, m_deleteMovesToTrash);
   messageMenu->addSeparator();
   ADD_ACTION(messageMenu, markAsRead);
   ADD_ACTION(messageMenu, m_markAsUnread);
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   ADD_ACTION(messageMenu, m_markReadNextUnread);
-#endif
   ADD_ACTION(messageMenu, markAsFlagged);
   messageMenu->addSeparator();
   ADD_ACTION(messageMenu, moveToArchive);
@@ -2592,7 +2714,7 @@ void MainWindow::createMenus() {
   connect(netOnline, &QAction::toggled, this,
           &MainWindow::updateNetworkIndication);
 
-  addToolBar(Qt::LeftToolBarArea, m_mainToolbar);
+  addToolBar(navigationPlacement.area, m_mainToolbar);
   m_mainToolbar->actions().constLast()->setVisible(
       true); // initial state to complement the default of the QMenuBar's
              // visibility
@@ -2602,13 +2724,21 @@ void MainWindow::createMenus() {
 }
 
 void MainWindow::createWidgets() {
-  m_connectionStatus = new QLabel(statusBar());
+  // Every permanent item sits in one container, so placeStatusBar() can move
+  // them together and keep their order when it replaces the bar
+  m_statusItems = new QWidget;
+  m_statusItems->setObjectName(QStringLiteral("statusItems"));
+  m_statusItemsLayout = new QHBoxLayout(m_statusItems);
+  m_statusItemsLayout->setContentsMargins(0, 0, 0, 0);
+  m_statusBar->addPermanentWidget(m_statusItems);
+
+  m_connectionStatus = new QLabel(m_statusItems);
   m_connectionStatus->setObjectName(QStringLiteral("connectionStatus"));
   m_connectionStatus->setAccessibleName(i18nc("@label", "Connection status"));
   m_connectionStatus->setText(i18nc("@info:status", "Not connected"));
-  statusBar()->addPermanentWidget(m_connectionStatus);
+  m_statusItemsLayout->addWidget(m_connectionStatus);
 
-  m_backgroundAlerts = new QToolButton(statusBar());
+  m_backgroundAlerts = new QToolButton(m_statusItems);
   m_backgroundAlerts->setObjectName(QStringLiteral("backgroundAccountAlerts"));
   m_backgroundAlerts->setAccessibleName(
       i18nc("@label", "Other accounts needing attention"));
@@ -2621,26 +2751,26 @@ void MainWindow::createWidgets() {
     switchAccount(m_backgroundAlerts->property("accountId").toString());
   });
   // Left of the shown account's connection status
-  statusBar()->insertPermanentWidget(0, m_backgroundAlerts);
+  m_statusItemsLayout->insertWidget(0, m_backgroundAlerts);
 
   m_activityButton =
-      new ActivityButton(m_mailAutomation->activity(), statusBar());
+      new ActivityButton(m_mailAutomation->activity(), m_statusItems);
   m_activityButton->setObjectName(QStringLiteral("activityButton"));
   connect(m_activityButton, &QToolButton::clicked, this,
           &MainWindow::showActivity);
-  statusBar()->insertPermanentWidget(0, m_activityButton);
+  m_statusItemsLayout->insertWidget(0, m_activityButton);
 
-  m_outboxButton = new QToolButton(statusBar());
+  m_outboxButton = new QToolButton(m_statusItems);
   m_outboxButton->setObjectName(QStringLiteral("outboxButton"));
   m_outboxButton->setAutoRaise(true);
   m_outboxButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
   m_outboxButton->setIcon(
       UiUtils::SymbolicIcon::fromTheme(QStringLiteral("mail-folder-outbox")));
   connect(m_outboxButton, &QToolButton::clicked, this, &MainWindow::showOutbox);
-  statusBar()->insertPermanentWidget(0, m_outboxButton);
+  m_statusItemsLayout->insertWidget(0, m_outboxButton);
   updateOutboxButton();
 
-  m_oauthSignIn = new QToolButton(statusBar());
+  m_oauthSignIn = new QToolButton(m_statusItems);
   m_oauthSignIn->setObjectName(QStringLiteral("oauthSignInButton"));
   m_oauthSignIn->setAutoRaise(true);
   m_oauthSignIn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -2652,7 +2782,7 @@ void MainWindow::createWidgets() {
   m_oauthSignIn->hide();
   connect(m_oauthSignIn, &QToolButton::clicked, this,
           [this]() { signInAccount(m_accounts->activeAccount()); });
-  statusBar()->insertPermanentWidget(1, m_oauthSignIn);
+  m_statusItemsLayout->insertWidget(1, m_oauthSignIn);
 
   // The state of the GUI is only saved after a certain time has passed. This is
   // just an optimization to make sure we do not hit the disk continually when
@@ -2671,7 +2801,7 @@ void MainWindow::createWidgets() {
   connect(qApp, &QCoreApplication::aboutToQuit, this,
           &MainWindow::flushUiState);
 
-  mboxTree = new MailBoxTreeView(nullptr, m_settings);
+  mboxTree = new MailBoxTreeView(nullptr);
   mboxTree->setAccessibleName(i18nc("@info:accessible", "Folders"));
   mboxTree->setItemDelegate(new DensityDelegate(mboxTree));
   mboxTree->setDesiredExpansion(expandedMailboxes());
@@ -2741,7 +2871,8 @@ void MainWindow::createWidgets() {
   msgListWidget->tree->setContextMenuPolicy(Qt::CustomContextMenu);
   msgListWidget->tree->setAlternatingRowColors(true);
   msgListWidget->setRawSearchEnabled(
-      m_settings->value(Common::SettingsNames::guiAllowRawSearch).toBool());
+      UiUtils::SettingsStore::appValue(QStringLiteral("QuickSearch/AllowRawSearch"))
+          .toBool());
   connect(msgListWidget, &MessageListWidget::rawSearchSettingChanged, this,
           &MainWindow::saveRawStateSetting);
 
@@ -3021,6 +3152,8 @@ void MainWindow::createWidgets() {
 void MainWindow::setupModels(bool reconnect) {
   if (reconnect) {
     m_imapAccess->reloadConfiguration();
+    m_imapAccess->setRevealVersions(UiUtils::SettingsStore::appValue(
+        QStringLiteral("Privacy/RevealVersions")).toBool());
     m_imapAccess->doConnect();
     monitorAccount(m_accounts->activeAccount());
   }
@@ -3460,7 +3593,7 @@ void MainWindow::keepPrivateFilesTidy() {
 
 void MainWindow::slotToggleSysTray() {
   m_desktop->applyTraySetting(
-      m_settings->value(Common::SettingsNames::guiShowSystray, QVariant(true))
+      UiUtils::SettingsStore::appValue(QStringLiteral("General/ShowTrayIcon"))
           .toBool());
 }
 
@@ -3521,8 +3654,7 @@ void MainWindow::handleTrayIconChange() {
   state.showCount = numbersValid;
   state.symbolic =
       UiUtils::SettingsStore::value(
-          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
-          m_settings, QStringLiteral("Appearance/SymbolicTrayIcon"))
+          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Appearance/SymbolicTrayIcon"))
           .toBool();
   m_desktop->updateTray(state);
 }
@@ -3862,7 +3994,11 @@ void MainWindow::showContextMenuMboxTree(const QPoint &position) {
   }
   actionList.append(reloadAllMailboxes);
   actionList.append(m_actionShowOnlySubscribed);
-  QMenu::exec(actionList, mboxTree->mapToGlobal(position), nullptr, this);
+  // Tooltips say why an action such as Notify About New Mail is disabled
+  QMenu menu(this);
+  menu.setToolTipsVisible(true);
+  menu.addActions(actionList);
+  menu.exec(mboxTree->mapToGlobal(position));
 }
 
 QMenu *MainWindow::folderColorMenu(const QModelIndex &mailbox) {
@@ -3942,7 +4078,7 @@ QMenu *MainWindow::folderColorMenu(const QModelIndex &mailbox) {
   remove->setObjectName(QStringLiteral("folderColorRemove"));
   remove->setToolTip(
       i18nc("@info:tooltip",
-            "Folder colour rules from the Theme settings can still colour it"));
+            "Folder colour rules from the Themes settings can still colour it"));
   remove->setEnabled(own.isValid());
   connect(remove, &QAction::triggered, this, [store]() { store(QColor()); });
   return m_folderColorMenu;
@@ -3950,6 +4086,8 @@ QMenu *MainWindow::folderColorMenu(const QModelIndex &mailbox) {
 
 void MainWindow::showContextMenuMsgListTree(const QPoint &position) {
   QList<QAction *> actionList;
+  QAction replySeparator;
+  replySeparator.setSeparator(true);
   QModelIndex index = msgListWidget->tree->indexAt(position);
   // The header of a group gets the actions on the whole list
   if (index.data(Imap::Mailbox::RoleIsGroupHeader).toBool())
@@ -3961,6 +4099,19 @@ void MainWindow::showContextMenuMsgListTree(const QPoint &position) {
       if (!m_newTabCandidate.accountId.isEmpty())
         actionList.append(m_actionOpenInNewTab);
     }
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+    // Pressing a row makes it the current one, which the window opens
+    if (m_openMessageWindow->isEnabled())
+      actionList.append(m_openMessageWindow);
+    // Replies, forwarding, the calendar and notes act on the message in the
+    // reader, so they are offered for that one only
+    const bool isOpenMessage =
+        Imap::deproxifiedIndex(index) ==
+        Imap::deproxifiedIndex(m_messageWidget->messageView->currentMessage());
+    if (isOpenMessage)
+      actionList << m_replyGuess << m_replyAll << m_forwardAsAttachment
+                 << &replySeparator;
+#endif
     actionList.append(markAsRead);
     actionList.append(m_markAsUnread);
     actionList.append(markAsDeleted);
@@ -3974,11 +4125,7 @@ void MainWindow::showContextMenuMsgListTree(const QPoint &position) {
     actionList.append(m_actionMarkMailboxAsRead);
     actionList.append(saveWholeMessage);
 #ifdef IMPRESARIO_HAVE_WEBENGINE
-    // They act on the message in the reader, so they are offered for that one
-    // only
-    if (Imap::deproxifiedIndex(index) ==
-        Imap::deproxifiedIndex(
-            m_messageWidget->messageView->currentMessage())) {
+    if (isOpenMessage) {
       for (QAction *action :
            {m_actionMessageToCalendar, m_actionMessageToNote}) {
         if (action->isVisible())
@@ -4077,6 +4224,22 @@ void MainWindow::alertReceived(const QString &message) {
 }
 
 void MainWindow::imapError(const QString &message) {
+  // The box goes away once read; the log keeps the server's words for later
+  if (m_mailAutomation) {
+    using UiUtils::ActivityLog;
+    const QString accountId = m_accounts->activeAccount();
+    ActivityLog::Entry entry;
+    entry.key = QLatin1String("imap-error:") + accountId;
+    entry.kind = ActivityLog::Kind::Sync;
+    entry.state = ActivityLog::State::Failed;
+    entry.accountId = accountId;
+    entry.title = i18nc("@info %1 is an account", "Server error in %1",
+                        m_accounts->displayName(accountId));
+    entry.detail = i18nc("@info", "The protocol log shows the exchange with "
+                                  "the server.");
+    entry.error = message;
+    m_mailAutomation->activity()->record(entry);
+  }
   Gui::Util::messageBoxCritical(this, tr("IMAP Protocol Error"), message);
   // Show the IMAP logger -- maybe some user will take that as a hint that they
   // shall include it in the bug report.
@@ -4244,10 +4407,27 @@ void MainWindow::slotCheckMail() {
   if (current.isValid() && imapModel() && imapModel()->isNetworkAvailable())
     imapModel()->resyncMailbox(current);
   scheduleAccountUnreadRefresh();
-  showStatusMessage(
-      checked ? i18ncp("@info:status", "Checking %1 account for new mail",
-                       "Checking %1 accounts for new mail", checked)
-              : i18nc("@info:status", "No account is online"));
+  if (checked) {
+    showStatusMessage(i18ncp("@info:status", "Checking %1 account for new mail",
+                             "Checking %1 accounts for new mail", checked));
+    return;
+  }
+  // Every account works offline, so say so where it stays until dismissed
+  const auto goOnline = [this]() {
+    for (Imap::ImapAccess *access : std::as_const(m_accountAccess)) {
+      if (auto *watcher = qobject_cast<Imap::Mailbox::NetworkWatcher *>(
+              access->networkWatcher()))
+        watcher->setNetworkOnline();
+    }
+  };
+  m_notificationBar->showWarning(
+      i18nc("@info", "No account is online, so no mail was checked."),
+      {{i18nc("@action:button", "Go Online"),
+        QStringLiteral("network-connect"), QStringLiteral("checkMailGoOnline"),
+        goOnline},
+       {i18nc("@action:button", "Show Activity…"),
+        QStringLiteral("view-history"), QStringLiteral("checkMailShowActivity"),
+        [this]() { showActivity(); }}});
 }
 
 void MainWindow::slotMoveToFolder() { pickFolder(Imap::Mailbox::MOVE); }
@@ -4405,19 +4585,30 @@ void MainWindow::slotResetReconnectState() {
 }
 
 void MainWindow::slotShowSettings() {
-  // Application settings are read where they are used, so the account
-  // connection stays as it is.
-  SettingsDialog dialog(this, SettingsDialog::Scope::Application,
-                        m_senderIdentities, accountIdentitiesModel(),
-                        m_favoriteTags, m_settings);
-  if (dialog.exec() == QDialog::Accepted) {
+  const auto useSaved = [this]() {
     m_desktop->removeTray();
     slotToggleSysTray();
     scheduleAccountUnreadRefresh();
     applyApplicationSettings();
-  } else {
-    // A preview that was not saved goes back to the saved appearance
+  };
+  bool reopen = true;
+  while (reopen) {
+    // Application settings are read where they are used, so the account
+    // connection stays as it is.
+    SettingsDialog dialog(this, SettingsDialog::Scope::Application,
+                          m_senderIdentities, accountIdentitiesModel(),
+                          m_favoriteTags, m_settings);
+    // Apply saves without closing, so the window follows at once
+    connect(&dialog, &SettingsDialog::applied, this, useSaved);
+    if (dialog.exec() == QDialog::Accepted) {
+      useSaved();
+      return;
+    }
+    // A preview that was not saved goes back to the saved appearance, which
+    // includes what Apply saved
     applyAppearance();
+    // Reloading the files from outside needs a dialog which reads them anew
+    reopen = dialog.reloadRequested();
   }
 }
 
@@ -4438,11 +4629,17 @@ void MainWindow::applyApplicationSettings() {
           findChild<QAction *>(right ? QStringLiteral("mailboxSidebarRight")
                                      : QStringLiteral("mailboxSidebarLeft")))
     action->setChecked(true);
+  const QString navigationPosition =
+      appearance.readEntry("NavigationToolbarPosition", QStringLiteral("left"));
+  setNavigationToolbarPosition(navigationPosition);
+  if (auto *action = findChild<QAction *>(QStringLiteral("navigationToolbar_") +
+                                          navigationPosition))
+    action->setChecked(true);
   if (m_shellHeader)
     m_shellHeader->toggleAction()->setChecked(
         appearance.readEntry("ShowHeader", false));
   const bool focus =
-      UiUtils::SettingsStore::value(*config, m_settings,
+      UiUtils::SettingsStore::value(*config,
                                     QStringLiteral("Appearance/FocusLayout"))
           .toBool();
   if (focus != m_focusLayout) {
@@ -4468,7 +4665,7 @@ void MainWindow::registerAppearance() {
                            AppearanceManager::FontTarget::MessageList);
   appearance->registerFont(mboxTree, AppearanceManager::FontTarget::FolderTree);
   appearance->registerFont(m_tabBar, AppearanceManager::FontTarget::Tabs);
-  appearance->registerFont(statusBar(),
+  appearance->registerFont(m_statusBar,
                            AppearanceManager::FontTarget::StatusBar);
   connect(appearance, &AppearanceManager::changed, this,
           &MainWindow::applyListAppearance);
@@ -4502,7 +4699,7 @@ void MainWindow::followActivity(const QString &activityId) {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   if (!activityId.isEmpty() &&
-      UiUtils::SettingsStore::value(*config, m_settings,
+      UiUtils::SettingsStore::value(*config,
                                     QStringLiteral("Workspaces/FollowActivity"))
           .toBool()) {
     const QString accountId = UiUtils::Workspaces::accountForActivity(
@@ -4522,7 +4719,7 @@ void MainWindow::watchSharedKeymap() {
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   const bool follow =
       UiUtils::SettingsStore::value(
-          *config, m_settings, QStringLiteral("Keyboard/FollowSharedKeymap"))
+          *config, QStringLiteral("Keyboard/FollowSharedKeymap"))
           .toBool();
   const QString path =
       follow ? UiUtils::SettingsStore::followedProfile(*config) : QString();
@@ -4543,18 +4740,18 @@ void MainWindow::watchSharedKeymap() {
       m_keymapWatcher->addPath(path);
     if (!file.open(QIODevice::ReadOnly))
       return;
-    const UiUtils::Keymap::ParseResult result =
-        UiUtils::Keymap::fromJson(file.readAll());
-    if (!result.profile) {
-      qWarning() << "The followed keymap" << path
-                 << "could not be read:" << result.error;
-      return;
-    }
     const auto config =
         KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
-    if (UiUtils::SettingsStore::keymapProfile(*config) == *result.profile)
+    QString error;
+    const bool changed =
+        UiUtils::SettingsStore::followKeymap(*config, file.readAll(), &error);
+    if (!error.isEmpty()) {
+      qWarning() << "The followed keymap" << path
+                 << "could not be read:" << error;
       return;
-    UiUtils::SettingsStore::importKeymap(*config, *result.profile);
+    }
+    if (!changed)
+      return;
     config->sync();
     applyVimSettings();
   };
@@ -4565,48 +4762,28 @@ void MainWindow::watchSharedKeymap() {
 }
 
 void MainWindow::watchFollowedTheme() {
+  if (!m_themeWatcher) {
+    m_themeWatcher = new UiUtils::FollowedThemeWatcher(this);
+    connect(m_themeWatcher, &UiUtils::FollowedThemeWatcher::profileRead, this,
+            &MainWindow::applyFollowedTheme);
+  }
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
-  const QString path = UiUtils::SettingsStore::followedTheme(*config);
-  if (m_themeWatcher) {
-    if (m_themeWatcher->files() == QStringList{path})
-      return;
-    delete m_themeWatcher;
-    m_themeWatcher = nullptr;
-  }
-  if (path.isEmpty())
+  m_themeWatcher->setPath(UiUtils::SettingsStore::followedTheme(*config));
+}
+
+void MainWindow::applyFollowedTheme(const UiUtils::ThemeProfiles::Profile &profile) {
+  const auto config =
+      KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+  const UiUtils::Theme::Values global =
+      UiUtils::SettingsStore::theme(*config);
+  const UiUtils::Theme::Values applied =
+      UiUtils::ThemeProfiles::appliedTo(global, profile);
+  if (applied == global)
     return;
-  m_themeWatcher = new QFileSystemWatcher(this);
-  const auto import = [this, path]() {
-    // Editors replace the file when saving it, which drops it from the watcher
-    if (m_themeWatcher && !m_themeWatcher->files().contains(path) &&
-        QFileInfo::exists(path))
-      m_themeWatcher->addPath(path);
-    if (!QFileInfo::exists(path))
-      return;
-    const UiUtils::ThemeProfiles::ParseResult result =
-        UiUtils::ThemeProfiles::importFile(path);
-    if (!result.profile) {
-      qWarning() << "The followed theme" << path
-                 << "could not be read:" << result.error;
-      return;
-    }
-    const auto config =
-        KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
-    const UiUtils::Theme::Values global =
-        UiUtils::SettingsStore::theme(*config);
-    const UiUtils::Theme::Values applied =
-        UiUtils::ThemeProfiles::appliedTo(global, *result.profile);
-    if (applied == global)
-      return;
-    UiUtils::SettingsStore::setTheme(*config, applied);
-    config->sync();
-    applyAppearance();
-  };
-  connect(m_themeWatcher, &QFileSystemWatcher::fileChanged, this, import);
-  if (QFileInfo::exists(path))
-    m_themeWatcher->addPath(path);
-  import();
+  UiUtils::SettingsStore::setTheme(*config, applied);
+  config->sync();
+  applyAppearance();
 }
 
 void MainWindow::applyVimSettings() {
@@ -4615,7 +4792,7 @@ void MainWindow::applyVimSettings() {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   auto setting = [&config, this](const char *key) {
-    return UiUtils::SettingsStore::value(*config, m_settings,
+    return UiUtils::SettingsStore::value(*config,
                                          QLatin1String(key));
   };
   const bool enabled = setting("Keyboard/VimMode").toBool();
@@ -4639,7 +4816,7 @@ void MainWindow::applyProductivitySettings() {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   auto setting = [&config, this](const char *key) {
-    return UiUtils::SettingsStore::value(*config, m_settings,
+    return UiUtils::SettingsStore::value(*config,
                                          QLatin1String(key));
   };
   m_actionMessageToCalendar->setVisible(
@@ -4656,11 +4833,11 @@ QString MainWindow::notesFolder() const {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   const QString folder =
-      UiUtils::SettingsStore::value(*config, m_settings,
+      UiUtils::SettingsStore::value(*config,
                                     QStringLiteral("Integrations/NotesFolder"))
           .toString();
   if (!m_activities ||
-      !UiUtils::SettingsStore::value(*config, m_settings,
+      !UiUtils::SettingsStore::value(*config,
                                      QStringLiteral("Integrations/WorkContext"))
            .toBool())
     return folder;
@@ -4705,7 +4882,7 @@ void MainWindow::withReaderMessage(
   QPersistentModelIndex shown(index);
   m_messageWidget->messageView->quoteText(
       [self, shown, message, fn](const QString &text) mutable {
-        if (!self || !shown.isValid())
+        if (!self || self->m_destroying || !shown.isValid())
           return;
         message.text = text;
         fn(message);
@@ -4870,7 +5047,7 @@ void MainWindow::applyTabSettings() {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   const bool enabled = UiUtils::SettingsStore::value(
-                           *config, m_settings, QStringLiteral("Tabs/Enabled"))
+                           *config, QStringLiteral("Tabs/Enabled"))
                            .toBool();
   const bool wasEnabled = std::exchange(m_tabsEnabled, enabled);
   for (QAction *action :
@@ -4913,11 +5090,11 @@ void MainWindow::placeTabBar() {
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   Region region = UiUtils::MailTabs::regionFromConfigName(
-      UiUtils::SettingsStore::value(*config, m_settings,
+      UiUtils::SettingsStore::value(*config,
                                     QStringLiteral("Tabs/Region"))
           .toString());
   const Qt::Orientation orientation =
-      UiUtils::SettingsStore::value(*config, m_settings,
+      UiUtils::SettingsStore::value(*config,
                                     QStringLiteral("Tabs/Orientation"))
                   .toString() == QLatin1String("vertical")
           ? Qt::Vertical
@@ -5144,18 +5321,7 @@ SettingsContext MainWindow::settingsContext() {
   for (const QString &id : m_accounts->accountIds())
     context.accounts.append({id, m_accounts->displayName(id)});
   context.folders = [this](const QString &accountId) {
-    QStringList folders;
-    Imap::ImapAccess *access = m_accountAccess.value(accountId);
-    QAbstractItemModel *model = access ? access->mailboxModel() : nullptr;
-    if (!model)
-      return folders;
-    for (auto it = UiUtils::QaimDfsIterator(model->index(0, 0), model);
-         it != UiUtils::QaimDfsIterator(); ++it) {
-      const QString name = it->data(Imap::Mailbox::RoleMailboxName).toString();
-      if (!name.isEmpty())
-        folders.append(name);
-    }
-    return folders;
+    return knownFolders(accountId);
   };
   context.accountSettings = [this](const QString &accountId) {
     return m_accounts->settings(accountId);
@@ -5167,13 +5333,20 @@ SettingsContext MainWindow::settingsContext() {
     for (const auto &activity : activities)
       context.activities.append({activity.first, activity.second});
   }
+  if (!AppearanceManager::instance()->workspaceAppearanceDisabled()) {
+    const auto workspaces = UiUtils::SettingsStore::workspaces(
+        *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")));
+    if (const auto *workspace = UiUtils::Workspaces::active(
+            workspaces, m_activities ? m_activities->current() : QString(),
+            m_accounts->activeAccount()))
+      context.activeWorkspace = workspace->id;
+  }
   using UiUtils::SettingsSchema::Feature;
   if (KApplicationTrader::preferredService(QStringLiteral("text/calendar")))
     context.available |= Feature::Calendar;
   const QString notesFolder =
       UiUtils::SettingsStore::value(
-          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
-          m_settings, QStringLiteral("Integrations/NotesFolder"))
+          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Integrations/NotesFolder"))
           .toString();
   if (!notesFolder.isEmpty() && QFileInfo(notesFolder).isDir())
     context.available |= Feature::Notes;
@@ -5190,6 +5363,7 @@ SettingsContext MainWindow::settingsContext() {
   }
 
   context.configureNotifications = [this]() { configureNotifications(); };
+  context.plasmaNotificationSettings = plasmaNotificationSettingsLauncher(this);
   context.manageSearchIndex = [this](QWidget *parent) {
     showSearchIndexOver(parent);
   };
@@ -5236,7 +5410,6 @@ SettingsContext MainWindow::settingsContext() {
              std::function<void(const QString &)> done) {
         m_nextcloud->removeAccount(id, parent, std::move(done));
       };
-  context.legacy = m_settings;
   return context;
 }
 
@@ -5406,9 +5579,7 @@ void MainWindow::slotShowAccountSettings() {
       this, SettingsDialog::Scope::Account, m_senderIdentities,
       accountIdentitiesModel(), m_favoriteTags, m_settings);
   dialog->setAttribute(Qt::WA_DeleteOnClose);
-  dialog->setWindowTitle(
-      i18nc("@title:window %1 is the account name", "Account Settings: %1",
-            m_accounts->displayName(m_accounts->activeAccount())));
+  dialog->setAccountName(m_accounts->displayName(m_accounts->activeAccount()));
   if (dialog->exec() == QDialog::Accepted) {
     setUnifiedInbox(false, false);
     if (Pop3Fetcher *fetcher =
@@ -5660,6 +5831,11 @@ void MainWindow::setupMailAutomation() {
           &MainWindow::recordSyncActivity);
   MailSafetyPrompt::setActivityLog(m_mailAutomation->activity());
   m_nextcloudTransfers->setActivityLog(m_mailAutomation->activity());
+  QPointer<Common::AccountRegistry> registry = m_accounts;
+  m_mailAutomation->activity()->setAccountNames(
+      [registry](const QString &accountId) {
+        return registry ? registry->displayName(accountId) : QString();
+      });
   connect(this, &MainWindow::accountsChanged, m_mailAutomation, updateNames);
 }
 
@@ -5751,6 +5927,25 @@ void MainWindow::registerAutomationAccount(const QString &accountId,
                                  model);
   else
     m_mailAutomation->removeAccount(accountId);
+}
+
+QStringList MainWindow::knownFolders(const QString &accountId,
+                                     bool selectableOnly) const {
+  QStringList folders;
+  Imap::ImapAccess *access = m_accountAccess.value(accountId);
+  QAbstractItemModel *model = access ? access->mailboxModel() : nullptr;
+  if (!model)
+    return folders;
+  for (auto it = UiUtils::QaimDfsIterator(model->index(0, 0), model);
+       it != UiUtils::QaimDfsIterator(); ++it) {
+    const QString name = it->data(Imap::Mailbox::RoleMailboxName).toString();
+    if (name.isEmpty() ||
+        (selectableOnly &&
+         !it->data(Imap::Mailbox::RoleMailboxIsSelectable).toBool()))
+      continue;
+    folders.append(name);
+  }
+  return folders;
 }
 
 QList<QPair<QString, QString>> MainWindow::automationAccounts() const {
@@ -6279,8 +6474,28 @@ void MainWindow::showOutbox() {
 }
 
 void MainWindow::configureNotifications() {
-  NotificationsDialog dialog(automationAccounts(),
-                             m_mailAutomation->notificationSettings(), this);
+  // POP3 and JMAP accounts are listed too, so that the dialog can say why
+  // their new mail is not announced
+  NotificationsDialog::Accounts accounts;
+  QStringList localStore;
+  const QStringList covered = m_mailAutomation->accounts();
+  for (const QString &accountId : m_accounts->accountIds()) {
+    const bool local = Imap::AccountCapabilities::forAccount(
+                           *m_accounts->settings(accountId))
+                           .protocol() != Imap::AccountProtocol::Imap;
+    if (!local && !covered.contains(accountId))
+      continue;
+    accounts.append({accountId, m_accounts->displayName(accountId)});
+    if (local)
+      localStore.append(accountId);
+  }
+  NotificationsDialog dialog(accounts, m_mailAutomation->notificationSettings(),
+                             this);
+  dialog.setLocalStoreAccounts(localStore);
+  for (const auto &account : std::as_const(accounts)) {
+    if (!localStore.contains(account.first))
+      dialog.setFolders(account.first, knownFolders(account.first, true));
+  }
   dialog.selectAccount(m_accounts->activeAccount());
   if (dialog.exec() == QDialog::Accepted)
     m_mailAutomation->setNotificationSettings(dialog.settings());
@@ -6324,11 +6539,35 @@ void MainWindow::prepareNotifyFolderAction(const QModelIndex &mailbox) {
   m_actionNotifyFolder->setData(folder);
   m_actionNotifyFolder->setChecked(!folder.isEmpty() &&
                                    settings.announces(accountId, folder));
-  m_actionNotifyFolder->setEnabled(
-      mailbox.isValid() && !folder.isEmpty() && !showsUnifiedList() &&
-      mailbox.data(Imap::Mailbox::RoleMailboxIsSelectable).toBool() &&
-      m_mailAutomation->accounts().contains(accountId) &&
-      settings.mode(accountId) != UiUtils::NewMail::Mode::Off);
+  // Say why it cannot be used, rather than leaving it greyed out silently
+  QString reason;
+  if (showsUnifiedList())
+    reason = i18nc("@info:tooltip", "Open a folder of one account to choose "
+                                    "whether its new mail is announced");
+  else if (m_accounts->accountIds().contains(accountId) &&
+           Imap::AccountCapabilities::forAccount(
+               *m_accounts->settings(accountId))
+                   .protocol() != Imap::AccountProtocol::Imap)
+    reason = i18nc("@info:tooltip",
+                   "New mail of POP3 and JMAP accounts is not announced, as "
+                   "it is kept on this computer where it is not watched");
+  else if (!m_mailAutomation->accounts().contains(accountId))
+    reason = i18nc("@info:tooltip", "This account's new mail can be announced "
+                                    "once it has connected");
+  else if (!mailbox.isValid() || folder.isEmpty())
+    reason = i18nc("@info:tooltip",
+                   "Select a folder to choose whether its new mail is "
+                   "announced");
+  else if (!mailbox.data(Imap::Mailbox::RoleMailboxIsSelectable).toBool())
+    reason = i18nc("@info:tooltip", "This folder only holds other folders, so "
+                                    "it gets no mail to announce");
+  else if (settings.mode(accountId) == UiUtils::NewMail::Mode::Off)
+    reason = i18nc("@info:tooltip",
+                   "This account announces nothing; choose otherwise in "
+                   "Configure Notifications");
+  m_actionNotifyFolder->setEnabled(reason.isEmpty());
+  m_actionNotifyFolder->setToolTip(reason);
+  m_actionNotifyFolder->setStatusTip(reason);
 }
 
 QStringList MainWindow::expandedMailboxes() const {
@@ -7108,6 +7347,8 @@ void MainWindow::connectBackgroundAccounts() {
     if (!access->isConfigured() || access->imapModel())
       continue;
     access->reloadConfiguration();
+    access->setRevealVersions(UiUtils::SettingsStore::appValue(
+        QStringLiteral("Privacy/RevealVersions")).toBool());
     access->doConnect();
     monitorAccount(accountId);
   }
@@ -7163,8 +7404,7 @@ void MainWindow::switchAccount(const QString &accountId) {
   }
   const QString startFolder =
       UiUtils::SettingsStore::value(
-          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
-          m_settings, QStringLiteral("Shell/StartFolder"), accountId)
+          *KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")), QStringLiteral("Shell/StartFolder"), accountId)
           .toString();
   if (!startFolder.isEmpty())
     goToMailbox(startFolder);
@@ -7879,7 +8119,6 @@ void MainWindow::handleMarkAsRead(bool value) {
 void MainWindow::handleMarkAsUnread() { handleMarkAsRead(false); }
 
 void MainWindow::slotNextUnread() {
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   QModelIndex current = msgListWidget->tree->currentIndex();
 
   UiUtils::gotoNext(
@@ -7890,17 +8129,17 @@ void MainWindow::slotNextUnread() {
       },
       [this](const QModelIndex &idx) {
         Q_ASSERT(!idx.data(Imap::Mailbox::RoleMessageIsMarkedRead).toBool());
+#ifdef IMPRESARIO_HAVE_WEBENGINE
         m_messageWidget->messageView->setMessage(idx);
+#endif
         msgListWidget->tree->setCurrentIndex(idx);
       },
       []() {
         // nothing to do
       });
-#endif
 }
 
 void MainWindow::slotMarkReadAndNextUnread() {
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   const QModelIndexList marked = translatedSelection();
   // Found before marking, because hiding read messages may remove the current
   // one from the list
@@ -7919,10 +8158,11 @@ void MainWindow::slotMarkReadAndNextUnread() {
   if (!marked.isEmpty())
     handleMarkAsRead(true);
   if (next.isValid()) {
+#ifdef IMPRESARIO_HAVE_WEBENGINE
     m_messageWidget->messageView->setMessage(next);
+#endif
     msgListWidget->tree->setCurrentIndex(next);
   }
-#endif
 }
 
 void MainWindow::slotNextMessage() { goToAdjacentMessage(true); }
@@ -7993,7 +8233,6 @@ QModelIndex MainWindow::revealMessage(const QModelIndex &message) {
 }
 
 void MainWindow::slotPreviousUnread() {
-#ifdef IMPRESARIO_HAVE_WEBENGINE
   QModelIndex current = msgListWidget->tree->currentIndex();
 
   UiUtils::gotoPrevious(
@@ -8004,13 +8243,14 @@ void MainWindow::slotPreviousUnread() {
       },
       [this](const QModelIndex &idx) {
         Q_ASSERT(!idx.data(Imap::Mailbox::RoleMessageIsMarkedRead).toBool());
+#ifdef IMPRESARIO_HAVE_WEBENGINE
         m_messageWidget->messageView->setMessage(idx);
+#endif
         msgListWidget->tree->setCurrentIndex(idx);
       },
       []() {
         // nothing to do
       });
-#endif
 }
 
 void MainWindow::handleTag(const bool checked, const int index) {
@@ -8646,10 +8886,11 @@ MainWindow::shortcutOverviewEntries() const {
 
     QWidget *owner =
         action ? qobject_cast<QWidget *>(action->parent()) : nullptr;
+    // By class name, since builds without a web engine have no MessageView
     bool inReader = false;
     for (QWidget *widget = owner; widget && !inReader;
          widget = widget->parentWidget())
-      inReader = qobject_cast<MessageView *>(widget);
+      inReader = widget->inherits("Gui::MessageView");
     if (!action)
       entry.area = otherArea; // Created only with a window which is not open
     else if (menuAreas.contains(action))
@@ -8783,17 +9024,33 @@ void MainWindow::trackMove(const QModelIndexList &messages,
             }
             m_notificationBar->showInfo(forAccountOf(model, text), {action});
           });
+  QPointer<Imap::Mailbox::CopyMoveMessagesTask> moveTask =
+      qobject_cast<Imap::Mailbox::CopyMoveMessagesTask *>(task);
   connect(
       task, &Imap::Mailbox::ImapTask::failed, this,
-      [this, model, source, target, count, kind, refs, retryKey,
-       busy](const QString &message) {
+      [this, model, source, target, count, kind, refs, retryKey, busy,
+       moveTask](const QString &message) {
+        // Moving again would copy the messages a second time
+        const bool copied = moveTask && moveTask->copiedWithoutRemoving();
         recordFailedOperation(
             model, retryKey, withoutEllipsis(busy), message,
-            [this, model, source, target, kind, refs](const QString &key) {
+            [this, model, source, target, kind, refs, busy,
+             copied](const QString &key) {
               const QModelIndexList again = resolveMessageRefs(model, refs);
               if (again.isEmpty())
                 return false;
-              trackMove(again, source, target, kind, key);
+              if (!copied) {
+                trackMove(again, source, target, kind, key);
+                return true;
+              }
+              trackFlagChange(
+                  again,
+                  [](Imap::Mailbox::Model *current,
+                     const QModelIndexList &originals) {
+                    return current->deleteMessagesPermanently(originals);
+                  },
+                  busy, QString(),
+                  [](const QString &error) { return error; }, key);
               return true;
             });
         if (!showsModel(model))
@@ -9195,8 +9452,33 @@ void MainWindow::slotMarkCurrentMailboxRead() {
 }
 
 void MainWindow::slotDownloadTextForSearch() {
+  downloadTextForSearch(m_actionDownloadSearchText->data().toString());
+}
+
+void MainWindow::offerSearchTextRetry(const UiUtils::ActivityLog::Entry &failed,
+                                      const QString &mailbox) {
+  using UiUtils::ActivityLog;
+  ActivityLog *log = m_mailAutomation->activity();
+  ActivityLog::Entry entry = failed;
+  entry.time = QDateTime();
+  entry.action = ActivityLog::Action::Retry;
+  log->record(entry);
+  log->setRetry(entry.key, [this, failed, mailbox]() {
+    const QObject *before = m_searchTextFetcher.data();
+    if (failed.accountId != m_accounts->activeAccount())
+      switchAccount(failed.accountId);
+    if (failed.accountId == m_accounts->activeAccount())
+      downloadTextForSearch(mailbox);
+    // Offline, declined or busy with another folder: the failure stands with
+    // its Retry
+    if (!m_searchTextFetcher || m_searchTextFetcher.data() == before ||
+        !m_searchTextFetcher->isRunning())
+      offerSearchTextRetry(failed, mailbox);
+  });
+}
+
+void MainWindow::downloadTextForSearch(const QString &mailbox) {
   using Imap::Mailbox::SearchTextFetcher;
-  const QString mailbox = m_actionDownloadSearchText->data().toString();
   Imap::Mailbox::SearchIndexer *indexer =
       m_imapAccess ? m_imapAccess->searchIndexer() : nullptr;
   Imap::Mailbox::Model *model = imapModel();
@@ -9266,10 +9548,16 @@ void MainWindow::slotDownloadTextForSearch() {
             job.detail =
                 i18ncp("@info", "%1 message downloaded",
                        "%1 messages downloaded", fetcher->downloaded());
-            if (fetcher->failed() > 0)
-              job.error = i18ncp("@info", "%1 message could not be downloaded",
-                                 "%1 messages could not be downloaded",
-                                 fetcher->failed());
+            if (fetcher->failed() > 0) {
+              job.error = i18ncp(
+                  "@info", "%1 message could not be downloaded: it did not "
+                           "arrive in time, is gone or has no text.",
+                  "%1 messages could not be downloaded: they did not arrive "
+                  "in time, are gone or have no text.",
+                  fetcher->failed());
+              offerSearchTextRetry(job, fetcher->mailbox());
+              return;
+            }
             m_mailAutomation->activity()->record(job);
           });
   connect(
@@ -10277,8 +10565,8 @@ void MainWindow::slotSubscribeCurrentMailbox() {
 
 void MainWindow::slotShowOnlySubscribed() {
   if (m_actionShowOnlySubscribed->isEnabled()) {
-    m_settings->setValue(
-        Common::SettingsNames::guiMailboxListShowOnlySubscribed,
+    UiUtils::SettingsStore::setAppValue(
+        QStringLiteral("MailboxList/ShowOnlySubscribed"),
         m_actionShowOnlySubscribed->isChecked());
     prettyMboxModel->setShowOnlySubscribed(
         m_actionShowOnlySubscribed->isChecked());
@@ -10427,7 +10715,7 @@ void MainWindow::slotSortingConfirmed(int column, Qt::SortOrder order) {
     return;
 
   using namespace Imap::Mailbox;
-  QAction *action;
+  QAction *action = nullptr;
 
   switch (column) {
   case MsgListModel::SEEN:
@@ -10509,9 +10797,12 @@ void MainWindow::slotSearchRequested(const QStringList &searchConditions) {
     return;
   }
   leaveSearchAcross();
-  Imap::Mailbox::ThreadingMsgListModel *threadingMsgListModel =
-      qobject_cast<Imap::Mailbox::ThreadingMsgListModel *>(
-          m_imapAccess->threadingMsgListModel());
+  auto *threadingMsgListModel =
+      m_imapAccess ? qobject_cast<Imap::Mailbox::ThreadingMsgListModel *>(
+                         m_imapAccess->threadingMsgListModel())
+                   : nullptr;
+  if (!threadingMsgListModel)
+    return;
   threadingMsgListModel->setUserSearchingSortingPreference(
       searchConditions, threadingMsgListModel->currentSortCriterium(),
       threadingMsgListModel->currentSortOrder());
@@ -10664,6 +10955,16 @@ QModelIndex MainWindow::fromPrettyIndex(const QModelIndex &prettyIndex) const {
   return prettyIndex;
 }
 
+void MainWindow::updateOpenMessageWindow() {
+  // The models are set up before the actions are created
+  if (!m_openMessageWindow)
+    return;
+  m_openMessageWindow->setEnabled(
+      msgListWidget->tree->currentIndex()
+          .data(Imap::Mailbox::RoleMessageUid)
+          .toUInt() > 0);
+}
+
 void MainWindow::connectMessageListSelection() {
   QItemSelectionModel *selection = msgListWidget->tree->selectionModel();
   if (!selection || !prettyMsgListModel)
@@ -10676,6 +10977,9 @@ void MainWindow::connectMessageListSelection() {
           [this]() { captureFolderPosition(); });
   connect(selection, &QItemSelectionModel::currentChanged, this,
           [this]() { captureFolderPosition(); });
+  connect(selection, &QItemSelectionModel::currentChanged, this,
+          &MainWindow::updateOpenMessageWindow);
+  updateOpenMessageWindow();
   if (m_prettyUnifiedModel &&
       msgListWidget->tree->model() == m_prettyUnifiedModel) {
     connect(selection, &QItemSelectionModel::currentChanged,
@@ -11895,9 +12199,8 @@ void MainWindow::slotCapabilitiesUpdated(const QStringList &capabilities) {
       capabilities.contains(QStringLiteral("LIST-EXTENDED")));
   m_actionShowOnlySubscribed->setChecked(
       m_actionShowOnlySubscribed->isEnabled() &&
-      m_settings
-          ->value(Common::SettingsNames::guiMailboxListShowOnlySubscribed,
-                  false)
+      UiUtils::SettingsStore::appValue(
+          QStringLiteral("MailboxList/ShowOnlySubscribed"))
           .toBool());
   m_actionSubscribeMailbox->setEnabled(m_actionShowOnlySubscribed->isEnabled());
 
@@ -12057,6 +12360,88 @@ void MainWindow::setMailboxSidebarRight(bool right) {
   m_shellCoordinator->updateRegions(false, true);
 }
 
+void MainWindow::setNavigationToolbarPosition(const QString &position) {
+  m_navigationPosition = position;
+  placeNavigationToolbar();
+}
+
+void MainWindow::placeNavigationToolbar() {
+  if (!m_mainToolbar)
+    return;
+  NavigationToolbarPlacement placement = navigationToolbarPlacement(m_navigationPosition);
+  // The one-at-a-time layout owns the side columns, so a column placement falls
+  // back to its window edge until the layout is left
+  if (placement.inColumn && (!m_shellRow || m_mainStack))
+    placement.inColumn = false;
+  // Keep the size of the column being left, unless the one-at-a-time layout
+  // has already taken the sidebar out of its column
+  if (m_shellRow && !m_mainStack && !m_restoringShellState)
+    m_shellCoordinator->rememberShellExtents();
+  // Removing the toolbar from the window hides it, and so does reparenting it
+  const bool wasHidden = m_mainToolbar->isHidden();
+  placeStatusBar(placement.fullHeight);
+  if (placement.inColumn) {
+    if (toolBarArea(m_mainToolbar) != Qt::NoToolBarArea)
+      removeToolBar(m_mainToolbar);
+    QSplitter *column = m_shellCoordinator->region(placement.area == Qt::RightToolBarArea
+                                                       ? ShellLayoutCoordinator::Region::Right
+                                                       : ShellLayoutCoordinator::Region::Left);
+    const int index = placement.atBottom ? column->count() : 0;
+    column->insertWidget(index, m_mainToolbar);
+    // The toolbar runs across its column, like the panels above and below it
+    m_mainToolbar->setOrientation(Qt::Horizontal);
+    column->setStretchFactor(column->indexOf(m_mainToolbar), 0);
+    column->setCollapsible(column->indexOf(m_mainToolbar), false);
+  } else {
+    if (m_mainToolbar->parentWidget() != this)
+      m_mainToolbar->setParent(this);
+    // Adding a toolbar that is already in the window moves it to the new edge
+    if (toolBarArea(m_mainToolbar) != placement.area)
+      addToolBar(placement.area, m_mainToolbar);
+  }
+  m_mainToolbar->setVisible(!wasHidden);
+  // applySizesAndState() lays the regions out once the saved extents are back
+  if (m_shellRow && !m_restoringShellState)
+    m_shellCoordinator->updateRegions(false);
+}
+
+int MainWindow::firstShellIndex(const QSplitter *region) const {
+  // A toolbar at the top of its column goes ahead of the mailbox tree and the
+  // panels; at the bottom it comes after them
+  const bool toolbarAtTop = region->widget(0) == m_mainToolbar &&
+                            !navigationToolbarPlacement(m_navigationPosition).atBottom;
+  return toolbarAtTop ? 1 : 0;
+}
+
+void MainWindow::placeStatusBar(bool inShell) {
+  if (!m_shellLayout || !m_statusBar || !m_statusItems)
+    return;
+  if ((m_shellLayout->indexOf(m_statusBar) >= 0) == inShell)
+    return;
+  // QMainWindow::setStatusBar() hides and deleteLater()s the bar it replaces,
+  // so the bar cannot be detached and kept. Replace it instead: the permanent
+  // items move to the new bar first, then the old bar is removed.
+  QStatusBar *previous = m_statusBar;
+  previous->removeWidget(m_statusItems);
+  m_statusBar = new QStatusBar(this);
+  m_statusBar->addPermanentWidget(m_statusItems);
+  m_statusItems->show();
+  AppearanceManager::instance()->registerFont(
+      m_statusBar, AppearanceManager::FontTarget::StatusBar);
+  if (inShell) {
+    setStatusBar(nullptr);
+    m_shellLayout->addWidget(m_statusBar);
+  } else {
+    m_shellLayout->removeWidget(previous);
+    previous->hide();
+    previous->deleteLater();
+    setStatusBar(m_statusBar);
+  }
+  // A layout shows a new child on a queued call, which would leave the bar
+  // hidden until the next event loop turn
+  m_statusBar->show();
+}
+
 void MainWindow::createShell() {
   auto saveLater = [this](QSplitter *splitter) {
     connect(splitter, &QSplitter::splitterMoved, m_delayedStateSaving,
@@ -12212,8 +12597,10 @@ void MainWindow::placeMailboxSidebar() {
   QSplitter *column = m_shellCoordinator->region(
       m_mailboxSidebarOnRight ? ShellLayoutCoordinator::Region::Right
                               : ShellLayoutCoordinator::Region::Left);
-  column->insertWidget(0, m_accountSidebar);
-  column->setStretchFactor(0, 1);
+  const int index = firstShellIndex(column);
+  if (column->indexOf(m_accountSidebar) != index)
+    column->insertWidget(index, m_accountSidebar);
+  column->setStretchFactor(index, 1);
   m_accountSidebar->show();
 }
 
@@ -12225,10 +12612,11 @@ void MainWindow::placeEmbeddedPanels() {
     QSplitter *region = panelRegion(panel);
     if (!nextIndex.contains(region)) {
       // Panels follow the mailbox tree or the reader, in their canonical order.
+      const int first = firstShellIndex(region);
       const bool afterAnchor =
-          region->count() > 0 && (region->widget(0) == m_accountSidebar ||
-                                  region->widget(0) == m_messageWidget);
-      nextIndex.insert(region, afterAnchor ? 1 : 0);
+          region->count() > first && (region->widget(first) == m_accountSidebar ||
+                                      region->widget(first) == m_messageWidget);
+      nextIndex.insert(region, first + (afterAnchor ? 1 : 0));
     }
     int &index = nextIndex[region];
     if (region->indexOf(panel) != index)
@@ -12261,6 +12649,8 @@ bool MainWindow::shellRegionHasContent(const QSplitter *region) const {
     QWidget *widget = region->widget(i);
     if (widget == m_accountSidebar || (widget == m_tabBar && m_tabsEnabled))
       return true;
+    if (widget == m_mainToolbar && !m_mainToolbar->isHidden())
+      return true;
     if (auto panel = qobject_cast<EmbeddedPanel *>(widget);
         panel && panel->shouldBeShown())
       return true;
@@ -12285,11 +12675,13 @@ void MainWindow::slotLayoutCompact() {
   msgListWidget->show();
   m_readerColumn->show();
   delete m_mainStack;
+  placeNavigationToolbar();
   placeEmbeddedPanels();
 
   m_layoutMode = LAYOUT_COMPACT;
-  m_settings->setValue(Common::SettingsNames::guiMainWindowLayout,
-                       Common::SettingsNames::guiMainWindowLayoutCompact);
+  UiUtils::SettingsStore::setAppValue(
+      QStringLiteral("Appearance/Layout"),
+      Common::SettingsNames::guiMainWindowLayoutCompact);
   applySizesAndState();
 }
 
@@ -12308,11 +12700,13 @@ void MainWindow::slotLayoutWide() {
   msgListWidget->show();
   m_readerColumn->show();
   delete m_mainStack;
+  placeNavigationToolbar();
   placeEmbeddedPanels();
 
   m_layoutMode = LAYOUT_WIDE;
-  m_settings->setValue(Common::SettingsNames::guiMainWindowLayout,
-                       Common::SettingsNames::guiMainWindowLayoutWide);
+  UiUtils::SettingsStore::setAppValue(
+      QStringLiteral("Appearance/Layout"),
+      Common::SettingsNames::guiMainWindowLayoutWide);
   applySizesAndState();
 }
 
@@ -12327,12 +12721,14 @@ void MainWindow::slotLayoutOneAtTime() {
                                          m_oneAtTimeGoBack, m_accountSidebar);
   m_mainColumn->addWidget(m_mainStack);
   m_mainStack->show();
+  placeNavigationToolbar();
   placeEmbeddedPanels();
   m_shellCoordinator->updateRegions(false);
 
   m_layoutMode = LAYOUT_ONE_AT_TIME;
-  m_settings->setValue(Common::SettingsNames::guiMainWindowLayout,
-                       Common::SettingsNames::guiMainWindowLayoutOneAtTime);
+  UiUtils::SettingsStore::setAppValue(
+      QStringLiteral("Appearance/Layout"),
+      Common::SettingsNames::guiMainWindowLayoutOneAtTime);
   applySizesAndState();
 }
 
@@ -12827,7 +13223,7 @@ QVariant MainWindow::messageSetting(const QString &key,
     accountId = currentAccountId();
   const auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
-  return UiUtils::SettingsStore::value(*config, m_settings, key, accountId,
+  return UiUtils::SettingsStore::value(*config, key, accountId,
                                        folder);
 }
 
@@ -13710,6 +14106,8 @@ void MainWindow::saveSizesAndState() {
                        m_mainColumn->saveState());
   m_settings->setValue(QStringLiteral("mailboxSidebarOnRight"),
                        m_mailboxSidebarOnRight);
+  m_settings->setValue(QStringLiteral("focusedPane"),
+                       focusPaneName(m_focusedPane));
 
   // The header keeps the sorting of all accounts rather than that of the open
   // folder
@@ -13735,6 +14133,70 @@ void MainWindow::saveSizesAndState() {
   m_settings->endGroup();
 }
 
+void MainWindow::trackFocusPane(QWidget *focus) {
+  if (!focus || focus->window() != this)
+    return;
+  const auto inside = [focus](const QWidget *container) {
+    return container &&
+           (container == focus || container->isAncestorOf(focus));
+  };
+  if (inside(m_accountSidebar))
+    m_focusedPane = FOCUS_FOLDERS;
+  else if (inside(msgListWidget))
+    m_focusedPane = FOCUS_LIST;
+  else if (inside(m_messageWidget) || inside(m_readerActions))
+    m_focusedPane = FOCUS_READER;
+}
+
+void MainWindow::restoreFocusPane(FocusPane pane) {
+  QWidget *target = nullptr;
+  switch (pane) {
+  case FOCUS_FOLDERS:
+    target = mboxTree;
+    break;
+  case FOCUS_LIST:
+    target = msgListWidget->tree;
+    break;
+  case FOCUS_READER:
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+    target = m_messageWidget->messageView;
+#else
+    target = m_messageWidget;
+#endif
+    break;
+  case FOCUS_NONE:
+    break;
+  }
+  // A pane hidden by the layout, or dragged shut, cannot take focus
+  if (target && target->isVisible() && target->isEnabled() &&
+      !target->visibleRegion().isEmpty())
+    target->setFocus(Qt::OtherFocusReason);
+}
+
+QString MainWindow::focusPaneName(FocusPane pane) {
+  switch (pane) {
+  case FOCUS_FOLDERS:
+    return QStringLiteral("folders");
+  case FOCUS_LIST:
+    return QStringLiteral("list");
+  case FOCUS_READER:
+    return QStringLiteral("reader");
+  case FOCUS_NONE:
+    break;
+  }
+  return QString();
+}
+
+MainWindow::FocusPane MainWindow::focusPaneFromName(const QString &name) {
+  if (name == QLatin1String("folders"))
+    return FOCUS_FOLDERS;
+  if (name == QLatin1String("list"))
+    return FOCUS_LIST;
+  if (name == QLatin1String("reader"))
+    return FOCUS_READER;
+  return FOCUS_NONE;
+}
+
 void MainWindow::flushUiState() {
   m_delayedStateSaving->stop();
   commitFolderPosition();
@@ -13745,7 +14207,8 @@ void MainWindow::flushUiState() {
 }
 
 void MainWindow::saveRawStateSetting(bool enabled) {
-  m_settings->setValue(Common::SettingsNames::guiAllowRawSearch, enabled);
+  UiUtils::SettingsStore::setAppValue(
+      QStringLiteral("QuickSearch/AllowRawSearch"), enabled);
 }
 
 void MainWindow::applySizesAndState() {
@@ -13754,7 +14217,7 @@ void MainWindow::applySizesAndState() {
   if (key.isEmpty())
     return;
 
-  bool versionOk;
+  bool versionOk = false;
   const int version =
       m_settings->value(Common::SettingsNames::settingsVersion, 0)
           .toInt(&versionOk);
@@ -13799,8 +14262,15 @@ void MainWindow::applySizesAndState() {
     }
   }
 
+  m_restoringShellState = true;
   restoreState(
       m_settings->value(Common::SettingsNames::windowState).toByteArray());
+  // The saved window state records the toolbar edge too; the setting wins
+  setNavigationToolbarPosition(
+      KConfigGroup(
+          KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc")),
+          QStringLiteral("Appearance"))
+          .readEntry("NavigationToolbarPosition", QStringLiteral("left")));
 
   {
     const QList<int> legacyMainSizes = migrateLegacyPaneSizes();
@@ -13819,6 +14289,7 @@ void MainWindow::applySizesAndState() {
     m_mainColumn->setOrientation(mainOrientation);
     m_shellCoordinator->updateRegions(false, true);
   }
+  m_restoringShellState = false;
 
   QHeaderView *listHeader = msgListWidget->tree->header();
   QByteArray s =
@@ -13876,7 +14347,18 @@ void MainWindow::applySizesAndState() {
   menuBar()->setVisible(v);
   showMenuBar->setChecked(v);
 
+  // Focus is restored once only, at startup; layout changes keep their focus
+  const FocusPane focusPane =
+      std::exchange(m_focusRestorePending, false)
+          ? focusPaneFromName(
+                m_settings->value(QStringLiteral("focusedPane")).toString())
+          : FOCUS_NONE;
+
   m_settings->endGroup();
+
+  if (focusPane != FOCUS_NONE)
+    QTimer::singleShot(0, this,
+                       [this, focusPane]() { restoreFocusPane(focusPane); });
 
   m_skipSavingOfUI = skipSaving;
 }
@@ -13916,7 +14398,7 @@ void MainWindow::convertSizesAndStateSetting(const LayoutMode layout) {
   qWarning() << "Starting conversion of layout settings for:"
              << layoutToString(layout);
 
-  int size;
+  int size = 0;
   QDataStream stream(&buf, QIODevice::ReadOnly);
   stream >> size;
   QByteArray item;
@@ -13950,7 +14432,7 @@ void MainWindow::convertSizesAndStateSetting(const LayoutMode layout) {
 
   if (size-- && !stream.atEnd()) {
     stream >> item;
-    bool ok;
+    bool ok = false;
     int columns = item.toInt(&ok);
     if (ok) {
       m_settings->beginWriteArray(Common::SettingsNames::messageListHeader);
@@ -13969,7 +14451,7 @@ void MainWindow::convertSizesAndStateSetting(const LayoutMode layout) {
 
   if (size-- && !stream.atEnd()) {
     stream >> item;
-    bool ok;
+    bool ok = false;
     bool visibility = item.toInt(&ok);
     if (ok) {
       m_settings->setValue(Common::SettingsNames::menubarVisible, visibility);

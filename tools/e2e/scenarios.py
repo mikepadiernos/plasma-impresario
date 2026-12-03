@@ -690,6 +690,106 @@ def scenario_restart(session):
     return f"exit status 0; Conversations reopened with {len(restored)} messages"
 
 
+def hand_over(session, *arguments):
+    """Starts the application again with arguments, as another application would; it hands them to the running one"""
+    try:
+        result = subprocess.run([os.environ["E2E_APP"], *arguments], env=session.env(), capture_output=True,
+                                text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        raise Failure(f"handing over {arguments} did not finish within 60 s")
+    check(result.returncode == 0,
+          f"handing over {arguments} exited with {result.returncode}: {(result.stdout + result.stderr).strip()}")
+    check(session.running(), "the running application exited when another copy handed it a request")
+
+
+def composer_with_subject(session, subject):
+    for composer in find_all(session.app, object_name="ComposeWidget"):
+        field = find(composer, object_name="subject")
+        if field is not None and subject in text_of(field):
+            return composer
+    return None
+
+
+def sent_copy(subject):
+    sent_dir = os.path.join(os.environ["E2E_MAILDIR"], ".Sent")
+    for part in ("cur", "new"):
+        for name in os.listdir(os.path.join(sent_dir, part)):
+            with open(os.path.join(sent_dir, part, name), "rb") as message:
+                if subject.encode() in message.read():
+                    return True
+    return False
+
+
+def scenario_integrations(session):
+    """Requests other applications hand over reach the running instance while the account is online and the
+    desktop services answer: a file to send, a Message-ID to open and a Nextcloud share link to review"""
+    window = session.main_window()
+    session.open_folder("INBOX")
+    session.open_message("Travel plans")
+    details = []
+
+    # A file manager's Send by Mail: a mailto: URL and a file, as Plasma Opus or Dolphin pass them
+    documents = os.path.join(os.environ["E2E_HOME"], "Documents")
+    os.makedirs(documents, exist_ok=True)
+    shared = os.path.join(documents, "itinerary.txt")
+    with open(shared, "w", encoding="utf-8") as out:
+        out.write("Ferry at 9:40, back at 17:15.\n")
+    sent = os.environ["E2E_SENT"]
+    if os.path.exists(sent):
+        os.remove(sent)
+    subject = "Itinerary from Files"
+    hand_over(session, "--attach", shared, "mailto:alice@example.test?subject=Itinerary%20from%20Files")
+    composer = wait_for(lambda: composer_with_subject(session, subject), 20, "a composer for the handed-over file")
+    attachments = wait_for(lambda: find(composer, object_name="attachmentsView"), 10, "the composer's attachments")
+    names = wait_for(lambda: [child.name for child in children(attachments)] or None, 20, "the handed-over file")
+    check(any("itinerary.txt" in name for name in names), f"itinerary.txt is not attached: {names}")
+    session.screenshot("attach", composer)
+    press(wait_for(lambda: find(composer, role="button", name="Send"), 10, "the Send button"))
+    wait_for(lambda: os.path.exists(sent) and b"itinerary.txt" in open(sent, "rb").read(), 60,
+             "the message and its attachment to reach the sendmail stand-in")
+    wait_for(lambda: sent_copy(subject), 60, "a copy in the Sent folder")
+    details.append("mailto: with --attach sent itinerary.txt")
+
+    # Search results in a file manager: a Message-ID of a message in a folder not opened yet
+    hand_over(session, "--message-id", "old-lunch@example.test")
+    searched = []
+
+    def opened():
+        search = find(session.app, role="button", name="Search Servers")
+        if search is not None and not searched:
+            searched.append(True)
+            press(search)
+            return None
+        tree = session.message_list()
+        return next((cell for cell in find_all(tree, role="table cell") + find_all(tree, role="tree item")
+                     if "Old lunch notes" in (cell.name or "")
+                     and cell.getState().contains(pyatspi.STATE_SELECTED)), None)
+
+    wait_for(opened, 90, "the message with the handed-over Message-ID to be selected")
+    session.screenshot("message-id", window)
+    details.append("--message-id opened Old lunch notes" + (" after a server search" if searched else ""))
+
+    # A share link from Nextcloud's file manager integration, with no Nextcloud account connected here
+    link = "https://cloud.example.test/s/SyntheticShare42"
+    hand_over(session, "--nextcloud-share", link)
+    review = wait_for(lambda: find(session.app, object_name="nextcloudShareReview", visible=True), 20,
+                      "the share link review")
+    insert = wait_for(lambda: (lambda button: button if button is not None and button.getState().contains(
+        pyatspi.STATE_ENABLED) else None)(find(review, object_name="nextcloudShareInsert")), 20,
+        "Insert into New Message to become available")
+    account = find(review, object_name="nextcloudShareAccount")
+    check(account is not None and "No connected Nextcloud account" in account.name + text_of(account),
+          f"the review does not say the server is unknown: {account and (account.name or text_of(account))!r}")
+    session.screenshot("nextcloud-review", review)
+    press(insert)
+    draft = wait_for(lambda: next((composer for composer in find_all(session.app, object_name="ComposeWidget")
+                                   if link in text_of(find(composer, object_name="mailText") or composer)), None),
+                     20, "a draft holding the share link")
+    session.screenshot("nextcloud-draft", draft)
+    details.append("--nextcloud-share reviewed as an unknown server and inserted into a draft")
+    return "; ".join(details)
+
+
 SCENARIOS = [
     ("setup", scenario_setup),
     ("reading", scenario_reading),
@@ -699,6 +799,7 @@ SCENARIOS = [
     ("compose", scenario_compose),
     ("tray", scenario_tray),
     ("notifications", scenario_notifications),
+    ("integrations", scenario_integrations),
     ("restart", scenario_restart),
 ]
 

@@ -210,6 +210,43 @@ if(IMPRESARIO_SANITIZERS)
     message(STATUS "Building with sanitizers: ${impresario_sanitizers}")
 endif()
 
+# Compiler and linker hardening for GCC and Clang builds: a position-independent
+# executable, full RELRO, a non-executable stack, stack protection and, in
+# optimized builds without sanitizers, _FORTIFY_SOURCE. Flags a packager already
+# passes are kept. See docs/quality/security-review.md#binary-hardening.
+option(IMPRESARIO_HARDENING "Build with compiler and linker hardening (GCC or Clang)" ON)
+if(IMPRESARIO_HARDENING AND NOT MSVC)
+    include(CheckPIESupported)
+    include(CheckCXXCompilerFlag)
+    check_pie_supported(OUTPUT_VARIABLE impresario_pie_output LANGUAGES C CXX)
+    if(NOT CMAKE_CXX_LINK_PIE_SUPPORTED)
+        message(STATUS "Hardening: the linker cannot build position-independent executables")
+    endif()
+    set(impresario_hardening_flags -fstack-protector-strong -fstack-clash-protection)
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i.86)$")
+        list(APPEND impresario_hardening_flags -fcf-protection)
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+        list(APPEND impresario_hardening_flags -mbranch-protection=standard)
+    endif()
+    foreach(flag IN LISTS impresario_hardening_flags)
+        string(MAKE_C_IDENTIFIER "IMPRESARIO_HAS${flag}" flag_var)
+        check_cxx_compiler_flag(${flag} ${flag_var})
+        if(${flag_var})
+            add_compile_options(${flag})
+        endif()
+    endforeach()
+    string(TOUPPER "${CMAKE_BUILD_TYPE}" impresario_build_type)
+    set(impresario_cxx_flags "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${impresario_build_type}}")
+    # _FORTIFY_SOURCE needs optimization, conflicts with AddressSanitizer and
+    # warns when redefined
+    if(NOT IMPRESARIO_SANITIZERS AND NOT impresario_cxx_flags MATCHES "_FORTIFY_SOURCE|-O0")
+        add_compile_options(-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3)
+    endif()
+    if(CMAKE_SYSTEM_NAME MATCHES "Linux|BSD")
+        add_link_options(LINKER:-z,relro LINKER:-z,now LINKER:-z,noexecstack)
+    endif()
+endif()
+
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 # The following is required so that the moc_*.cpp and ui_*.h are found
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
@@ -361,6 +398,7 @@ set(libUiUtils_SOURCES
     ${path_UiUtils}/Color.cpp
     ${path_UiUtils}/Conversations.cpp
     ${path_UiUtils}/FolderColors.cpp
+    ${path_UiUtils}/FollowedThemeWatcher.cpp
     ${path_UiUtils}/Formatting.cpp
     ${path_UiUtils}/IconLoader.cpp
     ${path_UiUtils}/Keymap.cpp
@@ -391,9 +429,11 @@ set(libUiUtils_SOURCES
     ${path_UiUtils}/SearchSuggestions.cpp
     ${path_UiUtils}/SelectionAfterRemoval.cpp
     ${path_UiUtils}/SettingsSchema.cpp
+    ${path_UiUtils}/SettingsSearch.cpp
     ${path_UiUtils}/ServerDiscovery.cpp
     ${path_UiUtils}/ServerDiscoveryNetwork.cpp
     ${path_UiUtils}/ShortcutOverview.cpp
+    ${path_UiUtils}/StartupTrace.cpp
     ${path_UiUtils}/StyleSheets.cpp
     ${path_UiUtils}/Theme.cpp
     ${path_UiUtils}/ThemeProfiles.cpp
@@ -416,6 +456,7 @@ endif()
 # stay free of desktop services; test_ArchitectureBoundaries keeps it that way.
 set(libDesktopServices_SOURCES
     ${path_UiUtils}/BackgroundRunning.cpp
+    ${path_UiUtils}/CommandLine.cpp
     ${path_UiUtils}/DesktopFeedback.cpp
     ${path_UiUtils}/DestructiveActions.cpp
     ${path_UiUtils}/FileSearch.cpp
@@ -425,6 +466,7 @@ set(libDesktopServices_SOURCES
     ${path_UiUtils}/NewMailSettings.cpp
     ${path_UiUtils}/PlasmaSearch.cpp
     ${path_UiUtils}/SavedSearches.cpp
+    ${path_UiUtils}/SettingsSaving.cpp
     ${path_UiUtils}/SettingsStore.cpp
     ${path_UiUtils}/SleepMonitor.cpp
 )
@@ -623,7 +665,9 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/RelatedMessagesPanel.cpp
     ${path_DesktopGui}/ReplaceCharValidator.cpp
     ${path_DesktopGui}/SettingsDialog.cpp
+    ${path_DesktopGui}/SettingsFieldProblem.cpp
     ${path_DesktopGui}/SettingsGroups.cpp
+    ${path_DesktopGui}/SettingsSearchField.cpp
     ${path_DesktopGui}/AppearanceManager.cpp
     ${path_DesktopGui}/AppearanceStyle.cpp
     ${path_DesktopGui}/ThemeGroup.cpp
@@ -635,6 +679,7 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/ShellLayoutCoordinator.cpp
     ${path_DesktopGui}/ShortcutOverviewDialog.cpp
     ${path_DesktopGui}/Spinner.cpp
+    ${path_DesktopGui}/StartupProbe.cpp
     ${path_DesktopGui}/StateColors.cpp
     ${path_DesktopGui}/TagAddDialog.cpp
     ${path_DesktopGui}/TagHandler.cpp
@@ -1207,6 +1252,7 @@ if(WITH_DESKTOP)
             Qt::Network
             KF6::ColorScheme
             KF6::ConfigCore
+            KF6::CoreAddons
             KF6::I18n
             KF6::KIOGui
             KF6::KIOWidgets
@@ -1444,10 +1490,20 @@ if(BUILD_TESTING)
         target_link_libraries(test_MainWindowShell PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
         add_executable(test_AccessibilityAudit tests/Gui/test_AccessibilityAudit.cpp)
         target_link_libraries(test_AccessibilityAudit PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ConfigCore KF6::I18n KF6::WidgetsAddons ${STATIC_PLUGINS})
+        set_property(TARGET test_AccessibilityAudit APPEND PROPERTY INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+        add_executable(test_WorkflowInventory tests/Gui/test_WorkflowInventory.cpp)
+        target_link_libraries(test_WorkflowInventory PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
+        # The test reads docs/quality/workflow-inventory.md and the test sources it names from the source tree
+        target_compile_definitions(test_WorkflowInventory PRIVATE IMPRESARIO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+        if(WITH_DBUS)
+            target_compile_definitions(test_WorkflowInventory PRIVATE IMPRESARIO_WITH_DBUS)
+        endif()
         add_executable(test_Accessibility tests/Gui/test_Accessibility.cpp)
         target_link_libraries(test_Accessibility PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ColorScheme KF6::I18n ${STATIC_PLUGINS})
-        add_executable(test_EnvelopeView tests/Gui/test_EnvelopeView.cpp)
-        target_link_libraries(test_EnvelopeView PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::I18n ${STATIC_PLUGINS})
+        if(WITH_WEBENGINE)
+            add_executable(test_EnvelopeView tests/Gui/test_EnvelopeView.cpp)
+            target_link_libraries(test_EnvelopeView PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::I18n ${STATIC_PLUGINS})
+        endif()
         add_executable(test_LinkTarget tests/Gui/test_LinkTarget.cpp)
         target_link_libraries(test_LinkTarget PRIVATE DesktopGui UiUtils Qt6::Test KF6::I18n)
         add_executable(test_MailSafetyPrompt tests/Gui/test_MailSafetyPrompt.cpp)
@@ -1462,10 +1518,14 @@ if(BUILD_TESTING)
         target_link_libraries(test_LiveImap PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
         add_executable(test_LiveImapAccounts tests/Gui/test_LiveImapAccounts.cpp)
         target_link_libraries(test_LiveImapAccounts PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
-        add_executable(test_LiveImapPanels tests/Gui/test_LiveImapPanels.cpp)
-        target_link_libraries(test_LiveImapPanels PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
-        add_executable(test_LiveImapCompose tests/Gui/test_LiveImapCompose.cpp)
-        target_link_libraries(test_LiveImapCompose PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Network Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
+        if(WITH_WEBENGINE)
+            # Both open messages in the reader
+            add_executable(test_LiveImapPanels tests/Gui/test_LiveImapPanels.cpp)
+            target_link_libraries(test_LiveImapPanels PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ConfigCore KF6::I18n KF6::WidgetsAddons ${STATIC_PLUGINS})
+            set_property(TARGET test_LiveImapPanels APPEND PROPERTY INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+            add_executable(test_LiveImapCompose tests/Gui/test_LiveImapCompose.cpp)
+            target_link_libraries(test_LiveImapCompose PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Network Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
+        endif()
         add_executable(test_LiveImapOperations tests/Gui/test_LiveImapOperations.cpp)
         target_link_libraries(test_LiveImapOperations PRIVATE AppVersion DesktopGui IPC UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
         add_executable(test_LiveImapSearch tests/Gui/test_LiveImapSearch.cpp)
@@ -1492,7 +1552,7 @@ if(BUILD_TESTING)
         add_executable(test_AccountSettingsDialog tests/Gui/test_AccountSettingsDialog.cpp)
         target_link_libraries(test_AccountSettingsDialog PRIVATE AppVersion DesktopGui IPC Pop3 Jmap UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
         add_executable(test_SettingsDialog tests/Gui/test_SettingsDialog.cpp)
-        target_link_libraries(test_SettingsDialog PRIVATE AppVersion DesktopGui IPC Pop3 Jmap UiUtils Qt6::Test KF6::ConfigCore KF6::I18n ${STATIC_PLUGINS})
+        target_link_libraries(test_SettingsDialog PRIVATE AppVersion DesktopGui IPC Pop3 Jmap UiUtils Qt6::Test KF6::ConfigCore KF6::I18n KF6::WidgetsAddons ${STATIC_PLUGINS})
         # The settings groups derive from the pages of the settings dialog, whose forms uic generates
         add_dependencies(test_SettingsDialog DesktopGui)
         target_include_directories(test_SettingsDialog PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/DesktopGui_autogen/include ${path_DesktopGui})
@@ -1537,8 +1597,10 @@ if(BUILD_TESTING)
             set_tests_properties(test_MailboxNavigation PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
             add_test(NAME test_Accessibility COMMAND test_Accessibility)
             set_tests_properties(test_Accessibility PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-            add_test(NAME test_EnvelopeView COMMAND test_EnvelopeView)
-            set_tests_properties(test_EnvelopeView PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+            if(WITH_WEBENGINE)
+                add_test(NAME test_EnvelopeView COMMAND test_EnvelopeView)
+                set_tests_properties(test_EnvelopeView PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+            endif()
             add_test(NAME test_LinkTarget COMMAND test_LinkTarget)
             set_tests_properties(test_LinkTarget PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
             add_test(NAME test_MailSafetyPrompt COMMAND test_MailSafetyPrompt)
@@ -1571,10 +1633,13 @@ if(BUILD_TESTING)
                     savedSearchesAndFolderExpansionFollowTheAccount savedSearchesAreVirtualFoldersOfEveryAccount
                     savedSearchesCanBeManaged
                     focusCyclesThroughShellRegions focusSkipsHiddenAndCollapsedPanes
-                    findSavedFilesOpensTheDialog goToFolderActionsWithoutFolders checkMailAndNextUnreadFolder destructiveActionsOffline quickActionsOffline
+                    findSavedFilesOpensTheDialog goToFolderActionsWithoutFolders checkMailAndNextUnreadFolder checkMailOfflineOffersToGoOnline destructiveActionsOffline undoMoveFromTheKeyboard
+                    openMessageWindowFromTheMenu
+                    quickActionsOffline
                     messageListFiltersOffline shortcutOverviewAndSelectionOffline powerUserProcessingOffline
-                    groupingAndRelevanceOffline folderViewStateOffline unifiedInboxOffline unifiedInboxIsRestored
+                    groupingAndRelevanceOffline folderViewStateOffline unifiedInboxOffline unifiedInboxIsRestored unifiedSpamIsRestored
                     identitiesFollowTheAccount composerSendsWithItsOwnAccount composerChoosesItsAccount
+                    composerQueuesOfflineMessageInOutbox
                     newAccountsStartWithoutIdentities
                     oauthAccountsOfferSignIn)
                 add_test(NAME test_MainWindowAccounts_${account_case} COMMAND test_MainWindowAccounts ${account_case})
@@ -1589,7 +1654,8 @@ if(BUILD_TESTING)
                     requestsBringTheirWindowForward sessionEndSavesUnsentMessages
                     sidebarShowsUnreadCounts mailAutomationFollowsTheWindow taskManagerShowsTheUnreadCount
                     mailToNotesNeedsANotesFolder everyVisibleControlHasAnAccessibleName
-                    failedFolderSyncStaysInTheActivityLog accountStatusCombinesItsConnections
+                    failedFolderSyncStaysInTheActivityLog protocolErrorStaysInTheActivityLog
+                    accountStatusCombinesItsConnections
                     composerPointsOutCleanedHeaders)
                 add_test(NAME test_MainWindowShell_${shell_case} COMMAND test_MainWindowShell ${shell_case})
                 set_tests_properties(test_MainWindowShell_${shell_case} PROPERTIES
@@ -1604,8 +1670,10 @@ if(BUILD_TESTING)
                     addingAnAccountOpensItsAccountSettings clientSecretStaysOutOfTheSettings
                     searchIndexIsChosenPerAccount searchIndexAttachmentsAreChosenPerAccount
                     searchIndexPrivacyIsKeptPerAccount memoryOnlyCacheLeavesNoIndex startAfterLoginNeedsBackgroundRunning
-                    plasmaSearchIsOptIn pop3AccountsHaveTheirOwnSettings jmapAccountsHaveTheirOwnSettings
-                    jmapAccountsSynchronizeWithTheServer gmailKeepsItsOwnSentCopiesAndArchiveIsAutomatic)
+                    plasmaSearchIsOptIn unsavedSettingsShowTheirDefaults pop3AccountsHaveTheirOwnSettings jmapAccountsHaveTheirOwnSettings
+                    jmapAccountsSynchronizeWithTheServer gmailKeepsItsOwnSentCopiesAndArchiveIsAutomatic
+                    accountSettingsSayWhichAccountTheyApplyTo showOverridesOpensTheAccountsGroup
+                    applicationSettingsAreSavedOrCancelled settingsSearchFindsOptionsOnTheirGroups)
                 add_test(NAME test_AccountSettingsDialog_${settings_case} COMMAND test_AccountSettingsDialog ${settings_case})
                 set_tests_properties(test_AccountSettingsDialog_${settings_case} PROPERTIES
                     TIMEOUT 60
@@ -1616,6 +1684,10 @@ if(BUILD_TESTING)
                 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu;QTWEBENGINE_DISABLE_SANDBOX=1")
             add_test(NAME test_MainWindowTabs COMMAND test_MainWindowTabs)
             set_tests_properties(test_MainWindowTabs PROPERTIES
+                TIMEOUT 60
+                ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu;QTWEBENGINE_DISABLE_SANDBOX=1")
+            add_test(NAME test_WorkflowInventory COMMAND test_WorkflowInventory)
+            set_tests_properties(test_WorkflowInventory PROPERTIES
                 TIMEOUT 60
                 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu;QTWEBENGINE_DISABLE_SANDBOX=1")
             add_test(NAME test_AccessibilityAudit COMMAND test_AccessibilityAudit)
@@ -1630,6 +1702,14 @@ if(BUILD_TESTING)
             set_tests_properties(test_LayoutReadabilityScaled PROPERTIES
                 TIMEOUT 120
                 ENVIRONMENT "IMPRESARIO_TEST_DPR=2;QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/tests/Gui/offscreen-hidpi.json;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu;QTWEBENGINE_DISABLE_SANDBOX=1")
+            add_test(NAME test_LayoutReadabilityScaled125 COMMAND test_LayoutReadability)
+            set_tests_properties(test_LayoutReadabilityScaled125 PROPERTIES
+                TIMEOUT 120
+                ENVIRONMENT "IMPRESARIO_TEST_DPR=1.25;QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/tests/Gui/offscreen-scale125.json;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu;QTWEBENGINE_DISABLE_SANDBOX=1")
+            add_test(NAME test_LayoutReadabilityScaled150 COMMAND test_LayoutReadability)
+            set_tests_properties(test_LayoutReadabilityScaled150 PROPERTIES
+                TIMEOUT 120
+                ENVIRONMENT "IMPRESARIO_TEST_DPR=1.5;QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/tests/Gui/offscreen-scale150.json;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu;QTWEBENGINE_DISABLE_SANDBOX=1")
             add_test(NAME test_MainWindowDensityNamedProfile COMMAND test_MainWindowDensity)
             set_tests_properties(test_MainWindowDensityNamedProfile PROPERTIES
                 TIMEOUT 30
@@ -1642,6 +1722,18 @@ if(BUILD_TESTING)
         add_test(NAME test_LegacyPatterns COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tools/check-legacy-patterns.py
             --root ${CMAKE_CURRENT_SOURCE_DIR})
+        # Fails when a ctest entry belongs to no refinement area in docs/refinements/acceptance.md, or to several
+        add_test(NAME test_AcceptanceMap COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tools/check-acceptance-map.py
+            --map ${CMAKE_CURRENT_SOURCE_DIR}/docs/refinements/acceptance.md
+            --ctest ${CMAKE_CTEST_COMMAND} --build-dir ${CMAKE_CURRENT_BINARY_DIR})
+        if(TARGET trojita AND UNIX AND NOT APPLE)
+            # One cold and one warm start through the benchmark harness: every mark written, settings opened, clean exit
+            add_test(NAME test_StartupBenchmark COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tools/benchmark-startup.py
+                --app $<TARGET_FILE:trojita> --runs 1 --check)
+            set_tests_properties(test_StartupBenchmark PROPERTIES TIMEOUT 300)
+        endif()
     endif()
     find_program(BASH_TEST_EXECUTABLE NAMES bash)
     if(BASH_TEST_EXECUTABLE AND UNIX AND NOT APPLE)
@@ -1649,6 +1741,16 @@ if(BUILD_TESTING)
         add_test(NAME test_Installer COMMAND ${BASH_TEST_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_install.sh)
         set_tests_properties(test_Installer PROPERTIES TIMEOUT 300)
+    endif()
+    if(WITH_DESKTOP AND NOT CMAKE_CROSSCOMPILING)
+        # The application binary's own option handling; test_CommandLine covers what each option asks for
+        add_test(NAME test_CommandLineVersion COMMAND trojita --version)
+        add_test(NAME test_CommandLineBadArgument COMMAND trojita not-a-url)
+        set_tests_properties(test_CommandLineVersion test_CommandLineBadArgument PROPERTIES
+            TIMEOUT 60
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_CURRENT_BINARY_DIR}/test-home;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/test-home/config;DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/plasma-impresario-test")
+        set_tests_properties(test_CommandLineVersion PROPERTIES PASS_REGULAR_EXPRESSION "Plasma Impresario v?[0-9]")
+        set_tests_properties(test_CommandLineBadArgument PROPERTIES PASS_REGULAR_EXPRESSION "Unexpected argument 'not-a-url'")
     endif()
     if(WITH_DESKTOP AND UNIX AND NOT APPLE)
         find_program(GTK_UPDATE_ICON_CACHE_TEST_EXECUTABLE NAMES gtk-update-icon-cache)
@@ -1791,6 +1893,7 @@ if(BUILD_TESTING)
     impresario_test(Misc RetryBackoff)
     impresario_test(Misc OAuth)
     impresario_test(Misc SmtpClient)
+    impresario_test(Misc Sendmail)
     impresario_test(Misc AttachmentCollector)
     target_link_libraries(test_AttachmentCollector PRIVATE UiUtils)
     impresario_test(Misc RelatedMessages)
@@ -1864,8 +1967,12 @@ if(BUILD_TESTING)
     target_link_libraries(test_ActivityLog PRIVATE UiUtils)
     impresario_test(Misc OutputSurfaces)
     target_link_libraries(test_OutputSurfaces PRIVATE UiUtils)
+    impresario_test(Misc StartupTrace)
+    target_link_libraries(test_StartupTrace PRIVATE UiUtils)
     impresario_test(Misc SettingsSchema)
     target_link_libraries(test_SettingsSchema PRIVATE UiUtils)
+    impresario_test(Misc SettingsSearch)
+    target_link_libraries(test_SettingsSearch PRIVATE UiUtils)
     impresario_test(Misc Keymap)
     target_link_libraries(test_Keymap PRIVATE UiUtils)
     impresario_test(Misc MailToProductivity)
@@ -1874,6 +1981,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_MailTabs PRIVATE UiUtils)
     impresario_test(Misc Theme)
     target_link_libraries(test_Theme PRIVATE UiUtils)
+    impresario_test(Misc FollowedThemeWatcher)
+    target_link_libraries(test_FollowedThemeWatcher PRIVATE UiUtils)
+    impresario_test(Misc PlasmaOpusInterop)
+    target_link_libraries(test_PlasmaOpusInterop PRIVATE UiUtils)
     if(WITH_DBUS)
         add_executable(test_KRunnerBridge tests/Misc/test_KRunnerBridge.cpp src/IPC/KRunnerBridge.cpp src/IPC/KRunnerBridge.h)
         target_compile_definitions(test_KRunnerBridge PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII)
@@ -1914,7 +2025,8 @@ if(BUILD_TESTING)
             add_dependencies(test_PlasmaWidgetViews PlasmaImpresarioWidgets)
             if(NOT CMAKE_CROSSCOMPILING)
                 add_test(NAME test_PlasmaWidgetViews COMMAND test_PlasmaWidgetViews -import ${CMAKE_BINARY_DIR}/bin)
-                set_tests_properties(test_PlasmaWidgetViews PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+                # The QML disk cache would otherwise be written to the real ~/.cache
+                set_tests_properties(test_PlasmaWidgetViews PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QML_DISABLE_DISK_CACHE=1")
             endif()
         endif()
     endif()
@@ -1927,6 +2039,8 @@ if(BUILD_TESTING)
         target_link_libraries(test_FileSearch PRIVATE DesktopServices KF6::ConfigCore)
         impresario_test(Misc BackgroundRunning)
         target_link_libraries(test_BackgroundRunning PRIVATE DesktopServices KF6::ConfigCore)
+        impresario_test(Misc CommandLine)
+        target_link_libraries(test_CommandLine PRIVATE DesktopServices)
         impresario_test(Misc PlasmaSearch)
         target_link_libraries(test_PlasmaSearch PRIVATE DesktopServices KF6::ConfigCore)
         impresario_test(Misc DesktopFeedback)
@@ -1941,6 +2055,12 @@ if(BUILD_TESTING)
         target_link_libraries(test_AutomationSettings PRIVATE DesktopServices KF6::ConfigCore)
         impresario_test(Misc SettingsStore)
         target_link_libraries(test_SettingsStore PRIVATE DesktopServices UiUtils KF6::ConfigCore)
+        impresario_test(Misc SettingsSaving)
+        target_link_libraries(test_SettingsSaving PRIVATE DesktopServices UiUtils KF6::ConfigCore)
+        impresario_test(Misc SettingsReference)
+        target_link_libraries(test_SettingsReference PRIVATE DesktopServices UiUtils KF6::ConfigCore)
+        # The test reads docs/reference/settings.md from the source tree
+        target_compile_definitions(test_SettingsReference PRIVATE IMPRESARIO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         if(WITH_WEBENGINE)
             impresario_test(Gui MessageView)
             target_link_libraries(test_MessageView PRIVATE AppVersion DesktopGui IPC Plugins UiUtils KF6::I18n ${STATIC_PLUGINS})

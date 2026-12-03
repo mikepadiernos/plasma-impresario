@@ -28,6 +28,8 @@
 #include "CopyMoveMessagesTask.h"
 #include "KeepMailboxOpenTask.h"
 
+#include <QSet>
+
 namespace Imap
 {
 namespace Mailbox
@@ -94,6 +96,7 @@ void UpdateFlagsTask::perform()
                 Q_ASSERT(list);
                 QStringList newFlags = message->m_flags;
                 newFlags.removeOne(flags);
+                m_optimistic.append({index, message->m_flags, newFlags});
                 message->setFlags(list, newFlags);
                 // we don't have to either re-sort or call Model::normalizeFlags again from this context;
                 // this will change when the model starts de-duplicating whole lists
@@ -107,7 +110,9 @@ void UpdateFlagsTask::perform()
                 QStringList newFlags = message->m_flags;
                 if (!newFlags.contains(flags)) {
                     newFlags << flags;
-                    message->setFlags(list, model->normalizeFlags(newFlags));
+                    const QStringList shown = model->normalizeFlags(newFlags);
+                    m_optimistic.append({index, message->m_flags, shown});
+                    message->setFlags(list, shown);
                     model->cache()->setMsgFlags(static_cast<TreeItemMailbox*>(list->parent())->mailbox(), message->uid(), newFlags);
                 }
                 break;
@@ -132,15 +137,46 @@ bool UpdateFlagsTask::handleStateHelper(const Imap::Responses::State *const resp
     if (resp->tag == tag) {
 
         if (resp->kind == Responses::OK) {
-            // nothing should be needed here
+            m_optimistic.clear();
             _completed();
         } else {
+            undoOptimisticChanges();
             _failed(tr("Failed to update FLAGS: %1").arg(resp->message));
-            // FIXME: error handling
         }
         return true;
     }
     return false;
+}
+
+void UpdateFlagsTask::die(const QString &message)
+{
+    // Without an answer the server's state is unknown; show what it last confirmed, and the next sync corrects it
+    if (!_finished)
+        undoOptimisticChanges();
+    ImapTask::die(message);
+}
+
+void UpdateFlagsTask::undoOptimisticChanges()
+{
+    QSet<TreeItemMailbox *> mailboxes;
+    for (const OptimisticChange &change : std::as_const(m_optimistic)) {
+        if (!change.message.isValid())
+            continue;
+        auto *message = dynamic_cast<TreeItemMessage *>(static_cast<TreeItem *>(change.message.internalPointer()));
+        auto *list = message ? dynamic_cast<TreeItemMsgList *>(message->parent()) : nullptr;
+        auto *mailbox = list ? dynamic_cast<TreeItemMailbox *>(list->parent()) : nullptr;
+        // Leave alone a message whose flags the server has reported since
+        if (!mailbox || message->m_flags != change.after)
+            continue;
+        message->setFlags(list, change.before);
+        model->cache()->setMsgFlags(mailbox->mailbox(), message->uid(), change.before);
+        const QModelIndex index = change.message;
+        emit model->dataChanged(index, index);
+        mailboxes.insert(mailbox);
+    }
+    m_optimistic.clear();
+    for (TreeItemMailbox *mailbox : std::as_const(mailboxes))
+        model->emitMessageCountChanged(mailbox);
 }
 
 QVariant UpdateFlagsTask::taskData(const int role) const

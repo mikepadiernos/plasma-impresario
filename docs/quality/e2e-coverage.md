@@ -13,10 +13,14 @@ row names the live test slots, the script that runs them and the offscreen
 tests that cover the same code without a server. The
 [desktop scenarios](#desktop-scenarios)
 ([#380](https://github.com/mikepadiernos/plasma-impresario/issues/380)) drive
-the installed application from outside. Recorded on 2026-11-28.
+the installed application from outside. Recorded on 2026-12-01.
+The [workflow inventory](workflow-inventory.md) goes one level down, to each
+menu item, shortcut, command-line option and D-Bus method that starts a
+workflow, and the [acceptance map](../refinements/acceptance.md) groups every test
+by refinement area with its latest result.
 
 ![Issues #133, #134 and #380: Merged](https://img.shields.io/badge/%23133_%23134_%23380-Merged-8250df)
-![Desktop scenarios: 9 of 9 pass](https://img.shields.io/badge/Desktop_scenarios-9%2F9_pass-1a7f37)
+![Desktop scenarios: 10 of 10 pass](https://img.shields.io/badge/Desktop_scenarios-10%2F10_pass-1a7f37)
 ![Plasma session: M14](https://img.shields.io/badge/Plasma_session-M14-6e7781)
 
 Legend: ![Live][live] driven against a disposable server ·
@@ -48,6 +52,7 @@ flowchart TD
 - [Live test slots](#live-test-slots)
   - [First start to a reply](#first-start-to-a-reply)
   - [New mail, rules and notifications](#new-mail-rules-and-notifications)
+  - [Responses, reader extras and navigation](#responses-reader-extras-and-navigation)
 - [Desktop scenarios](#desktop-scenarios)
   - [Scenarios](#scenarios)
   - [Running the scenarios](#running-the-scenarios)
@@ -61,8 +66,8 @@ flowchart TD
 | Workflow                                  | Coverage                      | Live slots                                                                                                                                                                                                                                                           | Offscreen tests                                                                                                                                                                                  |
 | ----------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | First start: account setup to a reply     | ![Live][live]                 | `test_LiveImapCompose::firstStartToReply`                                                                                                                                                                                                                            | `test_AccountSettingsDialog`, `test_AddAccountDialog`, `test_SettingsDialog`                                                                                                                     |
-| Reading, triage and responses             | ![Live][live]                 | `test_LiveImapCompose::readingFlowToResponses`, `test_LiveImapOperations::destructiveActions`                                                                                                                                                                        | `test_ReaderActionBar`, `test_DestructiveActions`, `test_Imap_CopyAndFlagOperations`                                                                                                             |
-| Compose and send                          | ![Live][live]                 | `test_LiveImapCompose::composeSendAndRecover`, `bccAndHeaderSafety`                                                                                                                                                                                                  | `test_Composer_Submission`, `test_Composer_HeaderSafety`, `test_SmtpClient`                                                                                                                      |
+| Reading, triage and responses             | ![Live][live]                 | `test_LiveImapCompose::readingFlowToResponses`, `responsesFromTheWindow`, `readerExtrasAndNavigation`; `test_LiveImapOperations::destructiveActions`                                                                                                                 | `test_ReaderActionBar`, `test_DestructiveActions`, `test_Imap_CopyAndFlagOperations`                                                                                                             |
+| Compose and send                          | ![Live][live]                 | `test_LiveImapCompose::composeSendAndRecover`, `bccAndHeaderSafety`                                                                                                                                                                                                  | `test_Composer_Submission`, `test_Composer_HeaderSafety`, `test_SmtpClient`, `test_Sendmail`                                                                                                     |
 | Attachments                               | ![Live][live]                 | `test_LiveImapCompose::readingFlowToResponses`, `filesFromOtherApplications`, `remoteFiles`; `test_LiveImapPanels::panelsFollowLiveMessages`                                                                                                                         | `test_Composer_AttachmentRequests`, `test_AttachmentPanel`, `test_AttachmentCollector`                                                                                                           |
 | Search                                    | ![Live][live]                 | The 11 slots of `test_LiveImapSearch`                                                                                                                                                                                                                                | `test_SearchQuery`, `test_SearchIndex`, `test_SearchResultsModel` and related                                                                                                                    |
 | Mail rules on new mail                    | ![Live][live]                 | `test_LiveImapCompose::newMailRulesAndNotifications`                                                                                                                                                                                                                 | `test_MailRules`, `test_MailAutomation`, `test_RulesDialog`                                                                                                                                      |
@@ -84,7 +89,7 @@ flowchart TD
 | ------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `test_LiveImap`           | None; set `PLASMA_TEST_IMAPS_PORT`            | `authenticationFailureAndRecovery`; see [live verification](../TODO.md#live-verification-environment)                                                                                                                                                                                                                                                                             |
 | `test_LiveImapAccounts`   | `tools/dev-container/live-imap-accounts.sh`   | `accountsConnectAndSwitchIndependently`, `newProfilesKeepPasswordsOutOfSettings`, `sleepClosesTheConnectionAndWakingReconnects`, `repliesSendFromTheMessagesAccount`                                                                                                                                                                                                              |
-| `test_LiveImapCompose`    | `tools/dev-container/live-imap-compose.sh`    | `readingFlowToResponses`, `composeSendAndRecover`, `bccAndHeaderSafety`, `filesFromOtherApplications`, `remoteFiles`, `firstStartToReply`, `newMailRulesAndNotifications`                                                                                                                                                                                                         |
+| `test_LiveImapCompose`    | `tools/dev-container/live-imap-compose.sh`    | `readingFlowToResponses`, `composeSendAndRecover`, `bccAndHeaderSafety`, `filesFromOtherApplications`, `remoteFiles`, `firstStartToReply`, `newMailRulesAndNotifications`, `responsesFromTheWindow`, `readerExtrasAndNavigation`                                                                                                                                                  |
 | `test_LiveImapOperations` | `tools/dev-container/live-imap-operations.sh` | `destructiveActions`: Expunge, Empty Trash, Empty Junk and Rename Folder                                                                                                                                                                                                                                                                                                          |
 | `test_LiveImapPanels`     | `tools/dev-container/live-imap-panels.sh`     | `panelsFollowLiveMessages`                                                                                                                                                                                                                                                                                                                                                        |
 | `test_LiveImapSearch`     | `tools/dev-container/live-imap-search.sh`     | `searchesAcrossFoldersAndAccounts`, `stopsSlowSearchesAndRetriesFailedPlaces`, `explainsSearchesTheServerCannotRun`, `searchesWithQuerySyntax`, `searchesIndexedMailOffline`, `continuesIndexedSearchOnServer`, `opensMessagesByMessageId`, `showsMailingLists`, `clearsSearchAndFiltersInOneStep`, `showsSavedSearchesAsVirtualFolders`, `listsResultsInTheSearchResultsPanel`   |
@@ -119,6 +124,26 @@ Maildir while the window runs:
 The recording notifier then receives one notification for the two messages
 left in the INBOX. The archived invoice is not announced.
 
+### Responses, reader extras and navigation
+
+`responsesFromTheWindow` starts each response from the window's actions and
+sends it through the sendmail stand-in:
+
+- **Reply to All** keeps every address, and **Reply by Guess** replies to all
+  but the user, or to the list on a message with a `List-Post` header.
+- **Reply to Mailing List** goes to the `List-Post` address only.
+- **Edit Draft…** reopens a draft file chosen in the file dialog and removes it
+  once sent.
+- **Resend…** passes the message on unchanged with `Resent-` headers.
+
+`readerExtrasAndNavigation` opens the source, headers and standalone window of
+a message, saves it as a file, and moves through the list with the next,
+previous and unread actions. It checks the read state on the server after
+**Mark as Read and Go to Next Unread** and **Mark as Unread**, copies and moves
+messages through the folder pickers, goes to another folder and back to the
+INBOX, focuses the quick search, and steps back through the one-at-a-time
+layout.
+
 ## Desktop scenarios
 
 The live slots above drive `MainWindow` from inside a test. The desktop
@@ -141,19 +166,20 @@ accessible tree.
 
 ### Scenarios
 
-Recorded on 2026-11-28: 9 of 9 pass.
+Recorded on 2026-12-01: 10 of 10 pass.
 
-| Scenario        | What it does                                                                                                                                | Status        |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `setup`         | Starts with an empty profile; fills an identity and the IMAP and SMTP pages from the keyboard, accepts the new certificate, and opens INBOX | ![Pass][pass] |
-| `reading`       | Opens a message with two attachments; checks the attachments panel and the reader's attachment button                                       | ![Pass][pass] |
-| `hostile`       | Opens HTML mail with a remote image and a misleading link; checks that remote content is blocked and **Load Remote Content** is offered     | ![Pass][pass] |
-| `search`        | Narrows INBOX with the quick search and clears it again                                                                                     | ![Pass][pass] |
-| `delete-undo`   | Moves a message to Trash from the reader and restores it with **Undo**                                                                      | ![Pass][pass] |
-| `compose`       | Writes a message from <kbd>Ctrl</kbd>+<kbd>N</kbd> and sends it; checks the sendmail stand-in and the copy in Sent                          | ![Pass][pass] |
-| `tray`          | Checks that the tray icon registers, its tooltip shows the unread count, and activating it hides and shows the window                       | ![Pass][pass] |
-| `notifications` | Delivers mail while the window is hidden and checks the desktop notification                                                                | ![Pass][pass] |
-| `restart`       | Quits with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, starts again and checks that the last folder reopens                                               | ![Pass][pass] |
+| Scenario        | What it does                                                                                                                                                                                                    | Status        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `setup`         | Starts with an empty profile; fills an identity and the IMAP and SMTP pages from the keyboard, accepts the new certificate, and opens INBOX                                                                     | ![Pass][pass] |
+| `reading`       | Opens a message with two attachments; checks the attachments panel and the reader's attachment button                                                                                                           | ![Pass][pass] |
+| `hostile`       | Opens HTML mail with a remote image and a misleading link; checks that remote content is blocked and **Load Remote Content** is offered                                                                         | ![Pass][pass] |
+| `search`        | Narrows INBOX with the quick search and clears it again                                                                                                                                                         | ![Pass][pass] |
+| `delete-undo`   | Moves a message to Trash from the reader and restores it with **Undo**                                                                                                                                          | ![Pass][pass] |
+| `compose`       | Writes a message from <kbd>Ctrl</kbd>+<kbd>N</kbd> and sends it; checks the sendmail stand-in and the copy in Sent                                                                                              | ![Pass][pass] |
+| `tray`          | Checks that the tray icon registers, its tooltip shows the unread count, and activating it hides and shows the window                                                                                           | ![Pass][pass] |
+| `notifications` | Delivers mail while the window is hidden and checks the desktop notification                                                                                                                                    | ![Pass][pass] |
+| `integrations`  | Hands a file over with `--attach` and a `mailto:`, opens a message with `--message-id` after **Search Servers**, and reviews a `--nextcloud-share` link from an unknown server before inserting it into a draft | ![Pass][pass] |
+| `restart`       | Quits with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, starts again and checks that the last folder reopens                                                                                                                   | ![Pass][pass] |
 
 ### Running the scenarios
 

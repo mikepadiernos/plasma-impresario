@@ -27,7 +27,9 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
+#include <KConfigGroup>
 #include <KLocalizedString>
 #include <QAction>
 #include <QApplication>
@@ -41,6 +43,7 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListView>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRadioButton>
@@ -70,6 +73,7 @@ void configureOffline(QSettings &settings, const QString &host)
 void seedTwoAccounts(const QTemporaryDir &directory, QSettings &settings)
 {
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     settings.setValue(
         QStringLiteral("accounts/ids"), QStringList { QStringLiteral("account-1"), QStringLiteral("account-2") });
     settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -165,6 +169,20 @@ void save(QDialog *dialog)
     auto *buttons = dialog->findChild<QDialogButtonBox *>();
     QVERIFY(buttons && buttons->button(QDialogButtonBox::Save));
     buttons->button(QDialogButtonBox::Save)->click();
+}
+
+/** @short The groups of the application settings dialog which its search leaves listed */
+QStringList listedGroups(QDialog *dialog)
+{
+    QStringList titles;
+    auto *list = dialog->findChild<QListView *>(QStringLiteral("settingsGroupList"));
+    if (!list)
+        return {QStringLiteral("no group list")};
+    for (int row = 0; row < list->model()->rowCount(); ++row) {
+        if (!list->isRowHidden(row))
+            titles << list->model()->index(row, 0).data().toString();
+    }
+    return titles;
 }
 
 } // namespace
@@ -297,6 +315,42 @@ private slots:
                 }));
             QCOMPARE(UiUtils::PlasmaSearch::isEnabled(*config), enable);
         }
+    }
+
+    void unsavedSettingsShowTheirDefaults()
+    {
+        // A setting which was never saved shows the default which the reader uses, so that saving the dialog
+        // unchanged keeps it; plain text used to show unchecked and was turned off by such a save
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        QVERIFY(!settings.contains(Common::SettingsNames::guiPreferPlaintextRendering));
+        // The application settings are shared by every test here
+        auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+        UiUtils::SettingsStore::setApplication(*config, QStringLiteral("Reading/PreferPlainText"), QVariant());
+        UiUtils::SettingsStore::setApplication(*config, QStringLiteral("Privacy/RevealVersions"), QVariant());
+        QVERIFY(!UiUtils::SettingsStore::application(*config, QStringLiteral("Reading/PreferPlainText")).isValid());
+        Gui::MainWindow window(&settings);
+        QVERIFY(handleDialog([&]() { QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection); },
+            [&](QDialog *dialog) {
+                auto *plainText = dialog->findChild<QCheckBox *>(QStringLiteral("preferPlaintextCheckbox"));
+                QVERIFY(plainText);
+                QVERIFY(plainText->isChecked());
+                auto *versions = dialog->findChild<QCheckBox *>(QStringLiteral("revealImpresarioVersions"));
+                QVERIFY(versions);
+                QVERIFY(versions->isChecked());
+                // Settings which wait for a restart or a reconnection say so
+                QStringList noted;
+                for (const QLabel *note : dialog->findChildren<QLabel *>(QStringLiteral("activationNote")))
+                    noted << note->property("settingKey").toString();
+                noted.sort();
+                QCOMPARE(noted, (QStringList{QStringLiteral("General/StartMinimized"), QStringLiteral("Privacy/RevealVersions")}));
+                save(dialog);
+            }));
+        QCOMPARE(UiUtils::SettingsStore::appValue(QStringLiteral("Reading/PreferPlainText")), QVariant(true));
+        // Preferences are kept in KConfig only; the profile is left as it was
+        QVERIFY(!settings.contains(Common::SettingsNames::guiPreferPlaintextRendering));
     }
 
     void accountSettingsEditOnlyTheActiveAccount()
@@ -594,6 +648,185 @@ private slots:
                 }));
         QTRY_VERIFY(!window.imapAccess()->searchIndexer());
         QTRY_VERIFY(!tablesOf(cacheFile).contains(QStringLiteral("search_docs")));
+    }
+
+    void accountSettingsSayWhichAccountTheyApplyTo()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        Gui::MainWindow window(&settings);
+
+        QString header;
+        QString accessibleName;
+        bool aboveTheTabs = false;
+        QVERIFY(
+            handleDialog([&]() { window.findChild<QAction *>(QStringLiteral("action_account_settings"))->trigger(); },
+                [&](QDialog *dialog) {
+                    auto *label = dialog->findChild<QLabel *>(QStringLiteral("accountSettingsScope"));
+                    QVERIFY(label);
+                    header = label->text();
+                    accessibleName = label->accessibleName();
+                    auto *tabs = dialog->findChild<QTabWidget *>();
+                    QVERIFY(tabs && dialog->layout());
+                    aboveTheTabs = dialog->layout()->indexOf(label) >= 0
+                        && dialog->layout()->indexOf(label) < dialog->layout()->indexOf(tabs);
+                    dialog->reject();
+                }));
+        QVERIFY2(header.contains(QLatin1String("apply only to the account Work")), qPrintable(header));
+        QVERIFY2(header.contains(QStringLiteral("Application › Settings…")), qPrintable(header));
+        QCOMPARE(accessibleName, header);
+        QVERIFY(aboveTheTabs);
+
+        // The application's settings are not about one account
+        bool applicationHeader = true;
+        QVERIFY(handleDialog([&]() { QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection); },
+            [&](QDialog *dialog) {
+                applicationHeader = dialog->findChild<QLabel *>(QStringLiteral("accountSettingsScope")) != nullptr;
+                dialog->reject();
+            }));
+        QVERIFY(!applicationHeader);
+    }
+
+    void showOverridesOpensTheAccountsGroup()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+        UiUtils::SettingsStore::setAccountValue(
+            *config, QStringLiteral("account-2"), QStringLiteral("Reading/AutoMarkRead"), false);
+        config->sync();
+        Gui::MainWindow window(&settings);
+
+        QString summary;
+        bool accountsShown = false;
+        bool readingShown = true;
+        QVERIFY(handleDialog([&]() { QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection); },
+            [&](QDialog *dialog) {
+                auto *reading = dialog->findChild<QScrollArea *>(QStringLiteral("settingsGroup-reading"));
+                auto *accounts = dialog->findChild<QScrollArea *>(QStringLiteral("settingsGroup-accounts"));
+                QVERIFY(reading && accounts);
+                auto *note = reading->findChild<QLabel *>(QStringLiteral("overridesSummary"));
+                auto *show = reading->findChild<QPushButton *>(QStringLiteral("showOverrides"));
+                QVERIFY(note && show && show->isEnabled());
+                summary = note->text();
+                show->click();
+                accountsShown = accounts->isVisible();
+                readingShown = reading->isVisible();
+                dialog->reject();
+            }));
+        QVERIFY2(summary.startsWith(QLatin1String("Replaced for 1 account,")), qPrintable(summary));
+        QVERIFY(accountsShown);
+        QVERIFY(!readingShown);
+        UiUtils::SettingsStore::removeAccount(*config, QStringLiteral("account-2"));
+        config->sync();
+    }
+
+    void applicationSettingsAreSavedOrCancelled()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
+        const QString key = QStringLiteral("Keyboard/VimMode");
+        QCOMPARE(UiUtils::SettingsStore::value(*config, key), QVariant(false));
+        Gui::MainWindow window(&settings);
+        const auto openSettings = [&window](const std::function<void(QDialog *, QCheckBox *)> &handler) {
+            return handleDialog([&]() { QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection); },
+                [&](QDialog *dialog) {
+                    auto *keyboard = dialog->findChild<QScrollArea *>(QStringLiteral("settingsGroup-keyboard"));
+                    auto *vimMode = keyboard ? keyboard->findChild<QCheckBox *>(QStringLiteral("vimMode")) : nullptr;
+                    QVERIFY(vimMode);
+                    handler(dialog, vimMode);
+                });
+        };
+
+        // Save keeps the change, and a new dialog shows it
+        QVERIFY(openSettings([](QDialog *dialog, QCheckBox *vimMode) {
+            QVERIFY(!vimMode->isChecked());
+            vimMode->setChecked(true);
+            save(dialog);
+        }));
+        QCOMPARE(UiUtils::SettingsStore::value(*config, key), QVariant(true));
+        bool shown = false;
+        // Cancel drops the change, in KConfig and in the next dialog
+        QVERIFY(openSettings([&shown](QDialog *dialog, QCheckBox *vimMode) {
+            shown = vimMode->isChecked();
+            vimMode->setChecked(false);
+            auto *buttons = dialog->findChild<QDialogButtonBox *>();
+            QVERIFY(buttons && buttons->button(QDialogButtonBox::Cancel));
+            buttons->button(QDialogButtonBox::Cancel)->click();
+        }));
+        QVERIFY(shown);
+        QCOMPARE(UiUtils::SettingsStore::value(*config, key), QVariant(true));
+        config->reparseConfiguration();
+        QCOMPARE(UiUtils::SettingsStore::value(*config, key), QVariant(true));
+        QVERIFY(openSettings([](QDialog *dialog, QCheckBox *vimMode) {
+            QVERIFY(vimMode->isChecked());
+            dialog->reject();
+        }));
+
+        KConfigGroup(config, QStringLiteral("Keyboard")).deleteEntry("VimMode");
+        config->sync();
+    }
+
+    void settingsSearchFindsOptionsOnTheirGroups()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        Gui::MainWindow window(&settings);
+
+        QStringList all;
+        QStringList vim;
+        QStringList unread;
+        QStringList none;
+        QString noMatch;
+        QString cleared;
+        QString searchName;
+        bool searchShown = false;
+        int searchFields = 0;
+        QVERIFY(handleDialog([&]() { QMetaObject::invokeMethod(&window, "slotShowSettings", Qt::DirectConnection); },
+            [&](QDialog *dialog) {
+                auto *field = dialog->findChild<QLineEdit *>(QStringLiteral("settingsSearchField"));
+                QVERIFY(field);
+                searchName = field->accessibleName();
+                searchShown = field->isVisible();
+                // KPageView's own field is hidden in favour of this one
+                for (const QLineEdit *edit : dialog->findChildren<QLineEdit *>()) {
+                    if (edit->isVisible() && edit->accessibleName() == searchName)
+                        ++searchFields;
+                }
+                all = listedGroups(dialog);
+                field->setText(QStringLiteral("vim"));
+                vim = listedGroups(dialog);
+                field->setText(QStringLiteral("unread"));
+                unread = listedGroups(dialog);
+                field->setText(QStringLiteral("zzqx"));
+                none = listedGroups(dialog);
+                if (auto *note = dialog->findChild<QLabel *>(QStringLiteral("settingsSearchNoMatch")))
+                    noMatch = note->isVisible() ? note->text() : QString();
+                field->clear();
+                cleared = listedGroups(dialog).join(QLatin1Char(','));
+                dialog->reject();
+            }));
+        QCOMPARE(searchName, QStringLiteral("Search settings"));
+        QVERIFY(searchShown);
+        QCOMPARE(searchFields, 1);
+        QCOMPARE(all.size(), 12);
+        QCOMPARE(vim, QStringList{QStringLiteral("Keyboard")});
+        // The unread count on the task manager is a Notifications option
+        QVERIFY2(unread.contains(QStringLiteral("Notifications")), qPrintable(unread.join(QLatin1Char(','))));
+        QVERIFY2(!unread.contains(QStringLiteral("Workspaces")), qPrintable(unread.join(QLatin1Char(','))));
+        QVERIFY(unread.size() < all.size());
+        QVERIFY(none.isEmpty());
+        QVERIFY2(noMatch.contains(QStringLiteral("zzqx")), qPrintable(noMatch));
+        QCOMPARE(cleared, all.join(QLatin1Char(',')));
     }
 
     void cancellingAccountSettingsKeepsTheAccount()

@@ -72,6 +72,9 @@ public:
 
     static QString htmlEscaped(const QString &input);
 
+    /** @short Tooltip text which never renders markup found in the input, such as a subject or a signer */
+    static QString plainToolTip(const QString &text);
+
     static QObject *factory(QQmlEngine *engine, QJSEngine *scriptEngine);
 
 private:

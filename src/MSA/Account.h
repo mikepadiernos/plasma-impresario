@@ -116,7 +116,7 @@ private:
     QString m_sentMailboxName;
     bool m_useBurl;
 
-    Method m_msaSubmissionMethod;
+    Method m_msaSubmissionMethod = Method::SMTP;
 
 };
 

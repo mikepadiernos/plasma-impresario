@@ -74,6 +74,11 @@ QString KIMAP::decodeImapFolderName( const QByteArray &src )
   unsigned int srcPtr = 0;
   QByteArray dst;
   uint srcLen = src.length();
+  // A name from the server can end after '&' or inside a base64 run, so every
+  // look-ahead stops at the end instead of reading past it
+  const auto at = [&src, srcLen]( uint pos ) -> unsigned char {
+    return pos < srcLen ? (unsigned char)src[pos] : 0;
+  };
 
   /* initialize modified base64 decoding table */
   memset( base64, UNDEFINED, sizeof( base64 ) );
@@ -85,7 +90,7 @@ QString KIMAP::decodeImapFolderName( const QByteArray &src )
   while ( srcPtr < srcLen ) {
     c = src[srcPtr++];
     /* deal with literal characters and &- */
-    if ( c != '&' || src[srcPtr] == '-' ) {
+    if ( c != '&' || at( srcPtr ) == '-' ) {
       /* encode literally */
       dst += c;
       /* skip over the '-' if this is an &- sequence */
@@ -97,7 +102,7 @@ QString KIMAP::decodeImapFolderName( const QByteArray &src )
       bitbuf = 0;
       bitcount = 0;
       ucs4 = 0;
-      while ( ( c = base64[(unsigned char)src[srcPtr]] ) != UNDEFINED ) {
+      while ( ( c = base64[at( srcPtr )] ) != UNDEFINED ) {
         ++srcPtr;
         bitbuf = ( bitbuf << 6 ) | c;
         bitcount += 6;
@@ -141,7 +146,7 @@ QString KIMAP::decodeImapFolderName( const QByteArray &src )
         }
       }
       /* skip over trailing '-' in modified UTF-7 encoding */
-      if ( src[srcPtr] == '-' ) {
+      if ( at( srcPtr ) == '-' ) {
         ++srcPtr;
       }
     }

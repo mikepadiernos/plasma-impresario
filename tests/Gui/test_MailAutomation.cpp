@@ -75,6 +75,7 @@ private slots:
     void mailInSightIsNotAnnounced();
     void markingAsReadFromTheNotification();
     void movingRulesWaitForAPreview();
+    void refusedRuleActionsAreReported();
     void readElsewhereLeavesTheNotification();
     void removedAccountsAreForgotten();
 
@@ -242,6 +243,63 @@ void MailAutomationTest::movingRulesWaitForAPreview()
     const int applied = log->find(QStringLiteral("rules:work:a"));
     QVERIFY(applied >= 0);
     QCOMPARE(log->entry(applied).state, UiUtils::ActivityLog::State::Done);
+    cEmpty();
+}
+
+void MailAutomationTest::refusedRuleActionsAreReported()
+{
+    MailRules::Rule rule;
+    rule.id = QStringLiteral("r4");
+    rule.name = QStringLiteral("Invoices");
+    rule.folders = {QStringLiteral("a")};
+    rule.conditions = {{MailRules::Field::Subject, MailRules::Comparison::Contains, QStringLiteral("invoice")}};
+    rule.actions = {{MailRules::ActionKind::Flag, QString()}};
+    m_automation->setRules({rule});
+    QList<UiUtils::ActivityLog::Entry> attention;
+    connect(m_automation.get(), &MailAutomation::attention, this,
+        [&attention](const UiUtils::ActivityLog::Entry &entry) { attention << entry; });
+    deliverFourth(QStringLiteral("Invoice 4"));
+
+    // The server refuses the flag; the rule's entry says why and leads to the settings
+    cClient(t.mk("UID STORE 4 +FLAGS (\\Flagged)\r\n"));
+    cServer(t.last("NO [CANNOT] Flags are read-only here\r\n"));
+    UiUtils::ActivityLog *log = m_automation->activity();
+    int row = log->find(QStringLiteral("rules:work:a"));
+    QVERIFY(row >= 0);
+    QCOMPARE(log->entry(row).state, UiUtils::ActivityLog::State::Failed);
+    QVERIFY2(
+        log->entry(row).error.contains(QLatin1String("Flags are read-only here")), qPrintable(log->entry(row).error));
+    // The log entry itself leads to the rule's account settings, not only the notice
+    QCOMPARE(log->entry(row).action, UiUtils::ActivityLog::Action::OpenSettings);
+    QCOMPARE(log->entry(row).target, QStringLiteral("work"));
+    QVERIFY(std::any_of(attention.cbegin(), attention.cend(), [](const UiUtils::ActivityLog::Entry &entry) {
+        return entry.action == UiUtils::ActivityLog::Action::OpenSettings;
+    }));
+    const QModelIndex fourth = msgListA.model()->index(3, 0, msgListA);
+    QVERIFY(!fourth.data(Imap::Mailbox::RoleMessageIsMarkedFlagged).toBool());
+    cEmpty();
+
+    // A move whose copy succeeds but whose removal is refused fails too, and the message stays
+    MailRules::Rule move;
+    move.id = QStringLiteral("r5");
+    move.name = QStringLiteral("Away");
+    move.folders = {QStringLiteral("a")};
+    move.actions = {{MailRules::ActionKind::Move, QStringLiteral("b")}};
+    const MailRules::Message message
+        = UiUtils::NewMailWatcher::message(fourth, QStringLiteral("work"), QStringLiteral("a"));
+    QCOMPARE(m_automation->apply({move}, QStringLiteral("work"), QStringLiteral("a"), {message}), 1);
+    cClient(t.mk("UID COPY 4 b\r\n"));
+    cServer(t.last("OK copied\r\n"));
+    cClient(t.mk("UID STORE 4 +FLAGS.SILENT \\Deleted\r\n"));
+    row = log->find(QStringLiteral("rules:work:a"));
+    QCOMPARE(log->entry(row).state, UiUtils::ActivityLog::State::Running);
+    cServer(t.last("NO [CANNOT] Mailbox is read-only\r\n"));
+    row = log->find(QStringLiteral("rules:work:a"));
+    QCOMPARE(log->entry(row).state, UiUtils::ActivityLog::State::Failed);
+    QVERIFY2(log->entry(row).error.contains(QLatin1String("copied to b")), qPrintable(log->entry(row).error));
+    QCOMPARE(log->entry(row).action, UiUtils::ActivityLog::Action::OpenSettings);
+    QCOMPARE(msgListA.model()->rowCount(msgListA), 4);
+    QVERIFY(!msgListA.model()->index(3, 0, msgListA).data(Imap::Mailbox::RoleMessageIsMarkedDeleted).toBool());
     cEmpty();
 }
 
