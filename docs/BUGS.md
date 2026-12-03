@@ -10,11 +10,9 @@ issues, both open and fixed. Each entry links its `[bug]` issue on the
 [project board](https://github.com/users/mikepadiernos/projects/4).
 
 As of 2026-12-02, every status below matches its issue state and board status.
-One bug is open,
-[#568](https://github.com/mikepadiernos/plasma-impresario/issues/568), found on
-2026-12-02 as a failure in the full `test_MainWindowAccounts` run.
-[#567](https://github.com/mikepadiernos/plasma-impresario/issues/567), found in
-the same run, is merged.
+No bug is open. [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567)
+and [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568), found
+on 2026-12-02 in the full `test_MainWindowAccounts` run, are both merged.
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
 [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541), found as
 test failures on 2026-11-29, and
@@ -35,26 +33,26 @@ test failures on 2026-11-29, and
 
 ## Status
 
-| Status          | Issue                                                                 | Bug                                                                                 | Board               |
-| --------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------- |
-| ![Open][open]   | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568) | oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run          | ![Backlog][backlog] |
-| ![Fixed][fixed] | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) | messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts | ![Merged][merged]   |
-| ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection                   | ![Merged][merged]   |
-| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                               | ![Merged][merged]   |
-| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                             | ![Merged][merged]   |
-| ![Fixed][fixed] | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one                | ![Merged][merged]   |
-| ![Fixed][fixed] | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder          | ![Merged][merged]   |
-| ![Fixed][fixed] | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill           | ![Merged][merged]   |
-| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations               | ![Merged][merged]   |
-| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                                   | ![Merged][merged]   |
-| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response                      | ![Merged][merged]   |
-| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                                   | ![Merged][merged]   |
-| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                                   | ![Merged][merged]   |
-| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity                    | ![Merged][merged]   |
-| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                                    | ![Merged][merged]   |
-| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                                        | ![Merged][merged]   |
-| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon                      | ![Merged][merged]   |
-| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                                  | ![Merged][merged]   |
+| Status          | Issue                                                                 | Bug                                                                                 | Board             |
+| --------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------- |
+| ![Fixed][fixed] | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568) | oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run          | ![Merged][merged] |
+| ![Fixed][fixed] | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) | messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts | ![Merged][merged] |
+| ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                               | ![Merged][merged] |
+| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                             | ![Merged][merged] |
+| ![Fixed][fixed] | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one                | ![Merged][merged] |
+| ![Fixed][fixed] | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder          | ![Merged][merged] |
+| ![Fixed][fixed] | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill           | ![Merged][merged] |
+| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations               | ![Merged][merged] |
+| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response                      | ![Merged][merged] |
+| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity                    | ![Merged][merged] |
+| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                                    | ![Merged][merged] |
+| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                                        | ![Merged][merged] |
+| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon                      | ![Merged][merged] |
+| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                                  | ![Merged][merged] |
 
 Limitations of implemented features are tracked in [caveats](CAVEATS.md), and
 unconfirmed scenarios in [edge cases](EDGE.md).
@@ -67,20 +65,22 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 
 ## Open issues
 
-### [bug] oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run
-
-| Field            | Details                                                                                                                                                                |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Issue**        | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568)                                                                                                  |
-| **Status**       | ![Backlog][backlog]                                                                                                                                                    |
-| **Reproduction** | Run the full `test_MainWindowAccounts` binary in the dev container with `QT_QPA_PLATFORM=offscreen`.                                                                   |
-| **Expected**     | `oauthAccountsOfferSignIn` finishes and the binary completes within the test timeout.                                                                                  |
-| **Actual**       | In the full run the test reaches the 300 s timeout. Run alone, it fails at `tests/Gui/test_MainWindowAccounts.cpp:3020` because `pluginManager()->password()` is null. |
-| **Cause**        | Not yet known. The password plugin is missing in this test's setup. The `DB is locked` messages from accounts-glib are noise, not the cause.                           |
-| **Fix**          | Not started. Planned: check the password-plugin fixture and the test environment.                                                                                      |
-| **Notes**        | Found 2026-12-02 in the same run. Separate from #567, which has its own root cause.                                                                                    |
+No bugs are open.
 
 ## Fixed issues
+
+### [bug] oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run
+
+| Field            | Details                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568)                                                                                                                                                                                                                                                                         |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                                                                                             |
+| **Reproduction** | Build `test_MainWindowAccounts` without the optional QtKeychain plugin, then run `oauthAccountsOfferSignIn` alone in the dev container with `QT_QPA_PLATFORM=offscreen`.                                                                                                                                                                      |
+| **Expected**     | `oauthAccountsOfferSignIn` passes whether or not the QtKeychain plugin is built, and the binary completes.                                                                                                                                                                                                                                    |
+| **Actual**       | Alone, the test failed at `tests/Gui/test_MainWindowAccounts.cpp:3020` because `pluginManager()->password()` was null. The 300 s full-run timeout from the report did not reproduce on `main` in any configuration tested.                                                                                                                    |
+| **Cause**        | The precondition assumed the optional shared QtKeychain plugin is built and loaded. Production code already handles a missing password plugin through the storage-unavailable failure. The `DB is locked` messages from accounts-glib are noise.                                                                                              |
+| **Fix**          | The test waits for plugin loading (`pluginsChanged`) and derives the expected failure from the plugin actually present. Merged through [PR #573](https://github.com/mikepadiernos/plasma-impresario/pull/573) (merge commit `338b6d9c`). The full binary passes 35/35 with and without the QtKeychain plugin, and without `dbus-run-session`. |
+| **Notes**        | Found 2026-12-02 in the same run as #567, which had its own root cause. The timeout is unverified: reopen #568 with a log if it returns.                                                                                                                                                                                                      |
 
 ### [bug] messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts
 
@@ -93,7 +93,7 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 | **Actual**       | In the full run it failed at `tests/Gui/test_MainWindowAccounts.cpp:1596` (`"3 selected"`); the status read `5 messages, 5 unread · 3 selected`.                                                                                                                   |
 | **Cause**        | `checkMailAndNextUnreadFolder()` seeds INBOX, with 5 messages, into the shared `impresario-imap-cache` under `XDG_CACHE_HOME`. A later window restored INBOX as its current folder.                                                                                |
 | **Fix**          | `MainWindowAccountsTest::cleanup()` removes the IMAP cache directory before each test. Merged through [PR #571](https://github.com/mikepadiernos/plasma-impresario/pull/571) (merge commit `0652fd7f`); `messageListFiltersOffline` passes in the full binary run. |
-| **Notes**        | Found 2026-12-02 in the full run after the #540 fix. Separate from #568, which is still open.                                                                                                                                                                      |
+| **Notes**        | Found 2026-12-02 in the full run after the #540 fix. Separate from #568, which was fixed separately.                                                                                                                                                               |
 
 ### [bug] A request made while switching folders aborts the IMAP connection
 
