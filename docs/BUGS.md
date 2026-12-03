@@ -9,16 +9,16 @@ This log is the source of truth for confirmed user-visible bugs and reliability
 issues, both open and fixed. Each entry links its `[bug]` issue on the
 [project board](https://github.com/users/mikepadiernos/projects/4).
 
-As of 2026-11-30, every status below matches its issue state and board
-status. Four bugs are open and in ![Backlog][backlog].
+As of 2026-12-02, every status below matches its issue state and board status.
+No bug is open. [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567)
+and [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568), found
+on 2026-12-02 in the full `test_MainWindowAccounts` run, are both merged.
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
-[#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) were found
-as test failures on 2026-11-29, and
-[#558](https://github.com/mikepadiernos/plasma-impresario/issues/558) was found
-the same day while auditing settings scopes.
+[#541](https://github.com/mikepadiernos/plasma-impresario/issues/541), found as
+test failures on 2026-11-29, and
 [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) and
 [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561), found on
-2026-11-30, are fixed.
+2026-11-30, are merged.
 
 **Legend:** status ![Open][open] · ![Fix in progress][fix-in-progress] ·
 ![Needs verification][needs-verification] fixed, not yet verified ·
@@ -33,25 +33,26 @@ the same day while auditing settings scopes.
 
 ## Status
 
-| Status          | Issue                                                                 | Bug                                                                        | Board               |
-| --------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------- |
-| ![Open][open]   | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill  | ![Backlog][backlog] |
-| ![Open][open]   | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder | ![Backlog][backlog] |
-| ![Open][open]   | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one       | ![Backlog][backlog] |
-| ![Open][open]   | [#558](https://github.com/mikepadiernos/plasma-impresario/issues/558) | IMAP page settings for IDLE renewal and watched folders are ignored        | ![Backlog][backlog] |
-| ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection          | ![Merged][merged]   |
-| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                      | ![Merged][merged]   |
-| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                    | ![Merged][merged]   |
-| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations      | ![Merged][merged]   |
-| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                          | ![Merged][merged]   |
-| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response             | ![Merged][merged]   |
-| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                          | ![Merged][merged]   |
-| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                          | ![Merged][merged]   |
-| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity           | ![Merged][merged]   |
-| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                           | ![Merged][merged]   |
-| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                               | ![Merged][merged]   |
-| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon             | ![Merged][merged]   |
-| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                         | ![Merged][merged]   |
+| Status          | Issue                                                                 | Bug                                                                                 | Board             |
+| --------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------- |
+| ![Fixed][fixed] | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568) | oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run          | ![Merged][merged] |
+| ![Fixed][fixed] | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) | messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts | ![Merged][merged] |
+| ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                               | ![Merged][merged] |
+| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                             | ![Merged][merged] |
+| ![Fixed][fixed] | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one                | ![Merged][merged] |
+| ![Fixed][fixed] | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder          | ![Merged][merged] |
+| ![Fixed][fixed] | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill           | ![Merged][merged] |
+| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations               | ![Merged][merged] |
+| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response                      | ![Merged][merged] |
+| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity                    | ![Merged][merged] |
+| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                                    | ![Merged][merged] |
+| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                                        | ![Merged][merged] |
+| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon                      | ![Merged][merged] |
+| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                                  | ![Merged][merged] |
 
 Limitations of implemented features are tracked in [caveats](CAVEATS.md), and
 unconfirmed scenarios in [edge cases](EDGE.md).
@@ -64,51 +65,35 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 
 ## Open issues
 
-### [bug] Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill
-
-| Field            | Details                                                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Issue**        | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539)                                                                                                    |
-| **Status**       | ![Backlog][backlog]                                                                                                                                                      |
-| **Reproduction** | Run `test_Imap_HeaderBackfill` in the dev container (Fedora 44, Qt 6.11.2).                                                                                              |
-| **Expected**     | Header backfill fetches the expected UID batches, waits for the user and stops at its limit.                                                                             |
-| **Actual**       | Four cases fail: the UID ranges differ from the expected ones (for example `8:10` instead of `5:6,8`), and `testWaitsForTheUser` sends a fetch when nothing is expected. |
-| **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Whether the implementation or the expectations drifted is not decided yet.                       |
-
-### [bug] Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder
-
-| Field            | Details                                                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Issue**        | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540)                                                                           |
-| **Status**       | ![Backlog][backlog]                                                                                                                             |
-| **Reproduction** | Run `test_MainWindowAccounts_focusFollowsScreenOrder` offscreen in the dev container.                                                           |
-| **Expected**     | With two seeded accounts the account switcher is visible and focus follows screen order.                                                        |
-| **Actual**       | `switcher->isVisible()` is false at `tests/Gui/test_MainWindowAccounts.cpp:863`. `accounts-glib` cannot reach D-Bus and reports `DB is locked`. |
-| **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Other cases in the same test pass.                                      |
-
-### [bug] Icon install creates icon-theme.cache in a staged prefix without one
-
-| Field            | Details                                                                                                                                                                                  |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Issue**        | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541)                                                                                                                    |
-| **Status**       | ![Backlog][backlog]                                                                                                                                                                      |
-| **Reproduction** | Run `test_ApplicationIconInstall`, which installs the `ApplicationIcon` component with `DESTDIR` into a prefix that has no hicolor cache.                                                |
-| **Expected**     | The SVG is installed and no `icon-theme.cache` is created.                                                                                                                               |
-| **Actual**       | `tests/test_icon_install.py:50` finds an `icon-theme.cache` in the staged theme directory.                                                                                               |
-| **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Related to [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241), which added the cache refresh. |
-
-### [bug] IMAP page settings for IDLE renewal and watched folders are ignored
-
-| Field            | Details                                                                                                                                                                                                                                                                                                                                        |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Issue**        | [#558](https://github.com/mikepadiernos/plasma-impresario/issues/558)                                                                                                                                                                                                                                                                          |
-| **Status**       | ![Backlog][backlog]                                                                                                                                                                                                                                                                                                                            |
-| **Reproduction** | Change the IDLE renewal interval or the watched folders in **Account Settings → IMAP**, accept, then reconnect or wait for the tray count to refresh.                                                                                                                                                                                          |
-| **Expected**     | The account uses the values saved on its IMAP page; with nothing saved, IDLE renews after 29 minutes.                                                                                                                                                                                                                                          |
-| **Actual**       | `ImapPage` writes `imapIdleRenewal` and `watchFolders` to the account's `<profile>-<id>.conf`, but `ImapAccess.cpp:400` and `Window.cpp:3441` read them from the profile. Without a profile `imapIdleRenewal` key the renewal becomes 0 ms, so IDLE is finished right after it starts and re-entered every 6 seconds (inferred from the code). |
-| **Notes**        | Found 2026-11-29 by code audit during M13 (#556); no failing test yet. Suggested fix: read both keys from the account's settings, default the renewal to 29 minutes and add offscreen tests that include a missing key.                                                                                                                        |
+No bugs are open.
 
 ## Fixed issues
+
+### [bug] oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run
+
+| Field            | Details                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568)                                                                                                                                                                                                                                                                         |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                                                                                             |
+| **Reproduction** | Build `test_MainWindowAccounts` without the optional QtKeychain plugin, then run `oauthAccountsOfferSignIn` alone in the dev container with `QT_QPA_PLATFORM=offscreen`.                                                                                                                                                                      |
+| **Expected**     | `oauthAccountsOfferSignIn` passes whether or not the QtKeychain plugin is built, and the binary completes.                                                                                                                                                                                                                                    |
+| **Actual**       | Alone, the test failed at `tests/Gui/test_MainWindowAccounts.cpp:3020` because `pluginManager()->password()` was null. The 300 s full-run timeout from the report did not reproduce on `main` in any configuration tested.                                                                                                                    |
+| **Cause**        | The precondition assumed the optional shared QtKeychain plugin is built and loaded. Production code already handles a missing password plugin through the storage-unavailable failure. The `DB is locked` messages from accounts-glib are noise.                                                                                              |
+| **Fix**          | The test waits for plugin loading (`pluginsChanged`) and derives the expected failure from the plugin actually present. Merged through [PR #573](https://github.com/mikepadiernos/plasma-impresario/pull/573) (merge commit `338b6d9c`). The full binary passes 35/35 with and without the QtKeychain plugin, and without `dbus-run-session`. |
+| **Notes**        | Found 2026-12-02 in the same run as #567, which had its own root cause. The timeout is unverified: reopen #568 with a log if it returns.                                                                                                                                                                                                      |
+
+### [bug] messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts
+
+| Field            | Details                                                                                                                                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Issue**        | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567)                                                                                                                                                                                              |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                  |
+| **Reproduction** | Run the full `test_MainWindowAccounts` binary in the dev container with `QT_QPA_PLATFORM=offscreen`. Run `messageListFiltersOffline` after earlier tests in the binary.                                                                                            |
+| **Expected**     | `messageListFiltersOffline` passes whether it runs alone or after earlier tests.                                                                                                                                                                                   |
+| **Actual**       | In the full run it failed at `tests/Gui/test_MainWindowAccounts.cpp:1596` (`"3 selected"`); the status read `5 messages, 5 unread · 3 selected`.                                                                                                                   |
+| **Cause**        | `checkMailAndNextUnreadFolder()` seeds INBOX, with 5 messages, into the shared `impresario-imap-cache` under `XDG_CACHE_HOME`. A later window restored INBOX as its current folder.                                                                                |
+| **Fix**          | `MainWindowAccountsTest::cleanup()` removes the IMAP cache directory before each test. Merged through [PR #571](https://github.com/mikepadiernos/plasma-impresario/pull/571) (merge commit `0652fd7f`); `messageListFiltersOffline` passes in the full binary run. |
+| **Notes**        | Found 2026-12-02 in the full run after the #540 fix. Separate from #568, which was fixed separately.                                                                                                                                                               |
 
 ### [bug] A request made while switching folders aborts the IMAP connection
 
@@ -145,6 +130,45 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 | **Actual**       | `newestStoredMessage()` in `tests/Gui/test_LiveImapCompose.cpp` sorted Maildir files by modification time, which has one-second resolution, so it picked an earlier "Fwd: Quarterly plan" message stored in the same second.                                                     |
 | **Fix**          | `storedMessageWithId()` finds the stored message by its `Message-ID` header, in both the Bcc check and the rules Archive check. Fixed in [PR #544](https://github.com/mikepadiernos/plasma-impresario/pull/544); `live-imap-compose.sh` passed 9 of 9 on three consecutive runs. |
 | **Notes**        | A test bug, not a composer bug; found and fixed 2026-11-29.                                                                                                                                                                                                                      |
+
+### [bug] Icon install creates icon-theme.cache in a staged prefix without one
+
+| Field            | Details                                                                                                                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Issue**        | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541)                                                                                                                                                                                                          |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                              |
+| **Reproduction** | Run `test_ApplicationIconInstall`, which installs the `ApplicationIcon` component with `DESTDIR` into a prefix that has no hicolor cache.                                                                                                                                      |
+| **Expected**     | The SVG is installed and no `icon-theme.cache` is created.                                                                                                                                                                                                                     |
+| **Actual**       | `tests/test_icon_install.py:50` finds an `icon-theme.cache` in the staged theme directory.                                                                                                                                                                                     |
+| **Cause**        | `cmake/RefreshIconCache.cmake.in` always ran `gtk-update-icon-cache --force`, which created a cache in a staged prefix that never shipped one.                                                                                                                                 |
+| **Fix**          | The script returns early when the theme has no `icon-theme.cache`, so GTK reads the theme from its directories. The existing-cache refresh from #241 is unchanged. Merged through PR #569 (`c989d7f5`). The test passes in the container and fails at line 50 without the fix. |
+| **Notes**        | Found 2026-11-29. Related to [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241), which added the cache refresh.                                                                                                                                             |
+
+### [bug] Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder
+
+| Field            | Details                                                                                                                                                                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540)                                                                                                                                                                                                      |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                          |
+| **Reproduction** | Run `test_MainWindowAccounts_focusFollowsScreenOrder` offscreen in the dev container.                                                                                                                                                                                      |
+| **Expected**     | With two seeded accounts and the shell header shown, account switching sits in the sidebar headers, the account combo stays hidden, and focus follows screen order.                                                                                                        |
+| **Actual**       | `switcher->isVisible()` was false at `tests/Gui/test_MainWindowAccounts.cpp:863`.                                                                                                                                                                                          |
+| **Cause**        | The test was stale. Account switching moved into the sidebar headers in `44d78c4a`, which hid the account combo, but the test still expected it.                                                                                                                           |
+| **Fix**          | The test now expects the `ShellHeader` stop, shows it explicitly, and asserts the combo stays hidden while the sidebar is visible. Merged through PR #566 (`125abee8`). `focusFollowsScreenOrder` passes; the two remaining failures in the full binary are #567 and #568. |
+| **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29. Other cases in the same test pass.                                                                                                                                                                 |
+
+### [bug] Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill
+
+| Field            | Details                                                                                                                                                                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539)                                                                                                                                                                                                             |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                                                                                                 |
+| **Reproduction** | Run `test_Imap_HeaderBackfill` in the dev container (Fedora 44, Qt 6.11.2).                                                                                                                                                                                                       |
+| **Expected**     | Header backfill fetches the expected UID batches, waits for the user and stops at its limit.                                                                                                                                                                                      |
+| **Actual**       | Four cases fail: the UID ranges differ from the expected ones (for example `8:10` instead of `5:6,8`), and `testWaitsForTheUser` sends a fetch when nothing is expected.                                                                                                          |
+| **Cause**        | `canRetryHeaderOnce()` in `src/Imap/Model/HeaderBackfill.cpp` also retried messages still marked loading. A message that got a partial answer stays loading with no request in flight, so the backfill asked for it again and fetched the same UIDs.                              |
+| **Fix**          | Retry applies only to messages the server left out of an answer (`isUnavailable()`). The test expectations were right; the implementation was wrong. Merged through PR #565 (`77133d5b`). `test_Imap_HeaderBackfill` passes 14/14 in the container, and all 27 `Imap` tests pass. |
+| **Notes**        | Fails on `main` (1c858a1c) and on the Phase 2 branch; found 2026-11-29.                                                                                                                                                                                                           |
 
 ### [bug] Threading options are unavailable in some message list configurations
 

@@ -24,6 +24,7 @@
 #include "Gui/MsgListView.h"
 #include "Gui/SavedFilesSearchDialog.h"
 #include "Gui/SavedSearchFolders.h"
+#include "Gui/ShellHeader.h"
 #include "Gui/ShortcutHandler/ShortcutHandler.h"
 #include "Gui/Util.h"
 #include "Gui/Window.h"
@@ -194,6 +195,12 @@ class MainWindowAccountsTest : public QObject
 {
     Q_OBJECT
 private slots:
+    // The IMAP cache lives in one shared directory, so a seeded mailbox would otherwise show up in later tests
+    void cleanup()
+    {
+        QDir(Common::writablePath(Common::LOCATION_CACHE)).removeRecursively();
+    }
+
     void migratesSingleProfileIntoFirstAccount()
     {
         QTemporaryDir directory;
@@ -953,9 +960,16 @@ private slots:
         auto *mailboxes = window.findChild<Gui::MailBoxTreeView *>();
         auto *messages = window.findChild<Gui::MsgListView *>(QStringLiteral("messageListView"));
         auto *reader = window.findChild<Gui::CompleteMessageWidget *>();
-        auto *switcher = accountSwitcher(window);
-        QVERIFY(mailboxes && messages && reader && switcher);
-        QVERIFY(switcher->isVisible());
+        auto *header = window.findChild<Gui::ShellHeader *>();
+        auto *sidebar = window.findChild<Gui::AccountSidebar *>();
+        QVERIFY(mailboxes && messages && reader && header && sidebar);
+        // The account combo stays hidden; the sidebar headers switch accounts
+        QVERIFY(accountSwitcher(window));
+        QVERIFY(!accountSwitcher(window)->isVisible());
+        QVERIFY(sidebar->isVisible());
+        // The header row is a stop of its own only while it is shown
+        header->toggleAction()->setChecked(true);
+        QVERIFY(header->isVisible());
 
         const auto in = [&window](QWidget *container) {
             QWidget *focus = window.focusWidget();
@@ -970,7 +984,7 @@ private slots:
                 if (in(messages))
                     break;
                 for (QWidget *pane : {static_cast<QWidget *>(mailboxes), static_cast<QWidget *>(reader),
-                                      static_cast<QWidget *>(switcher)}) {
+                                      static_cast<QWidget *>(header)}) {
                     if (in(pane))
                         order << pane;
                 }
@@ -978,15 +992,15 @@ private slots:
             return order;
         };
         QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutWide"));
-        QCOMPARE(cycle(), (QList<QWidget *>{reader, switcher, mailboxes}));
+        QCOMPARE(cycle(), (QList<QWidget *>{reader, header, mailboxes}));
 
         // Folders on the right come after the reader, before the cycle starts again at the top
         action(QStringLiteral("mailboxSidebarRight"))->trigger();
         QTRY_VERIFY(mailboxes->mapToGlobal(QPoint()).x() > reader->mapToGlobal(QPoint()).x());
-        QCOMPARE(cycle(), (QList<QWidget *>{reader, mailboxes, switcher}));
+        QCOMPARE(cycle(), (QList<QWidget *>{reader, mailboxes, header}));
         action(QStringLiteral("action_focus_msg_list"))->trigger();
         action(QStringLiteral("action_focus_previous_region"))->trigger();
-        QVERIFY(in(switcher));
+        QVERIFY(in(header));
         action(QStringLiteral("action_focus_previous_region"))->trigger();
         QCOMPARE(window.focusWidget(), mailboxes);
 
@@ -998,7 +1012,7 @@ private slots:
             return a->mapToGlobal(QPoint(a->width(), 0)).x() > b->mapToGlobal(QPoint(b->width(), 0)).x();
         });
         const qsizetype list = fromRight.indexOf(messages);
-        const QList<QWidget *> expected = fromRight.mid(list + 1) + QList<QWidget *>{switcher} + fromRight.mid(0, list);
+        const QList<QWidget *> expected = fromRight.mid(list + 1) + QList<QWidget *>{header} + fromRight.mid(0, list);
         QCOMPARE(cycle(), expected);
         window.setLayoutDirection(Qt::LeftToRight);
         action(QStringLiteral("mailboxSidebarLeft"))->trigger();
@@ -3128,6 +3142,7 @@ private slots:
         });
 
         Gui::MainWindow window(&settings);
+        QSignalSpy pluginsLoaded(window.pluginManager(), &Plugins::PluginManager::pluginsChanged);
         auto *switcher = accountSwitcher(window);
         auto *signIn = window.findChild<QToolButton *>(QStringLiteral("oauthSignInButton"));
         QVERIFY(switcher && signIn);
@@ -3147,11 +3162,11 @@ private slots:
         QVERIFY(!signIn->isHidden());
 
         // Signing in again reports its failure on the account, without a dialog: the fake browser cannot open, or
-        // without an encrypted credential store, the sign-in fails before it would
-        // Builds without QtKeychain have no default credential store at all
-        QTRY_VERIFY(!window.pluginManager()->availablePasswordPlugins().isEmpty());
-        const Plugins::PasswordPlugin *store = window.pluginManager()->password();
-        const bool encrypted = store && (store->features() & Plugins::PasswordPlugin::FeatureEncryptedStorage);
+        // without an encrypted credential store, the sign-in fails before it would. The QtKeychain plugin is an
+        // optional shared module, so a build without it leaves no password plugin and takes the storage path.
+        QTRY_VERIFY(!pluginsLoaded.isEmpty());
+        const auto *password = window.pluginManager()->password();
+        const bool encrypted = password && (password->features() & Plugins::PasswordPlugin::FeatureEncryptedStorage);
         const QString failure =
             OAuth::errorMessage(encrypted ? OAuth::Error::BrowserUnavailable : OAuth::Error::StorageUnavailable);
         signIn->click();
