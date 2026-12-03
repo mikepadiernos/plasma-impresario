@@ -2272,6 +2272,7 @@ void MainWindow::createActions() {
   // Push the status indicators all the way to the other side of the toolbar --
   // either to the far right, or far bottom.
   QWidget *toolbarSpacer = new QWidget(m_mainToolbar);
+  toolbarSpacer->setObjectName(QStringLiteral("mainToolbarSpacer"));
   toolbarSpacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
   m_mainToolbar->addWidget(toolbarSpacer);
 

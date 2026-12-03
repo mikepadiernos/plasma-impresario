@@ -1113,6 +1113,50 @@ private slots:
       }
   }
 
+  void mainToolbarSpacerPushesUtilityItemsToTheFarEnd() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+      Gui::MainWindow window(&settings);
+      window.resize(1400, 800);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      QVERIFY(toolbar);
+      window.findChild<QAction *>(QStringLiteral("navigationToolbar_top"))->trigger();
+      QTRY_VERIFY(toolbar->isVisible());
+      auto *spacer = toolbar->findChild<QWidget *>(QStringLiteral("mainToolbarSpacer"));
+      auto *moveButton = toolbar->findChild<QToolButton *>(QStringLiteral("moveToFolderButton"));
+      QVERIFY(spacer);
+      QVERIFY(moveButton);
+
+      // The spacer takes the free width after the mail actions, so the status
+      // indicators and the main menu end at the far side of the toolbar
+      QTRY_VERIFY(spacer->width() >= 100);
+      const int moveRight = moveButton->mapTo(toolbar, QPoint(moveButton->width(), 0)).x();
+      const int spacerLeft = spacer->mapTo(toolbar, QPoint(0, 0)).x();
+      const int spacerRight = spacerLeft + spacer->width();
+      QVERIFY2(moveRight <= spacerLeft,
+               qPrintable(QStringLiteral("mail ends at %1, spacer starts at %2").arg(moveRight).arg(spacerLeft)));
+
+      QWidget *last = nullptr;
+      QLayout *layout = toolbar->layout();
+      for (int i = 0; i < layout->count(); ++i) {
+          QWidget *widget = layout->itemAt(i)->widget();
+          if (widget && widget->isVisible())
+              last = widget;
+      }
+      QVERIFY(last);
+      const int lastRight = last->mapTo(toolbar, QPoint(last->width(), 0)).x();
+      QVERIFY2(lastRight >= spacerRight,
+               qPrintable(QStringLiteral("utility ends at %1, spacer ends at %2").arg(lastRight).arg(spacerRight)));
+      const int missing = toolbar->width() - lastRight;
+      QVERIFY2(missing <= 16, qPrintable(QStringLiteral("utility items stop %1 px short").arg(missing)));
+  }
+
   void navigationToolbarColumnSurvivesRestart() {
       QTemporaryDir directory;
       QVERIFY(directory.isValid());
