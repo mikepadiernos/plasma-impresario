@@ -1113,6 +1113,64 @@ private slots:
       }
   }
 
+  // The side-column toolbar cannot show every item at the default width. The
+  // menu-bearing buttons that overflow are hidden in the toolbar and are not
+  // listed in the extension menu, so their menus cannot be opened from there.
+  // This is a known gap (#151); the expected failure flips to a pass when the
+  // overflow presents those menus.
+  void sideColumnOverflowListsHiddenMenuButtons() {
+      QTemporaryDir directory;
+      QVERIFY(directory.isValid());
+      QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+      seedTwoAccounts(directory, settings);
+      settings.setValue(Common::SettingsNames::settingsVersion, 2);
+
+      Gui::MainWindow window(&settings);
+      window.resize(1400, 800);
+      window.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&window));
+      auto *toolbar = window.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
+      QVERIFY(toolbar);
+      window.findChild<QAction *>(QStringLiteral("navigationToolbar_left-column-top"))->trigger();
+      QTRY_VERIFY(toolbar->isVisible());
+      auto *extension = toolbar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button"));
+      QVERIFY(extension);
+      QTRY_VERIFY(extension->isVisible());
+
+      int hiddenMenuButtons = 0;
+      for (QToolButton *button : toolbar->findChildren<QToolButton *>()) {
+          if (button != extension && button->menu() && !button->isVisible())
+              ++hiddenMenuButtons;
+      }
+      QVERIFY2(hiddenMenuButtons > 0, "the default column width should overflow menu buttons");
+
+      // The extension button shows its menu with a blocking event loop. Count
+      // the listed submenus from a queued aboutToShow and close the menu there;
+      // the timer is only a bound so a broken menu cannot hang the run.
+      QMenu *overflow = extension->menu();
+      QVERIFY(overflow);
+      int listedSubmenus = -1;
+      connect(
+          overflow, &QMenu::aboutToShow, overflow,
+          [overflow, &listedSubmenus]() {
+              listedSubmenus = 0;
+              for (QAction *action : overflow->actions()) {
+                  if (action->menu())
+                      ++listedSubmenus;
+              }
+              overflow->close();
+          },
+          Qt::QueuedConnection);
+      QTimer::singleShot(3000, overflow, [overflow]() {
+          if (overflow->isVisible())
+              overflow->close();
+      });
+      QTest::mouseClick(extension, Qt::LeftButton);
+
+      QEXPECT_FAIL("", "#151: hidden menu buttons are not listed in the overflow menu", Continue);
+      QCOMPARE(listedSubmenus, hiddenMenuButtons);
+  }
+
   void mainToolbarSpacerPushesUtilityItemsToTheFarEnd() {
       QTemporaryDir directory;
       QVERIFY(directory.isValid());
