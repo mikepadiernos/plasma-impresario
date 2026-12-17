@@ -9,10 +9,10 @@ This log is the source of truth for confirmed user-visible bugs and reliability
 issues, both open and fixed. Each entry links its `[bug]` issue on the
 [project board](https://github.com/users/mikepadiernos/projects/4).
 
-[#579](https://github.com/mikepadiernos/plasma-impresario/issues/579) is
-Completed. [#576](https://github.com/mikepadiernos/plasma-impresario/issues/576)
-is Merged. As of 2026-12-02, the remaining statuses below matched their issue
-state and board status.
+[#579](https://github.com/mikepadiernos/plasma-impresario/issues/579) is Merged.
+[#576](https://github.com/mikepadiernos/plasma-impresario/issues/576) is Merged.
+As of 2026-12-02, the remaining statuses below matched their issue state and
+board status.
 [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) and
 [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568), found on
 2026-12-02 in the full `test_MainWindowAccounts` run, are both merged.
@@ -36,28 +36,28 @@ test failures on 2026-11-29, and
 
 ## Status
 
-| Status          | Issue                                                                 | Bug                                                                                 | Board                   |
-| --------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------- |
-| ![Fixed][fixed] | [#579](https://github.com/mikepadiernos/plasma-impresario/issues/579) | Installer mixes Homebrew and system libraries during system Qt fallback             | ![Completed][completed] |
-| ![Fixed][fixed] | [#576](https://github.com/mikepadiernos/plasma-impresario/issues/576) | Installer selects incomplete Homebrew Qt instead of installed system Qt             | ![Merged][merged]       |
-| ![Fixed][fixed] | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568) | oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run          | ![Merged][merged]       |
-| ![Fixed][fixed] | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) | messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts | ![Merged][merged]       |
-| ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection                   | ![Merged][merged]       |
-| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                               | ![Merged][merged]       |
-| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                             | ![Merged][merged]       |
-| ![Fixed][fixed] | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one                | ![Merged][merged]       |
-| ![Fixed][fixed] | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder          | ![Merged][merged]       |
-| ![Fixed][fixed] | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill           | ![Merged][merged]       |
-| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations               | ![Merged][merged]       |
-| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                                   | ![Merged][merged]       |
-| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response                      | ![Merged][merged]       |
-| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                                   | ![Merged][merged]       |
-| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                                   | ![Merged][merged]       |
-| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity                    | ![Merged][merged]       |
-| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                                    | ![Merged][merged]       |
-| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                                        | ![Merged][merged]       |
-| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon                      | ![Merged][merged]       |
-| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                                  | ![Merged][merged]       |
+| Status          | Issue                                                                 | Bug                                                                                 | Board             |
+| --------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------- |
+| ![Fixed][fixed] | [#579](https://github.com/mikepadiernos/plasma-impresario/issues/579) | Installer mixes Homebrew and system libraries during system Qt fallback             | ![Merged][merged] |
+| ![Fixed][fixed] | [#576](https://github.com/mikepadiernos/plasma-impresario/issues/576) | Installer selects incomplete Homebrew Qt instead of installed system Qt             | ![Merged][merged] |
+| ![Fixed][fixed] | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568) | oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run          | ![Merged][merged] |
+| ![Fixed][fixed] | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) | messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts | ![Merged][merged] |
+| ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                               | ![Merged][merged] |
+| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                             | ![Merged][merged] |
+| ![Fixed][fixed] | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one                | ![Merged][merged] |
+| ![Fixed][fixed] | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder          | ![Merged][merged] |
+| ![Fixed][fixed] | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill           | ![Merged][merged] |
+| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations               | ![Merged][merged] |
+| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response                      | ![Merged][merged] |
+| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                                   | ![Merged][merged] |
+| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity                    | ![Merged][merged] |
+| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                                    | ![Merged][merged] |
+| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                                        | ![Merged][merged] |
+| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon                      | ![Merged][merged] |
+| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                                  | ![Merged][merged] |
 
 Limitations of implemented features are tracked in [caveats](CAVEATS.md), and
 unconfirmed scenarios in [edge cases](EDGE.md).
@@ -76,15 +76,15 @@ No bugs are open.
 
 ### [bug] Installer mixes Homebrew and system libraries during system Qt fallback
 
-| Field            | Details                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Issue**        | [#579](https://github.com/mikepadiernos/plasma-impresario/issues/579)                                              |
-| **Status**       | ![Completed][completed]                                                                                            |
-| **Reproduction** | On CachyOS with Homebrew on the search path, configure with the system Qt fallback and build the application.      |
-| **Expected**     | A system Qt fallback uses compatible distribution libraries.                                                       |
-| **Actual**       | The build mixes Homebrew and system libraries and fails to link against curl and FFmpeg symbols.                   |
-| **Cause**        | The fallback selected system Qt but did not prioritize the distribution prefix for other dependencies.             |
-| **Fix**          | Prioritize the distribution CMake prefix during the fallback. Existing mixed build caches need a fresh build tree. |
+| Field            | Details                                                                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#579](https://github.com/mikepadiernos/plasma-impresario/issues/579)                                                                                                                                |
+| **Status**       | ![Merged][merged]                                                                                                                                                                                    |
+| **Reproduction** | On CachyOS with Homebrew on the search path, configure with the system Qt fallback and build the application.                                                                                        |
+| **Expected**     | A system Qt fallback uses compatible distribution libraries.                                                                                                                                         |
+| **Actual**       | The build mixes Homebrew and system libraries and fails to link against curl and FFmpeg symbols.                                                                                                     |
+| **Cause**        | The fallback selected system Qt but did not prioritize the distribution prefix for other dependencies.                                                                                               |
+| **Fix**          | Prioritize the distribution CMake prefix during the fallback. Existing mixed build caches need a fresh build tree. Merged in [PR #580](https://github.com/mikepadiernos/plasma-impresario/pull/580). |
 
 ### [bug] Installer selects incomplete Homebrew Qt instead of installed system Qt
 
