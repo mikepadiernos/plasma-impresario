@@ -77,6 +77,18 @@ public:
   /** Show whether the Unified Spam row is selected */
   void setUnifiedSpamActive(bool active);
 
+  /** Show the flat Unified Inbox folder list instead of account accordions */
+  void setUnifiedFolderMode(bool active);
+
+  /** Whether the flat Unified Inbox folder list is shown */
+  bool unifiedFolderMode() const { return m_unifiedFolderMode; }
+
+  /** Show @arg folderId as selected in the flat Unified Inbox folder list */
+  void setUnifiedFolderActive(const QString &folderId);
+
+  /** The flat Unified Inbox folder rows, in presentation order */
+  QList<QToolButton *> unifiedFolderRows() const;
+
   /** Show @arg footer below the accounts and their folders, such as the saved
    * searches of every account; the sidebar takes it over */
   void setFooter(QWidget *footer);
@@ -91,6 +103,8 @@ signals:
   void unifiedInboxActivated(bool enabled);
   /** The user asked to show or hide the Unified Spam row */
   void unifiedSpamActivated(bool enabled);
+  /** The user activated a folder in the flat Unified Inbox folder list */
+  void unifiedFolderActivated(const QString &folderId);
   /** The user asked for the context menu of an account's header, at
    * @arg globalPos */
   void accountMenuRequested(const QString &accountId, const QPoint &globalPos);
@@ -104,9 +118,11 @@ private:
   void updateHeaderStates();
   void updateHeaderText(QToolButton *header);
   QList<QToolButton *> focusButtons() const;
+  void rebuildLayout();
 
   QToolButton *m_unifiedInbox;
   QToolButton *m_unifiedSpam;
+  QList<QToolButton *> m_unifiedFolderRows;
   QWidget *m_folders;
 
   QWidget *m_footer = nullptr;
@@ -118,6 +134,8 @@ private:
   QString m_activeAccount;
   QHash<QString, int> m_unread;
   bool m_expanded = true;
+  bool m_unifiedFolderMode = false;
+  bool m_footerVisibleBeforeUnified = true;
 };
 
 } // namespace Gui

@@ -380,6 +380,33 @@ private slots:
     QVERIFY(
         headers.at(2)->toolTip().contains(QStringLiteral("Rejected password")));
     QVERIFY(!headers.at(1)->toolTip().contains(QLatin1Char(':')));
+    sidebar->setUnifiedFolderMode(true);
+    QVERIFY(!folders->isVisible());
+    QCOMPARE(sidebar->headers().size(), 0);
+    const QList<QToolButton *> unifiedRows = sidebar->unifiedFolderRows();
+    QCOMPARE(unifiedRows.size(), 9);
+    QCOMPARE(
+        (QStringList{unifiedRows.at(0)->text(), unifiedRows.at(1)->text(),
+                     unifiedRows.at(2)->text(), unifiedRows.at(3)->text(),
+                     unifiedRows.at(4)->text(), unifiedRows.at(5)->text(),
+                     unifiedRows.at(6)->text(), unifiedRows.at(7)->text(),
+                     unifiedRows.at(8)->text()}),
+        (QStringList{QStringLiteral("All Messages"), QStringLiteral("Unread"),
+                     QStringLiteral("Received"), QStringLiteral("Sent"),
+                     QStringLiteral("Drafts"), QStringLiteral("Outbox"),
+                     QStringLiteral("Spam"), QStringLiteral("Trash"),
+                     QStringLiteral("Archive")}));
+    sidebar->setUnifiedFolderActive(QStringLiteral("received"));
+    QCOMPARE(unifiedRows.at(2)->isChecked(), true);
+    QSignalSpy unifiedActivated(sidebar,
+                                &Gui::AccountSidebar::unifiedFolderActivated);
+    unifiedRows.at(7)->click();
+    QCOMPARE(unifiedActivated.size(), 1);
+    QCOMPARE(unifiedActivated.at(0).at(0).toString(),
+             QStringLiteral("trash"));
+    sidebar->setUnifiedFolderMode(false);
+    QVERIFY(folders->isVisible());
+    QCOMPARE(sidebar->headers().size(), 3);
     for (QToolButton *header : headers) {
       QCOMPARE(header->focusPolicy(), Qt::StrongFocus);
       auto *section = qobject_cast<Gui::SectionHeader *>(header);
