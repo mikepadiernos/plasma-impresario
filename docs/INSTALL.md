@@ -92,8 +92,8 @@ that fails and explains how to continue.
    `WITH_WEBENGINE` and any `-D` settings given. On failure it names the missing
    or outdated packages and the command that installs them. On Arch derivatives,
    if Homebrew Qt lacks Core5Compat and the distribution's Qt packages are
-   installed, it retries with the distribution's Qt unless an explicit Qt,
-   prefix, or toolchain override is set.
+   installed, it retries with the distribution's Qt and CMake prefix unless an
+   explicit Qt, prefix, or toolchain override is set.
 6. **Reports the build:** distribution, compiler, CMake, Qt and Frameworks
    versions, each [optional feature](#optional-features) as on or off with the
    reason, and whether the optional runtime tools `gpg` and `clamd` are present.
@@ -519,6 +519,15 @@ When the Arch-family Homebrew Qt retry occurs, the first configure log is
 preserved as `configure-homebrew.log`; `configure.log` contains the retry. For
 an explicit selection, use `-DQt6_DIR=/path/to/Qt6`. CMake retains the selected
 Qt in the build cache for later runs.
+
+If an older build tree mixed Homebrew and system libraries, use a new build tree
+to discard the cached selections without removing the old install record:
+
+```bash
+./install.sh --default --build-dir build-system
+```
+
+Use the same `--build-dir build-system` for future upgrades and uninstallation.
 
 <details open>
 <summary>Installer messages</summary>
