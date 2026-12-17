@@ -746,8 +746,37 @@ configure_failed() {
     exit 1
 }
 
+system_qt_after_homebrew_failure() {
+    local log="$1" arg brew_prefix selected qt_config compat_config
+    [ "$(distro_family)" = arch ] || return 1
+    grep -Fq 'Failed to find required Qt component "Core5Compat"' "$log" || return 1
+    [ -z "${Qt6_DIR:-}${Qt6_ROOT:-}${QT_ROOT:-}${CMAKE_PREFIX_PATH:-}${CMAKE_TOOLCHAIN_FILE:-}${CMAKE_FIND_ROOT_PATH:-}" ] || return 1
+    for arg in "${cmake_args[@]}"; do
+        case "$arg" in
+            -DQt6*|-DQT_ROOT*|-DCMAKE_PREFIX_PATH*|-DCMAKE_TOOLCHAIN_FILE*|-DCMAKE_FIND_ROOT_PATH*) return 1 ;;
+        esac
+    done
+    [ -z "$(cache_value CMAKE_PREFIX_PATH)" ] || return 1
+    [ -z "$(cache_value CMAKE_TOOLCHAIN_FILE)" ] || return 1
+    [ -z "$(cache_value CMAKE_FIND_ROOT_PATH)" ] || return 1
+    [ -z "$(cache_value Qt6_ROOT)" ] || return 1
+    command -v brew >/dev/null && command -v pacman >/dev/null || return 1
+    brew_prefix="$(brew --prefix)" || return 1
+    [ -n "$brew_prefix" ] || return 1
+    selected="$(cache_value Qt6_DIR)"
+    case "$selected" in
+        "$brew_prefix"/*) ;;
+        *) return 1 ;;
+    esac
+    qt_config="$(pacman -Ql qt6-base 2>/dev/null | sed -n 's|^qt6-base \(.*\/Qt6/Qt6Config\.cmake\)$|\1|p')" || return 1
+    compat_config="$(pacman -Ql qt6-5compat 2>/dev/null | sed -n 's|^qt6-5compat \(.*\/Qt6Core5Compat/Qt6Core5CompatConfig\.cmake\)$|\1|p')" || return 1
+    [ -f "$qt_config" ] && [ -f "$compat_config" ] || return 1
+    [ "$(dirname "$(dirname "$qt_config")")" = "$(dirname "$(dirname "$compat_config")")" ] || return 1
+    dirname "$qt_config"
+}
+
 configure() {
-    local log="$LOG_DIR/configure.log" renderer=ON
+    local log="$LOG_DIR/configure.log" renderer=ON system_qt
     [ "$webengine" != false ] || renderer=OFF
     say "Configuring a $build_type build for $prefix"
     [ "$renderer" = ON ] || warn "building without Qt WebEngine: this build cannot display message contents"
@@ -760,7 +789,20 @@ configure() {
         -DBUILD_TESTING=OFF \
         -DWITH_WEBENGINE="$renderer" \
         ${cmake_args[@]+"${cmake_args[@]}"} >>"$log" 2>&1; then
-        configure_failed "$log"
+        system_qt="$(system_qt_after_homebrew_failure "$log")" || configure_failed "$log"
+        warn "Homebrew Qt is missing Core5Compat; retrying with the distribution's Qt at $system_qt"
+        mv "$log" "$LOG_DIR/configure-homebrew.log"
+        if ! cmake -S "$SRC_DIR" -B "$BUILD_DIR" -G Ninja \
+            '-UQt6*' -DQt6_DIR="$system_qt" \
+            -DCMAKE_BUILD_TYPE="$build_type" \
+            -DCMAKE_INSTALL_PREFIX="$prefix" \
+            -DCMAKE_INSTALL_LIBDIR=lib \
+            -DCMAKE_INSTALL_RPATH="$prefix/lib" \
+            -DBUILD_TESTING=OFF \
+            -DWITH_WEBENGINE="$renderer" \
+            ${cmake_args[@]+"${cmake_args[@]}"} >"$log" 2>&1; then
+            configure_failed "$log"
+        fi
     fi
 }
 

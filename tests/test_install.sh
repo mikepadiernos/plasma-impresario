@@ -44,14 +44,27 @@ case "${1:-}" in
     exit 0 ;;
 esac
 src="" build="" defines=()
+retry=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -S) src="$2"; shift ;;
     -B) build="$2"; shift ;;
+    '-UQt6*') retry=true ;;
     -D*) defines+=("${1#-D}") ;;
   esac
   shift
 done
+if [[ "${FAIL_HOMEBREW_QT:-}" == 1 && "${retry}" == false ]]; then
+  mkdir -p "${build}"
+  printf 'Qt6_DIR:PATH=%s/lib/cmake/Qt6\n' "${MOCK_SELECTED_QT:-${MOCK_BREW_PREFIX}}" > "${build}/CMakeCache.txt"
+  [[ -z "${MOCK_CACHED_PREFIX:-}" ]] || printf 'CMAKE_PREFIX_PATH:UNINITIALIZED=%s\n' "${MOCK_CACHED_PREFIX}" >> "${build}/CMakeCache.txt"
+  echo 'Failed to find required Qt component "Core5Compat".'
+  exit 1
+fi
+if [[ "${FAIL_QT_RETRY:-}" == 1 && "${retry}" == true ]]; then
+  echo 'CMake Error: system Qt retry failed'
+  exit 1
+fi
 if [[ -n "${FAIL_CONFIGURE:-}" ]]; then
   cat <<'LOG'
 CMake Error at CMakeLists.txt:140 (find_package):
@@ -82,10 +95,19 @@ cat > "${tmp}/bin/pacman" <<'EOF'
 printf 'pacman %s\n' "$*" >> "${INSTALL_TEST_CALLS}"
 case "${1:-}" in
   -Qq) [[ " ${MISSING:-} " != *" $2 "* ]] ;;
+  -Ql) case "$2" in
+    qt6-base) printf 'qt6-base %s\n' "${SYSTEM_QT_CONFIG:-/nonexistent}/Qt6/Qt6Config.cmake" ;;
+    qt6-5compat) printf 'qt6-5compat %s\n' "${SYSTEM_QT_CONFIG:-/nonexistent}/Qt6Core5Compat/Qt6Core5CompatConfig.cmake" ;;
+    *) exit 1 ;;
+  esac ;;
   -Si) [[ " ${UNAVAILABLE:-} " != *" $2 "* ]] ;;
   -S) [[ "${PACKAGES_FAIL:-false}" != true ]] ;;
   *) exit 1 ;;
 esac
+EOF
+cat > "${tmp}/bin/brew" <<'EOF'
+#!/usr/bin/env bash
+[[ "${1:-}" == --prefix ]] && printf '%s\n' "${MOCK_BREW_PREFIX:-/nonexistent}"
 EOF
 cat > "${tmp}/bin/rpm" <<'EOF'
 #!/usr/bin/env bash
@@ -359,6 +381,55 @@ has "--without-webengine builds without message viewing"
 not_called "^--build|^--install"
 
 fresh
+mkdir -p "${tmp}/system-qt/Qt6" "${tmp}/system-qt/Qt6Core5Compat"
+touch "${tmp}/system-qt/Qt6/Qt6Config.cmake" "${tmp}/system-qt/Qt6Core5Compat/Qt6Core5CompatConfig.cmake"
+run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" SYSTEM_QT_CONFIG="${tmp}/system-qt" \
+  "${install}" --check
+ok "retry incomplete Homebrew Qt with system Qt"
+called "-UQt6*"
+called "-DQt6_DIR=${tmp}/system-qt/Qt6"
+has "retrying with the distribution's Qt"
+
+fresh
+run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" SYSTEM_QT_CONFIG="${tmp}/system-qt" \
+  "${install}" --check -DQt6_DIR=/custom/qt
+fails "explicit Qt choice is not overridden"
+not_called "^-S .* -UQt6\\*"
+
+fresh
+run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" SYSTEM_QT_CONFIG="${tmp}/system-qt" \
+  CMAKE_PREFIX_PATH=/custom/qt "${install}" --check
+fails "explicit CMake prefix is not overridden"
+not_called "^-S .* -UQt6\\*"
+
+fresh
+run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" SYSTEM_QT_CONFIG="${tmp}/missing" \
+  "${install}" --check
+fails "missing system Qt is not used as a fallback"
+has "pacman -S --needed qt6-5compat"
+not_called "^-S .* -UQt6\\*"
+
+fresh
+run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" MOCK_SELECTED_QT="${tmp}/other" \
+  SYSTEM_QT_CONFIG="${tmp}/system-qt" "${install}" --check
+fails "non-Homebrew Qt is not overridden"
+not_called "^-S .* -UQt6\\*"
+
+fresh
+run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" MOCK_CACHED_PREFIX=/custom/qt \
+  SYSTEM_QT_CONFIG="${tmp}/system-qt" "${install}" --check
+fails "cached CMake prefix is not overridden"
+not_called "^-S .* -UQt6\\*"
+
+fresh
+run env FAIL_HOMEBREW_QT=1 FAIL_QT_RETRY=1 MOCK_BREW_PREFIX="${tmp}/brew" \
+  SYSTEM_QT_CONFIG="${tmp}/system-qt" "${install}" --check
+fails "failed system Qt retry"
+has "system Qt retry failed"
+grep -Fq 'Failed to find required Qt component "Core5Compat"' "${tmp}/build/install-logs/configure-homebrew.log" \
+  || fail "original Homebrew configure log was not preserved"
+
+fresh
 run env FAIL_BUILD=error "${install}" --prefix "${tmp}/install"
 fails "a failed build"
 has "The build failed."
@@ -404,7 +475,12 @@ done
 [[ ! -e "${autostart}" ]] || fail "--uninstall kept the autostart entry"
 [[ ! -e "${PLASMA_IMPRESARIO_APPARMOR_DIR}/plasma-impresario" ]] || fail "--uninstall kept the AppArmor profile"
 called "apparmor_parser -R -- ${PLASMA_IMPRESARIO_APPARMOR_DIR}/plasma-impresario"
-has "choose a new x-scheme-handler/mailto handler"
+if [[ -f /usr/share/applications/org.kde.kmail2.desktop ||
+      -f /usr/local/share/applications/org.kde.kmail2.desktop ]]; then
+  has "x-scheme-handler/mailto opens in KMail again"
+else
+  has "choose a new x-scheme-handler/mailto handler"
+fi
 
 printf '[Desktop Entry]\nExec=plasma-impresario\n' > "${autostart}"
 run "${install}" --uninstall
@@ -568,10 +644,12 @@ run "${install}" --no-apparmor --prefix "${tmp}/install"
 has "--no-apparmor was given"
 
 rm "${tmp}/bin/apparmor_parser"
-fresh
-run env PATH="${tmp}/bin:/usr/bin:/bin" "${install}" --prefix "${tmp}/install"
-has "apparmor_parser is missing"
-[[ ! -e "${profile}" ]] || fail "a profile was written without apparmor_parser"
+if ! command -v apparmor_parser >/dev/null; then
+  fresh
+  run env PATH="${tmp}/bin:/usr/bin:/bin" "${install}" --prefix "${tmp}/install"
+  has "apparmor_parser is missing"
+  [[ ! -e "${profile}" ]] || fail "a profile was written without apparmor_parser"
+fi
 printf '0\n' > "${PLASMA_IMPRESARIO_USERNS_SYSCTL}"
 
 # The older os-release override still works.

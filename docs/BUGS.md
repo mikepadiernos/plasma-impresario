@@ -9,10 +9,12 @@ This log is the source of truth for confirmed user-visible bugs and reliability
 issues, both open and fixed. Each entry links its `[bug]` issue on the
 [project board](https://github.com/users/mikepadiernos/projects/4).
 
-As of 2026-12-02, every status below matches its issue state and board status.
-No bug is open. [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567)
-and [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568), found
-on 2026-12-02 in the full `test_MainWindowAccounts` run, are both merged.
+[#576](https://github.com/mikepadiernos/plasma-impresario/issues/576) is
+Completed. As of 2026-12-02, the remaining statuses below matched their issue
+state and board status.
+[#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) and
+[#568](https://github.com/mikepadiernos/plasma-impresario/issues/568), found on
+2026-12-02 in the full `test_MainWindowAccounts` run, are both merged.
 [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) to
 [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541), found as
 test failures on 2026-11-29, and
@@ -27,32 +29,33 @@ test failures on 2026-11-29, and
 
 > [!IMPORTANT]
 >
-> An issue is complete only when its project status is
-> ![Completed][completed] or ![Merged][merged]. ![Completed][completed] does
-> not necessarily mean merged into `main`.
+> An issue is complete only when its project status is ![Completed][completed]
+> or ![Merged][merged]. ![Completed][completed] does not necessarily mean merged
+> into `main`.
 
 ## Status
 
-| Status          | Issue                                                                 | Bug                                                                                 | Board             |
-| --------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------- |
-| ![Fixed][fixed] | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568) | oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run          | ![Merged][merged] |
-| ![Fixed][fixed] | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) | messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts | ![Merged][merged] |
-| ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection                   | ![Merged][merged] |
-| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                               | ![Merged][merged] |
-| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                             | ![Merged][merged] |
-| ![Fixed][fixed] | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one                | ![Merged][merged] |
-| ![Fixed][fixed] | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder          | ![Merged][merged] |
-| ![Fixed][fixed] | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill           | ![Merged][merged] |
-| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations               | ![Merged][merged] |
-| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                                   | ![Merged][merged] |
-| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response                      | ![Merged][merged] |
-| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                                   | ![Merged][merged] |
-| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                                   | ![Merged][merged] |
-| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity                    | ![Merged][merged] |
-| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                                    | ![Merged][merged] |
-| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                                        | ![Merged][merged] |
-| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon                      | ![Merged][merged] |
-| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                                  | ![Merged][merged] |
+| Status          | Issue                                                                 | Bug                                                                                 | Board                   |
+| --------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------- |
+| ![Fixed][fixed] | [#576](https://github.com/mikepadiernos/plasma-impresario/issues/576) | Installer selects incomplete Homebrew Qt instead of installed system Qt             | ![Completed][completed] |
+| ![Fixed][fixed] | [#568](https://github.com/mikepadiernos/plasma-impresario/issues/568) | oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run          | ![Merged][merged]       |
+| ![Fixed][fixed] | [#567](https://github.com/mikepadiernos/plasma-impresario/issues/567) | messageListFiltersOffline fails only after earlier tests in test_MainWindowAccounts | ![Merged][merged]       |
+| ![Fixed][fixed] | [#561](https://github.com/mikepadiernos/plasma-impresario/issues/561) | A request made while switching folders aborts the IMAP connection                   | ![Merged][merged]       |
+| ![Fixed][fixed] | [#559](https://github.com/mikepadiernos/plasma-impresario/issues/559) | Search index progress is not reported within a folder                               | ![Merged][merged]       |
+| ![Fixed][fixed] | [#542](https://github.com/mikepadiernos/plasma-impresario/issues/542) | Live compose check can inspect the wrong stored message                             | ![Merged][merged]       |
+| ![Fixed][fixed] | [#541](https://github.com/mikepadiernos/plasma-impresario/issues/541) | Icon install creates icon-theme.cache in a staged prefix without one                | ![Merged][merged]       |
+| ![Fixed][fixed] | [#540](https://github.com/mikepadiernos/plasma-impresario/issues/540) | Account switcher hidden in test_MainWindowAccounts focusFollowsScreenOrder          | ![Merged][merged]       |
+| ![Fixed][fixed] | [#539](https://github.com/mikepadiernos/plasma-impresario/issues/539) | Header backfill fetches unexpected UID ranges in test_Imap_HeaderBackfill           | ![Merged][merged]       |
+| ![Fixed][fixed] | [#532](https://github.com/mikepadiernos/plasma-impresario/issues/532) | Threading options are unavailable in some message list configurations               | ![Merged][merged]       |
+| ![Fixed][fixed] | [#446](https://github.com/mikepadiernos/plasma-impresario/issues/446) | Message list stays empty after going online again                                   | ![Merged][merged]       |
+| ![Fixed][fixed] | [#427](https://github.com/mikepadiernos/plasma-impresario/issues/427) | APPENDUID with several UIDs reads past the end of the response                      | ![Merged][merged]       |
+| ![Fixed][fixed] | [#426](https://github.com/mikepadiernos/plasma-impresario/issues/426) | Message list view can crash while being destroyed                                   | ![Merged][merged]       |
+| ![Fixed][fixed] | [#425](https://github.com/mikepadiernos/plasma-impresario/issues/425) | Threaded quick search sends search words unquoted                                   | ![Merged][merged]       |
+| ![Fixed][fixed] | [#376](https://github.com/mikepadiernos/plasma-impresario/issues/376) | Reply to All but Me keeps the user's address without an identity                    | ![Merged][merged]       |
+| ![Fixed][fixed] | [#366](https://github.com/mikepadiernos/plasma-impresario/issues/366) | An untrusted SMTP certificate cannot be accepted                                    | ![Merged][merged]       |
+| ![Fixed][fixed] | [#364](https://github.com/mikepadiernos/plasma-impresario/issues/364) | Sending hangs when the SMTP connection fails                                        | ![Merged][merged]       |
+| ![Fixed][fixed] | [#241](https://github.com/mikepadiernos/plasma-impresario/issues/241) | Plasma displays a generic icon instead of the application icon                      | ![Merged][merged]       |
+| ![Fixed][fixed] | [#228](https://github.com/mikepadiernos/plasma-impresario/issues/228) | Installed app missing from Plasma application menu                                  | ![Merged][merged]       |
 
 Limitations of implemented features are tracked in [caveats](CAVEATS.md), and
 unconfirmed scenarios in [edge cases](EDGE.md).
@@ -68,6 +71,18 @@ unconfirmed scenarios in [edge cases](EDGE.md).
 No bugs are open.
 
 ## Fixed issues
+
+### [bug] Installer selects incomplete Homebrew Qt instead of installed system Qt
+
+| Field            | Details                                                                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Issue**        | [#576](https://github.com/mikepadiernos/plasma-impresario/issues/576)                                                                    |
+| **Status**       | ![Completed][completed]                                                                                                                  |
+| **Reproduction** | On CachyOS with Homebrew Qt and system `qt6-5compat` installed, run `./install.sh --default`.                                            |
+| **Expected**     | CMake finds a complete Qt installation, or reports a missing dependency accurately.                                                      |
+| **Actual**       | CMake selects Homebrew Qt, which lacks Core5Compat, and suggests reinstalling the already installed system package.                      |
+| **Cause**        | The Homebrew Qt CMake configuration is selected before the distribution's Qt packages.                                                   |
+| **Fix**          | Retry with the distribution's Qt when the incomplete Homebrew selection and system packages are detected, preserving explicit overrides. |
 
 ### [bug] oauthAccountsOfferSignIn times out in the full test_MainWindowAccounts run
 
