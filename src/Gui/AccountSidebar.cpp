@@ -81,6 +81,62 @@ AccountSidebar::AccountSidebar(QWidget *folders, QWidget *parent)
   // Focus entering the sidebar goes to the folders, as it did before the
   // sidebar wrapped them
   setFocusProxy(m_folders);
+
+  const QList<QPair<QString, QString>> folderRows = {
+      {QStringLiteral("all"),
+       i18nc("@action:button unified folder", "All Messages")},
+      {QStringLiteral("unread"),
+       i18nc("@action:button unified folder", "Unread")},
+      {QStringLiteral("received"),
+       i18nc("@action:button unified folder", "Received")},
+      {QStringLiteral("sent"),
+       i18nc("@action:button unified folder", "Sent")},
+      {QStringLiteral("drafts"),
+       i18nc("@action:button unified folder", "Drafts")},
+      {QStringLiteral("outbox"),
+       i18nc("@action:button unified folder", "Outbox")},
+      {QStringLiteral("spam"),
+       i18nc("@action:button unified folder", "Spam")},
+      {QStringLiteral("trash"),
+       i18nc("@action:button unified folder", "Trash")},
+      {QStringLiteral("archive"),
+       i18nc("@action:button unified folder", "Archive")},
+  };
+  const QStringList objectNames = {
+      QStringLiteral("unifiedFolderAllMessages"),
+      QStringLiteral("unifiedFolderUnread"),
+      QStringLiteral("unifiedFolderReceived"),
+      QStringLiteral("unifiedFolderSent"),
+      QStringLiteral("unifiedFolderDrafts"),
+      QStringLiteral("unifiedFolderOutbox"),
+      QStringLiteral("unifiedFolderSpam"),
+      QStringLiteral("unifiedFolderTrash"),
+      QStringLiteral("unifiedFolderArchive"),
+  };
+  const QStringList icons = {
+      QStringLiteral("mail-message-new"), QStringLiteral("mail-mark-unread"),
+      QStringLiteral("mail-folder-inbox"), QStringLiteral("mail-folder-sent"),
+      QStringLiteral("mail-folder-drafts"), QStringLiteral("mail-folder-outbox"),
+      QStringLiteral("mail-folder-junk"), QStringLiteral("user-trash"),
+      QStringLiteral("mail-folder-archive"),
+  };
+  for (int i = 0; i < folderRows.size(); ++i) {
+    auto *row = new SectionHeader(this);
+    row->setObjectName(objectNames.at(i));
+    row->setProperty("unifiedFolderId", folderRows.at(i).first);
+    row->setCheckable(true);
+    row->setText(folderRows.at(i).second);
+    row->setAccessibleName(i18nc("@label:accessibility unified folder",
+                                 "%1", folderRows.at(i).second));
+    row->setIcon(UiUtils::SymbolicIcon::fromTheme(icons.at(i)));
+    row->installEventFilter(this);
+    connect(row, &QToolButton::clicked, this, [this, row]() {
+      emit unifiedFolderActivated(
+          row->property("unifiedFolderId").toString());
+    });
+    row->setVisible(false);
+    m_unifiedFolderRows.append(row);
+  }
 }
 
 QList<QToolButton *> AccountSidebar::headers() const {
@@ -160,6 +216,39 @@ void AccountSidebar::setUnifiedSpamActive(bool active) {
                  : i18nc("@info:accessibility Unified Inbox state", "Hidden"));
 }
 
+void AccountSidebar::setUnifiedFolderMode(bool active) {
+  if (m_unifiedFolderMode == active)
+    return;
+  if (active && m_footer)
+    m_footerVisibleBeforeUnified = m_footer->isVisible();
+  if (!active && m_footer)
+    m_footer->setVisible(m_footerVisibleBeforeUnified);
+  m_unifiedFolderMode = active;
+  rebuildLayout();
+}
+
+QList<QToolButton *> AccountSidebar::unifiedFolderRows() const {
+  if (!m_unifiedFolderMode)
+    return {};
+  QList<QToolButton *> shown;
+  for (QToolButton *row : m_unifiedFolderRows) {
+    if (!row->isHidden())
+      shown.append(row);
+  }
+  return shown;
+}
+
+void AccountSidebar::setUnifiedFolderActive(const QString &folderId) {
+  for (QToolButton *row : m_unifiedFolderRows) {
+    const bool active = row->property("unifiedFolderId").toString() == folderId;
+    const QSignalBlocker blocker(row);
+    row->setChecked(active);
+    QFont font = row->font();
+    font.setBold(active);
+    row->setFont(font);
+  }
+}
+
 void AccountSidebar::refresh(const Common::AccountRegistry &accounts,
                              const Common::AccountStatusTracker &status) {
   const QStringList ids = accounts.accountIds();
@@ -221,11 +310,39 @@ void AccountSidebar::refresh(const Common::AccountRegistry &accounts,
   }
   m_headers = headers;
 
+  rebuildLayout();
+  setFoldersExpanded(m_unifiedFolderMode ? false :
+                    (m_headers.size() > 1 ? m_expanded : true));
+}
+
+void AccountSidebar::rebuildLayout() {
   while (QLayoutItem *item = m_layout->takeAt(0))
     delete item;
+
+  if (m_unifiedFolderMode) {
+    m_unifiedInbox->setVisible(false);
+    m_unifiedSpam->setVisible(false);
+    m_folders->setVisible(false);
+    for (QToolButton *header : std::as_const(m_headers))
+      header->setVisible(false);
+    if (m_footer)
+      m_footer->setVisible(false);
+    for (QToolButton *row : std::as_const(m_unifiedFolderRows)) {
+      row->setVisible(true);
+      m_layout->addWidget(row);
+    }
+    m_layout->addStretch(1);
+    m_stretchIndex = m_layout->count() - 1;
+    setFocusProxy(m_layout->itemAt(0) ? m_layout->itemAt(0)->widget()
+                                      : this);
+    return;
+  }
+
   const bool grouped = m_headers.size() > 1;
   m_unifiedInbox->setVisible(grouped);
   m_unifiedSpam->setVisible(grouped);
+  for (QToolButton *row : std::as_const(m_unifiedFolderRows))
+    row->setVisible(false);
   if (grouped) {
     m_layout->addWidget(m_unifiedInbox);
     m_layout->addWidget(m_unifiedSpam);
@@ -261,8 +378,11 @@ void AccountSidebar::setFooter(QWidget *footer) {
   }
   m_footer = footer;
   // The layout takes the footer over, keeping it hidden if it hid itself
-  if (m_footer)
+  if (m_footer) {
+    if (m_unifiedFolderMode)
+      m_footer->setVisible(false);
     m_layout->addWidget(m_footer);
+  }
 }
 
 void AccountSidebar::setUnreadCount(const QString &accountId, int count) {
@@ -334,6 +454,12 @@ void AccountSidebar::updateHeaderStates() {
 
 QList<QToolButton *> AccountSidebar::focusButtons() const {
   QList<QToolButton *> buttons;
+  if (m_unifiedFolderMode) {
+    for (QToolButton *row : m_unifiedFolderRows)
+      if (row->isVisible())
+        buttons.append(row);
+    return buttons;
+  }
   if (m_unifiedInbox->isVisible())
     buttons.append(m_unifiedInbox);
   if (m_unifiedSpam->isVisible())
@@ -346,11 +472,14 @@ bool AccountSidebar::eventFilter(QObject *watched, QEvent *event) {
   auto *header = qobject_cast<QToolButton *>(watched);
   const bool knownHeader =
       header && (m_headers.contains(header) || header == m_unifiedInbox ||
-                 header == m_unifiedSpam);
+                 header == m_unifiedSpam ||
+                 m_unifiedFolderRows.contains(header));
   if (knownHeader && event->type() == QEvent::KeyPress) {
     const int key = static_cast<QKeyEvent *>(event)->key();
     if (key == Qt::Key_Return || key == Qt::Key_Enter) {
-      if (header == m_unifiedInbox)
+      if (m_unifiedFolderRows.contains(header))
+        header->click();
+      else if (header == m_unifiedInbox)
         m_unifiedInbox->click();
       else if (header == m_unifiedSpam)
         m_unifiedSpam->click();

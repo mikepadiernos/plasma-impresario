@@ -183,6 +183,15 @@ class MainWindow : public QMainWindow {
   typedef enum { FOCUS_NONE, FOCUS_FOLDERS, FOCUS_LIST, FOCUS_READER } FocusPane;
 
 public:
+  enum class UnifiedFolder {
+      Inbox,
+      Junk,
+      Sent,
+      Drafts,
+      Trash,
+      Archive,
+  };
+
   MainWindow(QSettings *settings);
   ~MainWindow() override;
   /** @short Show the window and bring it to the front, with the activation
@@ -1272,10 +1281,6 @@ private:
    * Inbox shows several accounts */
   QString forAccountOf(const Imap::Mailbox::Model *model,
                        const QString &text) const;
-  enum class UnifiedFolder {
-    Inbox,
-    Junk,
-  };
   /** @short Show the INBOX of all accounts in one list, or go back to the
    * folder which was shown before */
   void setUnifiedInbox(bool enabled, bool returnToFolder = true);
@@ -1759,6 +1764,7 @@ private:
   Imap::Mailbox::PrettyUnifiedMsgListModel *m_prettyUnifiedModel = nullptr;
   bool m_unifiedInbox = false;
   UnifiedFolder m_unifiedFolder = UnifiedFolder::Inbox;
+  QString m_unifiedFolderId;
   QAction *m_actionUnifiedInbox = nullptr;
   QAction *m_actionUnifiedSpam = nullptr;
   QMenu *m_unifiedAccountsMenu = nullptr;

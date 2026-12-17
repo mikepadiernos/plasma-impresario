@@ -256,17 +256,54 @@ namespace {
 /** @short The state and settings group of the Unified Inbox */
 QString unifiedInboxGroup() { return QStringLiteral("UnifiedInbox"); }
 
-QString unifiedFolderSettingName(bool junkFolder) {
-  return junkFolder ? QStringLiteral("Junk") : QStringLiteral("Inbox");
+QString unifiedFolderSettingName(MainWindow::UnifiedFolder folder) {
+  switch (folder) {
+  case MainWindow::UnifiedFolder::Junk:
+    return QStringLiteral("Junk");
+  case MainWindow::UnifiedFolder::Sent:
+    return QStringLiteral("Sent");
+  case MainWindow::UnifiedFolder::Drafts:
+    return QStringLiteral("Drafts");
+  case MainWindow::UnifiedFolder::Trash:
+    return QStringLiteral("Trash");
+  case MainWindow::UnifiedFolder::Archive:
+    return QStringLiteral("Archive");
+  case MainWindow::UnifiedFolder::Inbox:
+    return QStringLiteral("Inbox");
+  }
+  return QStringLiteral("Inbox");
 }
 
-bool unifiedFolderFromSetting(const QString &name) {
-  return name.compare(QStringLiteral("Junk"), Qt::CaseInsensitive) == 0;
+MainWindow::UnifiedFolder unifiedFolderFromSetting(const QString &name) {
+  if (name.compare(QStringLiteral("Junk"), Qt::CaseInsensitive) == 0)
+    return MainWindow::UnifiedFolder::Junk;
+  if (name.compare(QStringLiteral("Sent"), Qt::CaseInsensitive) == 0)
+    return MainWindow::UnifiedFolder::Sent;
+  if (name.compare(QStringLiteral("Drafts"), Qt::CaseInsensitive) == 0)
+    return MainWindow::UnifiedFolder::Drafts;
+  if (name.compare(QStringLiteral("Trash"), Qt::CaseInsensitive) == 0)
+    return MainWindow::UnifiedFolder::Trash;
+  if (name.compare(QStringLiteral("Archive"), Qt::CaseInsensitive) == 0)
+    return MainWindow::UnifiedFolder::Archive;
+  return MainWindow::UnifiedFolder::Inbox;
 }
 
-QString unifiedFolderLabel(bool junkFolder) {
-  return junkFolder ? i18nc("@label", "Unified Spam")
-                    : i18nc("@label", "Unified Inbox");
+QString unifiedFolderLabel(MainWindow::UnifiedFolder folder) {
+  switch (folder) {
+  case MainWindow::UnifiedFolder::Junk:
+    return i18nc("@label", "Unified Spam");
+  case MainWindow::UnifiedFolder::Sent:
+    return i18nc("@label", "Unified Sent");
+  case MainWindow::UnifiedFolder::Drafts:
+    return i18nc("@label", "Unified Drafts");
+  case MainWindow::UnifiedFolder::Trash:
+    return i18nc("@label", "Unified Trash");
+  case MainWindow::UnifiedFolder::Archive:
+    return i18nc("@label", "Unified Archive");
+  case MainWindow::UnifiedFolder::Inbox:
+    return i18nc("@label", "Unified Inbox");
+  }
+  return i18nc("@label", "Unified Inbox");
 }
 
 QString unifiedFolderTooltip(bool junkFolder, const QStringList &accounts) {
@@ -532,9 +569,27 @@ MainWindow::MainWindow(QSettings *settings)
                              unifiedInboxGroup());
     if (state.readEntry("Enabled", false)) {
       m_unifiedFolder =
-          unifiedFolderFromSetting(state.readEntry("Folder", QString()))
-              ? UnifiedFolder::Junk
-              : UnifiedFolder::Inbox;
+          unifiedFolderFromSetting(state.readEntry("Folder", QString()));
+      switch (m_unifiedFolder) {
+      case UnifiedFolder::Junk:
+        m_unifiedFolderId = QStringLiteral("spam");
+        break;
+      case UnifiedFolder::Sent:
+        m_unifiedFolderId = QStringLiteral("sent");
+        break;
+      case UnifiedFolder::Drafts:
+        m_unifiedFolderId = QStringLiteral("drafts");
+        break;
+      case UnifiedFolder::Trash:
+        m_unifiedFolderId = QStringLiteral("trash");
+        break;
+      case UnifiedFolder::Archive:
+        m_unifiedFolderId = QStringLiteral("archive");
+        break;
+      case UnifiedFolder::Inbox:
+        m_unifiedFolderId = QStringLiteral("received");
+        break;
+      }
       if (m_unifiedFolder == UnifiedFolder::Junk)
         m_actionUnifiedSpam->setChecked(true);
       else
@@ -7041,6 +7096,9 @@ void MainWindow::refreshAccountSwitcher() {
       m_unifiedInbox && m_unifiedFolder == UnifiedFolder::Inbox);
   m_accountSidebar->setUnifiedSpamActive(
       m_unifiedInbox && m_unifiedFolder == UnifiedFolder::Junk);
+  m_accountSidebar->setUnifiedFolderMode(m_unifiedInbox);
+  if (m_unifiedInbox)
+    m_accountSidebar->setUnifiedFolderActive(m_unifiedFolderId);
   refreshAccountUnread();
   m_shellHeader->setAccount(*m_accounts, *m_accountStatus);
   updateBackgroundAlerts();
@@ -11484,9 +11542,9 @@ void MainWindow::updateMessageListScope() {
         break;
       }
     }
-    const bool junkFolder = m_unifiedFolder == UnifiedFolder::Junk;
-    msgListWidget->setCustomScope(unifiedFolderLabel(junkFolder),
-                                  unifiedFolderTooltip(junkFolder, accounts));
+    msgListWidget->setCustomScope(
+        unifiedFolderLabel(m_unifiedFolder),
+        unifiedFolderTooltip(m_unifiedFolder == UnifiedFolder::Junk, accounts));
     return;
   }
   const auto *msgList =
@@ -12516,6 +12574,26 @@ void MainWindow::createShell() {
           [this](bool enabled) { setUnifiedInbox(enabled); });
   connect(m_accountSidebar, &AccountSidebar::unifiedSpamActivated, this,
           [this](bool enabled) { setUnifiedSpam(enabled); });
+  connect(m_accountSidebar, &AccountSidebar::unifiedFolderActivated, this,
+          [this](const QString &folderId) {
+            m_unifiedFolderId = folderId;
+            if (folderId == QLatin1String("outbox")) {
+              showOutbox();
+              return;
+            }
+            UnifiedFolder folder = UnifiedFolder::Inbox;
+            if (folderId == QLatin1String("spam"))
+              folder = UnifiedFolder::Junk;
+            else if (folderId == QLatin1String("sent"))
+              folder = UnifiedFolder::Sent;
+            else if (folderId == QLatin1String("drafts"))
+              folder = UnifiedFolder::Drafts;
+            else if (folderId == QLatin1String("trash"))
+              folder = UnifiedFolder::Trash;
+            else if (folderId == QLatin1String("archive"))
+              folder = UnifiedFolder::Archive;
+            setUnifiedFolder(folder, true);
+          });
   connect(m_accountSidebar, &AccountSidebar::accountMenuRequested, this,
           &MainWindow::showAccountMenu);
   m_savedSearchFolders = new SavedSearchFolders;
@@ -13390,6 +13468,22 @@ void MainWindow::syncUnifiedSources() {
         mailboxName =
             model->specialFolderMailbox(Imap::Mailbox::SpecialUse::Junk);
         break;
+      case UnifiedFolder::Sent:
+        mailboxName =
+            model->specialFolderMailbox(Imap::Mailbox::SpecialUse::Sent);
+        break;
+      case UnifiedFolder::Drafts:
+        mailboxName =
+            model->specialFolderMailbox(Imap::Mailbox::SpecialUse::Drafts);
+        break;
+      case UnifiedFolder::Trash:
+        mailboxName =
+            model->specialFolderMailbox(Imap::Mailbox::SpecialUse::Trash);
+        break;
+      case UnifiedFolder::Archive:
+        mailboxName =
+            model->specialFolderMailbox(Imap::Mailbox::SpecialUse::Archive);
+        break;
       }
       if (!mailboxName.isEmpty()) {
         const QModelIndex mailbox = model->mailboxIndexByName(mailboxName);
@@ -13461,12 +13555,15 @@ void MainWindow::updateUnifiedStates() {
 }
 
 void MainWindow::setUnifiedInbox(bool enabled, bool returnToFolder) {
+  m_unifiedFolderId = enabled ? QStringLiteral("received")
+                              : m_unifiedFolderId;
   setUnifiedFolder(!enabled && m_unifiedInbox ? m_unifiedFolder
                                               : UnifiedFolder::Inbox,
                    enabled, returnToFolder);
 }
 
 void MainWindow::setUnifiedSpam(bool enabled, bool returnToFolder) {
+  m_unifiedFolderId = enabled ? QStringLiteral("spam") : m_unifiedFolderId;
   setUnifiedFolder(!enabled && m_unifiedInbox ? m_unifiedFolder
                                               : UnifiedFolder::Junk,
                    enabled, returnToFolder);
@@ -13496,6 +13593,9 @@ void MainWindow::setUnifiedFolder(UnifiedFolder folder, bool enabled,
           m_unifiedInbox && m_unifiedFolder == UnifiedFolder::Inbox);
       m_accountSidebar->setUnifiedSpamActive(
           m_unifiedInbox && m_unifiedFolder == UnifiedFolder::Junk);
+      m_accountSidebar->setUnifiedFolderMode(m_unifiedInbox);
+      if (m_unifiedInbox)
+        m_accountSidebar->setUnifiedFolderActive(m_unifiedFolderId);
     }
     return;
   }
@@ -13516,15 +13616,28 @@ void MainWindow::setUnifiedFolder(UnifiedFolder folder, bool enabled,
     }
     m_unifiedInbox = true;
     m_unifiedFolder = folder;
+    if (m_accountSidebar) {
+      m_accountSidebar->setUnifiedFolderMode(true);
+      m_accountSidebar->setUnifiedFolderActive(m_unifiedFolderId);
+    }
+    if (m_prettyUnifiedModel) {
+      const auto filters =
+          m_unifiedFolderId == QLatin1String("unread")
+              ? Imap::Mailbox::PrettyMsgListModel::Filters(
+                    Imap::Mailbox::PrettyMsgListModel::FilterUnread)
+              : Imap::Mailbox::PrettyMsgListModel::NoFilter;
+      m_prettyUnifiedModel->setFilters(filters);
+    }
     syncUnifiedSources();
     showUnifiedListModel();
-    msgListWidget->setCurrentPlaceText(
-        unifiedFolderLabel(m_unifiedFolder == UnifiedFolder::Junk));
+    msgListWidget->setCurrentPlaceText(unifiedFolderLabel(m_unifiedFolder));
     if (QItemSelectionModel *folders = mboxTree->selectionModel())
       folders->clearSelection();
   } else {
     m_unifiedInbox = false;
     m_unifiedFolder = folder;
+    if (m_accountSidebar)
+      m_accountSidebar->setUnifiedFolderMode(false);
     showFolderListModel();
     msgListWidget->setCurrentPlaceText(QString());
     msgListWidget->setSearchAvailable(true);
@@ -13550,6 +13663,9 @@ void MainWindow::setUnifiedFolder(UnifiedFolder folder, bool enabled,
         m_unifiedInbox && m_unifiedFolder == UnifiedFolder::Inbox);
     m_accountSidebar->setUnifiedSpamActive(
         m_unifiedInbox && m_unifiedFolder == UnifiedFolder::Junk);
+    m_accountSidebar->setUnifiedFolderMode(m_unifiedInbox);
+    if (m_unifiedInbox)
+      m_accountSidebar->setUnifiedFolderActive(m_unifiedFolderId);
   }
 
   updateMessageListScope();
@@ -13558,8 +13674,7 @@ void MainWindow::setUnifiedFolder(UnifiedFolder folder, bool enabled,
 
   KConfigGroup state(KSharedConfig::openStateConfig(), unifiedInboxGroup());
   state.writeEntry("Enabled", m_unifiedInbox);
-  state.writeEntry("Folder", unifiedFolderSettingName(m_unifiedFolder ==
-                                                      UnifiedFolder::Junk));
+  state.writeEntry("Folder", unifiedFolderSettingName(m_unifiedFolder));
   if (!state.sync())
     qWarning() << "Could not save the state of the Unified Inbox";
 
