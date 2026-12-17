@@ -6,8 +6,7 @@
 **[Security](../SECURITY.md)** · **[Contributing](../CONTRIBUTING.md)**
 
 ![Installer: install.sh][badge-installer]
-![Default prefix: ~/.local][badge-prefix]
-![Build: RelWithDebInfo][badge-build]
+![Default prefix: ~/.local][badge-prefix] ![Build: RelWithDebInfo][badge-build]
 ![Distributions: Arch, Fedora, Debian, openSUSE][badge-distros]
 
 This guide is the source of truth for `install.sh`: what it does, its options,
@@ -16,10 +15,9 @@ wrong. Checked against `install.sh` and `CMakeLists.txt` as of 2026-11-30.
 
 **Legend:** ![Verified][verified] tried and working ·
 ![Needs verification][needs-verification] implemented, not yet tried there ·
-![Limitation][limitation] works with a known gap ·
-![Unsupported][unsupported] outside the product scope ·
-![New][new] changed in the 2026-11-30 installer rewrite ·
-![Backlog][backlog] project board status
+![Limitation][limitation] works with a known gap · ![Unsupported][unsupported]
+outside the product scope · ![New][new] changed in the 2026-11-30 installer
+rewrite · ![Backlog][backlog] project board status
 
 ## Contents
 
@@ -73,16 +71,16 @@ Every part is optional:
 ## How the installer works
 
 The installer is re-runnable: each run rebuilds only what changed, and
-`--uninstall` removes exactly what the install wrote. It stops at the first
-step that fails and explains how to continue.
+`--uninstall` removes exactly what the install wrote. It stops at the first step
+that fails and explains how to continue.
 
 1. **Reads the options.** The modes `--check`, `--build-only`, `--deps` and
    `--uninstall` exclude each other. A relative `--prefix` or `--build-dir` is
    taken relative to the current directory.
 2. **Installs packages**, only with `--install-deps`. It identifies the
    distribution from `ID` and `ID_LIKE` in `/etc/os-release`, installs the
-   missing required packages and the optional ones the configured
-   repositories offer, and warns about optional packages it cannot find.
+   missing required packages and the optional ones the configured repositories
+   offer, and warns about optional packages it cannot find.
 3. **Checks the build tools.** CMake (at least the version `CMakeLists.txt`
    declares), Ninja and a C++ compiler must be on `PATH`.
 4. **Prepares the build tree**, `build-install/` by default. A tree that
@@ -91,21 +89,24 @@ step that fails and explains how to continue.
    warning. `--clean` starts from scratch but keeps the install record.
 5. **Configures** with Ninja: `RelWithDebInfo` (`Debug` with `--debug`),
    `BUILD_TESTING=OFF`, `CMAKE_INSTALL_LIBDIR=lib`, an RPATH of `PREFIX/lib`,
-   `WITH_WEBENGINE` and any `-D` settings given. On failure it names the
-   missing or outdated packages and the command that installs them.
+   `WITH_WEBENGINE` and any `-D` settings given. On failure it names the missing
+   or outdated packages and the command that installs them. On Arch derivatives,
+   if Homebrew Qt lacks Core5Compat and the distribution's Qt packages are
+   installed, it retries with the distribution's Qt unless an explicit Qt,
+   prefix, or toolchain override is set.
 6. **Reports the build:** distribution, compiler, CMake, Qt and Frameworks
-   versions, each [optional feature](#optional-features) as on or off with
-   the reason, and whether the optional runtime tools `gpg` and `clamd` are
-   present. `--check` stops here.
+   versions, each [optional feature](#optional-features) as on or off with the
+   reason, and whether the optional runtime tools `gpg` and `clamd` are present.
+   `--check` stops here.
 7. **Builds** with one job per CPU core, capped at about 1.5 GiB of available
    memory per job. Progress is shown on one line; the full output goes to
-   `build-install/install-logs/`. If the compiler runs out of memory, the
-   build is retried once with a single job. `--build-only` stops here.
-8. **Installs to the prefix**, using sudo only when the prefix, or its
-   nearest existing parent, is not writable, then refreshes the desktop
-   database and the KDE service cache.
-9. **Adds a renderer sandbox profile** for AppArmor where the system
-   restricts unprivileged user namespaces; see
+   `build-install/install-logs/`. If the compiler runs out of memory, the build
+   is retried once with a single job. `--build-only` stops here.
+8. **Installs to the prefix**, using sudo only when the prefix, or its nearest
+   existing parent, is not writable, then refreshes the desktop database and the
+   KDE service cache.
+9. **Adds a renderer sandbox profile** for AppArmor where the system restricts
+   unprivileged user namespaces; see
    [renderer sandbox on Ubuntu](#renderer-sandbox-on-ubuntu).
 10. **Replaces Trojitá and Plasma Mail installations** and their mail handler
     associations, unless `--keep-legacy` is given; see
@@ -141,10 +142,10 @@ flowchart TD
 
 > [!WARNING]
 >
-> A renderer-free build (`--without-webengine` or `-DWITH_WEBENGINE=OFF`)
-> cannot display message contents. It is an incomplete mail client: the
-> installer warns while configuring and ends with "Incomplete installation:
-> message viewing is unavailable."
+> A renderer-free build (`--without-webengine` or `-DWITH_WEBENGINE=OFF`) cannot
+> display message contents. It is an incomplete mail client: the installer warns
+> while configuring and ends with "Incomplete installation: message viewing is
+> unavailable."
 
 ## Options
 
@@ -190,8 +191,8 @@ For example, to keep the installation and its build tree out of the checkout:
 > [!TIP]
 >
 > The installer's build tree is a release build without tests. It lives in
-> `build-install/`, apart from the `build/` directory used for development
-> and CTest, so the two never reconfigure each other.
+> `build-install/`, apart from the `build/` directory used for development and
+> CTest, so the two never reconfigure each other.
 
 ### Environment variables
 
@@ -211,8 +212,8 @@ For example, to keep the installation and its build tree out of the checkout:
 
 The installer was rewritten on 2026-11-30 after the
 [Plasma Opus](integrations/plasma-opus.md) installer, so both apps install the
-same way. Scripts that call the old options keep working, with a warning
-where the meaning changed.
+same way. Scripts that call the old options keep working, with a warning where
+the meaning changed.
 
 | Before                                              | Now                                                                                                             |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -292,26 +293,26 @@ runs on; `--install-deps` installs the missing ones.
 
 - **Confirmation.** The package manager asks before installing anything; the
   installer passes no `--noconfirm` or `-y`.
-- **Arch.** The installer does not upgrade the system. If the package
-  databases are old, run `sudo pacman -Syu` first. `mimetic` is in the AUR;
-  install it with your AUR helper for encrypted and signed mail.
-- **Debian and Ubuntu.** Ubuntu 24.04 ships KDE Frameworks older than the
-  6.26.0 minimum, so CMake stops there at configuration; see
+- **Arch.** The installer does not upgrade the system. If the package databases
+  are old, run `sudo pacman -Syu` first. `mimetic` is in the AUR; install it
+  with your AUR helper for encrypted and signed mail.
+- **Debian and Ubuntu.** Ubuntu 24.04 ships KDE Frameworks older than the 6.26.0
+  minimum, so CMake stops there at configuration; see
   [M11 renderer sandbox check](TODO.md#m11-renderer-sandbox-check-moved-to-m14).
 - **Optional packages** that are neither installed nor in the configured
   repositories are skipped with a warning; the features they enable stay off.
 - **Unmapped packages.** On Debian, the Akonadi and KDE Online Accounts
   development packages are not mapped, and on openSUSE neither are the PIM,
-  crypto and QtKeychain ones. `--deps` says "install its development files"
-  for them; their names vary between releases.
-- **Unknown distributions.** `--deps` lists the components to install by
-  name, and `--install-deps` stops with "unsupported distribution".
+  crypto and QtKeychain ones. `--deps` says "install its development files" for
+  them; their names vary between releases.
+- **Unknown distributions.** `--deps` lists the components to install by name,
+  and `--install-deps` stops with "unsupported distribution".
 
 <details>
 <summary>Required packages for each package manager</summary>
 
-These are the lists `./install.sh --deps` prints. The WebEngine package is
-left out with `--without-webengine`.
+These are the lists `./install.sh --deps` prints. The WebEngine package is left
+out with `--without-webengine`.
 
 | Package manager | Packages                                                                                                                                                                                                                                                                                                                                                    |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -320,16 +321,15 @@ left out with `--without-webengine`.
 | `apt-get`       | `build-essential` `cmake` `ninja-build` `extra-cmake-modules` `gettext` `pkg-config` `qt6-base-dev` `qt6-5compat-dev` `qt6-svg-dev` `libkf6itemmodels-dev` `libkf6colorscheme-dev` `libkf6config-dev` `libkf6coreaddons-dev` `libkf6i18n-dev` `libkf6kio-dev` `libkf6widgetsaddons-dev` `libkf6windowsystem-dev` `qt6-webengine-dev`                        |
 | `zypper`        | `gcc-c++` `cmake` `ninja` `kf6-extra-cmake-modules` `gettext-tools` `pkgconf` `qt6-base-devel` `qt6-qt5compat-devel` `qt6-svg-devel` `kf6-kitemmodels-devel` `kf6-kcolorscheme-devel` `kf6-kconfig-devel` `kf6-kcoreaddons-devel` `kf6-ki18n-devel` `kf6-kio-devel` `kf6-kwidgetsaddons-devel` `kf6-kwindowsystem-devel` `qt6-webenginewidgets-devel`       |
 
-Only the `pacman` names have been installed on a desktop; the `dnf` names
-match the dev container. The others have not been run on their
-distributions.
+Only the `pacman` names have been installed on a desktop; the `dnf` names match
+the dev container. The others have not been run on their distributions.
 
 </details>
 
 ## Optional features
 
-CMake turns each optional feature on when its development files are found.
-The installer reports each one after configuring, except the IMAP parser and
+CMake turns each optional feature on when its development files are found. The
+installer reports each one after configuring, except the IMAP parser and
 compression, which CMake lists in its own feature summary:
 
 | Feature                             | Needs                       | Arch packages                      | Fedora packages                                    | Turn off with                          |
@@ -349,8 +349,8 @@ compression, which CMake lists in its own feature summary:
 
 Two runtime tools are looked up when a feature is used, and the report says
 whether they are present: `gpg` (`gnupg`) for OpenPGP keys and `clamd`
-(`clamav`) for attachment scanning. KWallet or another Secret Service
-provider stores passwords when the QtKeychain feature is built.
+(`clamav`) for attachment scanning. KWallet or another Secret Service provider
+stores passwords when the QtKeychain feature is built.
 
 > [!NOTE]
 >
@@ -379,15 +379,15 @@ Paths are relative to the prefix.
 | `share/locale/…`                                                        | Translations                                                                                                                                        |
 | `share/man/man1/trojita.1` and the KDE handbook                         | Historical Trojitá documentation from [`docs/old`](old/README.md)                                                                                   |
 
-Optional files appear only when their [feature](#optional-features) was found
-at configure time. CMake records every installed file in
+Optional files appear only when their [feature](#optional-features) was found at
+configure time. CMake records every installed file in
 `build-install/install_manifest.txt`, which `--uninstall` reads.
 
 At install time, CMake also:
 
 - rewrites `Exec` and `TryExec` in both launchers to the absolute path of the
-  installed binary, so they work when the prefix is not on `PATH`, and warns
-  if a launcher is missing;
+  installed binary, so they work when the prefix is not on `PATH`, and warns if
+  a launcher is missing;
 - creates the `bin/trojita` link, which the manifest does not list;
 - refreshes the hicolor icon cache with
   `gtk-update-icon-cache --force --ignore-theme-index`, which also creates the
@@ -411,15 +411,14 @@ The installer rebuilds what changed and installs over the previous files.
 Settings, accounts, stored passwords, the cache and local mail are kept. If
 Plasma Impresario is running, the summary asks you to quit and start it again.
 
-A build tree made for another checkout path or generator is reset
-automatically. If CMake still fails after a large update, run
-`./install.sh --clean`.
+A build tree made for another checkout path or generator is reset automatically.
+If CMake still fails after a large update, run `./install.sh --clean`.
 
 > [!IMPORTANT]
 >
 > **Updating from the earlier installer.** Its build tree was `build/`. Run
-> `./install.sh --uninstall --build-dir build` once to remove that install,
-> or keep using it with `--build-dir build`. Installing from the new
+> `./install.sh --uninstall --build-dir build` once to remove that install, or
+> keep using it with `--build-dir build`. Installing from the new
 > `build-install/` tree to the same prefix also works; it overwrites the same
 > files.
 
@@ -433,26 +432,26 @@ accounts and preferences need no migration. After installing, the installer
 replaces older installations:
 
 - **Older prefixes.** It searches `/usr/local` and `~/.local`, or
-  `LEGACY_PREFIXES`, but never `/` or `/usr`, which the package manager owns.
-  A prefix is converted when its `bin/trojita` is a regular file rather than a
+  `LEGACY_PREFIXES`, but never `/` or `/usr`, which the package manager owns. A
+  prefix is converted when its `bin/trojita` is a regular file rather than a
   link, it is not the installation prefix, and it has no
   `bin/plasma-impresario`. The installer removes its Trojitá files (launcher,
-  metadata, icons, plugins, `be.contacts`, translations, handbook and man
-  page), turns its `bin/trojita` into a link to the new `plasma-impresario`,
-  so scripts and launchers that call `trojita` keep working, and refreshes
-  the desktop database there.
-- **Obsolete metadata.** `share/metainfo/org.kde.trojita.appdata.xml` is
-  removed from the installation prefix.
+  metadata, icons, plugins, `be.contacts`, translations, handbook and man page),
+  turns its `bin/trojita` into a link to the new `plasma-impresario`, so scripts
+  and launchers that call `trojita` keep working, and refreshes the desktop
+  database there.
+- **Obsolete metadata.** `share/metainfo/org.kde.trojita.appdata.xml` is removed
+  from the installation prefix.
 - **Mail handler.** Where `mimeapps.list` or `kde-mimeapps.list` in
   `$XDG_CONFIG_HOME`, or `~/.local/share/applications/mimeapps.list`, chose
-  Trojitá or Plasma Mail, for example as the default mail client, it now
-  chooses Plasma Impresario. Only files owned by the user running the
-  installer are changed, and `kbuildsycoca6` runs afterwards.
+  Trojitá or Plasma Mail, for example as the default mail client, it now chooses
+  Plasma Impresario. Only files owned by the user running the installer are
+  changed, and `kbuildsycoca6` runs afterwards.
 
 Panel entries pinned to the old launcher keep working through the hidden
-compatibility launcher. A protected prefix requests administrator privileges;
-if conversion fails, the installer prints a warning and leaves the files in
-place. An upstream Trojitá built from source into one of these prefixes is also
+compatibility launcher. A protected prefix requests administrator privileges; if
+conversion fails, the installer prints a warning and leaves the files in place.
+An upstream Trojitá built from source into one of these prefixes is also
 replaced; use `--keep-legacy` to keep it.
 
 ## Where data is stored
@@ -472,9 +471,9 @@ existing data keeps working. `PROFILE` stands for the name given with
 | Copies of opened and fetched attachments                                      | `Opened Attachments/` and `Fetched Attachments/` in the cache folder    |
 | Local mail of POP3 and JMAP accounts                                          | `~/.local/share/flaska.net/trojita/local-mail/`                         |
 
-The cache can be deleted while the application is closed; it is downloaded
-again from the server. Local mail cannot: POP3 servers usually keep no copy, so
-back it up. Cache and local-mail folders are readable only by their owner; see
+The cache can be deleted while the application is closed; it is downloaded again
+from the server. Local mail cannot: POP3 servers usually keep no copy, so back
+it up. Cache and local-mail folders are readable only by their owner; see
 [local data](CAVEATS.md#local-data-and-opened-attachments).
 
 A planned `pass` plugin would keep passwords in the user's password store,
@@ -501,20 +500,25 @@ The installer removes, using sudo only where the files are not writable:
 
 It then refreshes the desktop database and the KDE service cache. The prefix
 comes from the build tree, so `--prefix` is not needed. Use the same
-`--build-dir` as the install, or `--build-dir build` for an install made by
-the earlier installer.
+`--build-dir` as the install, or `--build-dir build` for an install made by the
+earlier installer.
 
 Settings, stored passwords, the cache, local mail and the build tree are kept.
-To delete them, remove the files in [where data is stored](#where-data-is-stored)
-and the `build-install/` directory. Removing the accounts in the settings first
-also deletes their stored passwords; otherwise remove them with KWallet
-Manager.
+To delete them, remove the files in
+[where data is stored](#where-data-is-stored) and the `build-install/`
+directory. Removing the accounts in the settings first also deletes their stored
+passwords; otherwise remove them with KWallet Manager.
 
 ## Launch and troubleshooting
 
 Start Plasma Impresario from the application menu or run `plasma-impresario`.
 Errors stop the installer with exit status 1; warnings let it continue. Full
 logs are in `build-install/install-logs/`.
+
+When the Arch-family Homebrew Qt retry occurs, the first configure log is
+preserved as `configure-homebrew.log`; `configure.log` contains the retry. For
+an explicit selection, use `-DQt6_DIR=/path/to/Qt6`. CMake retains the selected
+Qt in the build cache for later runs.
 
 <details open>
 <summary>Installer messages</summary>
@@ -569,16 +573,15 @@ Report vulnerabilities privately as described in the
 [security summary](CAVEATS.md#security-and-data-protection) lists how
 connections, credentials, message content and cached data are protected today,
 and what is not yet protected. The installer downloads nothing itself: with
-`--install-deps`, packages come from the distribution's configured
-repositories.
+`--install-deps`, packages come from the distribution's configured repositories.
 
 ## Development checks
 
 For a development build with tests, use the
 [manual build commands](../CONTRIBUTING.md#building-and-testing). The
-installer's own checks use mock build tools and package managers, so nothing
-is built, installed or downloaded. They need bash 4 and GNU coreutils, and
-run as the `test_Installer` CTest case on Linux:
+installer's own checks use mock build tools and package managers, so nothing is
+built, installed or downloaded. They need bash 4 and GNU coreutils, and run as
+the `test_Installer` CTest case on Linux:
 
 ```bash
 bash tests/test_install.sh
@@ -595,14 +598,14 @@ python3 tests/test_installed_identity.py "$PREFIX" share
 On hosts without Plasma, use the headless dev container described in
 [building outside Plasma](../CONTRIBUTING.md#building-outside-plasma). The
 [compatibility baseline](philosophy/compatibility.md) records tested
-environments, and
-[end-to-end coverage](quality/e2e-coverage.md#how-to-run) the live tests
-against disposable IMAP, POP3, JMAP and Nextcloud servers. Live account
-and desktop workflows remain subject to
+environments, and [end-to-end coverage](quality/e2e-coverage.md#how-to-run) the
+live tests against disposable IMAP, POP3, JMAP and Nextcloud servers. Live
+account and desktop workflows remain subject to
 [pending verification](TODO.md#pending-verification).
 
 [badge-build]: https://img.shields.io/badge/build-RelWithDebInfo-0969da
-[badge-distros]: https://img.shields.io/badge/distributions-Arch_%7C_Fedora_%7C_Debian_%7C_openSUSE-1d99f3
+[badge-distros]:
+  https://img.shields.io/badge/distributions-Arch_%7C_Fedora_%7C_Debian_%7C_openSUSE-1d99f3
 [badge-installer]: https://img.shields.io/badge/installer-install.sh-8250df
 [badge-prefix]: https://img.shields.io/badge/default_prefix-~%2F.local-1a7f37
 [backlog]: https://img.shields.io/badge/Backlog-6e7781
