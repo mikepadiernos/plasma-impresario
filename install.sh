@@ -794,6 +794,7 @@ configure() {
         mv "$log" "$LOG_DIR/configure-homebrew.log"
         if ! cmake -S "$SRC_DIR" -B "$BUILD_DIR" -G Ninja \
             '-UQt6*' -DQt6_DIR="$system_qt" \
+            -DCMAKE_PREFIX_PATH="$(dirname "$(dirname "$(dirname "$system_qt")")")" \
             -DCMAKE_BUILD_TYPE="$build_type" \
             -DCMAKE_INSTALL_PREFIX="$prefix" \
             -DCMAKE_INSTALL_LIBDIR=lib \

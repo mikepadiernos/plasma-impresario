@@ -381,23 +381,25 @@ has "--without-webengine builds without message viewing"
 not_called "^--build|^--install"
 
 fresh
-mkdir -p "${tmp}/system-qt/Qt6" "${tmp}/system-qt/Qt6Core5Compat"
-touch "${tmp}/system-qt/Qt6/Qt6Config.cmake" "${tmp}/system-qt/Qt6Core5Compat/Qt6Core5CompatConfig.cmake"
-run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" SYSTEM_QT_CONFIG="${tmp}/system-qt" \
+system_qt_cmake="${tmp}/system-qt/lib/cmake"
+mkdir -p "${system_qt_cmake}/Qt6" "${system_qt_cmake}/Qt6Core5Compat"
+touch "${system_qt_cmake}/Qt6/Qt6Config.cmake" "${system_qt_cmake}/Qt6Core5Compat/Qt6Core5CompatConfig.cmake"
+run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" SYSTEM_QT_CONFIG="${system_qt_cmake}" \
   "${install}" --check
 ok "retry incomplete Homebrew Qt with system Qt"
 called "-UQt6*"
-called "-DQt6_DIR=${tmp}/system-qt/Qt6"
+called "-DQt6_DIR=${system_qt_cmake}/Qt6"
+called "-DCMAKE_PREFIX_PATH=${tmp}/system-qt"
 has "retrying with the distribution's Qt"
 
 fresh
-run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" SYSTEM_QT_CONFIG="${tmp}/system-qt" \
+run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" SYSTEM_QT_CONFIG="${system_qt_cmake}" \
   "${install}" --check -DQt6_DIR=/custom/qt
 fails "explicit Qt choice is not overridden"
 not_called "^-S .* -UQt6\\*"
 
 fresh
-run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" SYSTEM_QT_CONFIG="${tmp}/system-qt" \
+run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" SYSTEM_QT_CONFIG="${system_qt_cmake}" \
   CMAKE_PREFIX_PATH=/custom/qt "${install}" --check
 fails "explicit CMake prefix is not overridden"
 not_called "^-S .* -UQt6\\*"
@@ -411,19 +413,19 @@ not_called "^-S .* -UQt6\\*"
 
 fresh
 run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" MOCK_SELECTED_QT="${tmp}/other" \
-  SYSTEM_QT_CONFIG="${tmp}/system-qt" "${install}" --check
+  SYSTEM_QT_CONFIG="${system_qt_cmake}" "${install}" --check
 fails "non-Homebrew Qt is not overridden"
 not_called "^-S .* -UQt6\\*"
 
 fresh
 run env FAIL_HOMEBREW_QT=1 MOCK_BREW_PREFIX="${tmp}/brew" MOCK_CACHED_PREFIX=/custom/qt \
-  SYSTEM_QT_CONFIG="${tmp}/system-qt" "${install}" --check
+  SYSTEM_QT_CONFIG="${system_qt_cmake}" "${install}" --check
 fails "cached CMake prefix is not overridden"
 not_called "^-S .* -UQt6\\*"
 
 fresh
 run env FAIL_HOMEBREW_QT=1 FAIL_QT_RETRY=1 MOCK_BREW_PREFIX="${tmp}/brew" \
-  SYSTEM_QT_CONFIG="${tmp}/system-qt" "${install}" --check
+  SYSTEM_QT_CONFIG="${system_qt_cmake}" "${install}" --check
 fails "failed system Qt retry"
 has "system Qt retry failed"
 grep -Fq 'Failed to find required Qt component "Core5Compat"' "${tmp}/build/install-logs/configure-homebrew.log" \
