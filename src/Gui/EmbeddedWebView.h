@@ -62,10 +62,9 @@ public:
     /** Creates a view bound to a single message profile.
      * @param parent Parent widget.
      * @param profile Per-message WebEngine profile.
-     * @param profileSettings Message-view settings.
      */
-    EmbeddedWebView(QWidget *parent, WebEngineMessageProfile *profile, QSettings *profileSettings);
-    QSize sizeHint() const;
+    EmbeddedWebView(QWidget *parent, WebEngineMessageProfile *profile);
+    QSize sizeHint() const override;
     QWidget *scrollParent() const;
     /** @returns The page that loads IMAP message parts. */
     WebEngineMessagePage *messagePage() const;
@@ -76,13 +75,13 @@ public:
     int staticWidth() const;
     static std::map<ColorScheme, QString> supportedColorSchemes();
 public slots:
-    void changeColorScheme(const ColorScheme colorScheme);
+    void changeColorScheme(const Gui::EmbeddedWebView::ColorScheme colorScheme);
 protected:
-    void changeEvent(QEvent *e);
-    bool eventFilter(QObject *o, QEvent *e);
-    void mouseMoveEvent(QMouseEvent *e);
-    void mouseReleaseEvent(QMouseEvent *e);
-    void showEvent(QShowEvent *se);
+    void changeEvent(QEvent *e) override;
+    bool eventFilter(QObject *o, QEvent *e) override;
+    void mouseMoveEvent(QMouseEvent *e) override;
+    void mouseReleaseEvent(QMouseEvent *e) override;
+    void showEvent(QShowEvent *se) override;
     void addCustomStylesheet(const QString &css);
     void constrainSize();
 private:
@@ -105,7 +104,6 @@ private:
     int m_autoScrollPixels;
     int m_staticWidth;
     QString m_customCss;
-    QSettings *m_settings;
 protected:
     ColorScheme m_colorScheme;
 };

@@ -8,7 +8,7 @@ This hub lists the integration guides. Each guide is the source of truth for
 how Plasma Impresario works with one desktop, companion app, provider or
 service: what it does today, what is planned and how to verify it. The current
 mail baseline is in the [UI](../parity/ui.md) and
-[backend](../parity/backend.md) parity guides. Statuses are as of 2026-11-29.
+[backend](../parity/backend.md) parity guides. Statuses are as of 2026-12-01.
 
 Legend: ![Offscreen tests][offscreen] · ![Needs verification][needs-verification]
 · ![Planned][planned] · ![Blocked][blocked]

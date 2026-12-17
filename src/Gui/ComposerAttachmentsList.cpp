@@ -132,7 +132,7 @@ void ComposerAttachmentsList::slotToggledContentDispositionInline(bool checked)
 
 void ComposerAttachmentsList::slotRenameAttachment()
 {
-    bool ok;
+    bool ok = false;
     QString newName = QInputDialog::getText(this, tr("Rename Attachment"), tr("New Name"), QLineEdit::Normal,
                                             currentIndex().data().toString(), &ok);
     if (ok) {
@@ -155,7 +155,7 @@ void ComposerAttachmentsList::onCurrentChanged()
     m_actionSendInline->setChecked(false);
 
     // This is needed because the QVariant::toInt returns zero when faced with null QVariant
-    bool ok;
+    bool ok = false;
     int res = currentIndex().data(Imap::Mailbox::RoleAttachmentContentDispositionMode).toInt(&ok);
     if (!ok)
         return;

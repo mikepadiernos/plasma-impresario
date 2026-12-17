@@ -26,6 +26,7 @@
 #include "Gui/WebEngineMessagePage.h"
 #include "Gui/WebEngineMessageProfile.h"
 #include "UiUtils/LinkSafety.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <QAbstractScrollArea>
 #include <QAction>
@@ -64,7 +65,7 @@ public:
 namespace Gui
 {
 
-EmbeddedWebView::EmbeddedWebView(QWidget *parent, WebEngineMessageProfile *profile, QSettings *profileSettings)
+EmbeddedWebView::EmbeddedWebView(QWidget *parent, WebEngineMessageProfile *profile)
     : QWebEngineView(parent)
     , m_page(new WebEngineMessagePage(profile, this))
     , m_scrollParent(nullptr)
@@ -72,7 +73,6 @@ EmbeddedWebView::EmbeddedWebView(QWidget *parent, WebEngineMessageProfile *profi
     , m_resizeInProgress(0)
     , m_autoScrollPixels(0)
     , m_staticWidth(0)
-    , m_settings(profileSettings)
     , m_colorScheme(ColorScheme::System)
 {
     setPage(m_page);
@@ -318,8 +318,10 @@ void EmbeddedWebView::setColorScheme(const ColorScheme colorScheme)
  */
 void EmbeddedWebView::loadColorScheme()
 {
-    ColorScheme schemeId = m_settings->value(Common::SettingsNames::msgViewColorScheme,  QVariant::fromValue(ColorScheme::System)).value<ColorScheme>();
-    setColorScheme(schemeId);
+    const int stored = UiUtils::SettingsStore::appValue(QStringLiteral("Reading/ContentColors")).toInt();
+    const bool known = stored >= static_cast<int>(ColorScheme::System)
+        && stored <= static_cast<int>(ColorScheme::BlackOnWhite);
+    setColorScheme(known ? static_cast<ColorScheme>(stored) : ColorScheme::System);
 }
 
 /**
@@ -327,7 +329,7 @@ void EmbeddedWebView::loadColorScheme()
  */
 void EmbeddedWebView::changeColorScheme(const ColorScheme colorScheme)
 {
-    m_settings->setValue(Common::SettingsNames::msgViewColorScheme, QVariant::fromValue(colorScheme).toInt());
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("Reading/ContentColors"), static_cast<int>(colorScheme));
     setColorScheme(colorScheme);
 }
 
@@ -353,7 +355,7 @@ void EmbeddedWebView::addCustomStylesheet(const QString &css)
         // submit patches (or talk to the HTML producers, hehehe).
         const int v = bg.value();
         if (v < 96 && fg.value() > 128 + v/2) {
-            int h,s,vv,a;
+            int h = 0, s = 0, vv = 0, a = 0;
             fg.getHsv(&h, &s, &vv, &a) ;
             fg.setHsv(h, s, 128+v/2, a);
         }

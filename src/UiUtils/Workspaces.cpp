@@ -89,11 +89,12 @@ ResolvedAppearance appearance(const Workspace *workspace, const QList<ThemeProfi
     if (!workspace->themeProfile.isEmpty()) {
         if (const ThemeProfiles::Profile *profile = ThemeProfiles::find(profiles, workspace->themeProfile)) {
             if (selectedOnly) {
-                // Only the selected options of the profile replace the global ones; a partial layer is applied as
-                // overrides, so that the others are not reset to their defaults
+                // Only the selected options of the profile replace the global ones; the others are not reset to
+                // their defaults
+                result.layers.partialProfile = true;
                 for (auto it = profile->values.constBegin(); it != profile->values.constEnd(); ++it) {
                     if (keep(it.key()) && Theme::overrideEntries().contains(it.key()))
-                        result.layers.overrides.insert(it.key(), it.value());
+                        result.layers.profile.insert(it.key(), it.value());
                 }
             } else {
                 result.layers.profile = profile->values;

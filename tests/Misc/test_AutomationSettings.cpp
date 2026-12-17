@@ -122,9 +122,17 @@ private slots:
         settings.accountModes.insert(QStringLiteral("old"), NewMail::Mode::Off);
         settings.setAnnounces(QStringLiteral("work"), QStringLiteral("Lists/KDE, Plasma"), true);
         settings.setAnnounces(QStringLiteral("home"), QStringLiteral("INBOX"), false);
+        settings.setContent(QStringLiteral("work"), NewMail::Content::Show);
+        settings.setContent(QStringLiteral("quiet"), NewMail::Content::Hide);
         NewMailSettings::save(*cfg, settings);
         cfg->reparseConfiguration();
         QCOMPARE(NewMailSettings::load(*cfg), settings);
+        // Each account's own choice is kept in its subgroup; inheriting writes nothing
+        const KConfigGroup notifications = cfg->group(QStringLiteral("Notifications"));
+        QCOMPARE(notifications.group(QStringLiteral("Account work")).readEntry("ShowContent", false), true);
+        QCOMPARE(notifications.group(QStringLiteral("Account quiet")).readEntry("ShowContent", true), false);
+        QVERIFY(!notifications.group(QStringLiteral("Account home")).hasKey("ShowContent"));
+        QCOMPARE(NewMailSettings::load(*cfg).content(QStringLiteral("home")), NewMail::Content::Inherit);
 
         QVERIFY(NewMailSettings::renameFolder(*cfg, QStringLiteral("work"), QStringLiteral("Lists/KDE, Plasma"), QStringLiteral("KDE")));
         QVERIFY(!NewMailSettings::renameFolder(*cfg, QStringLiteral("work"), QStringLiteral("Nothing"), QStringLiteral("X")));
@@ -133,6 +141,8 @@ private slots:
         NewMailSettings::removeAccount(*cfg, QStringLiteral("work"));
         const NewMail::Settings left = NewMailSettings::load(*cfg);
         QCOMPARE(left.mode(QStringLiteral("work")), NewMail::Mode::Each);
+        QCOMPARE(left.content(QStringLiteral("work")), NewMail::Content::Inherit);
+        QCOMPARE(left.content(QStringLiteral("quiet")), NewMail::Content::Hide);
         QVERIFY(left.extraFolders(QStringLiteral("work")).isEmpty());
         QCOMPARE(left.mode(QStringLiteral("old")), NewMail::Mode::Off);
         QVERIFY(!left.announces(QStringLiteral("home"), QStringLiteral("INBOX")));

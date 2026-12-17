@@ -5,6 +5,8 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCompleter>
+#include <QDateTime>
 #include <QFile>
 #include <QFontDatabase>
 #include <QFormLayout>
@@ -15,13 +17,18 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QSettings>
 #include <QSpinBox>
+#include <QStandardPaths>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QVBoxLayout>
+#include <limits>
 
 #include <KConfigGroup>
+#include <KIO/CommandLauncherJob>
+#include <KIO/JobUiDelegateFactory>
 #include <KLocalizedString>
 
 #include "Common/SettingsNames.h"
@@ -56,6 +63,23 @@ QWidget *row(std::initializer_list<QWidget *> widgets)
     return container;
 }
 
+QString needsVimMode()
+{
+    return i18nc("@info:tooltip", "Turn on Vim mode to change this");
+}
+
+QString needsVimHints()
+{
+    return i18nc("@info:tooltip", "Turn on Vim mode and key hints to change this");
+}
+
+// A disabled control says what turns it on, in a tooltip, unless it has one of its own
+void setEnabledWithReason(QWidget *widget, bool enabled, const QString &reason)
+{
+    widget->setEnabled(enabled);
+    widget->setToolTip(enabled ? QString() : reason);
+}
+
 void makeSmall(QLabel *label)
 {
     label->setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
@@ -74,6 +98,39 @@ QString commandItem(const QString &item)
     if (item == QLatin1String("timeout"))
         return i18nc("@item keymap setting", "Key timeout");
     return Keymap::description(item);
+}
+
+/** @short Lets a long list of choices be narrowed by typing part of a name; a
+ * short list stays as it is */
+void makeFilterable(QComboBox *combo, const QString &accessibleName)
+{
+    constexpr int longList = 10;
+    const bool filterable = combo->count() > longList;
+    combo->setEditable(filterable);
+    combo->setInsertPolicy(QComboBox::NoInsert);
+    if (!filterable)
+        return;
+    // Editable combos bring a default completer of their own, which only matches
+    // the start of a name
+    QCompleter *completer = combo->findChild<QCompleter *>(QStringLiteral("choiceFilter"));
+    if (!completer) {
+        completer = new QCompleter(combo->model(), combo);
+        completer->setObjectName(QStringLiteral("choiceFilter"));
+        completer->setCaseSensitivity(Qt::CaseInsensitive);
+        completer->setFilterMode(Qt::MatchContains);
+    }
+    combo->setCompleter(completer);
+    QLineEdit *edit = combo->lineEdit();
+    // A typed name that is not chosen goes back to the choice shown before
+    if (!edit->property("revertsToChoice").toBool()) {
+        edit->setProperty("revertsToChoice", true);
+        QObject::connect(edit, &QLineEdit::editingFinished, combo, [combo] {
+            if (combo->currentIndex() >= 0)
+                combo->lineEdit()->setText(combo->itemText(combo->currentIndex()));
+        });
+    }
+    edit->setPlaceholderText(i18nc("@info:placeholder", "Type to filter…"));
+    edit->setAccessibleName(accessibleName);
 }
 
 } // namespace
@@ -122,6 +179,10 @@ QWidget *SettingsGroupPage::asWidget()
     return this;
 }
 
+void SettingsGroupPage::discardChanges()
+{
+}
+
 bool SettingsGroupPage::checkValidity() const
 {
     return true;
@@ -167,6 +228,69 @@ QLabel *SettingsGroupPage::addNote(QFormLayout *form, const QString &text)
     return note;
 }
 
+QLabel *SettingsGroupPage::addImmediateNote(QFormLayout *form, const QList<QWidget *> &controls, const QString &text)
+{
+    QLabel *note = addNote(form, text);
+    note->setObjectName(QStringLiteral("immediateNote-") + controls.first()->objectName());
+    for (QWidget *control : controls)
+        control->setAccessibleDescription(text);
+    return note;
+}
+
+QLabel *SettingsGroupPage::addActivationNote(QFormLayout *form, const QString &key)
+{
+    const SettingsSchema::Definition *definition = SettingsSchema::definition(key);
+    const QString text = definition ? SettingsSchema::activationNote(definition->activation) : QString();
+    if (text.isEmpty())
+        return nullptr;
+    QLabel *note = addNote(form, text);
+    note->setObjectName(QStringLiteral("activationNote"));
+    note->setProperty("settingKey", key);
+    return note;
+}
+
+void SettingsGroupPage::addOverridesNote(QFormLayout *form, const QStringList &keys)
+{
+    m_overrideKeys = keys;
+    m_overridesNote = new QLabel;
+    m_overridesNote->setObjectName(QStringLiteral("overridesSummary"));
+    makeSmall(m_overridesNote);
+    form->addRow(m_overridesNote);
+    auto *show = new QPushButton(
+        SymbolicIcon::fromTheme(QStringLiteral("system-users")), i18nc("@action:button", "Show Overrides…"));
+    show->setObjectName(QStringLiteral("showOverrides"));
+    show->setToolTip(i18nc("@info:tooltip", "Show the settings of accounts and folders on the Accounts page"));
+    show->setEnabled(bool(m_context.showGroup));
+    connect(show, &QPushButton::clicked, this, [this]() {
+        if (m_context.showGroup)
+            m_context.showGroup(Group::Accounts);
+    });
+    form->addRow(row({show}));
+    updateOverridesNote();
+}
+
+void SettingsGroupPage::updateOverridesNote()
+{
+    if (!m_overridesNote)
+        return;
+    QStringList accountIds;
+    for (const auto &account : m_context.accounts)
+        accountIds << account.id;
+    const SettingsStore::OverrideCounts counts = SettingsStore::overrideCounts(*config(), accountIds, m_overrideKeys);
+    const QString summary = SettingsSchema::overrideSummary(counts.accounts, counts.folders);
+    m_overridesNote->setText(summary.isEmpty()
+            ? i18nc("@info", "An account or a folder can replace these settings on the Accounts page.")
+            : i18nc("@info %1 is a summary such as: Replaced for 2 accounts and 1 folder",
+                  "%1, whose own settings win over these.", summary));
+}
+
+void SettingsGroupPage::showEvent(QShowEvent *event)
+{
+    QScrollArea::showEvent(event);
+    // An override may have been saved since the page was made
+    updateOverridesNote();
+}
+
 KSharedConfig::Ptr SettingsGroupPage::config() const
 {
     return KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
@@ -174,12 +298,12 @@ KSharedConfig::Ptr SettingsGroupPage::config() const
 
 QVariant SettingsGroupPage::application(const QString &key) const
 {
-    return SettingsStore::value(*config(), m_context.legacy, key);
+    return SettingsStore::value(*config(), key);
 }
 
 void SettingsGroupPage::setApplication(const QString &key, const QVariant &value)
 {
-    SettingsStore::setApplication(*config(), m_context.legacy, key, value);
+    SettingsStore::setApplication(*config(), key, value);
 }
 
 GeneralGroup::GeneralGroup(GeneralPage *general, const SettingsContext &context, QWidget *parent)
@@ -187,6 +311,7 @@ GeneralGroup::GeneralGroup(GeneralPage *general, const SettingsContext &context,
 {
     QFormLayout *starting = addSection(i18nc("@title:group", "Starting and Closing"));
     starting->addRow(take<QCheckBox>(general, "guiStartMinimizedCheckbox"));
+    addActivationNote(starting, QStringLiteral("General/StartMinimized"));
     starting->addRow(take<QCheckBox>(general, "guiRunInBackgroundCheckbox"));
     starting->addRow(take<QCheckBox>(general, "guiStartAfterLoginCheckbox"));
     QFormLayout *desktop = addSection(i18nc("@title:group", "Desktop"));
@@ -208,6 +333,7 @@ AccountsGroup::AccountsGroup(const SettingsContext &context, QWidget *parent)
     m_scope->setObjectName(QStringLiteral("overrideScope"));
     for (const auto &account : context.accounts)
         m_account->addItem(account.name, account.id);
+    makeFilterable(m_account, i18nc("@label:listbox", "Account:"));
     QFormLayout *form = addSection(i18nc("@title:group", "Settings of an Account or Folder"));
     form->addRow(i18nc("@label:listbox", "Account:"), m_account);
     form->addRow(i18nc("@label:listbox", "Settings for:"), m_scope);
@@ -217,6 +343,12 @@ AccountsGroup::AccountsGroup(const SettingsContext &context, QWidget *parent)
                   "setting for this account, or for one of its "
                   "folders. Settings which are not replaced are "
                   "inherited; each says where its value comes from."));
+    m_foldersNote = addNote(form,
+        i18nc("@info",
+            "Connect the account to list its folders; folders that "
+            "already have settings are listed."));
+    m_foldersNote->setObjectName(QStringLiteral("overrideFoldersNote"));
+    m_foldersNote->hide();
     m_rowsWidget = new QWidget;
     m_rows = new QGridLayout(m_rowsWidget);
     m_rows->setContentsMargins(0, 0, 0, 0);
@@ -225,10 +357,43 @@ AccountsGroup::AccountsGroup(const SettingsContext &context, QWidget *parent)
     m_empty = new QLabel(i18nc("@info", "Add an account to give it settings of its own."));
     m_empty->setWordWrap(true);
     contents()->addWidget(m_empty);
+    QFormLayout *newMail = addSection(i18nc("@title:group", "New Mail"));
+    addNote(newMail,
+        i18nc("@info",
+            "Which accounts and folders announce new mail is chosen in "
+            "Configure Notifications, not here."));
+    auto *notifications = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("preferences-desktop-notification")),
+        i18nc("@action:button", "Configure Notifications…"));
+    notifications->setObjectName(QStringLiteral("overridesConfigureNotifications"));
+    setEnabledWithReason(notifications, bool(context.configureNotifications),
+        i18nc("@info:tooltip", "Notification settings cannot be opened in this session."));
+    connect(notifications, &QPushButton::clicked, this, [this]() {
+        if (m_context.configureNotifications)
+            m_context.configureNotifications();
+    });
+    newMail->addRow(row({notifications}));
+    addImmediateNote(newMail, {notifications},
+        i18nc("@info",
+            "Notification choices are saved when that dialog closes with OK; Cancel here does not "
+            "undo them."));
     contents()->addStretch();
     connect(m_account, &QComboBox::currentIndexChanged, this, &AccountsGroup::fillScopes);
     connect(m_scope, &QComboBox::currentIndexChanged, this, &AccountsGroup::showOverrides);
     fillScopes();
+}
+
+QStringList AccountsGroup::knownFolders(const QString &accountId)
+{
+    if (accountId.isEmpty() || !m_context.folders)
+        return {};
+    const auto known = m_knownFolders.constFind(accountId);
+    if (known != m_knownFolders.constEnd())
+        return known.value();
+    QStringList folders = m_context.folders(accountId);
+    // An account which is not connected lists no folders yet, so it is asked again
+    if (!folders.isEmpty())
+        m_knownFolders.insert(accountId, folders);
+    return folders;
 }
 
 void AccountsGroup::fillScopes()
@@ -237,10 +402,10 @@ void AccountsGroup::fillScopes()
     m_scope->clear();
     const QString accountId = m_account->currentData().toString();
     m_scope->addItem(i18nc("@item:inlistbox settings for", "The whole account"), QString());
-    QStringList folders;
+    QStringList folders = knownFolders(accountId);
+    // Folders are known only while their account is connected
+    m_foldersNote->setVisible(!accountId.isEmpty() && folders.isEmpty());
     if (!accountId.isEmpty()) {
-        if (m_context.folders)
-            folders = m_context.folders(accountId);
         folders += SettingsStore::folders(*config(), accountId);
         for (auto it = m_pending.constBegin(); it != m_pending.constEnd(); ++it) {
             if (it.key().first == accountId && !it.key().second.isEmpty())
@@ -252,6 +417,7 @@ void AccountsGroup::fillScopes()
     folders.sort(Qt::CaseInsensitive);
     for (const QString &folder : std::as_const(folders))
         m_scope->addItem(i18nc("@item:inlistbox settings for %1 a folder", "Folder %1", folder), folder);
+    makeFilterable(m_scope, i18nc("@label:listbox", "Settings for:"));
     showOverrides();
 }
 
@@ -295,18 +461,34 @@ QWidget *AccountsGroup::editorFor(const SettingsSchema::Definition &definition, 
     }
     case QMetaType::Int: {
         auto *spin = new QSpinBox;
-        spin->setRange(0, 60);
-        spin->setSuffix(i18nc("@item:valuesuffix seconds", " s"));
-        spin->setSpecialValueText(i18nc("@item:inlistbox no delay", "Immediately"));
+        if (definition.maximum > definition.minimum)
+            spin->setRange(definition.minimum, definition.maximum);
+        else
+            spin->setRange(std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
+        switch (definition.unit) {
+        case SettingsSchema::Unit::Seconds:
+            spin->setSuffix(i18nc("@item:valuesuffix seconds", " s"));
+            break;
+        case SettingsSchema::Unit::Minutes:
+            spin->setSuffix(i18nc("@item:valuesuffix minutes", " min"));
+            break;
+        case SettingsSchema::Unit::Milliseconds:
+            spin->setSuffix(i18nc("@item:valuesuffix milliseconds", " ms"));
+            break;
+        case SettingsSchema::Unit::None:
+            break;
+        }
+        const bool delay
+            = definition.unit == SettingsSchema::Unit::Seconds || definition.unit == SettingsSchema::Unit::Milliseconds;
+        if (delay && definition.minimum == 0)
+            spin->setSpecialValueText(i18nc("@item:inlistbox no delay", "Immediately"));
         spin->setValue(value.toInt());
         return spin;
     }
     default: {
         auto *combo = new QComboBox;
         combo->addItem(i18nc("@item:inlistbox start folder", "The folder shown last"), QString());
-        QStringList folders;
-        if (m_context.folders)
-            folders = m_context.folders(m_account->currentData().toString());
+        QStringList folders = knownFolders(m_account->currentData().toString());
         const QString current = value.toString();
         if (!current.isEmpty() && !folders.contains(current))
             folders.append(current);
@@ -314,6 +496,7 @@ QWidget *AccountsGroup::editorFor(const SettingsSchema::Definition &definition, 
         for (const QString &folder : std::as_const(folders))
             combo->addItem(folder, folder);
         combo->setCurrentIndex(std::max(0, combo->findData(current)));
+        makeFilterable(combo, settingLabel(definition.key));
         return combo;
     }
     }
@@ -350,7 +533,7 @@ void AccountsGroup::showOverrides()
     const QString folder = m_scope->currentData().toString();
     const Layer layer = folder.isEmpty() ? Layer::Account : Layer::Folder;
     SettingsSchema::Layers layers;
-    layers.application = SettingsStore::applicationValues(*config(), m_context.legacy);
+    layers.application = SettingsStore::applicationValues(*config());
     layers.account = values({accountId, QString()});
     if (!folder.isEmpty())
         layers.folder = values({accountId, folder});
@@ -431,6 +614,7 @@ AppearanceGroup::AppearanceGroup(FavoriteTagsPage *favoriteTags, const SettingsC
     : SettingsGroupPage(Group::Appearance, context, parent)
     , m_preset(new QComboBox)
     , m_sidebar(new QComboBox)
+    , m_navigationToolbar(new QComboBox)
     , m_header(new QCheckBox(i18nc("@option:check", "Show the header above the window's columns")))
     , m_symbolicTray(new QCheckBox(i18nc("@option:check", "Use a monochrome icon in the system tray")))
     , m_tabs(new QCheckBox(i18nc("@option:check", "Open folders and messages in tabs")))
@@ -439,6 +623,7 @@ AppearanceGroup::AppearanceGroup(FavoriteTagsPage *favoriteTags, const SettingsC
 {
     m_preset->setObjectName(QStringLiteral("layoutPreset"));
     m_sidebar->setObjectName(QStringLiteral("sidebarPosition"));
+    m_navigationToolbar->setObjectName(QStringLiteral("navigationToolbarPosition"));
     m_header->setObjectName(QStringLiteral("showHeader"));
     m_symbolicTray->setObjectName(QStringLiteral("symbolicTrayIcon"));
     m_tabs->setObjectName(QStringLiteral("tabsEnabled"));
@@ -471,13 +656,31 @@ AppearanceGroup::AppearanceGroup(FavoriteTagsPage *favoriteTags, const SettingsC
     makeSmall(presetNote);
     form->addRow(QString(), presetNote);
 
-    KConfigGroup appearance(config(), QStringLiteral("Appearance"));
     m_sidebar->addItem(i18nc("@item:inlistbox folder sidebar position", "Left"), QStringLiteral("left"));
     m_sidebar->addItem(i18nc("@item:inlistbox folder sidebar position", "Right"), QStringLiteral("right"));
     m_sidebar->setCurrentIndex(
-        std::max(0, m_sidebar->findData(appearance.readEntry("MailboxSidebarPosition", QStringLiteral("left")))));
+        std::max(0, m_sidebar->findData(application(QStringLiteral("Appearance/MailboxSidebarPosition")))));
     form->addRow(i18nc("@label:listbox", "Folder sidebar:"), m_sidebar);
-    m_header->setChecked(appearance.readEntry("ShowHeader", false));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Top"), QStringLiteral("top"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Bottom"), QStringLiteral("bottom"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Left"), QStringLiteral("left"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Right"), QStringLiteral("right"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Full height, left"),
+                                 QStringLiteral("full-left"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Full height, right"),
+                                 QStringLiteral("full-right"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Left column, top"),
+                                 QStringLiteral("left-column-top"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Left column, bottom"),
+                                 QStringLiteral("left-column-bottom"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Right column, top"),
+                                 QStringLiteral("right-column-top"));
+    m_navigationToolbar->addItem(i18nc("@item:inlistbox navigation toolbar edge", "Right column, bottom"),
+                                 QStringLiteral("right-column-bottom"));
+    m_navigationToolbar->setCurrentIndex(std::max(
+        0, m_navigationToolbar->findData(application(QStringLiteral("Appearance/NavigationToolbarPosition")))));
+    form->addRow(i18nc("@label:listbox", "Navigation toolbar:"), m_navigationToolbar);
+    m_header->setChecked(application(QStringLiteral("Appearance/ShowHeader")).toBool());
     form->addRow(QString(), m_header);
     m_symbolicTray->setChecked(application(QStringLiteral("Appearance/SymbolicTrayIcon")).toBool());
     m_symbolicTray->setToolTip(i18nc("@info:tooltip",
@@ -544,9 +747,10 @@ void AppearanceGroup::saveSettings()
                    SettingsSchema::comfortableRows(preset) ? QStringLiteral("comfortable") : QStringLiteral("compact"));
     setApplication(QStringLiteral("Appearance/FocusLayout"), SettingsSchema::focusLayout(preset));
     setApplication(QStringLiteral("Appearance/SymbolicTrayIcon"), m_symbolicTray->isChecked());
-    KConfigGroup appearance(config(), QStringLiteral("Appearance"));
-    appearance.writeEntry("MailboxSidebarPosition", m_sidebar->currentData().toString());
-    appearance.writeEntry("ShowHeader", m_header->isChecked());
+    setApplication(QStringLiteral("Appearance/MailboxSidebarPosition"), m_sidebar->currentData().toString());
+    setApplication(QStringLiteral("Appearance/NavigationToolbarPosition"),
+                   m_navigationToolbar->currentData().toString());
+    setApplication(QStringLiteral("Appearance/ShowHeader"), m_header->isChecked());
     setApplication(QStringLiteral("Tabs/Enabled"), m_tabs->isChecked());
     setApplication(QStringLiteral("Tabs/Region"), m_tabRegion->currentData().toString());
     setApplication(QStringLiteral("Tabs/Orientation"), m_tabOrientation->currentData().toString());
@@ -556,17 +760,23 @@ ReadingGroup::ReadingGroup(GeneralPage *general, const SettingsContext &context,
     : SettingsGroupPage(Group::Reading, context, parent)
 {
     QFormLayout *reading = addSection(i18nc("@title:group", "Reading Messages"));
-    auto *markReadSeconds = take<QSpinBox>(general, "markReadSeconds");
-    markReadSeconds->setAccessibleName(i18nc("@label:spinbox accessible name", "Seconds before marking as read"));
-    reading->addRow(row({take<QCheckBox>(general, "markReadCheckbox"), markReadSeconds}));
-    reading->addRow(take<QCheckBox>(general, "preferPlaintextCheckbox"));
-    addNote(reading,
-            i18nc("@info",
-                  "An account or a folder can replace these "
-                  "settings on the Accounts page."));
-    QFormLayout *folders = addSection(i18nc("@title:group", "Folder Sidebar"));
-    folders->addRow(
-        row({take<QCheckBox>(general, "mboxDropActionCheckbox"), take<QComboBox>(general, "mboxDropActionBox")}));
+    if (general) {
+        auto *markReadSeconds = take<QSpinBox>(general, "markReadSeconds");
+        markReadSeconds->setAccessibleName(i18nc("@label:spinbox accessible name", "Seconds before marking as read"));
+        reading->addRow(row({take<QCheckBox>(general, "markReadCheckbox"), markReadSeconds}));
+        reading->addRow(take<QCheckBox>(general, "preferPlaintextCheckbox"));
+    }
+    QStringList overridable;
+    for (const SettingsSchema::Definition &definition : SettingsSchema::definitions(Group::Reading)) {
+        if (SettingsSchema::isOverridable(definition))
+            overridable << definition.key;
+    }
+    addOverridesNote(reading, overridable);
+    if (general) {
+        QFormLayout *folders = addSection(i18nc("@title:group", "Folder Sidebar"));
+        folders->addRow(
+            row({take<QCheckBox>(general, "mboxDropActionCheckbox"), take<QComboBox>(general, "mboxDropActionBox")}));
+    }
     contents()->addStretch();
 }
 
@@ -602,6 +812,7 @@ PrivacyGroup::PrivacyGroup(GeneralPage *general, const SettingsContext &context,
 {
     QFormLayout *sharing = addSection(i18nc("@title:group", "What Is Shared"));
     sharing->addRow(take<QCheckBox>(general, "revealImpresarioVersions"));
+    addActivationNote(sharing, QStringLiteral("Privacy/RevealVersions"));
     sharing->addRow(take<QCheckBox>(general, "guiPlasmaSearchCheckbox"));
     sharing->addRow(take<QLabel>(general, "guiPlasmaWidgetsLabel"), take<QComboBox>(general, "guiPlasmaWidgetsBox"));
     QFormLayout *safety = addSection(i18nc("@title:group", "Safety"));
@@ -611,6 +822,11 @@ PrivacyGroup::PrivacyGroup(GeneralPage *general, const SettingsContext &context,
     auto *passwordLabel = take<QLabel>(general, "passwordLabel");
     passwordLabel->setText(i18nc("@label:listbox", "Keep passwords in:"));
     passwords->addRow(passwordLabel, take<QComboBox>(general, "passwordBox"));
+    addNote(passwords,
+        i18nc("@info",
+            "The password plugin, such as KWallet, is shared with other apps that use it. "
+            "No reset on these pages changes saved passwords."))
+        ->setObjectName(QStringLiteral("passwordsNote"));
     contents()->addStretch();
 }
 
@@ -623,22 +839,68 @@ NotificationsGroup::NotificationsGroup(GeneralPage *general, const SettingsConte
     : SettingsGroupPage(Group::Notifications, context, parent)
 {
     QFormLayout *form = addSection(i18nc("@title:group", "New Mail"));
-    form->addRow(take<QCheckBox>(general, "guiUnreadCountCheckbox"));
+    if (general)
+        form->addRow(take<QCheckBox>(general, "guiUnreadCountCheckbox"));
     auto *configure = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("preferences-desktop-notification")),
                                       i18nc("@action:button", "Configure Notifications…"));
     configure->setObjectName(QStringLiteral("configureNotifications"));
-    configure->setEnabled(bool(context.configureNotifications));
+    setEnabledWithReason(configure, bool(context.configureNotifications),
+        i18nc("@info:tooltip", "Notification settings cannot be opened in this session."));
     connect(configure, &QPushButton::clicked, this, [this]() {
         if (m_context.configureNotifications)
             m_context.configureNotifications();
     });
     form->addRow(row({configure}));
+    addImmediateNote(form, {configure},
+        i18nc("@info",
+            "Notification choices are saved when that dialog closes with OK; Cancel here does not "
+            "undo them."));
     addNote(form,
-            i18nc("@info",
-                  "Which accounts and folders announce new mail, "
-                  "quiet hours and the sound are chosen in "
-                  "Configure Notifications."));
+        i18nc("@info",
+            "Configure Notifications chooses which accounts and folders announce new mail, how often "
+            "summaries come, whether to wait while the window is in use and whether senders and "
+            "subjects are shown."));
+
+    QFormLayout *desktop = addSection(i18nc("@title:group", "Popups and Sounds"));
+    auto *plasma = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("preferences-desktop-notification-bell")),
+        i18nc("@action:button", "Plasma Notification Settings…"));
+    plasma->setObjectName(QStringLiteral("plasmaNotificationSettings"));
+    plasma->setEnabled(bool(context.plasmaNotificationSettings));
+    connect(plasma, &QPushButton::clicked, this, [this]() {
+        if (m_context.plasmaNotificationSettings)
+            m_context.plasmaNotificationSettings();
+    });
+    desktop->addRow(row({plasma}));
+    QLabel *plasmaSaves = addImmediateNote(
+        desktop, {plasma}, i18nc("@info", "Plasma saves the changes made there; Cancel here does not undo them."));
+    plasmaSaves->setVisible(plasma->isEnabled());
+    addNote(desktop, i18nc("@info", "Popups, sounds and Do Not Disturb are set in Plasma's notification settings."));
+    QLabel *reason = addNote(desktop,
+        i18nc("@info",
+            "Plasma's notification settings cannot be opened from here because "
+            "kcmshell6 is not installed. Open them in System Settings instead."));
+    reason->setObjectName(QStringLiteral("plasmaNotificationSettingsReason"));
+    reason->setVisible(!plasma->isEnabled());
     contents()->addStretch();
+}
+
+QStringList plasmaNotificationSettingsArguments()
+{
+    // kcm_notifications opens on the application whose notifyrc file has this name
+    return {
+        QStringLiteral("kcm_notifications"), QStringLiteral("--args"), QStringLiteral("--notifyrc plasma-impresario")};
+}
+
+std::function<void()> plasmaNotificationSettingsLauncher(QWidget *window)
+{
+    const QString kcmshell = QStandardPaths::findExecutable(QStringLiteral("kcmshell6"));
+    if (kcmshell.isEmpty())
+        return {};
+    return [kcmshell, window = QPointer<QWidget>(window)]() {
+        auto *job = new KIO::CommandLauncherJob(kcmshell, plasmaNotificationSettingsArguments());
+        job->setUiDelegate(KIO::createDefaultJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, window.data()));
+        job->start();
+    };
 }
 
 void NotificationsGroup::saveSettings()
@@ -687,6 +949,7 @@ SearchGroup::SearchGroup(const SettingsContext &context, QWidget *parent)
             m_context.clearSearchHistory();
     });
     history->addRow(QString(), row({clear}));
+    addImmediateNote(history, {clear}, i18nc("@info", "Clears the history at once; Cancel does not bring it back."));
 
     QFormLayout *index = addSection(i18nc("@title:group", "Offline Index"));
     m_accounts->setColumnCount(3);
@@ -715,6 +978,8 @@ SearchGroup::SearchGroup(const SettingsContext &context, QWidget *parent)
             m_context.manageSearchIndex(this);
     });
     index->addRow(row({manage}));
+    addImmediateNote(
+        index, {manage}, i18nc("@info", "What is done in Manage Index takes effect at once; Cancel does not undo it."));
     addNote(index,
             i18nc("@info",
                   "Manage Index pauses indexing, leaves folders "
@@ -739,8 +1004,8 @@ SearchGroup::SearchGroup(const SettingsContext &context, QWidget *parent)
         m_places->setCurrentIndex(std::max(0, m_places->findData(defaultOf("Search/DefaultPlaces"))));
         m_useIndex->setCurrentIndex(std::max(0, m_useIndex->findData(defaultOf("Search/UseIndex"))));
         m_historyLimit->setValue(defaultOf("Search/HistoryLimit").toInt());
-        m_remember->setChecked(true);
-        m_suggest->setChecked(true);
+        m_remember->setChecked(defaultOf("QuickSearch/RememberSearches").toBool());
+        m_suggest->setChecked(defaultOf("QuickSearch/SuggestWhileTyping").toBool());
     });
     contents()->addSpacing(contents()->spacing() * 2);
     contents()->addWidget(row({reset}));
@@ -753,9 +1018,8 @@ void SearchGroup::load()
     m_places->setCurrentIndex(std::max(0, m_places->findData(application(QStringLiteral("Search/DefaultPlaces")))));
     m_useIndex->setCurrentIndex(std::max(0, m_useIndex->findData(application(QStringLiteral("Search/UseIndex")))));
     m_historyLimit->setValue(application(QStringLiteral("Search/HistoryLimit")).toInt());
-    const KConfigGroup quickSearch(config(), QStringLiteral("QuickSearch"));
-    m_remember->setChecked(quickSearch.readEntry("RememberSearches", true));
-    m_suggest->setChecked(quickSearch.readEntry("SuggestWhileTyping", true));
+    m_remember->setChecked(application(QStringLiteral("QuickSearch/RememberSearches")).toBool());
+    m_suggest->setChecked(application(QStringLiteral("QuickSearch/SuggestWhileTyping")).toBool());
 
     const QSignalBlocker blocker(m_accounts);
     m_accounts->setRowCount(0);
@@ -796,11 +1060,8 @@ void SearchGroup::saveSettings()
     write(QStringLiteral("Search/DefaultPlaces"), m_places->currentData().toString());
     write(QStringLiteral("Search/UseIndex"), m_useIndex->currentData().toString());
     write(QStringLiteral("Search/HistoryLimit"), m_historyLimit->value());
-    KConfigGroup quickSearch(config(), QStringLiteral("QuickSearch"));
-    if (!m_reset || !m_remember->isChecked())
-        quickSearch.writeEntry("RememberSearches", m_remember->isChecked());
-    if (!m_reset || !m_suggest->isChecked())
-        quickSearch.writeEntry("SuggestWhileTyping", m_suggest->isChecked());
+    write(QStringLiteral("QuickSearch/RememberSearches"), m_remember->isChecked());
+    write(QStringLiteral("QuickSearch/SuggestWhileTyping"), m_suggest->isChecked());
     m_reset = false;
 
     for (int line = 0; line < m_accounts->rowCount(); ++line) {
@@ -819,10 +1080,10 @@ void SearchGroup::saveSettings()
 IntegrationsGroup::IntegrationsGroup(const SettingsContext &context, QWidget *parent)
     : SettingsGroupPage(Group::Integrations, context, parent)
     , m_nextcloud(new QListWidget)
-    , m_connectNextcloud(new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("list-add")),
-                                         i18nc("@action:button", "Connect…")))
-    , m_disconnectNextcloud(new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("list-remove")),
-                                            i18nc("@action:button", "Disconnect")))
+    , m_connectNextcloud(
+          new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("list-add")), i18nc("@action:button", "Connect…")))
+    , m_disconnectNextcloud(new QPushButton(
+          SymbolicIcon::fromTheme(QStringLiteral("list-remove")), i18nc("@action:button", "Disconnect")))
     , m_nextcloudStatus(new QLabel)
     , m_calendar(new QCheckBox(i18nc("@option:check", "Offer to turn messages into calendar events")))
     , m_calendarReason(new QLabel)
@@ -830,6 +1091,7 @@ IntegrationsGroup::IntegrationsGroup(const SettingsContext &context, QWidget *pa
     , m_notesReason(new QLabel)
     , m_notesFolder(new QLineEdit)
     , m_workContext(new QCheckBox(i18nc("@option:check", "Save notes to the folder of the current workspace")))
+    , m_workContextReason(new QLabel)
 {
     m_calendar->setObjectName(QStringLiteral("mailToCalendar"));
     m_calendarReason->setObjectName(QStringLiteral("mailToCalendarReason"));
@@ -838,8 +1100,10 @@ IntegrationsGroup::IntegrationsGroup(const SettingsContext &context, QWidget *pa
     m_notesFolder->setObjectName(QStringLiteral("notesFolder"));
     m_notesFolder->setAccessibleName(i18nc("@label:textbox accessible name", "Notes folder"));
     m_workContext->setObjectName(QStringLiteral("workContext"));
+    m_workContextReason->setObjectName(QStringLiteral("workContextReason"));
     makeSmall(m_calendarReason);
     makeSmall(m_notesReason);
+    makeSmall(m_workContextReason);
 
     QFormLayout *calendar = addSection(i18nc("@title:group", "Calendar"));
     calendar->addRow(m_calendar);
@@ -870,6 +1134,7 @@ IntegrationsGroup::IntegrationsGroup(const SettingsContext &context, QWidget *pa
 
     QFormLayout *workspaces = addSection(i18nc("@title:group", "Work Context"));
     workspaces->addRow(m_workContext);
+    workspaces->addRow(m_workContextReason);
     addNote(workspaces,
             i18nc("@info",
                   "Workspaces and their notes folders are "
@@ -893,11 +1158,13 @@ IntegrationsGroup::IntegrationsGroup(const SettingsContext &context, QWidget *pa
     nextcloudButtonsLayout->addWidget(m_disconnectNextcloud);
     nextcloudButtonsLayout->addStretch();
     nextcloud->addRow(nextcloudButtons);
+    addImmediateNote(nextcloud, {m_connectNextcloud, m_disconnectNextcloud},
+        i18nc("@info", "Connecting and disconnecting take effect at once; Cancel does not undo them."));
     nextcloud->addRow(m_nextcloudStatus);
     addNote(nextcloud,
-            i18nc("@info",
-                  "Connected accounts let you attach files from Nextcloud, save attachments there and "
-                  "insert links to files you shared. Changes here take effect at once."));
+        i18nc("@info",
+            "Connected accounts let you attach files from Nextcloud, save attachments there and "
+            "insert links to files you shared."));
     addNote(nextcloud, m_context.nextcloudOnlineAccounts
                            ? i18nc("@info",
                                    "Nextcloud accounts added in Online Accounts in System Settings are listed too; "
@@ -970,7 +1237,8 @@ void IntegrationsGroup::updateNextcloud()
     const QListWidgetItem *item = m_nextcloud->currentItem();
     const bool removable = item && !item->data(Qt::UserRole).toString().isEmpty()
         && !item->data(Qt::UserRole + 1).toBool();
-    m_connectNextcloud->setEnabled(bool(m_context.connectNextcloud));
+    setEnabledWithReason(m_connectNextcloud, bool(m_context.connectNextcloud),
+        i18nc("@info:tooltip", "Connecting a Nextcloud account is not available in this session."));
     m_disconnectNextcloud->setEnabled(removable && m_context.disconnectNextcloud);
     m_disconnectNextcloud->setToolTip(item && item->data(Qt::UserRole + 1).toBool()
                                           ? i18nc("@info:tooltip", "Remove this account in Online Accounts in System Settings")
@@ -1016,7 +1284,10 @@ void IntegrationsGroup::updateAvailability()
     m_notes->setEnabled(notes);
     m_notesReason->setText(notes ? QString() : SettingsSchema::unavailableReason(Feature::Notes));
     m_notesReason->setVisible(!notes);
+    // Work context saves notes too, so it waits for the same folder
     m_workContext->setEnabled(notes);
+    m_workContextReason->setText(m_notesReason->text());
+    m_workContextReason->setVisible(!notes);
 }
 
 void IntegrationsGroup::saveSettings()
@@ -1101,6 +1372,11 @@ WorkspacesGroup::WorkspacesGroup(const SettingsContext &context, QWidget *parent
     for (const auto &activity : context.activities)
         m_activity->addItem(activity.name, activity.id);
     m_activity->setEnabled(context.activitiesAvailable);
+    if (!context.activitiesAvailable) {
+        const QString reason = SettingsSchema::unavailableReason(SettingsSchema::Feature::Activities);
+        m_activity->setToolTip(reason);
+        m_activity->setAccessibleDescription(reason);
+    }
     form->addRow(i18nc("@label:listbox", "Plasma Activity:"), m_activity);
     m_notesFolder->setPlaceholderText(i18nc("@info:placeholder", "The notes folder of the Integrations page"));
     m_notesFolder->setClearButtonEnabled(true);
@@ -1157,8 +1433,10 @@ WorkspacesGroup::WorkspacesGroup(const SettingsContext &context, QWidget *parent
     activities->addRow(m_follow);
     m_follow->setChecked(application(QStringLiteral("Workspaces/FollowActivity")).toBool());
     m_follow->setEnabled(context.activitiesAvailable);
-    if (!context.activitiesAvailable)
-        addNote(activities, SettingsSchema::unavailableReason(SettingsSchema::Feature::Activities));
+    if (!context.activitiesAvailable) {
+        addNote(activities, SettingsSchema::unavailableReason(SettingsSchema::Feature::Activities))
+            ->setObjectName(QStringLiteral("followActivityReason"));
+    }
     contents()->addStretch();
 
     connect(m_list, &QListWidget::currentRowChanged, this, &WorkspacesGroup::showWorkspace);
@@ -1189,10 +1467,14 @@ WorkspacesGroup::WorkspacesGroup(const SettingsContext &context, QWidget *parent
     connect(m_options, &QListWidget::itemChanged, this, &WorkspacesGroup::storeEditor);
     connect(capture, &QPushButton::clicked, this, &WorkspacesGroup::captureAppearance);
     connect(m_clearOverrides, &QPushButton::clicked, this, [this]() {
-        if (auto *workspace = current()) {
-            workspace->appearanceOverrides.clear();
-            storeEditor();
-        }
+        auto *workspace = current();
+        if (!workspace || !m_context.confirm
+            || !m_context.confirm(this, i18nc("@title:window", "Clear Workspace Overrides"),
+                i18nc("@info %1 workspace name", "Remove the overrides of %1? Save removes them; Cancel keeps them.",
+                    workspace->name)))
+            return;
+        workspace->appearanceOverrides.clear();
+        storeEditor();
     });
     connect(browse, &QPushButton::clicked, this, [this]() {
         if (!m_context.chooseFile)
@@ -1224,8 +1506,9 @@ Workspaces::Workspace *WorkspacesGroup::current()
 void WorkspacesGroup::showWorkspace()
 {
     const Workspaces::Workspace *workspace = current();
-    m_editor->setEnabled(workspace);
-    m_remove->setEnabled(workspace);
+    const QString noWorkspace = i18nc("@info:tooltip", "Select a workspace first");
+    setEnabledWithReason(m_editor, workspace, noWorkspace);
+    setEnabledWithReason(m_remove, workspace, noWorkspace);
     m_loading = true;
     m_name->setText(workspace ? workspace->name : QString());
     for (int i = 0; i < m_accounts->count(); ++i) {
@@ -1334,6 +1617,20 @@ void WorkspacesGroup::storeEditor()
     m_problems->setVisible(!problems.isEmpty());
 }
 
+const QList<Workspaces::Workspace> &WorkspacesGroup::workspaces() const
+{
+    return m_workspaces;
+}
+
+void WorkspacesGroup::updateWorkspace(const Workspaces::Workspace &changed)
+{
+    for (Workspaces::Workspace &workspace : m_workspaces) {
+        if (workspace.id == changed.id)
+            workspace = changed;
+    }
+    showWorkspace();
+}
+
 void WorkspacesGroup::saveSettings()
 {
     SettingsStore::setWorkspaces(*config(), m_workspaces);
@@ -1373,12 +1670,12 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
 
     QFormLayout *vim = addSection(i18nc("@title:group", "Vim Mode"));
     vim->addRow(m_vimMode);
-    m_timeout->setRange(200, 5000);
+    m_timeout->setRange(Keymap::MinimumTimeout, Keymap::MaximumTimeout);
     m_timeout->setSingleStep(100);
     m_timeout->setSuffix(i18nc("@item:valuesuffix milliseconds", " ms"));
     vim->addRow(i18nc("@label:spinbox", "Wait for the next key:"), m_timeout);
     vim->addRow(QString(), m_hints);
-    m_hintDelay->setRange(0, 5000);
+    m_hintDelay->setRange(0, Keymap::MaximumHintDelay);
     m_hintDelay->setSingleStep(100);
     m_hintDelay->setSuffix(i18nc("@item:valuesuffix milliseconds", " ms"));
     m_hintDelay->setSpecialValueText(i18nc("@item:inlistbox no delay", "Immediately"));
@@ -1418,7 +1715,18 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
     auto *exportButton = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("document-export")),
                                          i18nc("@action:button", "Export…"));
     exportButton->setObjectName(QStringLiteral("exportKeymap"));
-    opus->addRow(row({importButton, exportButton, m_undo}));
+    exportButton->setToolTip(i18nc("@info:tooltip", "Save Vim mode, its settings and the keys of the shared "
+                                                    "commands in Plasma Impresario's keymap format"));
+    auto *exportOpusButton = new QPushButton(SymbolicIcon::fromTheme(QStringLiteral("document-export")),
+                                             i18nc("@action:button", "Export for Plasma Opus…"));
+    exportOpusButton->setObjectName(QStringLiteral("exportOpusKeymap"));
+    exportOpusButton->setToolTip(i18nc("@info:tooltip", "Save Vim mode, the hints, their delay and the sequence "
+                                                        "timeout as a Plasma Opus keymap"));
+    opus->addRow(row({importButton, exportButton, exportOpusButton, m_undo}));
+    addImmediateNote(opus, {importButton, m_undo},
+        i18nc("@info",
+            "Import and Undo Import are saved at once, with the other changes on this page; Cancel "
+            "does not undo them."));
     opus->addRow(m_follow);
     m_followed->setReadOnly(true);
     m_followed->setPlaceholderText(i18nc("@info:placeholder", "No keymap file chosen"));
@@ -1433,10 +1741,10 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
     opus->addRow(i18nc("@label:textbox", "Keymap file:"), followRow);
     opus->addRow(m_status);
     addNote(opus,
-            i18nc("@info",
-                  "Only Vim mode's settings and the keys shared with Plasma Opus are "
-                  "exchanged; mail actions "
-                  "keep their keys. An import is saved at once and can be undone."));
+        i18nc("@info",
+            "Only Vim mode's settings and the keys shared with Plasma Opus are "
+            "exchanged; mail actions "
+            "keep their keys."));
     contents()->addStretch();
 
     connect(m_bindings, &QTableWidget::itemChanged, this, [this](QTableWidgetItem *item) {
@@ -1456,11 +1764,18 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
         updateProblems();
     });
     connect(defaults, &QPushButton::clicked, this, [this]() {
+        if (!m_context.confirm
+            || !m_context.confirm(this, i18nc("@title:window", "Restore Default Keys"),
+                i18nc("@info",
+                    "Replace the keys on this page with the defaults? Save keeps the "
+                    "defaults; Cancel brings back the saved keys.")))
+            return;
         m_keys = Keymap::defaultBindings();
         fillBindings();
     });
     connect(importButton, &QPushButton::clicked, this, &KeyboardGroup::importProfile);
     connect(exportButton, &QPushButton::clicked, this, &KeyboardGroup::exportProfile);
+    connect(exportOpusButton, &QPushButton::clicked, this, &KeyboardGroup::exportOpusProfile);
     connect(choose, &QPushButton::clicked, this, &KeyboardGroup::chooseFollowed);
     connect(m_undo, &QPushButton::clicked, this, [this]() {
         if (SettingsStore::restoreKeymap(*config())) {
@@ -1470,12 +1785,12 @@ KeyboardGroup::KeyboardGroup(const SettingsContext &context, QWidget *parent)
         }
     });
     connect(m_vimMode, &QAbstractButton::toggled, this, [this](bool on) {
-        m_timeout->setEnabled(on);
-        m_hints->setEnabled(on);
-        m_hintDelay->setEnabled(on && m_hints->isChecked());
+        setEnabledWithReason(m_timeout, on, needsVimMode());
+        setEnabledWithReason(m_hints, on, needsVimMode());
+        setEnabledWithReason(m_hintDelay, on && m_hints->isChecked(), needsVimHints());
     });
     connect(m_hints, &QAbstractButton::toggled, this,
-            [this](bool on) { m_hintDelay->setEnabled(on && m_vimMode->isChecked()); });
+        [this](bool on) { setEnabledWithReason(m_hintDelay, on && m_vimMode->isChecked(), needsVimHints()); });
     load();
 }
 
@@ -1485,9 +1800,9 @@ void KeyboardGroup::load()
     m_timeout->setValue(application(QStringLiteral("Keyboard/VimTimeout")).toInt());
     m_hints->setChecked(application(QStringLiteral("Keyboard/VimHints")).toBool());
     m_hintDelay->setValue(application(QStringLiteral("Keyboard/VimHintDelay")).toInt());
-    m_timeout->setEnabled(m_vimMode->isChecked());
-    m_hints->setEnabled(m_vimMode->isChecked());
-    m_hintDelay->setEnabled(m_vimMode->isChecked() && m_hints->isChecked());
+    setEnabledWithReason(m_timeout, m_vimMode->isChecked(), needsVimMode());
+    setEnabledWithReason(m_hints, m_vimMode->isChecked(), needsVimMode());
+    setEnabledWithReason(m_hintDelay, m_vimMode->isChecked() && m_hints->isChecked(), needsVimHints());
     m_keys = SettingsStore::bindings(*config());
     const QString followed = SettingsStore::followedProfile(*config());
     m_followed->setText(followed);
@@ -1572,7 +1887,8 @@ void KeyboardGroup::importProfile()
         m_status->setText(i18nc("@info %1 file, %2 reason", "%1 could not be read: %2", path, file.errorString()));
         return;
     }
-    const Keymap::ParseResult parsed = Keymap::fromJson(file.readAll());
+    // Settings a Plasma Opus keymap leaves out keep the values shown now
+    const Keymap::ParseResult parsed = Keymap::fromJson(file.readAll(), profile());
     if (!parsed.profile) {
         m_status->setText(i18nc("@info %1 file, %2 reason", "%1 is not a keymap: %2", path, parsed.error));
         return;
@@ -1592,9 +1908,49 @@ void KeyboardGroup::importProfile()
             + QStringLiteral("</li>");
     }
     text += QStringLiteral("</ul>");
-    if (!parsed.ignored.isEmpty())
-        text += i18ncp("@info", "<p>One action of the keymap is not known here and is left out.</p>",
-                       "<p>%1 actions of the keymap are not known here and are left out.</p>", parsed.ignored.size());
+    for (const Keymap::Change &change : parsed.adjusted) {
+        if (change.item != QLatin1String("timeout"))
+            continue;
+        text += change.from == QLatin1String("0")
+            ? i18nc("@info %1 milliseconds",
+                    "<p>Plasma Opus's sequence timeout waits for Escape; here it becomes the longest timeout, "
+                    "%1 ms.</p>",
+                    change.to)
+            : i18nc("@info %1 and %2 milliseconds",
+                    "<p>Plasma Opus's sequence timeout of %1 ms becomes %2 ms, the nearest allowed here.</p>",
+                    change.from, change.to);
+    }
+    // Names are listed, a few at most, so that what is left out can be checked
+    const auto names = [](QStringList list) {
+        constexpr int shown = 8;
+        list.sort();
+        const int more = list.size() - shown;
+        QStringList escaped;
+        for (const QString &name : list.mid(0, shown))
+            escaped.append(name.toHtmlEscaped());
+        QString result = escaped.join(i18nc("@item separator of a list of names", ", "));
+        if (more > 0)
+            result = i18ncp("@item %2 names", "%2 and one more", "%2 and %1 more", more, result);
+        return result;
+    };
+    if (!parsed.ignored.isEmpty()) {
+        text += parsed.format == Keymap::Format::PlasmaOpus
+            ? i18ncp("@info %2 action names",
+                     "<p>The keymap's Plasma Opus window shortcut does not apply here and is left out: %2.</p>",
+                     "<p>The keymap's %1 Plasma Opus window shortcuts do not apply here and are left out: %2.</p>",
+                     parsed.ignored.size(), names(parsed.ignored))
+            : i18ncp("@info %2 action names",
+                     "<p>One action of the keymap is not known here and is left out: %2.</p>",
+                     "<p>%1 actions of the keymap are not known here and are left out: %2.</p>",
+                     parsed.ignored.size(), names(parsed.ignored));
+    }
+    if (!parsed.ignoredSettings.isEmpty())
+        text += i18ncp("@info %2 setting names",
+                       "<p>One Plasma Opus setting has no counterpart here or an invalid value and is left out: "
+                       "%2.</p>",
+                       "<p>%1 Plasma Opus settings have no counterpart here or an invalid value and are left out: "
+                       "%2.</p>",
+                       parsed.ignoredSettings.size(), names(parsed.ignoredSettings));
     if (!m_context.confirm || !m_context.confirm(this, i18nc("@title:window", "Import Keymap"), text))
         return;
     // What is shown now is what the import replaces, and what Undo Import brings
@@ -1608,19 +1964,37 @@ void KeyboardGroup::importProfile()
 
 void KeyboardGroup::exportProfile()
 {
+    const QString path = writeProfile(i18nc("@title:window", "Export Keymap"),
+                                      QStringLiteral("plasma-impresario.keymap.json"), Keymap::toJson(profile()));
+    if (!path.isEmpty())
+        m_status->setText(i18nc("@info %1 file", "Exported to %1. Plasma Impresario can import or follow it.", path));
+}
+
+void KeyboardGroup::exportOpusProfile()
+{
+    const QString path = writeProfile(i18nc("@title:window", "Export Keymap for Plasma Opus"),
+                                      QStringLiteral("plasma-opus-keymap.json"),
+                                      Keymap::toOpusJson(profile(), QDateTime::currentDateTimeUtc()));
+    if (!path.isEmpty())
+        m_status->setText(i18nc("@info %1 file",
+                                "Exported to %1. Plasma Opus can import it under Preferences › Keyboard › "
+                                "Shortcuts, and Plasma Impresario can import or follow it.",
+                                path));
+}
+
+QString KeyboardGroup::writeProfile(const QString &title, const QString &suggested, const QByteArray &contents)
+{
     if (!m_context.chooseFile)
-        return;
-    const QString path
-        = m_context.chooseFile(this, i18nc("@title:window", "Export Keymap"), SettingsContext::FileMode::Save,
-                               QStringLiteral("plasma-impresario.keymap.json"));
+        return QString();
+    const QString path = m_context.chooseFile(this, title, SettingsContext::FileMode::Save, suggested);
     if (path.isEmpty())
-        return;
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(Keymap::toJson(profile())) < 0) {
+        return QString();
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(contents) < 0 || !file.commit()) {
         m_status->setText(i18nc("@info %1 file, %2 reason", "%1 could not be written: %2", path, file.errorString()));
-        return;
+        return QString();
     }
-    m_status->setText(i18nc("@info %1 file", "Exported to %1. Plasma Opus can import it.", path));
+    return path;
 }
 
 void KeyboardGroup::chooseFollowed()

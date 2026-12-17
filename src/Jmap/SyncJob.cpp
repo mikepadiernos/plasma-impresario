@@ -516,7 +516,8 @@ void SyncJob::pushEmails()
             m_emailDestroys << it.key();
             continue;
         }
-        const QStringList mailboxes = sorted(QStringList(localMailboxes.value(it.key()).cbegin(), localMailboxes.value(it.key()).cend()));
+        const QSet<QString> mailboxSet = localMailboxes.value(it.key());
+        const QStringList mailboxes = sorted(QStringList(mailboxSet.cbegin(), mailboxSet.cend()));
         const QStringList keywords = localKeywords.value(it.key());
         QJsonObject patch;
         for (const QString &mailbox : mailboxes) {

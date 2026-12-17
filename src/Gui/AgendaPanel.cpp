@@ -14,6 +14,8 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include "UiUtils/Formatting.h"
+
 namespace Gui {
 
 namespace {
@@ -332,7 +334,7 @@ void AgendaPanel::refresh()
         QString toolTip = row->text();
         if (item.joinUrl.isValid())
             toolTip += QLatin1Char('\n') + i18nc("@info:tooltip %1 is a link", "Meeting link: %1", item.joinUrl.toDisplayString());
-        row->setToolTip(toolTip);
+        row->setToolTip(UiUtils::Formatting::plainToolTip(toolTip));
         if (itemKey(item) == previousKey)
             m_list->setCurrentItem(row);
     }
@@ -398,7 +400,7 @@ void AgendaPanel::updateForm()
         parts << i18nc("@info", "calendars unavailable");
     const QString summary = parts.join(i18nc("@info separator of the parts of the My Day summary", " · "));
     m_condensed->setText(summary);
-    m_condensed->setToolTip(summary);
+    m_condensed->setToolTip(UiUtils::Formatting::plainToolTip(summary));
     m_condensed->setAccessibleName(i18nc("@info %1 summarizes the day", "My Day: %1", summary));
     updateActions();
 }
@@ -409,9 +411,10 @@ void AgendaPanel::updateActions()
     const bool join = index >= 0 && index < m_items.size() && m_items.at(index).joinUrl.isValid();
     m_joinButton->setVisible(!isCondensed());
     m_joinButton->setEnabled(join);
-    m_joinButton->setToolTip(join ? i18nc("@info:tooltip %1 is a link", "Join the online meeting at %1",
-                                          m_items.at(index).joinUrl.toDisplayString())
-                                  : i18nc("@info:tooltip", "Join the online meeting of the selected event"));
+    m_joinButton->setToolTip(UiUtils::Formatting::plainToolTip(join
+            ? i18nc("@info:tooltip %1 is a link", "Join the online meeting at %1",
+                  m_items.at(index).joinUrl.toDisplayString())
+            : i18nc("@info:tooltip", "Join the online meeting of the selected event")));
     m_calendarButton->setEnabled(calendarsAvailable());
 }
 
@@ -446,7 +449,7 @@ void AgendaPanel::fillMenu(QMenu *menu)
     for (const Item &item : std::as_const(m_items)) {
         QAction *action = menu->addAction(themedIcon(iconName(item)),
                                           i18nc("@item:inmenu %1 when, %2 title", "%1  %2", timeText(item, m_day), titleOf(item)));
-        action->setToolTip(accessibleName(item, m_day));
+        action->setToolTip(UiUtils::Formatting::plainToolTip(accessibleName(item, m_day)));
         connect(action, &QAction::triggered, this, [this, item]() { activate(item); });
         if (item.joinUrl.isValid()) {
             QAction *join = menu->addAction(themedIcon(QStringLiteral("call-start")),

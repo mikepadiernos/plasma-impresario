@@ -125,6 +125,8 @@ private:
     bool m_refreshing = false;
     QPointer<QNetworkReply> m_refreshReply;
     QPointer<QNetworkReply> m_revocationReply;
+    /** @short From signOut() until signedOut() or signOutFailed(), across the asynchronous grant load */
+    bool m_signingOut = false;
     QString m_storedClientSecret;
 
     bool m_authorizing = false;

@@ -166,6 +166,19 @@ void ImapLowLevelParserTest::testGetString()
     QCOMPARE(getAnything(line, pos).toByteArray(), QByteArray("666"));
     QCOMPARE(pos, line.size());
 
+    // A literal size that does not fit an int must not move the position back
+    // or wrap the bounds check
+    for ( const QByteArray &huge : { QByteArray("{2147483648}\r\nabc"), QByteArray("{4294967295}\r\nabc"),
+                                     QByteArray("~{2147483648}\r\nabc"), QByteArray("~{4294967295}\r\nabc") } ) {
+        try {
+            line = huge; pos = 0;
+            res = getString( line, pos );
+            QFAIL( "getString() should refuse a literal larger than the data" );
+        } catch ( Imap::NoData& ) {
+            QCOMPARE( pos, line.indexOf('\n') + 1 );
+        }
+    }
+
     QByteArray myData;
     myData.append('\x00');
     myData.append("\x01\x02\x03 abcde");
@@ -545,6 +558,22 @@ void ImapLowLevelParserTest::testGetRFC2822DateTime_data()
         tz = ( tz + 30 ) % ( 24 * 60 );
     }
 
+}
+
+void ImapLowLevelParserTest::testParseErrorMessage()
+{
+    const QByteArray expected("unexpected token when parsing this:\n* 1 FETCH x\r\n    ^ here (offset 4)\n");
+    const Imap::ParseError error("unexpected token", QByteArray("* 1 FETCH x\r\n"), 4);
+    const char *first = error.what();
+    // Blocks of many sizes reuse any memory that what() released
+    QList<QByteArray> fillers;
+    for (int size = 1; size < 1024; ++size)
+        fillers.append(QByteArray(size, '#'));
+    QCOMPARE(QByteArray(first), expected);
+    QCOMPARE(error.what(), first);
+
+    const Imap::ParseError plain("no line");
+    QCOMPARE(QByteArray(plain.what()), QByteArray("no line"));
 }
 
 QTEST_GUILESS_MAIN( ImapLowLevelParserTest )

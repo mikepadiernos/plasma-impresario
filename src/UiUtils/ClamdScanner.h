@@ -54,6 +54,13 @@ public:
     */
     void scanFile(const QString &path, const QString &socketPath);
 
+    /** @short Why the last scan failed or the scanner was unavailable, in clamd's or the system's words
+
+    Set before finished() for MailSafety::ScanResult::Failed and Unavailable, such as clamd's ERROR reply, the socket's
+    error or a timeout; empty after a clean or infected result.
+    */
+    QString reason() const;
+
 signals:
     void finished(UiUtils::MailSafety::ScanResult result, const QString &threat);
 
@@ -62,12 +69,16 @@ private:
     void sendMore();
     void onReadyRead();
     void onDisconnected();
-    void finish(MailSafety::ScanResult result, const QString &threat = QString());
+    void finish(MailSafety::ScanResult result, const QString &threat = QString(), const QString &reason = QString());
+    /** The failure which @arg reply means, for a reply which parseReply() does not find clean or infected */
+    static QString replyReason(const QByteArray &reply);
 
     QPointer<QLocalSocket> m_socket;
     QFile m_file;
     QTimer m_timer;
     QByteArray m_reply;
+    QString m_socketPath;
+    QString m_reason;
     int m_chunkSize = 64 * 1024;
     bool m_connected = false;
     bool m_sentEnd = false;

@@ -60,6 +60,10 @@ public:
     Kind kind() const;
     QString text() const;
     QList<QPushButton *> actionButtons() const;
+    /** @short Whether the shown message offers the action button named @arg objectName */
+    bool offersAction(const QString &objectName) const;
+    /** @short Press the shown action button named @arg objectName, as a click would; false when none is offered */
+    bool triggerAction(const QString &objectName);
     QToolButton *closeButton() const;
     QProgressBar *progressBar() const;
 
@@ -74,6 +78,8 @@ public slots:
 
 signals:
     void dismissed();
+    /** @short A message was shown or the bar was hidden, so the offered actions may have changed */
+    void changed();
 
 protected:
     void paintEvent(QPaintEvent *event) override;

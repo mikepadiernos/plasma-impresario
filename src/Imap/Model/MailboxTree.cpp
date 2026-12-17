@@ -576,9 +576,7 @@ void TreeItemMailbox::handleExpunge(Model *const model, const Responses::NumberR
     TreeItemMessage *message = static_cast<TreeItemMessage *>(*it);
     list->m_children.erase(it);
     model->cache()->clearMessage(static_cast<TreeItemMailbox *>(list->parent())->mailbox(), message->uid());
-    for (int i = offset; i < list->m_children.size(); ++i) {
-        --static_cast<TreeItemMessage *>(list->m_children[i])->m_offset;
-    }
+    list->markOffsetsStaleFrom(offset);
     model->endRemoveRows();
 
     --list->m_totalMessageCount;
@@ -602,6 +600,68 @@ void TreeItemMailbox::handleVanished(Model *const model, const Responses::Vanish
     std::sort(uids.begin(), uids.end());
     // Remove duplicates -- even that garbage can be present in a perfectly valid VANISHED :(
     uids.erase(std::unique(uids.begin(), uids.end()), uids.end());
+
+    const bool allUidsKnown = std::none_of(list->m_children.cbegin(), list->m_children.cend(),
+        [](const TreeItem *item) { return static_cast<const TreeItemMessage *>(item)->uid() == 0; });
+    if (allUidsKnown) {
+        // Every message has its UID, so each vanished UID either names exactly one message or none. Remove each run of
+        // adjacent messages at once, from the bottom up, instead of one message at a time.
+        QList<int> rows;
+        rows.reserve(uids.size());
+        uint highestRemovedUid = 0;
+        int unknownUids = 0;
+        auto searchFrom = list->m_children.cbegin();
+        for (const uint uid : std::as_const(uids)) {
+            if (uid == 0) {
+                model->logTrace(listIndex.parent(), Common::LOG_MAILBOX_SYNC,
+                    QStringLiteral("TreeItemMailbox::handleVanished"),
+                    QStringLiteral("VANISHED contains UID zero for increased fun"));
+                continue;
+            }
+            searchFrom = std::lower_bound(
+                searchFrom, list->m_children.cend(), uid, [](const TreeItem *item, const uint value) {
+                    return static_cast<const TreeItemMessage *>(item)->uid() < value;
+                });
+            if (searchFrom != list->m_children.cend()
+                && static_cast<const TreeItemMessage *>(*searchFrom)->uid() == uid) {
+                rows.append(int(searchFrom - list->m_children.cbegin()));
+                highestRemovedUid = uid;
+                ++searchFrom;
+            } else {
+                ++unknownUids;
+            }
+        }
+        if (unknownUids && resp.earlier != Responses::Vanished::EARLIER) {
+            // VANISHED is free to refer to UIDs which are not here
+            model->logTrace(listIndex.parent(), Common::LOG_MAILBOX_SYNC,
+                QStringLiteral("TreeItemMailbox::handleVanished"),
+                QStringLiteral("VANISHED refers to %1 UIDs which weren't found in the mailbox").arg(unknownUids));
+        }
+
+        for (int end = int(rows.size()); end > 0;) {
+            const int last = rows[end - 1];
+            int start = end - 1;
+            while (start > 0 && rows[start - 1] == rows[start] - 1)
+                --start;
+            const int first = rows[start];
+            end = start;
+
+            model->beginRemoveRows(listIndex, first, last);
+            const TreeItemChildrenList removed = list->m_children.mid(first, last - first + 1);
+            list->m_children.erase(list->m_children.begin() + first, list->m_children.begin() + last + 1);
+            list->markOffsetsStaleFrom(first);
+            model->endRemoveRows();
+            for (TreeItem *item : removed) {
+                model->cache()->clearMessage(mailbox(), static_cast<TreeItemMessage *>(item)->uid());
+                delete item;
+            }
+        }
+        if (highestRemovedUid && syncState.uidNext() <= highestRemovedUid) {
+            // These UIDs were in the mailbox for some (possibly tiny) time, which tells us something about UIDNEXT
+            syncState.setUidNext(highestRemovedUid + 1);
+        }
+        uids.clear();
+    }
 
     auto it = list->m_children.end();
     while (!uids.isEmpty()) {
@@ -677,13 +737,11 @@ void TreeItemMailbox::handleVanished(Model *const model, const Responses::Vanish
             }
         }
 
-        int row = msgCandidate->row();
-        Q_ASSERT(row == it - list->m_children.begin());
+        // Not msgCandidate->row(), which would renumber the messages after every removal
+        const int row = int(it - list->m_children.begin());
         model->beginRemoveRows(listIndex, row, row);
         it = list->m_children.erase(it);
-        for (auto furtherMessage = it; furtherMessage != list->m_children.end(); ++furtherMessage) {
-            --static_cast<TreeItemMessage *>(*furtherMessage)->m_offset;
-        }
+        list->markOffsetsStaleFrom(row);
         model->endRemoveRows();
 
         if (syncState.uidNext() <= uid) {
@@ -778,7 +836,7 @@ TreeItemPart *TreeItemMailbox::partIdToPtr(Model *const model, TreeItemMessage *
     Q_ASSERT(item);
     QList<QByteArray> separated = partIdentification.split('.');
     for (QList<QByteArray>::const_iterator it = separated.constBegin(); it != separated.constEnd(); ++it) {
-        bool ok;
+        bool ok = false;
         uint number = it->toUInt(&ok);
         if (!ok) {
             // It isn't a number, so let's check for that special modifiers
@@ -819,11 +877,13 @@ bool TreeItemMailbox::isSelectable() const
     return !m_metadata.flags.contains(QStringLiteral("\\NOSELECT")) && !m_metadata.flags.contains(QStringLiteral("\\NONEXISTENT"));
 }
 
-
-
-TreeItemMsgList::TreeItemMsgList(TreeItem *parent):
-    TreeItem(parent), m_numberFetchingStatus(NONE), m_totalMessageCount(-1),
-    m_unreadMessageCount(-1), m_recentMessageCount(-1)
+TreeItemMsgList::TreeItemMsgList(TreeItem *parent)
+    : TreeItem(parent)
+    , m_numberFetchingStatus(NONE)
+    , m_totalMessageCount(-1)
+    , m_unreadMessageCount(-1)
+    , m_recentMessageCount(-1)
+    , m_firstStaleOffset(-1)
 {
     if (!parent->parent())
         setFetchStatus(DONE);
@@ -916,7 +976,7 @@ void TreeItemMsgList::recalcVariousMessageCounts(Model *model)
     m_recentMessageCount = 0;
     for (int i = 0; i < m_children.size(); ++i) {
         TreeItemMessage *message = static_cast<TreeItemMessage *>(m_children[i]);
-        bool isRead, isRecent;
+        bool isRead = false, isRecent = false;
         message->checkFlagsReadRecent(isRead, isRecent);
         if (!message->m_flagsHandled)
             message->m_wasUnread = ! isRead;
@@ -939,7 +999,7 @@ void TreeItemMsgList::recalcVariousMessageCountsOnExpunge(Model *model, TreeItem
         return;
     }
 
-    bool isRead, isRecent;
+    bool isRead = false, isRecent = false;
     expungedMessage->checkFlagsReadRecent(isRead, isRecent);
     if (expungedMessage->m_flagsHandled) {
         if (!isRead)
@@ -948,6 +1008,21 @@ void TreeItemMsgList::recalcVariousMessageCountsOnExpunge(Model *model, TreeItem
             --m_recentMessageCount;
     }
     model->emitMessageCountChanged(static_cast<TreeItemMailbox *>(parent()));
+}
+
+void TreeItemMsgList::markOffsetsStaleFrom(int row)
+{
+    if (m_firstStaleOffset < 0 || row < m_firstStaleOffset)
+        m_firstStaleOffset = row;
+}
+
+void TreeItemMsgList::refreshOffsets() const
+{
+    if (m_firstStaleOffset < 0)
+        return;
+    for (int i = m_firstStaleOffset; i < m_children.size(); ++i)
+        static_cast<TreeItemMessage *>(m_children[i])->m_offset = i;
+    m_firstStaleOffset = -1;
 }
 
 void TreeItemMsgList::resetWasUnreadState()
@@ -1226,6 +1301,10 @@ TreeItem *TreeItemMessage::specialColumnPtr(int row, int column) const
 int TreeItemMessage::row() const
 {
     Q_ASSERT(m_offset != -1);
+    // Messages before the first removal kept their rows; the rest may need renumbering
+    const auto *list = static_cast<const TreeItemMsgList *>(parent());
+    if (list && list->m_firstStaleOffset >= 0 && m_offset >= list->m_firstStaleOffset)
+        list->refreshOffsets();
     return m_offset;
 }
 

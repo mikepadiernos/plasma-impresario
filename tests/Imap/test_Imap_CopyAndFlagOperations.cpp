@@ -323,6 +323,33 @@ void CopyAndFlagTest::testDeletePermanentlyUidPlus()
     justKeepTask();
 }
 
+/** @short A message marked for removal whose expunge is refused stays, marked, and the failure is reported */
+void CopyAndFlagTest::testDeletePermanentlyExpungeRefused()
+{
+    FakeCapabilitiesInjector injector(model);
+    injector.injectCapability(QStringLiteral("UIDPLUS"));
+    helperSyncThreeMessages();
+
+    ImapTask *task = model->deleteMessagesPermanently(QModelIndexList() << msgListA.model()->index(1, 0, msgListA));
+    QVERIFY(task);
+    QSignalSpy completedSpy(task, &ImapTask::completed);
+    QSignalSpy failedSpy(task, &ImapTask::failed);
+    cClient(t.mk("UID STORE 2 +FLAGS (\\Deleted)\r\n"));
+    cServer("* 2 FETCH (FLAGS (\\Deleted))\r\n" + t.last("OK stored\r\n"));
+    cClient(t.mk("UID EXPUNGE 2\r\n"));
+    cServer(t.last("NO [CANNOT] Expunge is not allowed\r\n"));
+    cEmpty();
+    QCOMPARE(completedSpy.size(), 0);
+    QCOMPARE(failedSpy.size(), 1);
+    QVERIFY2(failedSpy.first().first().toString().contains(QLatin1String("Expunge is not allowed")),
+        qPrintable(failedSpy.first().first().toString()));
+    // The server keeps the message, so it stays in the list with the mark the server confirmed
+    QCOMPARE(model->rowCount(msgListA), 3);
+    QVERIFY(msgListA.model()->index(1, 0, msgListA).data(RoleMessageIsMarkedDeleted).toBool());
+    QVERIFY(model->cache()->msgFlags(QStringLiteral("a"), 2).contains(QStringLiteral("\\Deleted")));
+    justKeepTask();
+}
+
 void CopyAndFlagTest::testDeletePermanentlyWithoutUidPlus()
 {
     helperSyncThreeMessages();

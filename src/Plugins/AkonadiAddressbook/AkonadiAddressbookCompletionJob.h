@@ -34,8 +34,8 @@ public:
     AkonadiAddressbookCompletionJob(const QString &input, const QStringList &ignores, int max, AkonadiAddressbook *parent);
 
 public slots:
-    virtual void doStart();
-    virtual void doStop();
+    void doStart() override;
+    void doStop() override;
 
 private slots:
     void searchResult(KJob *job);

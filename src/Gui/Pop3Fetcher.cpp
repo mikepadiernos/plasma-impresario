@@ -143,7 +143,7 @@ void Pop3Fetcher::onFailed(Pop3::FetchJob::Failure failure, const QString &messa
         const QString host = m_account ? Pop3::Settings::fromSettings(*m_account).host : QString();
         if (m_interactive && m_window && m_profile && !m_rejectedChain.isEmpty()) {
             QString title, text;
-            UiUtils::Formatting::IconType icon;
+            UiUtils::Formatting::IconType icon{};
             UiUtils::Formatting::formatSslState(m_rejectedChain, QByteArray(), m_rejectedErrors, &title, &text, &icon,
                                                 UiUtils::Formatting::ServerKind::Pop3);
             QPointer<Pop3Fetcher> guard(this);

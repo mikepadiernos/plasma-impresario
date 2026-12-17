@@ -41,6 +41,7 @@ void offlineAccount(QSettings &settings) {
   settings.setValue(Common::SettingsNames::imapStartMode,
                     Common::SettingsNames::netOffline);
   settings.setValue(Common::SettingsNames::guiShowSystray, false);
+  UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
   settings.setValue(Common::SettingsNames::msaMethodKey,
                     Common::SettingsNames::methodSMTP);
 }
@@ -50,11 +51,11 @@ void setTabSettings(QSettings &settings, bool enabled, const QString &region,
   auto config =
       KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
   UiUtils::SettingsStore::setApplication(
-      *config, &settings, QStringLiteral("Tabs/Enabled"), enabled);
-  UiUtils::SettingsStore::setApplication(*config, &settings,
+      *config, QStringLiteral("Tabs/Enabled"), enabled);
+  UiUtils::SettingsStore::setApplication(*config,
                                          QStringLiteral("Tabs/Region"), region);
   UiUtils::SettingsStore::setApplication(
-      *config, &settings, QStringLiteral("Tabs/Orientation"), orientation);
+      *config, QStringLiteral("Tabs/Orientation"), orientation);
   config->sync();
 }
 
@@ -268,7 +269,7 @@ private slots:
     auto config =
         KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
     UiUtils::SettingsStore::setApplication(
-        *config, &settings, QStringLiteral("Keyboard/VimMode"), true);
+        *config, QStringLiteral("Keyboard/VimMode"), true);
     config->sync();
 
     Gui::MainWindow window(&settings);
@@ -315,7 +316,7 @@ private slots:
 
     // Turned off, the status bar entry goes and g is an ordinary key again
     UiUtils::SettingsStore::setApplication(
-        *config, &settings, QStringLiteral("Keyboard/VimMode"), false);
+        *config, QStringLiteral("Keyboard/VimMode"), false);
     config->sync();
     QVERIFY(QMetaObject::invokeMethod(&window, "applyVimSettings"));
     QVERIFY(!pending->isVisible());

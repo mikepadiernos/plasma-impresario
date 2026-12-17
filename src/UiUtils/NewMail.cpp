@@ -80,6 +80,27 @@ QStringList Settings::extraFolders(const QString &accountId) const
     return result;
 }
 
+Content Settings::content(const QString &accountId) const
+{
+    const auto found = accountContent.constFind(accountId);
+    if (found == accountContent.constEnd())
+        return Content::Inherit;
+    return found.value() ? Content::Show : Content::Hide;
+}
+
+void Settings::setContent(const QString &accountId, Content content)
+{
+    if (content == Content::Inherit)
+        accountContent.remove(accountId);
+    else
+        accountContent.insert(accountId, content == Content::Show);
+}
+
+bool Settings::showsContent(const QString &accountId) const
+{
+    return accountContent.value(accountId, showContent);
+}
+
 Skip classify(const MailRules::Message &message, const Settings &settings, const QDateTime &lastCheck,
               const QStringList &readingIds, bool ruleNotify)
 {
@@ -244,6 +265,18 @@ Text Digest::text(const QString &accountId, const QString &accountName, bool sho
                          .arg(shortFolder(folder)));
     text.body = lines.join(QLatin1Char('\n'));
     return text;
+}
+
+Text preview(const Settings &settings, const QString &accountId, const QString &accountName, const QString &folder)
+{
+    if (settings.mode(accountId) == Mode::Off || !settings.announces(accountId, folder))
+        return {};
+    Digest digest;
+    digest.add(accountId,
+        {Entry{folder, 1, tr("Alice", "the sender of the sample message in a notification preview"),
+            tr("Lunch tomorrow", "the subject of the sample message in a notification preview"), QString(),
+            QDateTime::currentDateTimeUtc()}});
+    return digest.text(accountId, accountName, settings.showsContent(accountId));
 }
 
 }

@@ -31,6 +31,7 @@
 class QColor;
 class QFont;
 class QSettings;
+class QToolBar;
 class QWidget;
 
 namespace Gui
@@ -58,6 +59,9 @@ QString savedFilesFolder();
 
 /** Remember the folder of @arg filePath, a file which the user just saved, for the next save and Find Saved Files */
 void rememberSavedFile(const QString &filePath);
+
+/** Name the button which Qt adds to @arg toolBar for the actions which do not fit, so screen readers announce it */
+void nameOverflowButton(QToolBar *toolBar);
 
 } // namespace Util
 

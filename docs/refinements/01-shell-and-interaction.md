@@ -60,8 +60,8 @@ the shell. Nothing has been checked in a real Plasma session; that is
 
 ## Refinements
 
-Every issue below is open and in the board's Backlog. A dash marks a
-refinement recorded only in this plan, not on the roadmap.
+Every issue below is open; the board shows how far each one is. A dash
+marks a refinement recorded only in this plan, not on the roadmap.
 
 | Refinement                                                                                                                                                                     | Issue                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
@@ -73,12 +73,15 @@ refinement recorded only in this plan, not on the roadmap.
 | Add sliding and floating panel placements, and rearrange panels in the customization mode                                                                                      | [#307](https://github.com/mikepadiernos/plasma-impresario/issues/307) |
 | Mark icon menus on the main side toolbar with an accent-colored corner instead of carets, in every placement                                                                   | [#486](https://github.com/mikepadiernos/plasma-impresario/issues/486) |
 | Keep spacing and theme in sync with Plasma Opus, falling back to Plasma without it                                                                                             | [#487](https://github.com/mikepadiernos/plasma-impresario/issues/487) |
+| Draw the folder sidebar's accordion headers like Plasma Opus section titles, with the icon before the title and the caret at the trailing edge                                 | [#562](https://github.com/mikepadiernos/plasma-impresario/issues/562) |
 | Verify keyboard-only navigation, visible focus, and predictable focus restoration after dialogs and actions                                                                    | [#152](https://github.com/mikepadiernos/plasma-impresario/issues/152) |
 | Validate compact, comfortable, and focus modes at narrow window sizes and different display scales                                                                             | [#153](https://github.com/mikepadiernos/plasma-impresario/issues/153) |
 | Keep menu and toolbar actions synchronized with the active account, folder, and selection, including while views refresh                                                       | [#154](https://github.com/mikepadiernos/plasma-impresario/issues/154) |
 | Preserve customized menus, toolbars, shortcuts, and saved layouts when defaults change or actions are added                                                                    | [#155](https://github.com/mikepadiernos/plasma-impresario/issues/155) |
 | Restore windows to a usable visible position after display changes without overriding window-manager placement                                                                 | [#156](https://github.com/mikepadiernos/plasma-impresario/issues/156) |
 | Keep controls usable with long translations, right-to-left layouts, and reduced-motion preferences                                                                             | [#157](https://github.com/mikepadiernos/plasma-impresario/issues/157) |
+
+The Focus layout for #149 is covered by two offscreen tests in `test_MainWindowShell`. How keyboard focus reaches folders in Focus is an open decision, recorded in the [M13.02 handoff](../TODO.md#m1302-shell-and-interaction).
 
 ## Recommendations for overlapping items
 
@@ -95,7 +98,7 @@ dated record. M09 is now ![Merged][merged], and the following exist:
   `AccentColor` settings in `src/UiUtils/Theme.cpp`.
 - **Theme profiles:** `src/UiUtils/ThemeProfiles.cpp` reads the
   `plasma-impresario-theme` and `plasma-opus-theme` version 1 formats, limited
-  to 512 KiB, 100 profiles and 100-character names. **Follow File…** and
+  to 512 KiB, 100 profiles and 100-character names. **Follow Plasma Opus File…** and
   **Stop Following** are in the appearance settings (`ThemeGroup`).
 
 The remaining recommendations are proposals for #486 and #487, not implemented

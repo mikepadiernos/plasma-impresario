@@ -180,8 +180,103 @@ private slots:
         QCOMPARE(ActivityLog::stateName(ActivityLog::State::Failed), QStringLiteral("Failed"));
         QCOMPARE(ActivityLog::actionName(ActivityLog::Action::SignIn), QStringLiteral("Sign In"));
         QVERIFY(ActivityLog::actionName(ActivityLog::Action::None).isEmpty());
+        for (const auto kind : {ActivityLog::Kind::Sync, ActivityLog::Kind::Rule, ActivityLog::Kind::Scan,
+                 ActivityLog::Kind::Notification, ActivityLog::Kind::Job})
+            QVERIFY(!ActivityLog::kindName(kind).isEmpty());
+        QCOMPARE(ActivityLog::kindName(ActivityLog::Kind::Rule), QStringLiteral("Mail rule"));
         ActivityLog log;
         QVERIFY(log.roleNames().contains(ActivityLog::StateRole));
+        QVERIFY(log.roleNames().contains(ActivityLog::ResponseRole));
+    }
+
+    void accountsAreNamedAndFiltered()
+    {
+        ActivityLog log;
+        QAbstractItemModelTester tester(&log, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        log.record(entry(QStringLiteral("a"), ActivityLog::State::Done, QStringLiteral("A"), QStringLiteral("work")));
+        log.record(entry(QStringLiteral("b"), ActivityLog::State::Failed, QStringLiteral("B"), QString()));
+        log.record(entry(QStringLiteral("c"), ActivityLog::State::Done, QStringLiteral("C"), QStringLiteral("home")));
+        log.record(entry(QStringLiteral("d"), ActivityLog::State::Done, QStringLiteral("D"), QStringLiteral("work")));
+
+        // Without names the IDs stand in; no account is the application's own work
+        QCOMPARE(log.accountName(QStringLiteral("work")), QStringLiteral("work"));
+        QCOMPARE(log.accountName(QString()), QStringLiteral("Application"));
+
+        QSignalSpy changed(&log, &QAbstractItemModel::dataChanged);
+        log.setAccountNames([](const QString &id) {
+            return id == QStringLiteral("work") ? QStringLiteral("Zeta Work")
+                : id == QStringLiteral("home")  ? QStringLiteral("Alpha Home")
+                                                : QString();
+        });
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(log.accountName(QStringLiteral("work")), QStringLiteral("Zeta Work"));
+        QCOMPARE(log.accountName(QStringLiteral("gone")), QStringLiteral("gone"));
+        // Sorted by name, each once, the application's own work last
+        QCOMPARE(log.accounts(), (QStringList{QStringLiteral("home"), QStringLiteral("work"), QString()}));
+
+        // Newest first within every filter
+        QCOMPARE(log.rows(std::nullopt), (QList<int>{0, 1, 2, 3}));
+        QCOMPARE(log.rows(QStringLiteral("work")), (QList<int>{0, 3}));
+        QCOMPARE(log.rows(QString()), (QList<int>{2}));
+        QVERIFY(log.rows(QStringLiteral("nobody")).isEmpty());
+        QVERIFY(ActivityLog::matchesAccount(log.entry(2), std::nullopt));
+        QVERIFY(ActivityLog::matchesAccount(log.entry(2), QString()));
+        QVERIFY(!ActivityLog::matchesAccount(log.entry(2), QStringLiteral("work")));
+
+        log.removeAccount(QStringLiteral("home"));
+        QCOMPARE(log.accounts(), (QStringList{QStringLiteral("work"), QString()}));
+    }
+
+    void detailsTextSaysEverythingKnown()
+    {
+        ActivityLog log;
+        QVERIFY(log.detailsText(0).isEmpty());
+        QVERIFY(log.detailsText(-1).isEmpty());
+        log.setAccountNames([](const QString &) { return QStringLiteral("Work Mail"); });
+        auto failed
+            = entry(QStringLiteral("sync work"), ActivityLog::State::Failed, QStringLiteral("Connection of Work"));
+        failed.detail = QStringLiteral("Network error");
+        failed.error = QStringLiteral("Connection refused. Trying again at 10:00.");
+        failed.response = QStringLiteral("* BYE [UNAVAILABLE] Server shutting down");
+        failed.time = QDateTime(QDate(2026, 12, 1), QTime(9, 30));
+        log.record(failed);
+
+        QStringList lines = log.detailsText(0).split(QLatin1Char('\n'));
+        QCOMPARE(lines.value(0), QStringLiteral("Connection of Work"));
+        QVERIFY(lines.contains(QStringLiteral("State: Failed")));
+        QVERIFY(lines.contains(QStringLiteral("Account: Work Mail")));
+        QVERIFY(lines.contains(QStringLiteral("Kind: Connection and synchronization")));
+        QVERIFY(lines.contains(QStringLiteral("Details: Network error")));
+        QVERIFY(lines.contains(QStringLiteral("Error: Connection refused. Trying again at 10:00.")));
+        QVERIFY(lines.contains(
+            QStringLiteral("Reported by the server or system: * BYE [UNAVAILABLE] Server shutting down")));
+        QVERIFY(std::any_of(lines.cbegin(), lines.cend(), [](const QString &line) {
+            return line.startsWith(QLatin1String("Time: ")) && line.contains(QLatin1String("2026"));
+        }));
+        // An action is named only while it can be carried out
+        QVERIFY(!log.detailsText(0).contains(QLatin1String("What helps")));
+        QVERIFY(log.setRetry(QStringLiteral("sync work"), []() { }));
+        QVERIFY(log.detailsText(0).split(QLatin1Char('\n')).contains(QStringLiteral("What helps: Retry")));
+        QVERIFY(log.index(0).data(Qt::ToolTipRole).toString().contains(QLatin1String("Server shutting down")));
+        QCOMPARE(log.index(0).data(ActivityLog::ResponseRole).toString(), failed.response);
+
+        // Running work says how far it got; a response equal to the error is not repeated
+        auto running
+            = entry(QStringLiteral("download"), ActivityLog::State::Running, QStringLiteral("Downloading"), QString());
+        running.progress = 40;
+        running.error = QStringLiteral("Same words");
+        running.response = running.error;
+        log.record(running);
+        lines = log.detailsText(0).split(QLatin1Char('\n'));
+        QVERIFY(lines.contains(QStringLiteral("State: In progress (40%)")));
+        QVERIFY(lines.contains(QStringLiteral("Account: Application")));
+        QCOMPARE(log.detailsText(0).count(QLatin1String("Same words")), 1);
+
+        // Finishing or retrying replaces the old reply along with the old error
+        QVERIFY(log.finish(QStringLiteral("download"), ActivityLog::State::Done));
+        QVERIFY(log.entry(0).response.isEmpty());
+        QVERIFY(log.retry(QStringLiteral("sync work")));
+        QVERIFY(log.entry(log.find(QStringLiteral("sync work"))).response.isEmpty());
     }
 };
 

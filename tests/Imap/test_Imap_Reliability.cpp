@@ -6,6 +6,7 @@
 #include "Imap/Model/ConnectionStates.h"
 #include "Imap/Model/DummyNetworkWatcher.h"
 #include "Imap/Model/ItemRoles.h"
+#include "Imap/Tasks/CopyMoveMessagesTask.h"
 #include "Imap/Tasks/ImapTask.h"
 #include "Utils/FakeCapabilitiesInjector.h"
 #include "Streams/FakeSocket.h"
@@ -405,6 +406,104 @@ void ImapReliabilityTest::testLostConnectionDuringFlagChangeIsReported()
     // Flags change only when the server confirms them, so the message still shows what the server has
     QVERIFY(model->index(2, 0, msgListA).data(RoleMessageIsMarkedRead).toBool());
     QVERIFY(model->cache()->msgFlags(QStringLiteral("a"), 3).contains(QStringLiteral("\\Seen")));
+}
+
+/** @short A move of several messages whose copy succeeds but whose removal from the source is refused leaves every
+ * message in place, unmarked, and reports the failure once */
+void ImapReliabilityTest::testRefusedDeleteAfterCopyKeepsEveryMessage()
+{
+    initialMessages(3);
+    ImapTask *task = model->copyMoveMessages(QStringLiteral("b"),
+        {model->index(0, 0, msgListA), model->index(1, 0, msgListA), model->index(2, 0, msgListA)}, MOVE);
+    QVERIFY(task);
+    QSignalSpy failed(task, &ImapTask::failed);
+    QSignalSpy completed(task, &ImapTask::completed);
+    // The finished task goes away soon after, so ask it while it reports
+    bool copiedWithoutRemoving = false;
+    connect(task, &ImapTask::failed, this, [&copiedWithoutRemoving, task]() {
+        copiedWithoutRemoving = qobject_cast<CopyMoveMessagesTask *>(task)->copiedWithoutRemoving();
+    });
+
+    cClient(t.mk("UID COPY 1:3 b\r\n"));
+    cServer(t.last("OK copied\r\n"));
+    cClient(t.mk("UID STORE 1:3 +FLAGS.SILENT \\Deleted\r\n"));
+    // The move is not done before the originals are marked for removal
+    QCOMPARE(completed.size(), 0);
+    QCOMPARE(failed.size(), 0);
+    cServer(t.last("NO [CANNOT] Mailbox is read-only\r\n"));
+    // Nothing is expunged after a refused removal
+    cEmpty();
+    QCOMPARE(completed.size(), 0);
+    QCOMPARE(failed.size(), 1);
+    const QString error = failed.first().first().toString();
+    QVERIFY2(error.contains(QLatin1String("copied to b")), qPrintable(error));
+    QVERIFY2(error.contains(QLatin1String("Mailbox is read-only")), qPrintable(error));
+    // A retry must only remove the originals, not copy them again
+    QVERIFY(copiedWithoutRemoving);
+    QCOMPARE(model->rowCount(msgListA), 3);
+    for (uint uid = 1; uid <= 3; ++uid) {
+        QVERIFY(!model->cache()->msgFlags(QStringLiteral("a"), uid).contains(QStringLiteral("\\Deleted")));
+        QVERIFY(!model->index(int(uid) - 1, 0, msgListA).data(RoleMessageIsMarkedDeleted).toBool());
+    }
+
+    // Retrying, as the activity log does after such a failure, only removes the originals; copying them again would
+    // leave a second copy in the target
+    QVERIFY(model->deleteMessagesPermanently(
+        {model->index(0, 0, msgListA), model->index(1, 0, msgListA), model->index(2, 0, msgListA)}));
+    cClient(t.mk("UID STORE 1:3 +FLAGS (\\Deleted)\r\n"));
+    cServer("* 1 FETCH (FLAGS (\\Deleted))\r\n* 2 FETCH (FLAGS (\\Deleted))\r\n* 3 FETCH (FLAGS (\\Deleted))\r\n"
+        + t.last("OK stored\r\n"));
+    cEmpty();
+    for (uint uid = 1; uid <= 3; ++uid)
+        QVERIFY(model->cache()->msgFlags(QStringLiteral("a"), uid).contains(QStringLiteral("\\Deleted")));
+    justKeepTask();
+}
+
+/** @short A move cut off by a lost connection can be made again once the connection is back, and then completes */
+void ImapReliabilityTest::testMoveCompletesAfterReconnecting()
+{
+    PolicyWatcher watcher(model);
+    watcher.choose(NETWORK_ONLINE);
+    initialMessages(3);
+    QVERIFY(model->copyMoveMessages(QStringLiteral("b"), {model->index(0, 0, msgListA)}, MOVE));
+    cClient(t.mk("UID COPY 1 b\r\n"));
+    SOCK->fakeDisconnect(QStringLiteral("Connection reset by peer"));
+    settle();
+    QVERIFY(watcher.isReconnectScheduled());
+    QCOMPARE(model->rowCount(msgListA), 3);
+
+    watcher.reconnectNow();
+    t.reset();
+    settle();
+    idxA = model->index(1, 0, QModelIndex());
+    msgListA = model->index(0, 0, idxA);
+    model->switchToMailbox(idxA);
+    cClient(t.mk("SELECT a\r\n"));
+    cServer("* 3 EXISTS\r\n* OK [UIDVALIDITY 333] .\r\n* OK [UIDNEXT 4] .\r\n" + t.last("OK selected\r\n"));
+    cClient(t.mk("FETCH 1:3 (FLAGS)\r\n"));
+    cServer(
+        "* 1 FETCH (FLAGS (\\Seen))\r\n* 2 FETCH (FLAGS ())\r\n* 3 FETCH (FLAGS ())\r\n" + t.last("OK fetched\r\n"));
+    QCOMPARE(model->rowCount(msgListA), 3);
+
+    // The user moves the message again, which now goes through
+    ImapTask *task = model->copyMoveMessages(QStringLiteral("b"), {model->index(0, 0, msgListA)}, MOVE);
+    QVERIFY(task);
+    QSignalSpy completed(task, &ImapTask::completed);
+    bool copiedWithoutRemoving = true;
+    connect(task, &ImapTask::completed, this, [&copiedWithoutRemoving, task]() {
+        copiedWithoutRemoving = qobject_cast<CopyMoveMessagesTask *>(task)->copiedWithoutRemoving();
+    });
+    cClient(t.mk("UID COPY 1 b\r\n"));
+    cServer(t.last("OK copied\r\n"));
+    cClient(t.mk("UID STORE 1 +FLAGS.SILENT \\Deleted\r\n"));
+    QCOMPARE(completed.size(), 0);
+    cServer(t.last("OK stored\r\n"));
+    cEmpty();
+    QCOMPARE(completed.size(), 1);
+    QVERIFY(!copiedWithoutRemoving);
+    QVERIFY(model->cache()->msgFlags(QStringLiteral("a"), 1).contains(QStringLiteral("\\Deleted")));
+    QVERIFY(model->index(0, 0, msgListA).data(RoleMessageIsMarkedDeleted).toBool());
+    justKeepTask();
 }
 
 /** @short A folder which the server refuses to open says so through

@@ -622,7 +622,8 @@ void BodyPartsTest::testRefusedMetadataFetch()
     cEmpty();
 }
 
-/** @short Offline, saving a part which was never downloaded fails before a file name is asked for */
+/** @short Offline, saving a part which was never downloaded fails before a file name is asked for; a cached part
+ * can be saved, and cancelling the file name or picking a place which cannot be written leaves no file */
 void BodyPartsTest::testDownloadOffline()
 {
     helperSyncBNoMessages();
@@ -678,6 +679,40 @@ void BodyPartsTest::testDownloadOffline()
         QFile saved(target);
         QVERIFY(saved.open(QIODevice::ReadOnly));
         QCOMPARE(saved.readAll(), QByteArray("cached text"));
+    }
+
+    {
+        // The user closes the file dialog
+        Imap::Network::FileDownloadManager download(nullptr, &netAccess, part2);
+        connect(&download, &Imap::Network::FileDownloadManager::fileNameRequested, this,
+            [](QString *fileName) { fileName->clear(); });
+        QSignalSpy cancelSpy(&download, &Imap::Network::FileDownloadManager::cancelled);
+        QSignalSpy failSpy(&download, &Imap::Network::FileDownloadManager::transferError);
+        QSignalSpy savedSpy(&download, &Imap::Network::FileDownloadManager::succeeded);
+        download.downloadPart();
+        QCOMPARE(cancelSpy.size(), 1);
+        QTest::qWait(50);
+        QCOMPARE(failSpy.size(), 0);
+        QCOMPARE(savedSpy.size(), 0);
+    }
+
+    // A folder which does not exist, and a name which is taken by a folder; permissions would not stop root in a
+    // container
+    QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("taken")));
+    for (const QString &name : {QStringLiteral("missing/part2.txt"), QStringLiteral("taken")}) {
+        Imap::Network::FileDownloadManager download(nullptr, &netAccess, part2);
+        const QString target = dir.filePath(name);
+        connect(&download, &Imap::Network::FileDownloadManager::fileNameRequested, this,
+            [&target](QString *fileName) { *fileName = target; });
+        QSignalSpy failSpy(&download, &Imap::Network::FileDownloadManager::transferError);
+        QSignalSpy savedSpy(&download, &Imap::Network::FileDownloadManager::succeeded);
+        download.downloadPart();
+        QTRY_COMPARE_WITH_TIMEOUT(failSpy.size(), 1, 1000);
+        QVERIFY2(!failSpy[0][0].toString().isEmpty(), qPrintable(name));
+        QTest::qWait(50);
+        QCOMPARE(failSpy.size(), 1);
+        QCOMPARE(savedSpy.size(), 0);
+        QVERIFY(!QFileInfo(target).isFile());
     }
 }
 

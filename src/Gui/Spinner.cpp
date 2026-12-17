@@ -179,7 +179,7 @@ void Spinner::paintEvent(QPaintEvent *)
     c2.setAlpha(qAbs(m_fadeStep)*a/18);
 
     int startAngle(16*90), span(360*16); // full circle starting at 12 o'clock
-    int strokeSize, segments(0); // segments need to match painting steps "12" -> "2,3,4,6,12,24 ..."
+    int strokeSize = 0, segments(0); // segments need to match painting steps "12" -> "2,3,4,6,12,24 ..."
     qreal segmentRatio(0.5);
     QPen pen(Qt::SolidLine);
     pen.setCapStyle(Qt::RoundCap);

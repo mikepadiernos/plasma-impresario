@@ -95,6 +95,9 @@ EOF
 cat > "${tmp}/bin/dnf" <<'EOF'
 #!/usr/bin/env bash
 printf 'dnf %s\n' "$*" >> "${INSTALL_TEST_CALLS}"
+if [[ "$*" == *"repoquery --whatprovides "* ]]; then
+  [[ " ${UNAVAILABLE:-} " == *" ${*: -1} "* ]] || echo "${*: -1}-provider-0:1.0-1.noarch"
+fi
 exit 0
 EOF
 cat > "${tmp}/bin/sudo" <<'EOF'
@@ -219,6 +222,21 @@ has "qt6-qtwebengine-devel"
 has "kf6-kcolorscheme-devel"
 lacks "pacman"
 
+printf 'ID=debian\n' > "${PLASMA_IMPRESARIO_OS_RELEASE}"
+run "${install}" --deps
+has "qtkeychain-qt6-dev"
+has "libakonadicontact-dev"
+has "libakonadicalendar-dev"
+has "libkaccounts6-dev"
+
+printf 'ID="opensuse-tumbleweed"\nID_LIKE="opensuse suse"\n' > "${PLASMA_IMPRESARIO_OS_RELEASE}"
+run "${install}" --deps
+has "zypper install gcc-c++ cmake ninja kf6-extra-cmake-modules"
+has "gpgmepp-devel libqgpgmeqt6-devel"
+has "qtkeychain-qt6-devel"
+has "akonadi-contacts-devel"
+has "kaccounts-integration-devel"
+
 printf 'ID=unsupported\n' > "${PLASMA_IMPRESARIO_OS_RELEASE}"
 run "${install}" --deps
 ok "--deps on an unknown distribution"
@@ -252,6 +270,16 @@ ok "--install-deps on Fedora"
 called "rpm -q --whatprovides kf6-kcolorscheme-devel"
 called "dnf install kf6-kcolorscheme-devel"
 not_called "^pacman"
+
+# An optional package that only a provide supplies, as zlib-devel on Fedora 42
+# and later, is installed rather than skipped
+fresh
+run env MISSING="zlib-devel mimetic-devel" UNAVAILABLE="mimetic-devel" "${install}" --install-deps --check
+ok "--install-deps on Fedora with a provided package"
+called "dnf -q repoquery --whatprovides zlib-devel"
+called "dnf install zlib-devel"
+not_called "^dnf install .*mimetic-devel"
+has "optional packages not in the configured repositories: mimetic-devel"
 
 printf 'ID=unsupported\n' > "${PLASMA_IMPRESARIO_OS_RELEASE}"
 run "${install}" --install-deps

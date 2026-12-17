@@ -41,15 +41,16 @@ class AkonadiAddressbook : public AddressbookPlugin {
 
 public:
     AkonadiAddressbook(QObject *parent);
-    virtual ~AkonadiAddressbook();
+    ~AkonadiAddressbook() override;
 
-    virtual AddressbookPlugin::Features features() const;
+    AddressbookPlugin::Features features() const override;
 
 public slots:
-    virtual Plugins::AddressbookCompletionJob *requestCompletion(const QString &input, const QStringList &ignores = QStringList(), int max = -1);
-    virtual Plugins::AddressbookNamesJob *requestPrettyNamesForAddress(const QString &email);
-    virtual void openAddressbookWindow();
-    virtual void openContactWindow(const QString &email, const QString &displayName);
+    Plugins::AddressbookCompletionJob *requestCompletion(
+        const QString &input, const QStringList &ignores = QStringList(), int max = -1) override;
+    Plugins::AddressbookNamesJob *requestPrettyNamesForAddress(const QString &email) override;
+    void openAddressbookWindow() override;
+    void openContactWindow(const QString &email, const QString &displayName) override;
     Plugins::AddressbookContactJob *requestContactDetails(const QString &email) override;
     void addContact(const QString &email, const QString &displayName) override;
 };

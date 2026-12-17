@@ -19,6 +19,7 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -59,6 +60,7 @@ private slots:
         settings.setValue(Common::SettingsNames::imapUseSystemProxy, false);
         settings.setValue(Common::SettingsNames::cacheOfflineKey, Common::SettingsNames::cacheOfflineNone);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::msaMethodKey, Common::SettingsNames::methodSENDMAIL);
 
         bool haveUid = false;

@@ -327,12 +327,37 @@ void ImapWorkloadsTest::testBulkVanished()
     begin();
     SOCK->fakeReading("* VANISHED 1:" + QByteArray::number(bulk) + "\r\n");
     QVERIFY(pump([this, size, bulk] { return model->rowCount(msgListA) == size - bulk; }));
-    // One VANISHED response is handled in a single pass that removes and
-    // renumbers rows one at a time, so it blocks the event loop for its whole
-    // duration; see the performance caveat (#506).
-    finish("bulk-vanished", bulk, 3000, 1500);
+    // The range is one run of adjacent messages, removed at once (#18)
+    finish("bulk-vanished", bulk, 3000);
     QCOMPARE(idxA.data(RoleUnreadMessageCount).toInt(), size / 10 - bulk / 10);
     QCOMPARE(model->index(0, 0, msgListA).data(RoleMessageUid).toInt(), bulk + 1);
+    cEmpty();
+}
+
+/** @short The worst case for one VANISHED response: every fifth message, so
+ * that no two removed messages are adjacent */
+void ImapWorkloadsTest::testScatteredVanished()
+{
+    const int size = scaled(50000);
+    const int bulk = size / 5;
+    initialMessages(size);
+    cEmpty();
+    FakeCapabilitiesInjector injector(model);
+    injector.injectCapability(QStringLiteral("QRESYNC"));
+
+    QByteArray uids;
+    uids.reserve(bulk * 7);
+    for (int uid = 5; uid <= size; uid += 5)
+        uids += QByteArray::number(uid) + ',';
+    uids.chop(1);
+    begin();
+    SOCK->fakeReading("* VANISHED " + uids + "\r\n");
+    QVERIFY(pump([this, size, bulk] { return model->rowCount(msgListA) == size - bulk; }));
+    // Each removed message is its own run, so this grows with the number of
+    // runs times the folder size, in a single pass (#506)
+    finish("scattered-vanished", bulk, 3000);
+    QCOMPARE(model->index(4, 0, msgListA).data(RoleMessageUid).toInt(), 6);
+    QCOMPARE(model->index(size - bulk - 1, 0, msgListA).data(RoleMessageUid).toInt(), size - 1);
     cEmpty();
 }
 

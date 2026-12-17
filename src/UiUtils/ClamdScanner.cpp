@@ -3,6 +3,8 @@
 */
 #include "UiUtils/ClamdScanner.h"
 
+#include <algorithm>
+
 #include <QFileInfo>
 #include <QLocalSocket>
 #include <QtEndian>
@@ -25,7 +27,11 @@ ClamdScanner::ClamdScanner(QObject *parent)
 {
     m_timer.setSingleShot(true);
     m_timer.setInterval(60 * 1000);
-    connect(&m_timer, &QTimer::timeout, this, [this]() { finish(MailSafety::ScanResult::Failed); });
+    connect(&m_timer, &QTimer::timeout, this, [this]() {
+        const int seconds = std::max(1, m_timer.interval() / 1000);
+        finish(MailSafety::ScanResult::Failed, QString(),
+            tr("clamd did not answer within %n second(s).", nullptr, seconds));
+    });
 }
 
 ClamdScanner::~ClamdScanner()
@@ -102,14 +108,17 @@ void ClamdScanner::scanFile(const QString &path, const QString &socketPath)
     m_connected = false;
     m_sentEnd = false;
     m_reply.clear();
+    m_reason.clear();
+    m_socketPath = socketPath;
 
     if (socketPath.isEmpty()) {
-        finish(MailSafety::ScanResult::Unavailable);
+        finish(MailSafety::ScanResult::Unavailable, QString(), tr("No clamd socket is set, and none was found."));
         return;
     }
     m_file.setFileName(path);
     if (!m_file.open(QIODevice::ReadOnly)) {
-        finish(MailSafety::ScanResult::Failed);
+        finish(
+            MailSafety::ScanResult::Failed, QString(), tr("The file could not be read: %1").arg(m_file.errorString()));
         return;
     }
 
@@ -119,10 +128,16 @@ void ClamdScanner::scanFile(const QString &path, const QString &socketPath)
     connect(m_socket, &QLocalSocket::readyRead, this, &ClamdScanner::onReadyRead);
     connect(m_socket, &QLocalSocket::disconnected, this, &ClamdScanner::onDisconnected);
     connect(m_socket, &QLocalSocket::errorOccurred, this, [this](QLocalSocket::LocalSocketError error) {
-        if (error == QLocalSocket::PeerClosedError && m_connected)
+        if (error == QLocalSocket::PeerClosedError && m_connected) {
             onDisconnected();
-        else
-            finish(m_connected ? MailSafety::ScanResult::Failed : MailSafety::ScanResult::Unavailable);
+        } else {
+            const QString text = m_socket ? m_socket->errorString() : QString();
+            if (m_connected)
+                finish(MailSafety::ScanResult::Failed, QString(), tr("The connection to clamd failed: %1").arg(text));
+            else
+                finish(MailSafety::ScanResult::Unavailable, QString(),
+                    tr("clamd could not be reached at %1: %2").arg(m_socketPath, text));
+        }
     });
     m_timer.start();
     m_socket->connectToServer(socketPath);
@@ -143,7 +158,8 @@ void ClamdScanner::sendMore()
         const QByteArray data = m_file.read(m_chunkSize);
         if (data.isEmpty()) {
             if (m_file.error() != QFileDevice::NoError) {
-                finish(MailSafety::ScanResult::Failed);
+                finish(MailSafety::ScanResult::Failed, QString(),
+                    tr("The file could not be read: %1").arg(m_file.errorString()));
                 return;
             }
             break;
@@ -166,7 +182,7 @@ void ClamdScanner::onReadyRead()
     if (m_reply.contains('\0')) {
         QString threat;
         const MailSafety::ScanResult result = parseReply(m_reply, &threat);
-        finish(result, threat);
+        finish(result, threat, result == MailSafety::ScanResult::Failed ? replyReason(m_reply) : QString());
     }
 }
 
@@ -179,14 +195,32 @@ void ClamdScanner::onDisconnected()
     QString threat;
     const MailSafety::ScanResult result = m_reply.trimmed().isEmpty() ? MailSafety::ScanResult::Failed
                                                                       : parseReply(m_reply, &threat);
-    finish(result, threat);
+    finish(result, threat, result == MailSafety::ScanResult::Failed ? replyReason(m_reply) : QString());
 }
 
-void ClamdScanner::finish(MailSafety::ScanResult result, const QString &threat)
+QString ClamdScanner::replyReason(const QByteArray &reply)
+{
+    QByteArray text = reply;
+    const int end = text.indexOf('\0');
+    if (end >= 0)
+        text.truncate(end);
+    text = text.trimmed();
+    if (text.isEmpty())
+        return tr("clamd closed the connection without an answer.");
+    return tr("clamd replied: %1").arg(QString::fromUtf8(text));
+}
+
+QString ClamdScanner::reason() const
+{
+    return m_reason;
+}
+
+void ClamdScanner::finish(MailSafety::ScanResult result, const QString &threat, const QString &reason)
 {
     if (!m_running)
         return;
     m_running = false;
+    m_reason = reason;
     m_timer.stop();
     m_file.close();
     if (m_socket) {

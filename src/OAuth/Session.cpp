@@ -171,10 +171,11 @@ void Session::requestAccessToken()
             return;
         }
         m_storedClientSecret = grant.clientSecret;
-        m_refreshReply = postToTokenEndpoint(refreshRequestBody(configWithSecret(grant), grant.refreshToken));
-        connect(m_refreshReply, &QNetworkReply::finished, this, [this, grant] {
-            QNetworkReply *reply = m_refreshReply;
-            m_refreshReply.clear();
+        QNetworkReply *reply = postToTokenEndpoint(refreshRequestBody(configWithSecret(grant), grant.refreshToken));
+        m_refreshReply = reply;
+        connect(reply, &QNetworkReply::finished, this, [this, grant, reply] {
+            if (m_refreshReply == reply)
+                m_refreshReply.clear();
             reply->deleteLater();
             const TokenResponse response = readTokenReply(reply);
             if (response.error != Error::NoError) {
@@ -340,12 +341,13 @@ void Session::exchangeCode(const QString &code)
         exchangeCodeWithSecret(code, m_config.clientSecret);
         return;
     }
-    // Signing in again without entering the secret keeps the one stored with the previous grant for this client
-    m_store.load(m_config.accountId, this, [this, code](Error error, const Grant &grant) {
-        if (!m_authorizing)
+    // Signing in again without entering the secret keeps the one stored with the previous grant for this client.
+    // The state identifies this sign-in, so that a cancelled one cannot exchange its code for a newer one.
+    m_store.load(m_config.accountId, this, [this, code, state = m_state](Error error, const Grant &grant) {
+        if (!m_authorizing || m_state != state)
             return;
-        exchangeCodeWithSecret(code, error == Error::NoError && grant.matches(m_config) ? grant.clientSecret
-                                                                                         : QString());
+        exchangeCodeWithSecret(
+            code, error == Error::NoError && grant.matches(m_config) ? grant.clientSecret : QString());
     });
 }
 
@@ -353,11 +355,16 @@ void Session::exchangeCodeWithSecret(const QString &code, const QString &clientS
 {
     AccountConfig config = m_config;
     config.clientSecret = clientSecret;
-    m_exchangeReply = postToTokenEndpoint(authorizationCodeRequestBody(config, code, m_redirectUri, m_codeVerifier));
-    connect(m_exchangeReply, &QNetworkReply::finished, this, [this, clientSecret] {
-        QNetworkReply *reply = m_exchangeReply;
-        m_exchangeReply.clear();
+    dropReply(m_exchangeReply);
+    QNetworkReply *reply
+        = postToTokenEndpoint(authorizationCodeRequestBody(config, code, m_redirectUri, m_codeVerifier));
+    m_exchangeReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, clientSecret, reply, state = m_state] {
+        if (m_exchangeReply == reply)
+            m_exchangeReply.clear();
         reply->deleteLater();
+        if (!m_authorizing || m_state != state)
+            return;
         const TokenResponse response = readTokenReply(reply);
         if (response.error != Error::NoError) {
             failAuthorization(response.error, response.detail);
@@ -372,8 +379,8 @@ void Session::exchangeCodeWithSecret(const QString &code, const QString &clientS
         grant.clientId = m_config.clientId;
         grant.refreshToken = response.refreshToken;
         grant.clientSecret = clientSecret;
-        m_store.save(m_config.accountId, grant, this, [this, response, clientSecret](Error error) {
-            if (!m_authorizing)
+        m_store.save(m_config.accountId, grant, this, [this, response, clientSecret, state](Error error) {
+            if (!m_authorizing || m_state != state)
                 return;
             if (error != Error::NoError) {
                 failAuthorization(error);
@@ -421,8 +428,9 @@ void Session::signOut()
 {
     m_accessToken.clear();
     m_accessTokenExpiry = QDateTime();
-    if (m_revocationReply)
+    if (m_signingOut)
         return;
+    m_signingOut = true;
     m_store.load(m_config.accountId, this, [this](Error error, const Grant &grant) {
         if (error != Error::NoError || !grant.isValid()) {
             removeGrant(Revocation::NotNeeded);
@@ -449,10 +457,11 @@ void Session::revoke(const Grant &grant)
     }
     QNetworkRequest request(issuer.revocationEndpoint);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("application/x-www-form-urlencoded"));
-    m_revocationReply = networkAccessManager()->post(request, revocationRequestBody(config, grant.refreshToken));
-    connect(m_revocationReply, &QNetworkReply::finished, this, [this] {
-        QNetworkReply *reply = m_revocationReply;
-        m_revocationReply.clear();
+    QNetworkReply *reply = networkAccessManager()->post(request, revocationRequestBody(config, grant.refreshToken));
+    m_revocationReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        if (m_revocationReply == reply)
+            m_revocationReply.clear();
         reply->deleteLater();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         // RFC 7009 section 2.2: an invalid token counts as revoked
@@ -469,6 +478,7 @@ void Session::removeGrant(Revocation revocation)
 {
     // Delete the local grant even when revoking failed, so that signing out always takes effect here
     m_store.remove(m_config.accountId, this, [this, revocation](Error error) {
+        m_signingOut = false;
         setLastError(error);
         if (error == Error::NoError) {
             m_storedClientSecret.clear();

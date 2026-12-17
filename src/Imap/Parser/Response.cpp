@@ -462,7 +462,7 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
         {
             if (list.count() != 1)
                 throw InvalidResponseCode(line, start);
-            bool ok;
+            bool ok = false;
             uint number = list.first().toUInt(&ok);
             if (!ok)
                 throw InvalidResponseCode(line, start);
@@ -474,7 +474,7 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
         {
             if (list.count() != 1)
                 throw InvalidResponseCode(line, start);
-            bool ok;
+            bool ok = false;
             quint64 number = list.first().toULongLong(&ok);
             if (!ok)
                 throw InvalidResponseCode(line, start);
@@ -521,7 +521,7 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
             // With MULTIAPPEND, the second argument is a uid-set rather than a single UID
             if (originalList.size() != 3)
                 throw InvalidResponseCode("Malformed APPENDUID: wrong number of arguments", line, start);
-            bool ok;
+            bool ok = false;
             uint uidValidity = originalList[1].toUInt(&ok);
             if (!ok)
                 throw InvalidResponseCode("Malformed APPENDUID: cannot extract UIDVALIDITY", line, start);
@@ -540,7 +540,7 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
         {
             if (originalList.size() != 4)
                 throw InvalidResponseCode("Malformed COPYUID: wrong number of arguments", line, start);
-            bool ok;
+            bool ok = false;
             uint uidValidity = originalList[1].toUInt(&ok);
             if (!ok)
                 throw InvalidResponseCode("Malformed COPYUID: cannot extract UIDVALIDITY", line, start);
@@ -886,11 +886,11 @@ Status::Status(const QByteArray &line, int &start)
     for (QStringList::const_iterator it = items.constBegin(); it != items.constEnd(); ++it) {
         if (gotIdentifier) {
             gotIdentifier = false;
-            bool ok;
+            bool ok = false;
             uint number = it->toUInt(&ok);
             if (!ok)
                 throw ParseError(line, start);
-            StateKind kind;
+            StateKind kind{};
             try {
                 kind = stateKindFromStr(identifier);
             } catch (UnrecognizedResponseKind &e) {
@@ -916,7 +916,7 @@ QDateTime Fetch::dateify(QByteArray str, const QByteArray &line, const int start
 
     QDateTime date = QLocale(QLocale::C).toDateTime(QString::fromUtf8(str.left(20)), QStringLiteral("d-MMM-yyyy HH:mm:ss"));
     const char sign = str[21];
-    bool ok;
+    bool ok = false;
     int hours = str.mid(22, 2).toInt(&ok);
     if (!ok)
         throw ParseError(line, start);
@@ -1119,7 +1119,7 @@ static void threadingHelperInsertHere(ThreadingNode *where, const QVariantList &
         if (it->typeId() == QMetaType::QByteArray) {
             where->children.append(ThreadingNode());
             where = &(where->children.last());
-            bool ok;
+            bool ok = false;
             where->num = it->toUInt(&ok);
             if (!ok) {
                 QString str;

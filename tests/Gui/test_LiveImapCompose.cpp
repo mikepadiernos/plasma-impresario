@@ -13,12 +13,16 @@
 #include "Gui/InlineNotificationBar.h"
 #include "Gui/MailAutomation.h"
 #include "Gui/MailBoxTreeView.h"
+#include "Gui/MailboxPickerDialog.h"
 #include "Gui/MessageDetailsPanel.h"
+#include "Gui/MessageHeadersWidget.h"
+#include "Gui/MessageSourceWidget.h"
 #include "Gui/MsgListView.h"
 #include "Gui/ReaderActionBar.h"
 #include "IPC/MainWindowBridge.h"
 #include "Gui/Window.h"
 #include "Imap/Model/ItemRoles.h"
+#include "Imap/Model/MsgListModel.h"
 #include "Imap/Model/ImapAccess.h"
 #include "Imap/Model/SystemNetworkWatcher.h"
 #include "Imap/Model/Utils.h"
@@ -30,6 +34,7 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KLocalizedString>
 #include <QAbstractButton>
@@ -60,8 +65,11 @@
 #include <QTest>
 #include <QTextEdit>
 #include <QTimer>
+#include <QTreeView>
 #include <QUrlQuery>
 #include <QWebEnginePage>
+#include <QWebEngineView>
+#include <functional>
 #include <memory>
 
 namespace {
@@ -94,6 +102,37 @@ int storedMessages(const QString &folder)
     const QDir maildir(qEnvironmentVariable("PLASMA_TEST_MAILDIR") + QLatin1Char('/') + folder);
     return int(QDir(maildir.filePath(QStringLiteral("cur"))).entryList(QDir::Files).size()
                + QDir(maildir.filePath(QStringLiteral("new"))).entryList(QDir::Files).size());
+}
+
+/** The Maildir flags, such as "FS", of the message in @p folder whose Message-ID is <@p messageId>, or a null string */
+QString storedFlagsOfMessage(const QString &folder, const QByteArray &messageId)
+{
+    const QDir maildir(qEnvironmentVariable("PLASMA_TEST_MAILDIR") + QLatin1Char('/') + folder);
+    const QByteArray wanted = "Message-ID: <" + messageId + '>';
+    for (const QString &part : {QStringLiteral("cur"), QStringLiteral("new")}) {
+        const QFileInfoList files = QDir(maildir.filePath(part)).entryInfoList(QDir::Files);
+        for (const QFileInfo &info : files) {
+            QFile file(info.filePath());
+            if (!file.open(QIODevice::ReadOnly))
+                continue;
+            const QByteArray head = file.read(8192);
+            bool found = false;
+            for (const QByteArray &line : head.split('\n')) {
+                if (line.trimmed().isEmpty())
+                    break;
+                if (line.trimmed() == wanted) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+                continue;
+            const QString name = info.fileName();
+            const int flags = name.indexOf(QLatin1String(":2,"));
+            return flags < 0 ? QStringLiteral("") : name.mid(flags + 3);
+        }
+    }
+    return {};
 }
 
 /** The Maildir flags, such as "FS", of the stored message whose file name starts with @p base, or a null string */
@@ -143,6 +182,7 @@ public:
         , settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat)
     {
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -272,6 +312,90 @@ private:
 
     QTimer m_timer;
 };
+
+/** Sends from @p composer. A message which still downloads is refused, so sending is tried again as a user would.
+ * Returns why sending failed, or an empty string. */
+QString sendFrom(QPointer<QWidget> composer, Dialogs &dialogs)
+{
+    for (int attempt = 0; composer && attempt < 40; ++attempt) {
+        dialogs.errors.clear();
+        if (!QMetaObject::invokeMethod(composer, "send"))
+            return QStringLiteral("the composer cannot send");
+        if (!QTest::qWaitFor([&]() { return !composer || !dialogs.errors.isEmpty(); }, 20000))
+            return QStringLiteral("sending did not finish");
+        if (composer) {
+            if (!dialogs.errors.first().contains(QLatin1String("not available")))
+                return dialogs.errors.join(QLatin1Char('\n'));
+            QTest::qWait(250);
+        }
+    }
+    return composer ? QStringLiteral("the message was never sent") : dialogs.errors.join(QLatin1Char('\n'));
+}
+
+/** Delivers a synthetic message to the INBOX Maildir as the server would, with @p extraHeaders such as
+ * "List-Post: ...\r\n" */
+bool deliverMessage(const QString &base, const QByteArray &from, const QByteArray &subject,
+    const QByteArray &extraHeaders = QByteArray())
+{
+    const QString now
+        = QLocale::c().toString(QDateTime::currentDateTimeUtc(), QStringLiteral("ddd, dd MMM yyyy hh:mm:ss +0000"));
+    QFile file(
+        qEnvironmentVariable("PLASMA_TEST_MAILDIR") + QStringLiteral("/new/") + base + QStringLiteral(".synthetic"));
+    if (!file.open(QIODevice::WriteOnly))
+        return false;
+    file.write("From: " + from + "\r\nTo: Panels User <panels@example.test>\r\nSubject: " + subject
+        + "\r\nDate: " + now.toLatin1() + "\r\nMessage-ID: <" + base.toLatin1() + "@example.test>\r\n" + extraHeaders
+        + "\r\nSynthetic body.\r\n");
+    file.close();
+    return file.setPermissions(file.permissions() | QFileDevice::ReadOther | QFileDevice::ReadGroup);
+}
+
+/** The Message-ID of a message in a list, without angle brackets */
+QByteArray messageIdOf(const QModelIndex &message)
+{
+    QByteArray id = message.data(Imap::Mailbox::RoleMessageMessageId).toByteArray();
+    if (id.startsWith('<') && id.endsWith('>'))
+        id = id.mid(1, id.size() - 2);
+    return id;
+}
+
+/** The first message which @p view shows below @p from, or above it when @p down is false, and which @p accept takes */
+QModelIndex shownMessage(
+    QTreeView *view, const QModelIndex &from, bool down, const std::function<bool(const QModelIndex &)> &accept)
+{
+    for (QModelIndex index = down ? view->indexBelow(from) : view->indexAbove(from); index.isValid();
+        index = down ? view->indexBelow(index) : view->indexAbove(index)) {
+        if (!index.data(Imap::Mailbox::RoleIsGroupHeader).toBool() && accept(index))
+            return index;
+    }
+    return {};
+}
+
+bool isUnread(const QModelIndex &message)
+{
+    return !message.data(Imap::Mailbox::RoleMessageIsMarkedRead).toBool();
+}
+
+/** The text which the web views below @p widget show; it arrives asynchronously, so ask until it is there */
+QString shownText(QWidget *widget, const std::shared_ptr<QString> &text)
+{
+    for (auto *view : widget->findChildren<QWebEngineView *>()) {
+        if (view->isVisible())
+            view->page()->toPlainText([text](const QString &shown) { *text += shown; });
+    }
+    return *text;
+}
+
+/** The visible top-level window of type T, or nullptr */
+template <typename T>
+T *visibleWindow()
+{
+    for (QWidget *widget : QApplication::topLevelWidgets()) {
+        if (auto *found = qobject_cast<T *>(widget); found && found->isVisible())
+            return found;
+    }
+    return nullptr;
+}
 
 QPointer<Gui::ComposeWidget> visibleComposer()
 {
@@ -652,6 +776,12 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(original.data(Imap::Mailbox::RoleMessageIsMarkedForwarded).toBool(), 10000);
         QTRY_COMPARE_WITH_TIMEOUT(storedMessages(QStringLiteral(".Sent")), sentBefore + 2, 10000);
         QCOMPARE(dialogs.passwordPrompts, 0);
+
+        // Replying just before the window closes: the reader answers the pending quote while the window is
+        // destroyed, after the message list is gone
+        auto *reply = window.findChild<QAction *>(QStringLiteral("action_reply_private"));
+        QVERIFY(reply && reply->isEnabled());
+        reply->trigger();
     }
 
     void composeSendAndRecover()
@@ -693,7 +823,8 @@ private slots:
         QVERIFY(buttons);
         profile.setFailing(true);
         QVERIFY(QMetaObject::invokeMethod(composer, "send"));
-        QTRY_COMPARE_WITH_TIMEOUT(dialogs.errors.size(), 1, 20000);
+        QTRY_VERIFY_WITH_TIMEOUT(!dialogs.errors.isEmpty(), 20000);
+        QVERIFY2(dialogs.errors.size() == 1, qPrintable(dialogs.errors.join(QLatin1Char('\n'))));
         QVERIFY2(dialogs.errors.first().contains(QLatin1String("synthetic refusal")), qPrintable(dialogs.errors.first()));
         QVERIFY(composer);
         QTRY_VERIFY(buttons->isEnabled());
@@ -720,6 +851,18 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT((composer = visibleComposer()), 10000);
         fill(composer, QStringLiteral("Synthetic saved draft"));
         const QString draft = directory.filePath(QStringLiteral("saved.draft"));
+        // Cancel keeps the message open as it was, and so does closing the file dialog after Save
+        for (const QMessageBox::StandardButton answer : {QMessageBox::Cancel, QMessageBox::Save}) {
+            dialogs.draftAnswer = answer;
+            dialogs.nextFile.clear();
+            QVERIFY(!composer->close());
+            QVERIFY(composer);
+            QVERIFY(composer->isVisible());
+            QCOMPARE(composer->findChild<QLineEdit *>(QStringLiteral("subject"))->text(),
+                QStringLiteral("Synthetic saved draft"));
+            QVERIFY(!QFile::exists(draft));
+        }
+        QVERIFY2(dialogs.errors.isEmpty(), qPrintable(dialogs.errors.join(QLatin1Char('\n'))));
         dialogs.draftAnswer = QMessageBox::Save;
         dialogs.nextFile = draft;
         composer->close();
@@ -1081,6 +1224,7 @@ private slots:
         // An empty profile; the container has no Secret Service, so the password is kept by the clear-text plugin
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.sync();
         const QString sentFile = directory.filePath(QStringLiteral("sent.eml"));
@@ -1379,6 +1523,398 @@ private slots:
 
         // Rules are kept in the configuration shared by the tests of this process
         automation->setRules({});
+    }
+
+    /**
+     * Reply to All, Reply by Guess, Reply to Mailing List, Edit Draft and Resend, each started from the window and
+     * sent. Runs after the slots above, because it delivers a mailing-list message and adds to the Sent folder.
+     */
+    void responsesFromTheWindow()
+    {
+        bool ok = false;
+        const int port = qEnvironmentVariableIntValue("PLASMA_TEST_IMAPS_PORT", &ok);
+        QVERIFY(ok && port > 0 && port <= 65535);
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        Profile profile(directory, port);
+        Dialogs dialogs;
+
+        Gui::MainWindow window(&profile.settings);
+        window.resize(1400, 900);
+        window.show();
+        QVERIFY(addIdentity(window));
+        auto *tree = window.findChild<Gui::MailBoxTreeView *>();
+        auto *messages = window.findChild<Gui::MsgListView *>(QStringLiteral("messageListView"));
+        auto *details = window.findChild<Gui::MessageDetailsPanel *>();
+        QVERIFY(tree && messages && details);
+        const auto action = [&window](const QString &name) { return window.findChild<QAction *>(name); };
+        QModelIndex inbox;
+        QTRY_VERIFY_WITH_TIMEOUT((inbox = findMailbox(tree->model(), QStringLiteral("INBOX"))).isValid(), 20000);
+        tree->scrollTo(inbox);
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, tree->visualRect(inbox).center());
+
+        // A mailing-list message arrives while the window runs
+        QVERIFY(
+            deliverMessage(QStringLiteral("list-release"), "Carol Example <carol@example.test>", "[team] Release train",
+                "List-Id: Team <team.lists.example.test>\r\nList-Post: "
+                "<mailto:team@lists.example.test>\r\n"));
+        QVERIFY(action(QStringLiteral("action_check_mail")));
+        action(QStringLiteral("action_check_mail"))->trigger();
+
+        const auto open = [&](const QString &subject) {
+            QModelIndex message;
+            QTRY_VERIFY_WITH_TIMEOUT((message = findMessage(messages, subject)).isValid(), 20000);
+            messages->expandAll();
+            messages->scrollTo(message);
+            QTest::mouseClick(messages->viewport(), Qt::LeftButton, Qt::NoModifier,
+                messages->visualRect(message).intersected(messages->viewport()->rect()).center());
+            QTRY_COMPARE_WITH_TIMEOUT(
+                details->message().data(Imap::Mailbox::RoleMessageSubject).toString(), subject, 10000);
+        };
+        const auto respond = [&](const QString &name, QPointer<Gui::ComposeWidget> &composer) {
+            QAction *response = action(name);
+            QVERIFY2(response, qPrintable(name));
+            QTRY_VERIFY2_WITH_TIMEOUT(response->isEnabled(), qPrintable(name), 10000);
+            response->trigger();
+            QTRY_VERIFY_WITH_TIMEOUT((composer = visibleComposer()), 15000);
+        };
+        const int sentBefore = storedMessages(QStringLiteral(".Sent"));
+        QPointer<Gui::ComposeWidget> composer;
+        QByteArray sent;
+
+        // Reply to All keeps every address, mine included; the Reply-To joins the copies
+        open(QStringLiteral("Re: Quarterly plan"));
+        respond(QStringLiteral("action_reply_all"), composer);
+        QCOMPARE(
+            composer->findChild<QLineEdit *>(QStringLiteral("subject"))->text(), QStringLiteral("Re: Quarterly plan"));
+        composer->findChild<QTextEdit *>(QStringLiteral("mailText"))
+            ->append(QStringLiteral("Synthetic reply to everyone."));
+        QString failure = sendFrom(composer.data(), dialogs);
+        QVERIFY2(failure.isEmpty(), qPrintable(failure));
+        sent = profile.lastSent();
+        QVERIFY2(headerLine(sent, "To").contains(QLatin1String("bob@example.test")), sent.constData());
+        for (const QString &copy :
+            {QStringLiteral("alice@example.test"), QStringLiteral("bob-replies@example.test"), userAddress})
+            QVERIFY2(headerLine(sent, "Cc").contains(copy), sent.constData());
+        QCOMPARE(headerLine(sent, "In-Reply-To"), QStringLiteral("In-Reply-To: <plan-2@example.test>"));
+        QVERIFY2(sent.contains("Synthetic reply to everyone."), sent.constData());
+        QTRY_COMPARE_WITH_TIMEOUT(storedMessages(QStringLiteral(".Sent")), sentBefore + 1, 10000);
+
+        // Without a mailing list, Reply by Guess replies to all but me
+        respond(QStringLiteral("action_reply_guess"), composer);
+        failure = sendFrom(composer.data(), dialogs);
+        QVERIFY2(failure.isEmpty(), qPrintable(failure));
+        sent = profile.lastSent();
+        QVERIFY2(headerLine(sent, "To").contains(QLatin1String("bob@example.test")), sent.constData());
+        QVERIFY2(headerLine(sent, "Cc").contains(QLatin1String("alice@example.test")), sent.constData());
+        QVERIFY2(!headerLine(sent, "Cc").contains(userAddress) && !headerLine(sent, "To").contains(userAddress),
+            sent.constData());
+
+        // On a mailing-list message, Reply by Guess picks the list
+        open(QStringLiteral("[team] Release train"));
+        respond(QStringLiteral("action_reply_guess"), composer);
+        QList<QLineEdit *> recipients = recipientFields(composer);
+        QVERIFY(!recipients.isEmpty());
+        QVERIFY2(recipients.first()->text().contains(QLatin1String("team@lists.example.test")),
+            qPrintable(recipients.first()->text()));
+        // Not edited, so it closes without asking
+        composer->close();
+        QTRY_VERIFY_WITH_TIMEOUT(!composer, 10000);
+
+        // Reply to Mailing List goes to the List-Post address only
+        respond(QStringLiteral("action_reply_list"), composer);
+        failure = sendFrom(composer.data(), dialogs);
+        QVERIFY2(failure.isEmpty(), qPrintable(failure));
+        sent = profile.lastSent();
+        QVERIFY2(headerLine(sent, "To").contains(QLatin1String("team@lists.example.test")), sent.constData());
+        QVERIFY2(!headerLine(sent, "To").contains(QLatin1String("carol@example.test")), sent.constData());
+        QCOMPARE(headerLine(sent, "Subject"), QStringLiteral("Subject: Re: [team] Release train"));
+        QCOMPARE(headerLine(sent, "In-Reply-To"), QStringLiteral("In-Reply-To: <list-release@example.test>"));
+
+        // Edit Draft opens a draft saved earlier, chosen in the file dialog, which is removed once sent
+        action(QStringLiteral("action_compose_mail"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT((composer = visibleComposer()), 10000);
+        recipientFields(composer).first()->setText(QStringLiteral("Carol Example <carol@example.test>"));
+        // Typed, because only edits by the user make an unsent message worth keeping
+        QTest::keyClicks(
+            composer->findChild<QLineEdit *>(QStringLiteral("subject")), QStringLiteral("Synthetic edited draft"));
+        const QString draft = directory.filePath(QStringLiteral("edited.draft"));
+        dialogs.draftAnswer = QMessageBox::Save;
+        dialogs.nextFile = draft;
+        composer->close();
+        QTRY_VERIFY_WITH_TIMEOUT(!composer, 10000);
+        dialogs.draftAnswer = QMessageBox::Discard;
+        QVERIFY(QFile::exists(draft));
+        dialogs.nextFile = draft;
+        action(QStringLiteral("action_compose_draft"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT((composer = visibleComposer()), 10000);
+        QCOMPARE(composer->findChild<QLineEdit *>(QStringLiteral("subject"))->text(),
+            QStringLiteral("Synthetic edited draft"));
+        failure = sendFrom(composer.data(), dialogs);
+        QVERIFY2(failure.isEmpty(), qPrintable(failure));
+        QCOMPARE(headerLine(profile.lastSent(), "Subject"), QStringLiteral("Subject: Synthetic edited draft"));
+        QVERIFY(!QFile::exists(draft));
+
+        // Resend passes the original message on unchanged, with Resent- headers for the new recipients
+        open(QStringLiteral("Quarterly plan"));
+        respond(QStringLiteral("action_resend"), composer);
+        recipients = recipientFields(composer);
+        QVERIFY(!recipients.isEmpty());
+        recipients.first()->setText(QStringLiteral("Carol Example <carol@example.test>"));
+        failure = sendFrom(composer.data(), dialogs);
+        QVERIFY2(failure.isEmpty(), qPrintable(failure));
+        sent = profile.lastSent();
+        QVERIFY2(headerLine(sent, "Resent-To").contains(QLatin1String("carol@example.test")), sent.constData());
+        QVERIFY2(headerLine(sent, "Resent-From").contains(userAddress), sent.constData());
+        QCOMPARE(headerLine(sent, "Message-ID"), QStringLiteral("Message-ID: <plan-1@example.test>"));
+        QCOMPARE(headerLine(sent, "Subject"), QStringLiteral("Subject: Quarterly plan"));
+        QVERIFY2(sent.contains("budget.csv"), sent.constData());
+        QCOMPARE(dialogs.passwordPrompts, 0);
+    }
+
+    /**
+     * Message source, headers, saving, the message window, moving through the list, the read state, copying, moving,
+     * going to folders, the quick search, and going back in the one-at-a-time layout. Runs last, because it moves mail.
+     */
+    void readerExtrasAndNavigation()
+    {
+        bool ok = false;
+        const int port = qEnvironmentVariableIntValue("PLASMA_TEST_IMAPS_PORT", &ok);
+        QVERIFY(ok && port > 0 && port <= 65535);
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        Profile profile(directory, port);
+        Dialogs dialogs;
+
+        Gui::MainWindow window(&profile.settings);
+        window.resize(1400, 900);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *tree = window.findChild<Gui::MailBoxTreeView *>();
+        auto *messages = window.findChild<Gui::MsgListView *>(QStringLiteral("messageListView"));
+        auto *details = window.findChild<Gui::MessageDetailsPanel *>();
+        QVERIFY(tree && messages && details);
+        const auto action = [&window](const QString &name) {
+            QAction *found = window.findChild<QAction *>(name);
+            if (!found)
+                qWarning() << "No action" << name;
+            return found;
+        };
+        const auto currentMailbox = [&window]() {
+            auto *list = qobject_cast<Imap::Mailbox::MsgListModel *>(window.imapAccess()->msgListModel());
+            return list ? list->currentMailbox().data(Imap::Mailbox::RoleMailboxName).toString() : QString();
+        };
+        QModelIndex inbox;
+        QTRY_VERIFY_WITH_TIMEOUT((inbox = findMailbox(tree->model(), QStringLiteral("INBOX"))).isValid(), 20000);
+        tree->scrollTo(inbox);
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, tree->visualRect(inbox).center());
+        for (const QString &name : {QStringLiteral("one"), QStringLiteral("two"), QStringLiteral("three")}) {
+            QVERIFY(deliverMessage(QStringLiteral("navigation-") + name, "Erin Example <erin@example.test>",
+                "Navigation " + name.toLatin1()));
+        }
+        action(QStringLiteral("action_check_mail"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(findMessage(messages, QStringLiteral("Navigation one")).isValid()
+                && findMessage(messages, QStringLiteral("Navigation two")).isValid()
+                && findMessage(messages, QStringLiteral("Navigation three")).isValid(),
+            20000);
+
+        const auto click = [&](const QModelIndex &message) {
+            QVERIFY(message.isValid());
+            messages->scrollTo(message);
+            QTest::mouseClick(messages->viewport(), Qt::LeftButton, Qt::NoModifier,
+                messages->visualRect(message).intersected(messages->viewport()->rect()).center());
+            QTRY_COMPARE_WITH_TIMEOUT(messageIdOf(details->message()), messageIdOf(message), 10000);
+        };
+        const auto shows = [&](const QModelIndex &message) {
+            return messageIdOf(messages->currentIndex()) == messageIdOf(message)
+                && messageIdOf(details->message()) == messageIdOf(message);
+        };
+        messages->expandAll();
+        QModelIndex plan = findMessage(messages, QStringLiteral("Quarterly plan"));
+        click(plan);
+
+        // View Source shows the message as stored, and closes with its own action
+        action(QStringLiteral("action_view_message_source"))->trigger();
+        QPointer<Gui::MessageSourceWidget> source;
+        QTRY_VERIFY_WITH_TIMEOUT((source = visibleWindow<Gui::MessageSourceWidget>()), 10000);
+        QVERIFY2(source->windowTitle().contains(QLatin1String("INBOX")), qPrintable(source->windowTitle()));
+        auto text = std::make_shared<QString>();
+        QTRY_VERIFY_WITH_TIMEOUT(
+            shownText(source, text).contains(QLatin1String("Message-ID: <plan-1@example.test>")), 15000);
+        QVERIFY(text->contains(QLatin1String("filename=\"budget.csv\"")));
+        const auto closeWithShortcut = [](QWidget *widget) {
+            for (QAction *close : widget->actions()) {
+                if (close->shortcut() == QKeySequence(QStringLiteral("Ctrl+W"))) {
+                    close->trigger();
+                    return true;
+                }
+            }
+            return false;
+        };
+        QVERIFY(closeWithShortcut(source));
+        QTRY_VERIFY(!source);
+
+        // View Headers shows the header of the message
+        action(QStringLiteral("action_view_message_headers"))->trigger();
+        QPointer<Gui::MessageHeadersWidget> headers;
+        QTRY_VERIFY_WITH_TIMEOUT((headers = visibleWindow<Gui::MessageHeadersWidget>()), 10000);
+        text = std::make_shared<QString>();
+        QTRY_VERIFY_WITH_TIMEOUT(shownText(headers, text).contains(QLatin1String("plan-1@example.test")), 15000);
+        QVERIFY(text->contains(QLatin1String("Quarterly plan")));
+        QVERIFY(closeWithShortcut(headers));
+        QTRY_VERIFY(!headers);
+
+        // Save Message writes the whole message to the chosen file
+        const QString saved = directory.filePath(QStringLiteral("plan.eml"));
+        dialogs.nextFile = saved;
+        action(QStringLiteral("action_save_message_as"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo(saved).size() > 0, 15000);
+        {
+            QFile file(saved);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            const QByteArray message = file.readAll();
+            QCOMPARE(headerLine(message, "Message-ID"), QStringLiteral("Message-ID: <plan-1@example.test>"));
+            QVERIFY(message.contains("filename=\"budget.csv\""));
+        }
+
+        // The message opens in a window of its own, which closes with its own action
+        action(QStringLiteral("action_open_messagewindow"))->trigger();
+        QPointer<Gui::CompleteMessageWidget> messageWindow;
+        QTRY_VERIFY_WITH_TIMEOUT((messageWindow = visibleWindow<Gui::CompleteMessageWidget>()), 10000);
+        QCOMPARE(messageWindow->windowTitle(), QStringLiteral("Quarterly plan"));
+        text = std::make_shared<QString>();
+        QTRY_VERIFY_WITH_TIMEOUT(shownText(messageWindow, text)
+                                     .contains(QLatin1String("The draft plan and the budget figures are attached")),
+            15000);
+        auto *closeWindow = messageWindow->findChild<QAction *>(QStringLiteral("action_messagewindow_close"));
+        QVERIFY(closeWindow);
+        closeWindow->trigger();
+        QTRY_VERIFY(!messageWindow);
+
+        // Next and Previous Message follow the list as shown
+        QModelIndex top = messages->model()->index(0, 0);
+        while (top.isValid() && top.data(Imap::Mailbox::RoleIsGroupHeader).toBool())
+            top = messages->indexBelow(top);
+        click(top);
+        const QPersistentModelIndex start = messages->currentIndex();
+        const QModelIndex below = shownMessage(messages, start, true, [](const QModelIndex &) { return true; });
+        QVERIFY(below.isValid());
+        action(QStringLiteral("action_go_to_next_message"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(shows(below), 10000);
+        action(QStringLiteral("action_go_to_previous_message"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(shows(start), 10000);
+
+        // Next Unread Message skips read messages
+        const QPersistentModelIndex unread = shownMessage(messages, start, true, isUnread);
+        QVERIFY(unread.isValid());
+        const QByteArray unreadId = messageIdOf(unread);
+        action(QStringLiteral("action_go_to_next_unread"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(shows(unread), 10000);
+
+        // Mark as Read and Go to Next Unread stores the read state and moves on
+        const QPersistentModelIndex nextUnread = shownMessage(messages, unread, true,
+            [&](const QModelIndex &message) { return isUnread(message) && messageIdOf(message) != unreadId; });
+        QVERIFY(nextUnread.isValid());
+        action(QStringLiteral("action_mark_read_go_to_next_unread"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(shows(nextUnread), 10000);
+        QTRY_VERIFY_WITH_TIMEOUT(storedFlagsOfMessage(QStringLiteral("."), unreadId).contains(QLatin1Char('S')), 15000);
+
+        // Mark as Unread stores the unread state
+        click(unread);
+        action(QStringLiteral("action_mark_as_unread"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(
+            !storedFlagsOfMessage(QStringLiteral("."), unreadId).contains(QLatin1Char('S')), 15000);
+        QVERIFY(!storedFlagsOfMessage(QStringLiteral("."), unreadId).isNull());
+
+        // Previous Unread Message goes back to the nearest unread message above; the one marked unread is above
+        click(nextUnread);
+        const QPersistentModelIndex unreadAbove = shownMessage(messages, nextUnread, false, isUnread);
+        QVERIFY(unreadAbove.isValid());
+        action(QStringLiteral("action_go_to_previous_unread"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(shows(unreadAbove), 10000);
+        click(unread);
+
+        // Copy to Folder copies the message and keeps it here
+        const int archivedBefore = storedMessages(QStringLiteral(".Archive"));
+        action(QStringLiteral("action_copy_to_folder"))->trigger();
+        QPointer<Gui::MailboxPickerDialog> picker;
+        QTRY_VERIFY_WITH_TIMEOUT(
+            (picker = window.findChild<Gui::MailboxPickerDialog *>(QStringLiteral("copyToFolderDialog"))), 5000);
+        picker->setCurrentMailbox(QStringLiteral("Archive"));
+        QCOMPARE(picker->selectedMailbox(), QStringLiteral("Archive"));
+        picker->accept();
+        QTRY_COMPARE_WITH_TIMEOUT(storedMessages(QStringLiteral(".Archive")), archivedBefore + 1, 15000);
+        QVERIFY(!storedMessageWithId(
+            QStringLiteral(".Archive"), QLatin1String("Message-ID: <") + QString::fromUtf8(unreadId) + QLatin1Char('>'))
+                .isEmpty());
+        QVERIFY(!storedFlagsOfMessage(QStringLiteral("."), unreadId).isNull());
+
+        // Move to Folder moves it away
+        click(findMessage(messages, QStringLiteral("Navigation three")));
+        action(QStringLiteral("action_move_to_folder"))->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(
+            (picker = window.findChild<Gui::MailboxPickerDialog *>(QStringLiteral("moveToFolderDialog"))), 5000);
+        picker->setCurrentMailbox(QStringLiteral("Archive"));
+        picker->accept();
+        QTRY_COMPARE_WITH_TIMEOUT(storedMessages(QStringLiteral(".Archive")), archivedBefore + 2, 15000);
+        QVERIFY(!storedMessageWithId(
+            QStringLiteral(".Archive"), QStringLiteral("Message-ID: <navigation-three@example.test>"))
+                .isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(
+            storedFlagsOfMessage(QStringLiteral("."), "navigation-three@example.test").isNull(), 15000);
+
+        // Go to Folder opens the chosen folder; Go to Folder > Inbox returns
+        action(QStringLiteral("action_go_to_folder"))->trigger();
+        QPointer<Gui::MailboxPickerDialog> goTo;
+        QTRY_VERIFY_WITH_TIMEOUT(
+            (goTo = window.findChild<Gui::MailboxPickerDialog *>(QStringLiteral("goToFolderDialog"))), 5000);
+        goTo->setCurrentMailbox(QStringLiteral("Archive"));
+        goTo->accept();
+        QTRY_COMPARE_WITH_TIMEOUT(currentMailbox(), QStringLiteral("Archive"), 15000);
+        QTRY_VERIFY_WITH_TIMEOUT(findMessage(messages, QStringLiteral("Navigation three")).isValid(), 15000);
+        QAction *goToInbox = action(QStringLiteral("action_go_to_inbox"));
+        QVERIFY(goToInbox);
+        QTRY_VERIFY_WITH_TIMEOUT(goToInbox->isEnabled(), 10000);
+        goToInbox->trigger();
+        QTRY_COMPARE_WITH_TIMEOUT(currentMailbox(), QStringLiteral("INBOX"), 15000);
+        QTRY_VERIFY_WITH_TIMEOUT(findMessage(messages, QStringLiteral("Navigation one")).isValid(), 15000);
+
+        // The quick search takes the focus from the keyboard action
+        auto *search = window.findChild<QLineEdit *>(QStringLiteral("quickSearch"));
+        QVERIFY(search);
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        messages->setFocus();
+        QVERIFY(!search->hasFocus());
+        action(QStringLiteral("action_focus_quick_search"))->trigger();
+        QTRY_VERIFY(search->hasFocus());
+
+        // One at a time: folders, then the list, then the message; Back returns one step at a time
+        const QString layout = UiUtils::SettingsStore::appValue(QStringLiteral("Appearance/Layout")).toString();
+        QVERIFY(QMetaObject::invokeMethod(&window, "slotLayoutOneAtTime"));
+        QAction *back = action(QStringLiteral("action_oneattime_go_back"));
+        QVERIFY(back);
+        QTRY_VERIFY(tree->isVisible() && !messages->isVisible());
+        inbox = findMailbox(tree->model(), QStringLiteral("INBOX"));
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, tree->visualRect(inbox).center());
+        QTRY_VERIFY(messages->isVisible() && !tree->isVisible());
+        QVERIFY(back->isEnabled());
+        plan = findMessage(messages, QStringLiteral("Quarterly plan"));
+        QVERIFY(plan.isValid());
+        messages->scrollTo(plan);
+        QTest::mouseClick(messages->viewport(), Qt::LeftButton, Qt::NoModifier,
+            messages->visualRect(plan).intersected(messages->viewport()->rect()).center());
+        QTRY_VERIFY(!messages->isVisible());
+        QTRY_COMPARE_WITH_TIMEOUT(messageIdOf(details->message()), QByteArray("plan-1@example.test"), 10000);
+        back->trigger();
+        QTRY_VERIFY(messages->isVisible());
+        back->trigger();
+        QTRY_VERIFY(tree->isVisible() && !messages->isVisible());
+        QVERIFY(!back->isEnabled());
+        QVERIFY(QMetaObject::invokeMethod(&window,
+            layout == Common::SettingsNames::guiMainWindowLayoutWide ? "slotLayoutWide" : "slotLayoutCompact"));
+        QVERIFY2(dialogs.errors.isEmpty(), qPrintable(dialogs.errors.join(QLatin1Char('\n'))));
+        QCOMPARE(dialogs.passwordPrompts, 0);
     }
 };
 

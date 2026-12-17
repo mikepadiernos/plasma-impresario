@@ -370,7 +370,7 @@ bool BE::Contacts::setPhoto(const QString &path)
 
 //     if ( !MPC::setting("rgbCover").toBool() )
     {
-        int r,g,b;
+        int r = 0, g = 0, b = 0;
         palette().color(foregroundRole()).getRgb(&r,&g,&b);
 
         int n = img.width() * img.height();

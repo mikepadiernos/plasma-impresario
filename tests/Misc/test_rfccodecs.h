@@ -31,6 +31,11 @@ class RFCCodecsTest : public QObject
 private Q_SLOTS:
   /** @short Test for KIMAP::encodeImapFolderName() */
   void testIMAPEncoding();
+  /** @short Names that end inside an escape decode without reading past their end */
+  void testIMAPDecodingTruncated();
+  void testIMAPDecodingTruncated_data();
+  /** @short A space before a final CR is encoded without reading past the input */
+  void testQuotedPrintableEncodeAtEnd();
   /** @short Test the RFC2047 decoder */
   void testDecodeRFC2047String();
   void testDecodeRFC2047String_data();

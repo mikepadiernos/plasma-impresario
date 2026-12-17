@@ -722,6 +722,62 @@ void ImapModelSelectedMailboxUpdatesTest::testVanishedWithNonExisting()
     cEmpty();
 }
 
+/** @short One VANISHED removes each run of adjacent messages at once, and later rows stay right (#18) */
+void ImapModelSelectedMailboxUpdatesTest::testVanishedRemovesRunsAndKeepsRows()
+{
+    initialMessages(20);
+    QPersistentModelIndex uid15 = model->index(14, 0, msgListA);
+    QCOMPARE(uid15.data(Imap::Mailbox::RoleMessageUid).toUInt(), 15u);
+    QList<QPair<int, int>> removals;
+    connect(model, &QAbstractItemModel::rowsRemoved, this,
+        [&removals](const QModelIndex &, int first, int last) { removals.append({first, last}); });
+
+    // Four runs and a UID the mailbox never had
+    cServer("* VANISHED 2:3,7,9:12,18,25\r\n");
+    const QList<QPair<int, int>> expectedRemovals{{17, 17}, {8, 11}, {6, 6}, {1, 2}};
+    QCOMPARE(removals, expectedRemovals);
+    for (const uint uid : {2u, 3u, 7u, 9u, 10u, 11u, 12u, 18u})
+        uidMapA.removeOne(uid);
+    existsA = uidMapA.size();
+    helperCheckUidMapFromModel();
+    helperCheckCache();
+
+    QCOMPARE(uid15.row(), 7);
+    for (int row = 0; row < uidMapA.size(); ++row) {
+        const QModelIndex byUid = model->messageIndexByUid(QStringLiteral("a"), uidMapA[row]);
+        QCOMPARE(byUid.row(), row);
+        QCOMPARE(byUid, model->index(row, 0, msgListA));
+    }
+    QVERIFY(!model->messageIndexByUid(QStringLiteral("a"), 25).isValid());
+    cEmpty();
+}
+
+/** @short Rows after an EXPUNGE are renumbered when they are next asked for (#18) */
+void ImapModelSelectedMailboxUpdatesTest::testExpungeKeepsRows()
+{
+    initialMessages(10);
+    QCOMPARE(model->messageIndexByUid(QStringLiteral("a"), 10).row(), 9);
+    cServer("* 3 EXPUNGE\r\n* 1 EXPUNGE\r\n* 6 EXPUNGE\r\n");
+    for (const uint uid : {3u, 1u, 8u})
+        uidMapA.removeOne(uid);
+    existsA = uidMapA.size();
+    helperCheckUidMapFromModel();
+    for (int row = 0; row < uidMapA.size(); ++row)
+        QCOMPARE(model->messageIndexByUid(QStringLiteral("a"), uidMapA[row]).row(), row);
+    // An arrival after the removals gets the next row
+    cServer("* 8 EXISTS\r\n");
+    cClient(t.mk("UID FETCH 11:* (FLAGS)\r\n"));
+    cServer("* 8 FETCH (UID 11 FLAGS ())\r\n" + t.last("OK fetched\r\n"));
+    uidMapA << 11;
+    existsA = uidMapA.size();
+    uidNextA = 12;
+    helperCheckUidMapFromModel();
+    QCOMPARE(model->messageIndexByUid(QStringLiteral("a"), 11).row(), 7);
+    QCOMPARE(model->messageIndexByUid(QStringLiteral("a"), 2).row(), 0);
+    helperCheckCache();
+    cEmpty();
+}
+
 /** @short Test what happens when the server informs about new message arrivals twice in a row */
 void ImapModelSelectedMailboxUpdatesTest::testMultipleArrivals()
 {

@@ -202,7 +202,7 @@ bool MessageComposer::dropAttachmentList(QDataStream &stream)
         qDebug() << "drag-and-drop: cannot decode data: end of stream";
         return false;
     }
-    qint32 num;
+    qint32 num = 0;
     stream >> num;
     if (stream.status() != QDataStream::Ok) {
         qDebug() << "drag-and-drop: stream failed:" << stream.status();
@@ -224,7 +224,7 @@ bool MessageComposer::dropAttachmentList(QDataStream &stream)
         case AttachmentItem::ATTACHMENT_IMAP_MESSAGE:
         {
             QString mailbox;
-            uint uidValidity;
+            uint uidValidity = 0;
             QList<uint> uids;
             stream >> mailbox >> uidValidity >> uids;
             if (!validateDropImapMessage(stream, mailbox, uidValidity, uids))
@@ -245,8 +245,8 @@ bool MessageComposer::dropAttachmentList(QDataStream &stream)
         case AttachmentItem::ATTACHMENT_IMAP_PART:
         {
             QString mailbox;
-            uint uidValidity;
-            uint uid;
+            uint uidValidity = 0;
+            uint uid = 0;
             QByteArray impresarioPath;
             if (!validateDropImapPart(stream, mailbox, uidValidity, uid, impresarioPath))
                 return false;
@@ -322,7 +322,7 @@ bool MessageComposer::dropImapMessage(QDataStream &stream)
         return false;
     }
     QString mailbox;
-    uint uidValidity;
+    uint uidValidity = 0;
     QList<uint> uids;
     stream >> mailbox >> uidValidity >> uids;
     if (!validateDropImapMessage(stream, mailbox, uidValidity, uids))
@@ -381,15 +381,15 @@ bool MessageComposer::dropImapPart(QDataStream &stream)
         return false;
     }
     QString mailbox;
-    uint uidValidity;
-    uint uid;
+    uint uidValidity = 0;
+    uint uid = 0;
     QByteArray impresarioPath;
     if (!validateDropImapPart(stream, mailbox, uidValidity, uid, impresarioPath))
         return false;
 
     CHECK_STREAM_OK_AT_END(stream)
 
-    AttachmentItem *item;
+    AttachmentItem *item = nullptr;
     try {
         item = new ImapPartAttachmentItem(m_model, mailbox, uidValidity, uid, impresarioPath);
     } catch (Imap::UnknownMessageIndex &) {

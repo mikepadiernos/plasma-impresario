@@ -26,6 +26,7 @@
 #include "static_plugins.h"
 
 #include "Plugins/PluginManager.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -153,6 +154,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"),
                           QStringList{QStringLiteral("account-1"), QStringLiteral("account-2"), QStringLiteral("account-3")});
@@ -390,6 +392,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
         settings.setValue(QStringLiteral("accounts/next"), 2);
@@ -452,6 +455,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -529,6 +533,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1"), QStringLiteral("account-2")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));

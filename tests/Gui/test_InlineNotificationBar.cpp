@@ -30,6 +30,7 @@ private slots:
     void showsTextAndKind();
     void actionButtonsRunCallbacks();
     void newMessageReplacesButtons();
+    void actionsCanBeTriggeredByName();
     void closeButtonDismisses();
     void infoHidesAfterTimeout();
     void infoStaysWhileFocused();
@@ -107,6 +108,46 @@ void InlineNotificationBarTest::actionButtonsRunCallbacks()
     // Using an action hides the bar
     QVERIFY(f.bar->isHidden());
     QCOMPARE(dismissed.size(), 1);
+}
+
+void InlineNotificationBarTest::actionsCanBeTriggeredByName()
+{
+    Fixture f;
+    int undoCalls = 0;
+    QSignalSpy changed(f.bar, &InlineNotificationBar::changed);
+    QVERIFY(!f.bar->offersAction(QStringLiteral("undoMove")));
+    QVERIFY(!f.bar->triggerAction(QStringLiteral("undoMove")));
+
+    f.bar->showInfo(QStringLiteral("Moved 1 message to Trash"),
+        {{QStringLiteral("Undo"), QStringLiteral("edit-undo"), QStringLiteral("undoMove"),
+            [&undoCalls]() { ++undoCalls; }}});
+    QCOMPARE(changed.size(), 1);
+    QVERIFY(f.bar->offersAction(QStringLiteral("undoMove")));
+    QVERIFY(!f.bar->offersAction(QStringLiteral("openMoveTarget")));
+    QVERIFY(!f.bar->offersAction(QString()));
+
+    // Pressing it by name runs the callback and hides the bar, as a click does
+    QVERIFY(f.bar->triggerAction(QStringLiteral("undoMove")));
+    QCOMPARE(undoCalls, 1);
+    QVERIFY(f.bar->isHidden());
+    QCOMPARE(changed.size(), 2);
+    QVERIFY(!f.bar->offersAction(QStringLiteral("undoMove")));
+    QVERIFY(!f.bar->triggerAction(QStringLiteral("undoMove")));
+    QCOMPARE(undoCalls, 1);
+
+    // A newer message without the button withdraws it
+    f.bar->showInfo(QStringLiteral("Moved 1 message to Trash"),
+        {{QStringLiteral("Undo"), QString(), QStringLiteral("undoMove"), [&undoCalls]() { ++undoCalls; }}});
+    QVERIFY(f.bar->offersAction(QStringLiteral("undoMove")));
+    f.bar->showError(QStringLiteral("Cannot move"));
+    QCOMPARE(changed.size(), 4);
+    QVERIFY(!f.bar->offersAction(QStringLiteral("undoMove")));
+
+    // Dismissing a hidden bar reports no change
+    f.bar->dismiss();
+    QCOMPARE(changed.size(), 5);
+    f.bar->dismiss();
+    QCOMPARE(changed.size(), 5);
 }
 
 void InlineNotificationBarTest::newMessageReplacesButtons()

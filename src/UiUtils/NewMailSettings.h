@@ -14,8 +14,9 @@ namespace UiUtils {
 
 /** @short The new-mail announcement settings as stored in the configuration, and what was seen in each folder
 
-The settings are kept in the Notifications group: the general switches, and one subgroup per account with its mode
-and the folders whose announcement differs from the default. Folder names are stored as entry values, so that any
+The settings are kept in the Notifications group: the general switches, and one subgroup per account with its mode,
+whether its notifications show senders and subjects when that differs from the general switch, and the folders whose
+announcement differs from the default. Folder names are stored as entry values, so that any
 character in them is kept. What was seen in each watched folder belongs to the state configuration, in the
 NewMailSeen group, one entry per account and folder.
 */

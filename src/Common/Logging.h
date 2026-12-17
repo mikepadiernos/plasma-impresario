@@ -45,13 +45,13 @@ struct LogMessage {
     /** @short When did it occur? */
     QDateTime timestamp;
     /** @short What's it related to */
-    LogKind kind;
+    LogKind kind = LOG_OTHER;
     /** @short Detailed identification of the origin */
     QString source;
     /** @short Actual message */
     QString message;
     /** @short Was it truncated? */
-    uint truncatedBytes;
+    uint truncatedBytes = 0;
 
     LogMessage(const QDateTime &timestamp_, const LogKind kind_, const QString &source_, const QString &message_, const uint truncated_):
         timestamp(timestamp_), kind(kind_), source(source_), message(message_), truncatedBytes(truncated_)

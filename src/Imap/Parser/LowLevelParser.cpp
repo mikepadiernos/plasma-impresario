@@ -203,26 +203,30 @@ QPair<QByteArray,ParsedAs> getString(const QByteArray &line, int &start)
     } else if (line[start] == '{') {
         // literal
         ++start;
-        int size = getUInt(line, start);
+        // A size from the server may not fit an int, so it is compared with the
+        // bytes left rather than added to the position
+        const uint size = getUInt(line, start);
         if (line.mid(start, 3) != "}\r\n")
             throw ParseError("getString: malformed literal specification", line, start);
         start += 3;
-        if (start + size > line.size())
+        if (static_cast<quint64>(size) > static_cast<quint64>(line.size() - start))
             throw NoData("getString: run out of data", line, start);
         int old(start);
-        start += size;
+        start += static_cast<int>(size);
         return qMakePair(line.mid(old, size), LITERAL);
     } else if (start < line.size() - 3 && line[start] == '~' && line[start + 1] == '{' ) {
         // literal8
         start += 2;
-        int size = getUInt(line, start);
+        // A size from the server may not fit an int, so it is compared with the
+        // bytes left rather than added to the position
+        const uint size = getUInt(line, start);
         if (line.mid(start, 3) != "}\r\n")
             throw ParseError("getString: malformed literal8 specification", line, start);
         start += 3;
-        if (start + size > line.size())
+        if (static_cast<quint64>(size) > static_cast<quint64>(line.size() - start))
             throw NoData("getString: literal8: run out of data", line, start);
         int old(start);
-        start += size;
+        start += static_cast<int>(size);
         return qMakePair(line.mid(old, size), LITERAL8);
     } else {
         throw UnexpectedHere("getString: did not get quoted string or literal", line, start);

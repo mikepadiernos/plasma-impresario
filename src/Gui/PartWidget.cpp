@@ -289,6 +289,9 @@ PartStatusWidget::PartStatusWidget(QWidget *parent)
     m_details->hide();
 
     m_text->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    // Signer names come from the key, which the sender controls
+    m_text->setTextFormat(Qt::PlainText);
+    m_details->setTextFormat(Qt::PlainText);
     m_details->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     m_details->setWordWrap(true);
     m_details->setTextInteractionFlags(Qt::TextSelectableByMouse);

@@ -4,6 +4,7 @@
 #include "UiUtils/SettingsStore.h"
 
 #include <KConfigGroup>
+#include <KSharedConfig>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
@@ -26,6 +27,9 @@ const char tabsGroup[] = "MailTabs";
 const char themeProfilesGroup[] = "ThemeProfiles";
 const char accountColorsGroup[] = "AccountColors";
 const char folderColorsGroup[] = "FolderColors";
+const char migrationsGroup[] = "Migrations";
+const char profileMigrationEntry[] = "ProfilePreferences";
+const char applicationConfig[] = "plasma-impresariorc";
 
 /** The folder colours of one account, a JSON object per folder, as folder names may contain any character */
 QHash<QString, QColor> storedFolderColors(const KConfigGroup &group)
@@ -35,7 +39,9 @@ QHash<QString, QColor> storedFolderColors(const KConfigGroup &group)
     for (const QString &entry : entries) {
         const QJsonObject object = QJsonDocument::fromJson(entry.toUtf8()).object();
         const QString folder = object.value(QStringLiteral("folder")).toString();
-        const QColor color = QColor::fromString(object.value(QStringLiteral("color")).toString());
+        // Kept out of fromString's argument: clazy 1.17's qcolor-from-literal aborts on a UTF-16 literal there
+        const QString colorName = object.value(QStringLiteral("color")).toString();
+        const QColor color = QColor::fromString(colorName);
         if (!folder.isEmpty() && color.isValid())
             colors.insert(folder, QColor(color.rgb()));
     }
@@ -120,25 +126,49 @@ void writeValue(KConfigGroup group, const QString &key, const QVariant &value, S
 
 void writeProfile(KConfigBase &config, const Keymap::Profile &profile)
 {
-    setApplication(config, nullptr, QStringLiteral("Keyboard/VimMode"), profile.vimMode);
-    setApplication(config, nullptr, QStringLiteral("Keyboard/VimHints"), profile.hints);
-    setApplication(config, nullptr, QStringLiteral("Keyboard/VimHintDelay"), profile.hintDelay);
-    setApplication(config, nullptr, QStringLiteral("Keyboard/VimTimeout"), profile.timeout);
+    setApplication(config, QStringLiteral("Keyboard/VimMode"), profile.vimMode);
+    setApplication(config, QStringLiteral("Keyboard/VimHints"), profile.hints);
+    setApplication(config, QStringLiteral("Keyboard/VimHintDelay"), profile.hintDelay);
+    setApplication(config, QStringLiteral("Keyboard/VimTimeout"), profile.timeout);
     setBindings(config, profile.bindings);
 }
 
 }
 
-QVariant application(const KConfigBase &config, const QSettings *legacy, const QString &key)
+QStringList migrateProfile(KConfigBase &config, const QSettings &profile)
+{
+    QStringList copied;
+    KConfigGroup migrations = config.group(QLatin1String(migrationsGroup));
+    if (migrations.readEntry(profileMigrationEntry, 0) >= profileMigrationVersion)
+        return copied;
+    for (const SettingsSchema::Definition &def : SettingsSchema::definitions()) {
+        if (def.legacyKey.isEmpty() || !profile.contains(def.legacyKey))
+            continue;
+        KConfigGroup group = config.group(SettingsSchema::configGroup(def.key));
+        const QString entry = SettingsSchema::configEntry(def.key);
+        if (group.hasKey(entry))
+            continue;
+        const QVariant value = SettingsSchema::coerce(def, profile.value(def.legacyKey));
+        if (!value.isValid())
+            continue;
+        group.writeEntry(entry, value);
+        copied << def.key;
+    }
+    migrations.writeEntry(profileMigrationEntry, profileMigrationVersion);
+    config.sync();
+    return copied;
+}
+
+int profileMigration(const KConfigBase &config)
+{
+    return config.group(QLatin1String(migrationsGroup)).readEntry(profileMigrationEntry, 0);
+}
+
+QVariant application(const KConfigBase &config, const QString &key)
 {
     const SettingsSchema::Definition *def = SettingsSchema::definition(key);
     if (!def)
         return {};
-    if (!def->legacyKey.isEmpty() && legacy) {
-        if (!legacy->contains(def->legacyKey))
-            return {};
-        return SettingsSchema::coerce(*def, legacy->value(def->legacyKey));
-    }
     const KConfigGroup group = config.group(SettingsSchema::configGroup(key));
     const QString entry = SettingsSchema::configEntry(key);
     if (!group.hasKey(entry))
@@ -146,19 +176,12 @@ QVariant application(const KConfigBase &config, const QSettings *legacy, const Q
     return SettingsSchema::coerce(*def, group.readEntry(entry, QString()));
 }
 
-void setApplication(KConfigBase &config, QSettings *legacy, const QString &key, const QVariant &value)
+void setApplication(KConfigBase &config, const QString &key, const QVariant &value)
 {
     const SettingsSchema::Definition *def = SettingsSchema::definition(key);
     if (!def)
         return;
     const QVariant coerced = SettingsSchema::coerce(*def, value);
-    if (!def->legacyKey.isEmpty() && legacy) {
-        if (coerced.isValid())
-            legacy->setValue(def->legacyKey, coerced);
-        else
-            legacy->remove(def->legacyKey);
-        return;
-    }
     KConfigGroup group = config.group(SettingsSchema::configGroup(key));
     const QString entry = SettingsSchema::configEntry(key);
     if (coerced.isValid())
@@ -168,15 +191,25 @@ void setApplication(KConfigBase &config, QSettings *legacy, const QString &key, 
     group.sync();
 }
 
-Values applicationValues(const KConfigBase &config, const QSettings *legacy)
+Values applicationValues(const KConfigBase &config)
 {
     Values values;
     for (const SettingsSchema::Definition &def : SettingsSchema::definitions()) {
-        const QVariant value = application(config, legacy, def.key);
+        const QVariant value = application(config, def.key);
         if (value.isValid())
             values.insert(def.key, value);
     }
     return values;
+}
+
+QVariant appValue(const QString &key)
+{
+    return value(*KSharedConfig::openConfig(QLatin1String(applicationConfig)), key);
+}
+
+void setAppValue(const QString &key, const QVariant &value)
+{
+    setApplication(*KSharedConfig::openConfig(QLatin1String(applicationConfig)), key, value);
 }
 
 Values accountValues(const KConfigBase &config, const QString &accountId)
@@ -244,6 +277,24 @@ QStringList folders(const KConfigBase &config, const QString &accountId)
     return result;
 }
 
+OverrideCounts overrideCounts(const KConfigBase &config, const QStringList &accountIds, const QStringList &keys)
+{
+    const auto setsAny = [&keys](const Values &values) {
+        return std::any_of(keys.cbegin(), keys.cend(), [&values](const QString &key) { return values.contains(key); });
+    };
+    OverrideCounts counts;
+    for (const QString &accountId : accountIds) {
+        if (setsAny(accountValues(config, accountId)))
+            ++counts.accounts;
+        const QStringList named = folders(config, accountId);
+        for (const QString &folder : named) {
+            if (setsAny(folderValues(config, accountId, folder)))
+                ++counts.folders;
+        }
+    }
+    return counts;
+}
+
 void removeAccount(KConfigBase &config, const QString &accountId)
 {
     if (accountId.isEmpty())
@@ -289,20 +340,18 @@ void renameFolder(
         storeFolderColors(colorsGroup, moved);
 }
 
-SettingsSchema::Layers layers(
-    const KConfigBase &config, const QSettings *legacy, const QString &accountId, const QString &folder)
+SettingsSchema::Layers layers(const KConfigBase &config, const QString &accountId, const QString &folder)
 {
     SettingsSchema::Layers result;
-    result.application = applicationValues(config, legacy);
+    result.application = applicationValues(config);
     result.account = accountValues(config, accountId);
     result.folder = folderValues(config, accountId, folder);
     return result;
 }
 
-QVariant value(const KConfigBase &config, const QSettings *legacy, const QString &key, const QString &accountId,
-    const QString &folder)
+QVariant value(const KConfigBase &config, const QString &key, const QString &accountId, const QString &folder)
 {
-    return SettingsSchema::resolve(key, layers(config, legacy, accountId, folder)).value;
+    return SettingsSchema::resolve(key, layers(config, accountId, folder)).value;
 }
 
 QList<Workspaces::Workspace> workspaces(const KConfigBase &config)
@@ -605,7 +654,7 @@ Keymap::Profile keymapProfile(const KConfigBase &config)
 {
     Keymap::Profile profile;
     profile.application = QStringLiteral("plasma-impresario");
-    auto read = [&config](const char *key) { return value(config, nullptr, QLatin1String(key)); };
+    auto read = [&config](const char *key) { return value(config, QLatin1String(key)); };
     profile.vimMode = read("Keyboard/VimMode").toBool();
     profile.hints = read("Keyboard/VimHints").toBool();
     profile.hintDelay = read("Keyboard/VimHintDelay").toInt();
@@ -621,6 +670,18 @@ void importKeymap(KConfigBase &config, const Keymap::Profile &profile)
     backup.writeEntry("Profile", QString::fromUtf8(Keymap::toJson(current)));
     backup.sync();
     writeProfile(config, Keymap::apply(current, profile));
+}
+
+bool followKeymap(KConfigBase &config, const QByteArray &json, QString *error)
+{
+    const Keymap::Profile current = keymapProfile(config);
+    const Keymap::ParseResult parsed = Keymap::fromJson(json, current);
+    if (error)
+        *error = parsed.error;
+    if (!parsed.profile || Keymap::apply(current, *parsed.profile) == current)
+        return false;
+    importKeymap(config, *parsed.profile);
+    return true;
 }
 
 bool canRestoreKeymap(const KConfigBase &config)

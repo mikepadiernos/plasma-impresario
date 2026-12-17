@@ -130,7 +130,7 @@ QModelIndex MsgPartNetAccessManager::pathToPart(const QModelIndex &message, cons
 
     for (QList<QByteArray>::const_iterator it = items.constBegin(); target.isValid() && it != items.constEnd(); ++it) {
         const QAbstractItemModel *model = target.model();
-        bool ok;
+        bool ok = false;
         int offset = it->toInt(&ok);
         if (ok)
             target = model->index(offset, 0, target);

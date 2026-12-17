@@ -57,11 +57,8 @@ private slots:
 
     void restoresWhenMailboxArrives()
     {
-        QTemporaryDir directory;
-        QVERIFY(directory.isValid());
-        QSettings settings(directory.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
         QStandardItemModel model;
-        Gui::MailBoxTreeView tree(nullptr, &settings);
+        Gui::MailBoxTreeView tree(nullptr);
         tree.setModel(&model);
         QSignalSpy restored(&tree, &Gui::MailBoxTreeView::mailboxRestored);
         tree.restoreMailbox(QStringLiteral("Projects/Archive"));
@@ -83,13 +80,10 @@ private slots:
 
     void userSelectionCancelsPendingRestore()
     {
-        QTemporaryDir directory;
-        QVERIFY(directory.isValid());
-        QSettings settings(directory.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
         QStandardItemModel model;
         auto *inbox = mailbox(QStringLiteral("INBOX"));
         model.appendRow(inbox);
-        Gui::MailBoxTreeView tree(nullptr, &settings);
+        Gui::MailBoxTreeView tree(nullptr);
         tree.setModel(&model);
         QSignalSpy restored(&tree, &Gui::MailBoxTreeView::mailboxRestored);
         tree.show();
@@ -104,12 +98,9 @@ private slots:
 
     void keyboardNavigationCancelsPendingRestore()
     {
-        QTemporaryDir directory;
-        QVERIFY(directory.isValid());
-        QSettings settings(directory.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
         QStandardItemModel model;
         model.appendRow(mailbox(QStringLiteral("INBOX")));
-        Gui::MailBoxTreeView tree(nullptr, &settings);
+        Gui::MailBoxTreeView tree(nullptr);
         tree.setModel(&model);
         tree.show();
         tree.setFocus();

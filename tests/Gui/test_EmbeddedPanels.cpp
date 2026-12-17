@@ -6,6 +6,7 @@
 #include "Gui/EmbeddedPanelsMenu.h"
 #include "Gui/MessageDetailsPanel.h"
 #include "Gui/MsgListView.h"
+#include "Gui/PartWidget.h"
 #include "Gui/RelatedMessagesPanel.h"
 #include "Gui/SearchResultsPanel.h"
 #include "Imap/Model/FavoriteTagsModel.h"
@@ -511,6 +512,81 @@ private slots:
         QCOMPARE(placeholder(panel), i18nc("@info", "No related messages in this folder"));
     }
 
+    void toolTipsNeverRenderMessageMarkup()
+    {
+        // Tooltips detect rich text on their own; text taken from a message must stay literal.
+        const auto literal = [](const QString &toolTip, const QString &markup) {
+            return toolTip.contains(markup.toHtmlEscaped()) && !toolTip.contains(markup);
+        };
+        const QString name = QStringLiteral("<b>Mallory</b>");
+        const QString subject = QStringLiteral("<img src=x>Invoice");
+        const QString signer = QStringLiteral("<font color=green>Valid</font>");
+
+        QStandardItemModel model;
+        auto *item = messageItem(QStringLiteral("Re: Invoice"), QStringLiteral("mallory@example.org"));
+        item->setData(
+            QVariantList{QStringList{name, QString(), QStringLiteral("mallory"), QStringLiteral("example.org")}},
+            Imap::Mailbox::RoleMessageFrom);
+        auto *body = new QStandardItem(QStringLiteral("body"));
+        body->setData(QByteArrayLiteral("multipart/signed"), Imap::Mailbox::RolePartMimeType);
+        item->appendRow(body);
+        model.appendRow(messageItem(subject, QStringLiteral("mallory@example.org")));
+        model.appendRow(item);
+
+        Host host;
+        auto *contacts = host.add(new Gui::ContactPanel);
+        contacts->setPanelEnabled(true);
+        contacts->setMessage(item->index());
+        auto *list = child<QListWidget>(contacts, QStringLiteral("contactPanelList"));
+        QVERIFY(list && list->count() > 0);
+        QVERIFY2(literal(list->item(0)->toolTip(), name), qPrintable(list->item(0)->toolTip()));
+
+        auto *related = host.add(new Gui::RelatedMessagesPanel);
+        related->setMessageList(&model);
+        related->setMessage(item->index());
+        related->setPanelEnabled(true);
+        auto *tree = child<QTreeWidget>(related, QStringLiteral("relatedMessagesPanelList"));
+        QVERIFY(tree && tree->topLevelItemCount() > 0 && tree->topLevelItem(0)->childCount() > 0);
+        const QString relatedTip = tree->topLevelItem(0)->child(0)->toolTip(0);
+        QVERIFY2(literal(relatedTip, subject), qPrintable(relatedTip));
+
+        auto *details = host.add(new Gui::MessageDetailsPanel);
+        details->setPanelEnabled(true);
+        details->setMessage(item->index());
+        Cryptography::MessageModel reader(nullptr, item->index());
+        details->setMessageModel(&reader);
+        body->setData(true, Imap::Mailbox::RolePartSignatureVerifySupported);
+        body->setData(false, Imap::Mailbox::RolePartDecryptionSupported);
+        body->setData(signer, Imap::Mailbox::RolePartSignatureSignerName);
+        body->setData(signer, Imap::Mailbox::RolePartCryptoTLDR);
+        body->setData(QStringLiteral("<a href=\"https://example.org\">details</a>"),
+            Imap::Mailbox::RolePartCryptoDetailedMessage);
+        body->setData(true, Imap::Mailbox::RolePartSignatureValidDisregardingTrust);
+        body->setData(true, Imap::Mailbox::RolePartSignatureValidTrusted);
+        body->setData(false, Imap::Mailbox::RolePartCryptoNotFinishedYet);
+        QTRY_COMPARE(details->security().signature, UiUtils::MessageSecurity::Signature::Trusted);
+        const auto *row = child<QWidget>(details, QStringLiteral("messageDetailsPanelSecurityRow"));
+        QVERIFY(row);
+        QVERIFY2(literal(row->toolTip(), signer), qPrintable(row->toolTip()));
+        QVERIFY(!row->toolTip().contains(QLatin1String("<a href")));
+
+        // The reader's own status banner shows the same strings
+        Gui::PartStatusWidget banner(nullptr);
+        banner.showStatus(QString(), signer, signer);
+        const auto labels = banner.findChildren<QLabel *>();
+        for (const auto *label : labels) {
+            if (label->text() == signer)
+                QCOMPARE(label->textFormat(), Qt::PlainText);
+        }
+
+        Imap::Mailbox::FavoriteTagsModel tags;
+        auto *search = host.add(new Gui::SearchResultsPanel(&tags));
+        search->setStatus(QStringLiteral("1 message found"), name);
+        auto *status = child<QLabel>(search, QStringLiteral("searchResultsPanelStatus"));
+        QVERIFY(status);
+        QVERIFY(literal(status->toolTip(), name));
+    }
+
     void menuControlsEveryPanel()
     {
         QTemporaryDir directory;
@@ -631,7 +707,7 @@ private slots:
         QCOMPARE(panel->statusText(), QStringLiteral("4 messages found"));
         auto *status = child<QLabel>(panel, QStringLiteral("searchResultsPanelStatus"));
         QVERIFY(status->isVisible());
-        QCOMPARE(status->toolTip(), QStringLiteral("Work: 2 found"));
+        QVERIFY(status->toolTip().contains(QStringLiteral("Work: 2 found")));
         panel->setSearchActions(true, false, true);
         QVERIFY(!stop->isHidden() && retry->isHidden() && !server->isHidden());
         QSignalSpy stopped(panel, &Gui::SearchResultsPanel::stopRequested);

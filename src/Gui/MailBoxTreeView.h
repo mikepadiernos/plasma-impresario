@@ -41,7 +41,7 @@ class MailBoxTreeView : public QTreeView, public FolderColorSource
 {
     Q_OBJECT
 public:
-    explicit MailBoxTreeView(QWidget *parent, QSettings *settings);
+    explicit MailBoxTreeView(QWidget *parent);
     void setDesiredExpansion(const QStringList &mailboxNames);
     /** Names of the mailboxes kept expanded, sorted */
     QStringList desiredExpansion() const;
@@ -73,7 +73,6 @@ private:
     Imap::Mailbox::MailboxFinder *m_mailboxFinder;
     QSet<QString> m_desiredExpansionState;
     QString m_pendingMailbox;
-    QSettings *m_settings;
     QString m_accountId;
 };
 }

@@ -139,12 +139,21 @@ private slots:
         UiUtils::MailSafetySettings::setScansAttachments(*appConfig(), true);
         UiUtils::MailSafetySettings::setScannerSocket(*appConfig(), m_dir.filePath(QStringLiteral("nobody.sock")));
         const QString file = writeFile(QStringLiteral("report.doc"), QByteArrayLiteral("data"));
+        UiUtils::ActivityLog log;
+        Prompt::setActivityLog(&log);
         Answer answer;
         const std::optional<bool> opened = scanAndWait(file, QStringLiteral("report.doc"));
         QVERIFY(opened.has_value());
         QVERIFY(!*opened);
         QCOMPARE(answer.objectName, QStringLiteral("attachmentConfirmation"));
         QVERIFY2(answer.text.contains(QLatin1String("not available")), qPrintable(answer.text));
+        // The activity log keeps why the scanner could not be used, down to the socket it tried
+        QCOMPARE(log.count(), 1);
+        const UiUtils::ActivityLog::Entry entry = log.entry(0);
+        QCOMPARE(entry.state, UiUtils::ActivityLog::State::Failed);
+        QVERIFY2(entry.response.contains(QLatin1String("nobody.sock")), qPrintable(entry.response));
+        QVERIFY(log.detailsText(0).contains(entry.response));
+        Prompt::setActivityLog(nullptr);
     }
 
     void foundThreatIsBlockedAndNamed()

@@ -44,35 +44,104 @@ private slots:
         const QString path = freshPath();
         {
             auto config = open(path);
-            QCOMPARE(SettingsStore::application(*config, nullptr, QStringLiteral("Tabs/Enabled")), QVariant());
-            SettingsStore::setApplication(*config, nullptr, QStringLiteral("Tabs/Enabled"), true);
-            SettingsStore::setApplication(*config, nullptr, QStringLiteral("Tabs/Region"), QStringLiteral("left"));
-            SettingsStore::setApplication(*config, nullptr, QStringLiteral("Search/HistoryLimit"), QStringLiteral("35"));
-            SettingsStore::setApplication(*config, nullptr, QStringLiteral("Unknown/Key"), 1);
+            QCOMPARE(SettingsStore::application(*config, QStringLiteral("Tabs/Enabled")), QVariant());
+            SettingsStore::setApplication(*config, QStringLiteral("Tabs/Enabled"), true);
+            SettingsStore::setApplication(*config, QStringLiteral("Tabs/Region"), QStringLiteral("left"));
+            SettingsStore::setApplication(*config, QStringLiteral("Search/HistoryLimit"), QStringLiteral("35"));
+            SettingsStore::setApplication(*config, QStringLiteral("Unknown/Key"), 1);
         }
         KConfig reread(path, KConfig::SimpleConfig);
         QCOMPARE(KConfigGroup(&reread, QStringLiteral("Tabs")).readEntry("Enabled", false), true);
-        QCOMPARE(SettingsStore::value(reread, nullptr, QStringLiteral("Tabs/Region")), QVariant(QStringLiteral("left")));
-        QCOMPARE(SettingsStore::value(reread, nullptr, QStringLiteral("Search/HistoryLimit")), QVariant(35));
+        QCOMPARE(SettingsStore::value(reread, QStringLiteral("Tabs/Region")), QVariant(QStringLiteral("left")));
+        QCOMPARE(SettingsStore::value(reread, QStringLiteral("Search/HistoryLimit")), QVariant(35));
         QVERIFY(!reread.hasGroup(QStringLiteral("Unknown")));
         // Unset values fall back to the defaults
-        QCOMPARE(SettingsStore::value(reread, nullptr, QStringLiteral("Keyboard/VimMode")), QVariant(false));
+        QCOMPARE(SettingsStore::value(reread, QStringLiteral("Keyboard/VimMode")), QVariant(false));
         auto config = open(path);
-        SettingsStore::setApplication(*config, nullptr, QStringLiteral("Tabs/Enabled"), QVariant());
-        QCOMPARE(SettingsStore::application(*config, nullptr, QStringLiteral("Tabs/Enabled")), QVariant());
+        SettingsStore::setApplication(*config, QStringLiteral("Tabs/Enabled"), QVariant());
+        QCOMPARE(SettingsStore::application(*config, QStringLiteral("Tabs/Enabled")), QVariant());
     }
 
-    void legacyValuesStayInTheProfileSettings()
+    void firstStartWithoutAProfileRecordsTheMigration()
     {
         auto config = open(freshPath());
-        QSettings legacy(m_dir.filePath(QStringLiteral("legacy.ini")), QSettings::IniFormat);
-        legacy.setValue(Common::SettingsNames::autoMarkReadEnabled, false);
-        QCOMPARE(SettingsStore::value(*config, &legacy, QStringLiteral("Reading/AutoMarkRead")), QVariant(false));
-        SettingsStore::setApplication(*config, &legacy, QStringLiteral("Reading/MarkReadDelay"), 4);
-        QCOMPARE(legacy.value(Common::SettingsNames::autoMarkReadSeconds).toInt(), 4);
-        QVERIFY(!config->hasGroup(QStringLiteral("Reading")));
-        SettingsStore::setApplication(*config, &legacy, QStringLiteral("Reading/MarkReadDelay"), QVariant());
-        QVERIFY(!legacy.contains(Common::SettingsNames::autoMarkReadSeconds));
+        QSettings profile(m_dir.filePath(QStringLiteral("empty.ini")), QSettings::IniFormat);
+        QCOMPARE(SettingsStore::profileMigration(*config), 0);
+        QCOMPARE(SettingsStore::migrateProfile(*config, profile), QStringList());
+        QCOMPARE(SettingsStore::profileMigration(*config), SettingsStore::profileMigrationVersion);
+        QCOMPARE(config->groupList(), QStringList{QStringLiteral("Migrations")});
+    }
+
+    void profilePreferencesAreCopiedOnce()
+    {
+        auto config = open(freshPath());
+        QSettings profile(m_dir.filePath(QStringLiteral("copied.ini")), QSettings::IniFormat);
+        profile.setValue(Common::SettingsNames::autoMarkReadEnabled, false);
+        profile.setValue(Common::SettingsNames::autoMarkReadSeconds, QStringLiteral("4"));
+        profile.setValue(Common::SettingsNames::guiMainWindowLayout, Common::SettingsNames::guiMainWindowLayoutWide);
+        profile.setValue(Common::SettingsNames::guiAllowRawSearch, true);
+        profile.setValue(Common::SettingsNames::msgViewColorScheme, 2);
+        // Not a preference of the schema
+        profile.setValue(Common::SettingsNames::guiMsgListShowThreading, false);
+
+        QStringList copied = SettingsStore::migrateProfile(*config, profile);
+        copied.sort();
+        QCOMPARE(copied,
+                 (QStringList{QStringLiteral("Appearance/Layout"), QStringLiteral("QuickSearch/AllowRawSearch"),
+                              QStringLiteral("Reading/AutoMarkRead"), QStringLiteral("Reading/ContentColors"),
+                              QStringLiteral("Reading/MarkReadDelay")}));
+        QCOMPARE(SettingsStore::application(*config, QStringLiteral("Reading/AutoMarkRead")), QVariant(false));
+        QCOMPARE(SettingsStore::application(*config, QStringLiteral("Reading/MarkReadDelay")), QVariant(4));
+        QCOMPARE(SettingsStore::value(*config, QStringLiteral("Appearance/Layout")),
+                 QVariant(Common::SettingsNames::guiMainWindowLayoutWide));
+        QCOMPARE(SettingsStore::value(*config, QStringLiteral("Reading/ContentColors")), QVariant(2));
+        // The profile keeps its entries for older versions
+        QCOMPARE(profile.value(Common::SettingsNames::autoMarkReadEnabled).toBool(), false);
+        QCOMPARE(profile.value(Common::SettingsNames::guiMainWindowLayout).toString(),
+                 Common::SettingsNames::guiMainWindowLayoutWide);
+
+        // A setting reset to its default afterwards does not come back from the profile
+        SettingsStore::setApplication(*config, QStringLiteral("Reading/AutoMarkRead"), QVariant());
+        QCOMPARE(SettingsStore::migrateProfile(*config, profile), QStringList());
+        QCOMPARE(SettingsStore::application(*config, QStringLiteral("Reading/AutoMarkRead")), QVariant());
+        QCOMPARE(SettingsStore::value(*config, QStringLiteral("Reading/AutoMarkRead")), QVariant(true));
+    }
+
+    void storedValuesWinOverTheProfile()
+    {
+        auto config = open(freshPath());
+        SettingsStore::setApplication(*config, QStringLiteral("Reading/MarkReadDelay"), 7);
+        QSettings profile(m_dir.filePath(QStringLiteral("stored.ini")), QSettings::IniFormat);
+        profile.setValue(Common::SettingsNames::autoMarkReadSeconds, 3);
+        QCOMPARE(SettingsStore::migrateProfile(*config, profile), QStringList());
+        QCOMPARE(SettingsStore::application(*config, QStringLiteral("Reading/MarkReadDelay")), QVariant(7));
+    }
+
+    void invalidProfileValuesAreSkipped()
+    {
+        auto config = open(freshPath());
+        QSettings profile(m_dir.filePath(QStringLiteral("invalid.ini")), QSettings::IniFormat);
+        profile.setValue(Common::SettingsNames::autoMarkReadEnabled, QStringLiteral("maybe"));
+        profile.setValue(Common::SettingsNames::autoMarkReadSeconds, QStringLiteral("soon"));
+        profile.setValue(Common::SettingsNames::guiStartMinimized, QStringLiteral("true"));
+        QCOMPARE(SettingsStore::migrateProfile(*config, profile), QStringList{QStringLiteral("General/StartMinimized")});
+        QCOMPARE(SettingsStore::application(*config, QStringLiteral("Reading/AutoMarkRead")), QVariant());
+        QCOMPARE(SettingsStore::application(*config, QStringLiteral("Reading/MarkReadDelay")), QVariant());
+        QCOMPARE(SettingsStore::application(*config, QStringLiteral("General/StartMinimized")), QVariant(true));
+        QCOMPARE(SettingsStore::profileMigration(*config), SettingsStore::profileMigrationVersion);
+    }
+
+    void applicationValuesAreNotWrittenToTheProfile()
+    {
+        auto config = open(freshPath());
+        QSettings profile(m_dir.filePath(QStringLiteral("untouched.ini")), QSettings::IniFormat);
+        SettingsStore::migrateProfile(*config, profile);
+        SettingsStore::setApplication(*config, QStringLiteral("Reading/MarkReadDelay"), 4);
+        SettingsStore::setApplication(*config, QStringLiteral("Appearance/Layout"),
+                                      Common::SettingsNames::guiMainWindowLayoutWide);
+        profile.sync();
+        QVERIFY(profile.allKeys().isEmpty());
+        QCOMPARE(KConfigGroup(config.data(), QStringLiteral("Reading")).readEntry("MarkReadDelay", 0), 4);
     }
 
     void accountsAreIsolated()
@@ -93,21 +162,21 @@ private slots:
                                           QStringLiteral("Shell/StartFolder"), QStringLiteral("x"));
         }
         auto config = open(path);
-        QCOMPARE(SettingsStore::value(*config, nullptr, key, QStringLiteral("work"), QStringLiteral("INBOX")), QVariant(false));
-        QCOMPARE(SettingsStore::value(*config, nullptr, key, QStringLiteral("work"), QStringLiteral("Lists/KDE")),
+        QCOMPARE(SettingsStore::value(*config, key, QStringLiteral("work"), QStringLiteral("INBOX")), QVariant(false));
+        QCOMPARE(SettingsStore::value(*config, key, QStringLiteral("work"), QStringLiteral("Lists/KDE")),
                  QVariant(true));
-        QCOMPARE(SettingsStore::value(*config, nullptr, key, QStringLiteral("home"), QStringLiteral("Lists/KDE")),
+        QCOMPARE(SettingsStore::value(*config, key, QStringLiteral("home"), QStringLiteral("Lists/KDE")),
                  QVariant(true));
-        QCOMPARE(SettingsStore::value(*config, nullptr, QStringLiteral("Reading/MarkReadDelay"), QStringLiteral("work"),
+        QCOMPARE(SettingsStore::value(*config, QStringLiteral("Reading/MarkReadDelay"), QStringLiteral("work"),
                                       QStringLiteral("INBOX")),
                  QVariant(0));
-        QCOMPARE(SettingsStore::value(*config, nullptr, QStringLiteral("Reading/MarkReadDelay"), QStringLiteral("home"),
+        QCOMPARE(SettingsStore::value(*config, QStringLiteral("Reading/MarkReadDelay"), QStringLiteral("home"),
                                       QStringLiteral("INBOX")),
                  QVariant(9));
         QCOMPARE(SettingsStore::accountValues(*config, QStringLiteral("work")).size(), 2);
         QCOMPARE(SettingsStore::folders(*config, QStringLiteral("work")), QStringList{QStringLiteral("Lists/KDE")});
         QCOMPARE(SettingsStore::folders(*config, QStringLiteral("home")), QStringList{QStringLiteral("INBOX")});
-        const auto layers = SettingsStore::layers(*config, nullptr, QStringLiteral("work"), QStringLiteral("Lists/KDE"));
+        const auto layers = SettingsStore::layers(*config, QStringLiteral("work"), QStringLiteral("Lists/KDE"));
         QCOMPARE(SettingsSchema::resolve(key, layers).layer, Layer::Folder);
         QCOMPARE(SettingsSchema::inherited(key, layers, Layer::Folder), (SettingsSchema::Resolved{false, Layer::Account}));
 
@@ -115,6 +184,35 @@ private slots:
         QCOMPARE(SettingsStore::accountValues(*config, QStringLiteral("work")), SettingsSchema::Values());
         QCOMPARE(SettingsStore::folders(*config, QStringLiteral("work")), QStringList());
         QCOMPARE(SettingsStore::folders(*config, QStringLiteral("home")), QStringList{QStringLiteral("INBOX")});
+    }
+
+    void overridesAreCounted()
+    {
+        auto config = open(freshPath());
+        const QStringList reading{QStringLiteral("Reading/AutoMarkRead"), QStringLiteral("Reading/PreferPlainText")};
+        const QStringList accounts{QStringLiteral("work"), QStringLiteral("home")};
+        QCOMPARE(SettingsStore::overrideCounts(*config, accounts, reading), SettingsStore::OverrideCounts());
+        QVERIFY(SettingsStore::overrideCounts(*config, accounts, reading).isEmpty());
+
+        SettingsStore::setAccountValue(*config, QStringLiteral("work"), QStringLiteral("Reading/AutoMarkRead"), false);
+        SettingsStore::setAccountValue(
+            *config, QStringLiteral("home"), QStringLiteral("Reading/PreferPlainText"), true);
+        SettingsStore::setFolderValue(
+            *config, QStringLiteral("work"), QStringLiteral("Lists"), QStringLiteral("Reading/PreferPlainText"), false);
+        // Another setting, and an account no longer listed, are not counted
+        SettingsStore::setFolderValue(
+            *config, QStringLiteral("home"), QStringLiteral("INBOX"), QStringLiteral("Reading/MarkReadDelay"), 5);
+        SettingsStore::setAccountValue(*config, QStringLiteral("gone"), QStringLiteral("Reading/AutoMarkRead"), true);
+        SettingsStore::setAccountValue(
+            *config, QStringLiteral("home"), QStringLiteral("Shell/StartFolder"), QStringLiteral("INBOX"));
+
+        QCOMPARE(SettingsStore::overrideCounts(*config, accounts, reading), (SettingsStore::OverrideCounts{2, 1}));
+        QCOMPARE(SettingsStore::overrideCounts(*config, {QStringLiteral("home")}, reading),
+            (SettingsStore::OverrideCounts{1, 0}));
+        QCOMPARE(SettingsStore::overrideCounts(*config, accounts, {QStringLiteral("Reading/MarkReadDelay")}),
+            (SettingsStore::OverrideCounts{0, 1}));
+        QCOMPARE(SettingsStore::overrideCounts(*config, {}, reading), SettingsStore::OverrideCounts());
+        QCOMPARE(SettingsSchema::overrideSummary(2, 1), QStringLiteral("Replaced for 2 accounts and 1 folder"));
     }
 
     void clearingTheLastFolderValueForgetsTheFolder()
@@ -135,7 +233,7 @@ private slots:
         const QString odd = QStringLiteral("Weird]/[name=x");
         SettingsStore::setFolderValue(*config, QStringLiteral("a"), odd, QStringLiteral("Reading/AutoMarkRead"), false);
         QCOMPARE(SettingsStore::folders(*config, QStringLiteral("a")), QStringList{odd});
-        QCOMPARE(SettingsStore::value(*config, nullptr, QStringLiteral("Reading/AutoMarkRead"), QStringLiteral("a"), odd),
+        QCOMPARE(SettingsStore::value(*config, QStringLiteral("Reading/AutoMarkRead"), QStringLiteral("a"), odd),
                  QVariant(false));
     }
 
@@ -351,6 +449,41 @@ private slots:
         QCOMPARE(SettingsStore::followedProfile(*config), QString());
     }
 
+    void followingAKeymapReadsBothFormats()
+    {
+        auto config = open(freshPath());
+        Keymap::Bindings custom = Keymap::defaultBindings();
+        custom.insert(QStringLiteral("move.down"), QStringLiteral("J"));
+        SettingsStore::setBindings(*config, custom);
+        SettingsStore::setApplication(*config, QStringLiteral("Keyboard/VimHintDelay"), 700);
+
+        // A Plasma Opus keymap changes the settings it has and leaves the others and the keys alone
+        const QByteArray opus = R"({"format":"plasma-opus-keymap","version":1,"application":"opus-file-manager",
+            "actions":{"open_gallery":["F9"]},"settings":{"VimNavigation":true,"KeySequenceTimeout":0}})";
+        QString error;
+        QVERIFY(SettingsStore::followKeymap(*config, opus, &error));
+        QVERIFY(error.isEmpty());
+        Keymap::Profile now = SettingsStore::keymapProfile(*config);
+        QVERIFY(now.vimMode);
+        QCOMPARE(now.timeout, Keymap::MaximumTimeout);
+        QCOMPARE(now.hintDelay, 700);
+        QCOMPARE(now.bindings, custom);
+        QVERIFY(SettingsStore::canRestoreKeymap(*config));
+
+        // The same file again changes nothing, so the settings from before the first import can still be restored
+        QVERIFY(!SettingsStore::followKeymap(*config, opus, &error));
+        QVERIFY(SettingsStore::restoreKeymap(*config));
+        QVERIFY(!SettingsStore::keymapProfile(*config).vimMode);
+
+        // This application's own keymaps are followed as before, and anything else is reported
+        Keymap::Profile own = SettingsStore::keymapProfile(*config);
+        own.timeout = 2500;
+        QVERIFY(SettingsStore::followKeymap(*config, Keymap::toJson(own), &error));
+        QCOMPARE(SettingsStore::keymapProfile(*config).timeout, 2500);
+        QVERIFY(!SettingsStore::followKeymap(*config, "not a keymap", &error));
+        QVERIFY(!error.isEmpty());
+    }
+
     void tabsPersistInTheState()
     {
         const QString path = freshPath();
@@ -366,10 +499,10 @@ private slots:
     void searchReset()
     {
         auto config = open(freshPath());
-        SettingsStore::setApplication(*config, nullptr, QStringLiteral("Search/UseIndex"), QStringLiteral("server"));
+        SettingsStore::setApplication(*config, QStringLiteral("Search/UseIndex"), QStringLiteral("server"));
         KConfigGroup(config, QStringLiteral("QuickSearch")).writeEntry("RememberSearches", false);
         SettingsStore::resetSearch(*config);
-        QCOMPARE(SettingsStore::value(*config, nullptr, QStringLiteral("Search/UseIndex")), QVariant(QStringLiteral("automatic")));
+        QCOMPARE(SettingsStore::value(*config, QStringLiteral("Search/UseIndex")), QVariant(QStringLiteral("automatic")));
         QVERIFY(!KConfigGroup(config, QStringLiteral("QuickSearch")).hasKey("RememberSearches"));
     }
 
@@ -378,10 +511,10 @@ private slots:
         // A setting whose integration is missing keeps what the user chose, for when the integration returns
         auto config = open(freshPath());
         const QString key = QStringLiteral("Integrations/MailToCalendar");
-        SettingsStore::setApplication(*config, nullptr, key, false);
+        SettingsStore::setApplication(*config, key, false);
         const SettingsSchema::Definition *def = SettingsSchema::definition(key);
         QVERIFY(!SettingsSchema::isAvailable(*def, SettingsSchema::Feature::Notes));
-        QCOMPARE(SettingsStore::value(*config, nullptr, key), QVariant(false));
+        QCOMPARE(SettingsStore::value(*config, key), QVariant(false));
     }
 };
 

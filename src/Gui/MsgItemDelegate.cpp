@@ -133,7 +133,7 @@ QColor MsgItemDelegate::stateColor(const QModelIndex &index, const QColor &tagCo
         return tagColor;
     if (!index.data(Imap::Mailbox::RoleIsFetched).toBool())
         return QColor();
-    // Only colours chosen in the Theme settings colour the text; Plasma's own look stays as it is
+    // Only colours chosen in the Themes settings colour the text; Plasma's own look stays as it is
     auto *appearance = AppearanceManager::instance();
     if (index.data(Imap::Mailbox::RoleMessageIsMarkedFlagged).toBool() && appearance->flaggedColor().isValid())
         return appearance->flaggedColor();

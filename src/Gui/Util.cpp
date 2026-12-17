@@ -33,8 +33,11 @@
 #include <QMimeData>
 #include <QProcess>
 #include <QSettings>
+#include <QToolBar>
+#include <QToolButton>
 
 #include <KConfigGroup>
+#include <KLocalizedString>
 #include <KSharedConfig>
 
 #include "configure.cmake.h"
@@ -153,6 +156,13 @@ void rememberSavedFile(const QString &filePath)
     KConfigGroup state = KSharedConfig::openStateConfig()->group(QStringLiteral("SavedFiles"));
     UiUtils::FileSearch::rememberSavedFile(state, filePath);
     state.sync();
+}
+
+void nameOverflowButton(QToolBar *toolBar)
+{
+    // Qt makes this button with the tool bar and gives it neither text nor a tooltip
+    if (auto *overflow = toolBar->findChild<QToolButton *>(QStringLiteral("qt_toolbar_ext_button")))
+        overflow->setAccessibleName(i18nc("@action:button opens the actions which do not fit", "More Actions"));
 }
 
 } // namespace Util

@@ -1,9 +1,11 @@
 /* Copyright (C) 2026 Plasma Impresario contributors
    SPDX-License-Identifier: GPL-2.0-or-later
 */
+#include <QDateTime>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTest>
+#include <QTimeZone>
 
 #include "UiUtils/Keymap.h"
 
@@ -232,6 +234,146 @@ private slots:
         QCOMPARE(result.timeout, 1500);
         QCOMPARE(result.bindings.value(QStringLiteral("move.down")), QStringLiteral("J"));
         QCOMPARE(result.bindings.value(QStringLiteral("message.reply")), QStringLiteral("q"));
+    }
+
+    void impresarioTimeoutsStayInRange()
+    {
+        const ParseResult longer = fromJson(R"({"format":"plasma-keymap","version":1,"timeout":8000})");
+        QVERIFY(longer.profile);
+        QCOMPARE(longer.profile->timeout, MaximumTimeout);
+        // Settings the file leaves out keep the values they have
+        Profile base;
+        base.hintDelay = 700;
+        base.bindings = defaultBindings();
+        const ParseResult partial = fromJson(R"({"format":"plasma-keymap","version":1,"vimMode":true})", base);
+        QVERIFY(partial.profile);
+        QVERIFY(partial.profile->vimMode);
+        QCOMPARE(partial.profile->hintDelay, 700);
+        QVERIFY(partial.profile->bindings.isEmpty());
+    }
+
+    void opusExport()
+    {
+        Profile profile;
+        profile.vimMode = true;
+        profile.hints = false;
+        profile.hintDelay = 250;
+        profile.timeout = 1500;
+        profile.bindings = defaultBindings();
+        const QDateTime exported(QDate(2026, 11, 29), QTime(12, 0), QTimeZone::UTC);
+        const QJsonObject root = QJsonDocument::fromJson(toOpusJson(profile, exported)).object();
+        QCOMPARE(root.value(QStringLiteral("format")).toString(), QStringLiteral("plasma-opus-keymap"));
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 1);
+        // Plasma Opus refuses keymaps of other applications
+        QCOMPARE(root.value(QStringLiteral("application")).toString(), QStringLiteral("opus-file-manager"));
+        QCOMPARE(root.value(QStringLiteral("exported")).toString(), QStringLiteral("2026-11-29T12:00:00Z"));
+        // An empty list leaves Plasma Opus's window shortcuts as they are
+        QVERIFY(root.value(QStringLiteral("actions")).isObject());
+        QVERIFY(root.value(QStringLiteral("actions")).toObject().isEmpty());
+        QVERIFY(!root.contains(QStringLiteral("bindings")));
+        const QJsonObject settings = root.value(QStringLiteral("settings")).toObject();
+        QCOMPARE(settings.keys(), (QStringList{QStringLiteral("KeySequenceTimeout"), QStringLiteral("ShortcutHintDelay"),
+                                               QStringLiteral("ShortcutHints"), QStringLiteral("VimNavigation")}));
+        QCOMPARE(settings.value(QStringLiteral("VimNavigation")), QJsonValue(true));
+        QCOMPARE(settings.value(QStringLiteral("ShortcutHints")), QJsonValue(false));
+        QCOMPARE(settings.value(QStringLiteral("ShortcutHintDelay")), QJsonValue(250));
+        QCOMPARE(settings.value(QStringLiteral("KeySequenceTimeout")), QJsonValue(1500));
+        QVERIFY(!QJsonDocument::fromJson(toOpusJson(profile)).object().contains(QStringLiteral("exported")));
+
+        // Reading it back gives the same settings
+        const ParseResult parsed = fromJson(toOpusJson(profile));
+        QVERIFY(parsed.profile);
+        QCOMPARE(parsed.format, Format::PlasmaOpus);
+        QVERIFY(parsed.ignored.isEmpty());
+        QVERIFY(parsed.ignoredSettings.isEmpty());
+        QVERIFY(parsed.adjusted.isEmpty());
+        Profile expected = profile;
+        expected.bindings.clear();
+        expected.application = QStringLiteral("opus-file-manager");
+        QCOMPARE(*parsed.profile, expected);
+    }
+
+    void opusImport()
+    {
+        Profile base;
+        base.bindings = defaultBindings();
+        const ParseResult parsed = fromJson(R"({
+            "format": "plasma-opus-keymap", "version": 1, "application": "opus-file-manager",
+            "exported": "2026-11-28T12:00:00Z",
+            "actions": {"open_gallery": ["F9", "Ctrl+K, G"], "search_folder": []},
+            "settings": {"ExtraNavigationShortcuts": true, "YaziKeyPreset": "Vim", "VimNavigation": true,
+                         "ShortcutHints": false, "ShortcutHintDelay": 250, "KeySequenceTimeout": 0}
+        })", base);
+        QVERIFY2(parsed.profile, qPrintable(parsed.error));
+        QCOMPARE(parsed.format, Format::PlasmaOpus);
+        QCOMPARE(parsed.profile->application, QStringLiteral("opus-file-manager"));
+        QVERIFY(parsed.profile->vimMode);
+        QVERIFY(!parsed.profile->hints);
+        QCOMPARE(parsed.profile->hintDelay, 250);
+        // 0 waits for Escape in Plasma Opus; the longest timeout here comes closest
+        QCOMPARE(parsed.profile->timeout, MaximumTimeout);
+        QCOMPARE(parsed.adjusted,
+                 (QList<Change>{{QStringLiteral("timeout"), QStringLiteral("0"), QString::number(MaximumTimeout)}}));
+        QVERIFY(parsed.profile->bindings.isEmpty());
+        QStringList ignored = parsed.ignored;
+        ignored.sort();
+        QCOMPARE(ignored, (QStringList{QStringLiteral("open_gallery"), QStringLiteral("search_folder")}));
+        QStringList settings = parsed.ignoredSettings;
+        settings.sort();
+        QCOMPARE(settings, (QStringList{QStringLiteral("ExtraNavigationShortcuts"), QStringLiteral("YaziKeyPreset")}));
+        // Mail-only and shared bindings stay as they are
+        const Profile result = apply(base, *parsed.profile);
+        QCOMPARE(result.bindings, base.bindings);
+        QVERIFY(result.vimMode);
+    }
+
+    void opusTimeoutsAndMissingSettings()
+    {
+        const auto timeout = [](int value) {
+            return fromJson(QStringLiteral(R"({"format":"plasma-opus-keymap","version":1,"application":"opus-file-manager",
+                                              "actions":{},"settings":{"KeySequenceTimeout":%1}})")
+                                .arg(value)
+                                .toUtf8());
+        };
+        QCOMPARE(timeout(100).profile->timeout, MinimumTimeout);
+        QCOMPARE(timeout(100).adjusted.size(), 1);
+        QCOMPARE(timeout(8000).profile->timeout, MaximumTimeout);
+        QCOMPARE(timeout(1500).profile->timeout, 1500);
+        QVERIFY(timeout(1500).adjusted.isEmpty());
+
+        Profile base;
+        base.hints = false;
+        base.hintDelay = 700;
+        base.timeout = 3000;
+        const ParseResult partial = fromJson(R"({"format":"plasma-opus-keymap","version":1,"application":"opus-file-manager",
+            "actions":{},"settings":{"VimNavigation":true}})", base);
+        QVERIFY(partial.profile);
+        QVERIFY(partial.profile->vimMode);
+        QVERIFY(!partial.profile->hints);
+        QCOMPARE(partial.profile->hintDelay, 700);
+        QCOMPARE(partial.profile->timeout, 3000);
+        QVERIFY(preview(base, *partial.profile).size() == 1);
+    }
+
+    void invalidOpusKeymaps()
+    {
+        const auto error = [](const char *json) {
+            const ParseResult parsed = fromJson(json);
+            return parsed.profile ? QString() : parsed.error;
+        };
+        QVERIFY(!error(R"({"format":"plasma-opus-keymap","version":2,"application":"opus-file-manager","actions":{}})").isEmpty());
+        QVERIFY(!error(R"({"format":"plasma-opus-keymap","version":1.5,"application":"opus-file-manager","actions":{}})").isEmpty());
+        QVERIFY(!error(R"({"format":"plasma-opus-keymap","version":1,"application":"other","actions":{}})").isEmpty());
+        QVERIFY(!error(R"({"format":"plasma-opus-keymap","version":1,"application":"opus-file-manager"})").isEmpty());
+        // Values of the wrong type or out of range are left out, as named settings
+        const ParseResult wrong = fromJson(R"({"format":"plasma-opus-keymap","version":1,"application":"opus-file-manager",
+            "actions":{},"settings":{"VimNavigation":"yes","ShortcutHintDelay":7000,"KeySequenceTimeout":2.5}})");
+        QVERIFY(wrong.profile);
+        QCOMPARE(*wrong.profile, (Profile{false, true, 500, 1000, {}, QStringLiteral("opus-file-manager")}));
+        QStringList settings = wrong.ignoredSettings;
+        settings.sort();
+        QCOMPARE(settings, (QStringList{QStringLiteral("KeySequenceTimeout"), QStringLiteral("ShortcutHintDelay"),
+                                        QStringLiteral("VimNavigation")}));
     }
 };
 

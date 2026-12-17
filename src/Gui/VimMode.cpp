@@ -50,7 +50,7 @@ VimMode::VimMode(QWidget *window, ContextResolver resolver, QObject *parent)
 {
     m_timeout->setSingleShot(true);
     m_hintTimer->setSingleShot(true);
-    m_hintTimer->setInterval(400);
+    m_hintTimer->setInterval(500);
     connect(m_timeout, &QTimer::timeout, this, &VimMode::cancel);
     connect(m_hintTimer, &QTimer::timeout, this, &VimMode::showHints);
     m_hints->setObjectName(QStringLiteral("vimHints"));

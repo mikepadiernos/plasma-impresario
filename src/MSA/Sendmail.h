@@ -41,7 +41,7 @@ private slots:
     void handleError(QProcess::ProcessError e);
     void handleBytesWritten(qint64 bytes);
     void handleStarted();
-    void handleFinished(const int exitCode);
+    void handleFinished(const int exitCode, const QProcess::ExitStatus exitStatus);
 public slots:
     void cancel() override;
 private:
@@ -49,7 +49,11 @@ private:
     QString command;
     QStringList args;
     QByteArray dataToSend;
-    int writtenSoFar;
+    int writtenSoFar = 0;
+    /** The process stopped taking the message before all of it was written */
+    bool m_writeFailed = false;
+    /** The result of the current message was reported, as sent or as an error */
+    bool m_reported = false;
 
     Sendmail(const Sendmail &); // don't implement
     Sendmail &operator=(const Sendmail &); // don't implement

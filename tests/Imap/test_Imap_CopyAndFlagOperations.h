@@ -46,6 +46,7 @@ private slots:
     void testMoveByUid();
     void testMoveByUidChecksUidValidity();
     void testDeletePermanentlyUidPlus();
+    void testDeletePermanentlyExpungeRefused();
     void testDeletePermanentlyWithoutUidPlus();
     void testEmptyMailbox();
     void testEmptyMailboxFailure();

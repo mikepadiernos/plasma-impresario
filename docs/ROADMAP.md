@@ -77,8 +77,8 @@ status, with the pull request that merged the milestone.
 | [M10](#m10-reliability-sync-and-notification-quality)     | Reliability, sync and notification quality     | [#11](https://github.com/mikepadiernos/plasma-impresario/issues/11)   | ![12 of 12 done](https://img.shields.io/badge/12%2F12-100%25-1a7f37) | ![Merged][merged]: merged in [PR #510](https://github.com/mikepadiernos/plasma-impresario/pull/510)                                                |
 | [M11](#m11-release-readiness-and-polish)                  | Release readiness and polish                   | [#12](https://github.com/mikepadiernos/plasma-impresario/issues/12)   | ![10 of 10 done](https://img.shields.io/badge/10%2F10-100%25-1a7f37) | ![Merged][merged]: merged in [PR #513](https://github.com/mikepadiernos/plasma-impresario/pull/513)                                                |
 | [M12](#m12-nextcloud-and-digital-asset-management)        | Nextcloud and digital asset management         | [#31](https://github.com/mikepadiernos/plasma-impresario/issues/31)   | ![7 of 7 done](https://img.shields.io/badge/7%2F7-100%25-1a7f37)     | ![Merged][merged]: merged in [PR #516](https://github.com/mikepadiernos/plasma-impresario/pull/516)                                                |
-| [M13](#m13-refinements)                                   | Refinements                                    | [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)   | ![0 of 91 done](https://img.shields.io/badge/0%2F91-0%25-6e7781)     | ![Development][development]                                                                                                                        |
-| [M14](#m14-real-plasma-session-verification)              | Real Plasma session verification               | [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319) | ![0 of 5 done](https://img.shields.io/badge/0%2F5-0%25-6e7781)       | ![Defined][defined]                                                                                                                                |
+| [M13](#m13-refinements)                                   | Refinements                                    | [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)   | ![39 of 90 done](https://img.shields.io/badge/39%2F90-43%25-9a6700)  | ![Development][development]                                                                                                                        |
+| [M14](#m14-real-plasma-session-verification)              | Real Plasma session verification               | [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319) | ![0 of 7 done](https://img.shields.io/badge/0%2F7-0%25-6e7781)       | ![Defined][defined]                                                                                                                                |
 | [M15](#m15-microsoft-accounts-and-exchange)               | Microsoft accounts and Exchange                | [#388](https://github.com/mikepadiernos/plasma-impresario/issues/388) | ![0 of 24 done](https://img.shields.io/badge/0%2F24-0%25-6e7781)     | ![Backlog][backlog]: blocked on [#396](https://github.com/mikepadiernos/plasma-impresario/issues/396), see [TODO](TODO.md#m15-microsoft-milestone) |
 
 ## Recommended priority
@@ -1140,10 +1140,12 @@ Permissions and transfers [#56](https://github.com/mikepadiernos/plasma-impresar
 ### M13: Refinements
 
 **Status:** ![Development][development]
-![0 of 91 done](https://img.shields.io/badge/0%2F91-0%25-6e7781) ·
+![39 of 90 done](https://img.shields.io/badge/39%2F90-43%25-9a6700) ·
 **Parent issue:** [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)
 
 **Project:** M13 milestone [#15](https://github.com/mikepadiernos/plasma-impresario/issues/15)
+
+**Pending work and resume steps:** [M13 refinements handoff](TODO.md#m13-refinements-handoff).
 
 Refine the implemented features and document criteria for potential future
 work. This milestone follows the core app and Nextcloud integration, and
@@ -1164,19 +1166,19 @@ criteria.
   Integration validation [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19) ·
   Refinement findings [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)
 
-  - [ ] Review end-to-end mail and available productivity workflows and prioritize remaining friction [#16](https://github.com/mikepadiernos/plasma-impresario/issues/16)
-  - [ ] Refine cross-feature usability, accessibility, keyboard navigation, and visual consistency [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)
-  - [ ] Tune performance, reliability, and resource usage across realistic workloads [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)
-  - [ ] Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)
-  - [ ] Resolve refinement findings and document remaining limitations and acceptance results [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)
-  - [ ] Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142)
-  - [ ] Record reproducible acceptance results and regression coverage for each refinement area [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143)
-  - [ ] Inventory implemented workflows and map their entry points to automated or reproducible manual checks [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144)
-  - [ ] Benchmark cold and warm startup, first interactive window, and settings readiness; record the environment and compare improvements against the baseline [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145)
-  - [ ] Exercise successful operations, cancellation, partial failure, recovery, and persistence with isolated test data and synthetic credentials [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146)
-  - [ ] Review accessibility, translations, display scaling, optional dependencies, and representative desktop configurations; record environments not tested [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147)
-  - [ ] Run suitable static analysis and dependency checks and document security findings and residual risks without claiming testing proves security [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148)
-  - [ ] Use C++ Core Guidelines and project-specific KDE/Qt conventions for
+  - [x] Review end-to-end mail and available productivity workflows and prioritize remaining friction [#16](https://github.com/mikepadiernos/plasma-impresario/issues/16)
+  - [x] Refine cross-feature usability, accessibility, keyboard navigation, and visual consistency [#17](https://github.com/mikepadiernos/plasma-impresario/issues/17)
+  - [x] Tune performance, reliability, and resource usage across realistic workloads [#18](https://github.com/mikepadiernos/plasma-impresario/issues/18)
+  - [x] Validate provider, desktop, Nextcloud, and any available Plasma Opus integration behavior together [#19](https://github.com/mikepadiernos/plasma-impresario/issues/19)
+  - [x] Resolve refinement findings and document remaining limitations and acceptance results [#20](https://github.com/mikepadiernos/plasma-impresario/issues/20)
+  - [x] Compare supported workflows with the inspiration principles and prioritize gaps without assuming feature parity [#142](https://github.com/mikepadiernos/plasma-impresario/issues/142)
+  - [x] Record reproducible acceptance results and regression coverage for each refinement area [#143](https://github.com/mikepadiernos/plasma-impresario/issues/143)
+  - [x] Inventory implemented workflows and map their entry points to automated or reproducible manual checks [#144](https://github.com/mikepadiernos/plasma-impresario/issues/144)
+  - [x] Benchmark cold and warm startup, first interactive window, and settings readiness; record the environment and compare improvements against the baseline [#145](https://github.com/mikepadiernos/plasma-impresario/issues/145)
+  - [x] Exercise successful operations, cancellation, partial failure, recovery, and persistence with isolated test data and synthetic credentials [#146](https://github.com/mikepadiernos/plasma-impresario/issues/146)
+  - [x] Review accessibility, translations, display scaling, optional dependencies, and representative desktop configurations; record environments not tested [#147](https://github.com/mikepadiernos/plasma-impresario/issues/147)
+  - [x] Run suitable static analysis and dependency checks and document security findings and residual risks without claiming testing proves security [#148](https://github.com/mikepadiernos/plasma-impresario/issues/148)
+  - [x] Use C++ Core Guidelines and project-specific KDE/Qt conventions for
         findings, and evaluate open static analyzers plus PVS-Studio only where
         licensing and host support allow. Report every analyzer limitation
         explicitly. [#483](https://github.com/mikepadiernos/plasma-impresario/issues/483)
@@ -1184,6 +1186,8 @@ criteria.
 - **M13.02: Shell and interaction**
 
   **Project:** Shell and interaction [#21](https://github.com/mikepadiernos/plasma-impresario/issues/21)
+
+  Pending work and resume steps: [M13.02 handoff](TODO.md#m1302-shell-and-interaction).
 
   - [ ] Refine navigation, panes, toolbars, layouts, density, focus states, and keyboard interaction [#149](https://github.com/mikepadiernos/plasma-impresario/issues/149)
   - [ ] Preserve pane sizes, visibility, and focus across restarts and layout changes [#150](https://github.com/mikepadiernos/plasma-impresario/issues/150)
@@ -1206,6 +1210,10 @@ criteria.
         (50 to 200 percent of the widget style), accent color, corner radius and
         divider style, and optionally follow its theme profile, falling back to
         Plasma without it. Builds on M09.07 and the M09 theme sharing. [#487](https://github.com/mikepadiernos/plasma-impresario/issues/487)
+  - [x] Draw the folder sidebar's accordion headers like Plasma Opus section
+        titles: a dimmed title at the leading edge, the expand caret at the
+        trailing edge, and the header's icon, when it has one, before the title.
+        [#562](https://github.com/mikepadiernos/plasma-impresario/issues/562)
   - [ ] Verify keyboard-only navigation, visible focus, and predictable focus restoration after dialogs and actions [#152](https://github.com/mikepadiernos/plasma-impresario/issues/152)
   - [ ] Validate compact, comfortable, and focus modes at narrow window sizes and different display scales [#153](https://github.com/mikepadiernos/plasma-impresario/issues/153)
   - [ ] Keep menu and toolbar actions synchronized with the active account, folder, and selection, including while views refresh [#154](https://github.com/mikepadiernos/plasma-impresario/issues/154)
@@ -1297,30 +1305,30 @@ criteria.
 
   **Project:** Settings and notifications [#27](https://github.com/mikepadiernos/plasma-impresario/issues/27)
 
-  - [ ] Refine settings organization, defaults, workspace preferences, notifications, status output, and background-task feedback [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188)
-  - [ ] Make global, account, and folder settings distinguishable and explain inherited defaults [#189](https://github.com/mikepadiernos/plasma-impresario/issues/189)
-  - [ ] Keep settings searchable and validate persistence, reset behavior, and unavailable integration states [#190](https://github.com/mikepadiernos/plasma-impresario/issues/190)
-  - [ ] Offer per-account and per-folder notification controls with privacy-conscious message previews [#191](https://github.com/mikepadiernos/plasma-impresario/issues/191)
-  - [ ] Surface sync, rule, and background-task failures with actionable details rather than silent status changes [#192](https://github.com/mikepadiernos/plasma-impresario/issues/192)
-  - [ ] Explain Apply, OK, and Cancel behavior, including live previews and changes committed immediately by external dialogs [#193](https://github.com/mikepadiernos/plasma-impresario/issues/193)
-  - [ ] Validate settings inline, explain unavailable options, and report save failures or conflicting external changes [#194](https://github.com/mikepadiernos/plasma-impresario/issues/194)
-  - [ ] Confirm page-specific or global resets and distinguish app-owned settings from shared KDE data and credentials [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195)
-  - [ ] Keep settings search, keyboard navigation, and unsaved edits responsive while loading larger account or provider lists [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196)
-  - [ ] Record every setting's default, persistence key and scope, apply mode
+  - [x] Refine settings organization, defaults, workspace preferences, notifications, status output, and background-task feedback [#188](https://github.com/mikepadiernos/plasma-impresario/issues/188)
+  - [x] Make global, account, and folder settings distinguishable and explain inherited defaults [#189](https://github.com/mikepadiernos/plasma-impresario/issues/189)
+  - [x] Keep settings searchable and validate persistence, reset behavior, and unavailable integration states [#190](https://github.com/mikepadiernos/plasma-impresario/issues/190)
+  - [x] Offer per-account and per-folder notification controls with privacy-conscious message previews [#191](https://github.com/mikepadiernos/plasma-impresario/issues/191)
+  - [x] Surface sync, rule, and background-task failures with actionable details rather than silent status changes [#192](https://github.com/mikepadiernos/plasma-impresario/issues/192)
+  - [x] Explain Apply, OK, and Cancel behavior, including live previews and changes committed immediately by external dialogs [#193](https://github.com/mikepadiernos/plasma-impresario/issues/193)
+  - [x] Validate settings inline, explain unavailable options, and report save failures or conflicting external changes [#194](https://github.com/mikepadiernos/plasma-impresario/issues/194)
+  - [x] Confirm page-specific or global resets and distinguish app-owned settings from shared KDE data and credentials [#195](https://github.com/mikepadiernos/plasma-impresario/issues/195)
+  - [x] Keep settings search, keyboard navigation, and unsaved edits responsive while loading larger account or provider lists [#196](https://github.com/mikepadiernos/plasma-impresario/issues/196)
+  - [x] Record every setting's default, persistence key and scope, apply mode
         (instant or apply-on-confirm) and restart or reconnect requirement in the
         settings schema, and publish a settings reference that tests check
         against it. See the [shared settings requirements](refinements/07-settings-and-notifications.md#shared-settings-requirements).
         [#553](https://github.com/mikepadiernos/plasma-impresario/issues/553)
-  - [ ] Move durable preferences still kept in the inherited profile `QSettings`
+  - [x] Move durable preferences still kept in the inherited profile `QSettings`
         to KConfig with an additive migration that reads the old key, writes the
         new one and preserves the user's choice, keeping session state in
         `KSharedConfig::openStateConfig()`; cover defaults and migration with
         tests [#554](https://github.com/mikepadiernos/plasma-impresario/issues/554)
-  - [ ] Document settings that have Plasma Opus equivalents with their keys,
+  - [x] Document settings that have Plasma Opus equivalents with their keys,
         defaults, scopes and apply modes, record intentional differences, and
         align labels and grouping with the Plasma Opus settings refinements
         where the concepts match [#555](https://github.com/mikepadiernos/plasma-impresario/issues/555)
-  - [ ] Show which appearance layer supplies each theme value (Plasma, theme
+  - [x] Show which appearance layer supplies each theme value (Plasma, theme
         profile, workspace override or custom stylesheet) and reset a value to
         the layer below [#556](https://github.com/mikepadiernos/plasma-impresario/issues/556)
 
@@ -1328,38 +1336,41 @@ criteria.
 
   **Project:** Desktop, services, and assets [#28](https://github.com/mikepadiernos/plasma-impresario/issues/28)
 
+  Checks that need a real Plasma session moved to [M14](#m14-real-plasma-session-verification):
+  [#198](https://github.com/mikepadiernos/plasma-impresario/issues/198) and
+  [#202](https://github.com/mikepadiernos/plasma-impresario/issues/202). Pending:
+  [M14 handoff](TODO.md#m14-real-plasma-session-verification).
+
   - [ ] Refine KDE and Plasma integration, provider behavior, and Nextcloud asset workflows; define refinement criteria for potential Plasma Opus integration [#197](https://github.com/mikepadiernos/plasma-impresario/issues/197)
-  - [ ] Verify Plasma theme, icons, notifications, file dialogs, and session behavior against desktop conventions [#198](https://github.com/mikepadiernos/plasma-impresario/issues/198)
   - [ ] Explain provider authentication, capability differences, and recovery when access expires [#199](https://github.com/mikepadiernos/plasma-impresario/issues/199)
   - [ ] Make Nextcloud file access, shared-link visibility, upload progress, and permission failures clear before sending [#200](https://github.com/mikepadiernos/plasma-impresario/issues/200)
-  - [ ] Define a potential Plasma Opus integration contract for context, permissions, and behavior when the other app is unavailable [#201](https://github.com/mikepadiernos/plasma-impresario/issues/201)
-  - [ ] Review mail integration with KDE Plasma services such as notifications, KIO, file handling, session integration, account storage, and desktop-level actions [#202](https://github.com/mikepadiernos/plasma-impresario/issues/202)
-  - [ ] Define the user-facing contract for Plasma Opus-aware mail flows: calendar handoff, notes capture, contact lookup, workspace-aware context, and graceful fallback when a companion app is unavailable [#203](https://github.com/mikepadiernos/plasma-impresario/issues/203)
+  - [x] Define a potential Plasma Opus integration contract for context, permissions, and behavior when the other app is unavailable [#201](https://github.com/mikepadiernos/plasma-impresario/issues/201)
+  - [x] Define the user-facing contract for Plasma Opus-aware mail flows: calendar handoff, notes capture, contact lookup, workspace-aware context, and graceful fallback when a companion app is unavailable [#203](https://github.com/mikepadiernos/plasma-impresario/issues/203)
 
 - **M13.10: Calendar and contacts**
 
   **Project:** Calendar and contacts [#29](https://github.com/mikepadiernos/plasma-impresario/issues/29)
 
-  - [ ] Define refinement criteria for potential calendar, scheduling, contacts, and address-book workflows [#204](https://github.com/mikepadiernos/plasma-impresario/issues/204)
-  - [ ] Define criteria for readable calendar views, time zones, reminders, and event conflict feedback [#205](https://github.com/mikepadiernos/plasma-impresario/issues/205)
-  - [ ] Define criteria for contact search, recipient lookup, duplicate handling, and account-specific sources [#206](https://github.com/mikepadiernos/plasma-impresario/issues/206)
-  - [ ] Define privacy, permissions, and error expectations for provider-backed event and contact data [#207](https://github.com/mikepadiernos/plasma-impresario/issues/207)
-  - [ ] Describe how potential mail-to-event and contact-to-compose workflows should preserve context [#208](https://github.com/mikepadiernos/plasma-impresario/issues/208)
+  - [x] Define refinement criteria for potential calendar, scheduling, contacts, and address-book workflows [#204](https://github.com/mikepadiernos/plasma-impresario/issues/204)
+  - [x] Define criteria for readable calendar views, time zones, reminders, and event conflict feedback [#205](https://github.com/mikepadiernos/plasma-impresario/issues/205)
+  - [x] Define criteria for contact search, recipient lookup, duplicate handling, and account-specific sources [#206](https://github.com/mikepadiernos/plasma-impresario/issues/206)
+  - [x] Define privacy, permissions, and error expectations for provider-backed event and contact data [#207](https://github.com/mikepadiernos/plasma-impresario/issues/207)
+  - [x] Describe how potential mail-to-event and contact-to-compose workflows should preserve context [#208](https://github.com/mikepadiernos/plasma-impresario/issues/208)
 
 - **M13.11: Notes, journal, and workspaces**
 
   **Project:** Notes, journal, and workspaces [#30](https://github.com/mikepadiernos/plasma-impresario/issues/30)
 
-  - [ ] Define refinement criteria for potential notes, journal, the Plasma Opus editor, and cross-app workspace behavior [#209](https://github.com/mikepadiernos/plasma-impresario/issues/209)
-  - [ ] Define editor criteria for keyboard navigation, draft recovery, formatting consistency, and accessible text entry [#210](https://github.com/mikepadiernos/plasma-impresario/issues/210)
-  - [ ] Define note and journal criteria for search, organization, autosave feedback, and storage privacy [#211](https://github.com/mikepadiernos/plasma-impresario/issues/211)
-  - [ ] Specify potential workspace context switching, account boundaries, and state restoration across apps [#212](https://github.com/mikepadiernos/plasma-impresario/issues/212)
-  - [ ] Define compatibility and failure expectations for sharing editor or workspace context with Plasma Opus [#213](https://github.com/mikepadiernos/plasma-impresario/issues/213)
+  - [x] Define refinement criteria for potential notes, journal, the Plasma Opus editor, and cross-app workspace behavior [#209](https://github.com/mikepadiernos/plasma-impresario/issues/209)
+  - [x] Define editor criteria for keyboard navigation, draft recovery, formatting consistency, and accessible text entry [#210](https://github.com/mikepadiernos/plasma-impresario/issues/210)
+  - [x] Define note and journal criteria for search, organization, autosave feedback, and storage privacy [#211](https://github.com/mikepadiernos/plasma-impresario/issues/211)
+  - [x] Specify potential workspace context switching, account boundaries, and state restoration across apps [#212](https://github.com/mikepadiernos/plasma-impresario/issues/212)
+  - [x] Define compatibility and failure expectations for sharing editor or workspace context with Plasma Opus [#213](https://github.com/mikepadiernos/plasma-impresario/issues/213)
 
 ### M14: Real Plasma session verification
 
 **Status:** ![Defined][defined]
-![0 of 5 done](https://img.shields.io/badge/0%2F5-0%25-6e7781) ·
+![0 of 7 done](https://img.shields.io/badge/0%2F7-0%25-6e7781) ·
 **Parent issue:** [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)
 
 **Project:** M14 milestone [#319](https://github.com/mikepadiernos/plasma-impresario/issues/319)
@@ -1367,7 +1378,7 @@ criteria.
 Checks that need a real KDE Plasma session, KWallet, a real provider
 account or an Ubuntu system, and cannot be completed in the headless
 environment. Each verifies a feature that is already implemented and tested
-headless; they moved here from M02, M06.01 and M11 so those milestones could
+headless; they moved here from M02, M06.01, M11 and M13.09 so those milestones could
 be completed and merged.
 
 - [ ] Verify the mail shell, embedded panels, and F6 focus cycling in a real
@@ -1384,6 +1395,14 @@ be completed and merged.
 - [ ] Verify the QtWebEngine renderer sandbox on Ubuntu 24.04 and later with
       the installer's AppArmor profile (moved from M11).
       [#512](https://github.com/mikepadiernos/plasma-impresario/issues/512)
+- [ ] Verify the Plasma theme, icons, notifications, file dialogs and session
+      behavior against desktop conventions in a real Plasma session (moved from
+      M13.09).
+      [#198](https://github.com/mikepadiernos/plasma-impresario/issues/198)
+- [ ] Review mail integration with KDE Plasma services such as notifications,
+      KIO, file handling, session integration, account storage and desktop-level
+      actions in a real Plasma session (moved from M13.09).
+      [#202](https://github.com/mikepadiernos/plasma-impresario/issues/202)
 
 This milestone does not block later milestones. Pending checks:
 [M14 handoff](TODO.md#m14-real-plasma-session-verification).

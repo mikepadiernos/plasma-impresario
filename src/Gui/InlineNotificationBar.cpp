@@ -23,6 +23,8 @@
 
 #include <KLocalizedString>
 
+#include <algorithm>
+
 namespace {
 
 QIcon themedIcon(const QString &name)
@@ -154,6 +156,7 @@ void InlineNotificationBar::showMessage(Kind kind, const QString &text, const QL
 
     QAccessibleEvent alert(this, QAccessible::Alert);
     QAccessible::updateAccessibility(&alert);
+    emit changed();
 }
 
 void InlineNotificationBar::showWarning(const QString &text, const QList<Action> &actions)
@@ -203,6 +206,27 @@ QList<QPushButton *> InlineNotificationBar::actionButtons() const
     return m_buttons;
 }
 
+bool InlineNotificationBar::offersAction(const QString &objectName) const
+{
+    if (isHidden() || objectName.isEmpty())
+        return false;
+    return std::any_of(m_buttons.cbegin(), m_buttons.cend(),
+        [&objectName](const QPushButton *button) { return button->objectName() == objectName; });
+}
+
+bool InlineNotificationBar::triggerAction(const QString &objectName)
+{
+    if (!offersAction(objectName))
+        return false;
+    for (QPushButton *button : std::as_const(m_buttons)) {
+        if (button->objectName() == objectName) {
+            button->click();
+            return true;
+        }
+    }
+    return false;
+}
+
 QToolButton *InlineNotificationBar::closeButton() const
 {
     return m_close;
@@ -235,8 +259,10 @@ void InlineNotificationBar::dismiss()
     m_autoHide->stop();
     const bool wasVisible = !isHidden();
     hide();
-    if (wasVisible)
+    if (wasVisible) {
         emit dismissed();
+        emit changed();
+    }
 }
 
 bool InlineNotificationBar::isInUse() const

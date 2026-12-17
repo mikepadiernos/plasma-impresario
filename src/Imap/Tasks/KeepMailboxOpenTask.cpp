@@ -118,7 +118,7 @@ KeepMailboxOpenTask::KeepMailboxOpenTask(Model *model, const QModelIndex &mailbo
     // Setup the timer for NOOPing. It won't get started at this time, though.
     noopTimer = new QTimer(this);
     connect(noopTimer, &QTimer::timeout, this, &KeepMailboxOpenTask::slotPerformNoop);
-    bool ok;
+    bool ok = false;
     int timeout = model->property("impresario-imap-noop-period").toUInt(&ok);
     if (! ok)
         timeout = 2 * 60 * 1000; // once every two minutes

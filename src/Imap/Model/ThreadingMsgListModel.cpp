@@ -578,7 +578,7 @@ void ThreadingMsgListModel::wantThreading(const SkipSortSearch skipSortSearch)
         return;
     }
 
-    const Imap::Mailbox::Model *realModel;
+    const Imap::Mailbox::Model *realModel = nullptr;
     QModelIndex someMessage = sourceModel()->index(0,0);
     QModelIndex realIndex;
     Imap::Mailbox::Model::realTreeItem(someMessage, &realModel, &realIndex);
@@ -591,7 +591,7 @@ void ThreadingMsgListModel::wantThreading(const SkipSortSearch skipSortSearch)
 
     // Find the UID of the last message in the mailbox
     QString scope;
-    uint highestUidInMailbox;
+    uint highestUidInMailbox = 0;
     if (m_filteredBySearch) {
         scope = QLatin1String("search");
         if (m_searchValidity != RESULT_FRESH) {
@@ -725,7 +725,7 @@ static void gatherAllUidsFromThreadNode(Imap::Uids &uids, const QVector<Response
 void ThreadingMsgListModel::slotIncrementalThreadingAvailable(const Responses::ESearch::IncrementalThreadingData_t &data)
 {
     // Preparation: get through to the real model
-    const Imap::Mailbox::Model *realModel;
+    const Imap::Mailbox::Model *realModel = nullptr;
     QModelIndex someMessage = sourceModel()->index(0,0);
     Q_ASSERT(someMessage.isValid());
     QModelIndex realIndex;
@@ -794,7 +794,7 @@ bool ThreadingMsgListModel::shouldIgnoreThisThreadingResponse(const QModelIndex 
     QModelIndex someMessage = sourceModel()->index(0,0);
     if (!someMessage.isValid())
         return true;
-    const Model *model;
+    const Model *model = nullptr;
     QModelIndex realIndex;
     Imap::Mailbox::Model::realTreeItem(someMessage, &model, &realIndex);
     QModelIndex mailboxIndex = realIndex.parent().parent();
@@ -909,7 +909,7 @@ void ThreadingMsgListModel::slotSortingIncrementalUpdate(const Responses::ESearc
         switch (it->modification) {
         case Responses::ESearch::ContextIncrementalItem::ADDTO:
             for (int i = 0; i < it->uids.size(); ++i)  {
-                int offset;
+                int offset = 0;
                 if (it->offset == 0) {
                     // FIXME: use mailbox order later on
                     offset = 0;
@@ -1107,7 +1107,7 @@ void ThreadingMsgListModel::delayedConversationMerge()
 void ThreadingMsgListModel::registerThreading(const QVector<Imap::Responses::ThreadingNode> &mapping, uint parentId, const QHash<uint,void *> &uidToPtr, QSet<uint> &usedNodes)
 {
     Q_FOREACH(const Imap::Responses::ThreadingNode &node, mapping) {
-        uint nodeId;
+        uint nodeId = 0;
         QHash<uint,void *>::const_iterator ptrIt;
         if (node.num == 0 ||
                 (ptrIt = uidToPtr.find(node.num)) == uidToPtr.constEnd()) {
@@ -1399,7 +1399,7 @@ void ThreadingMsgListModel::logTrace(const QString &message)
 
     // Got to find out the real model and also translate the index to one belonging to a real Model
     Q_ASSERT(idx.model());
-    const Model *realModel;
+    const Model *realModel = nullptr;
     QModelIndex realIndex;
     Model::realTreeItem(idx, &realModel, &realIndex);
     Q_ASSERT(realModel);
@@ -1448,7 +1448,7 @@ bool ThreadingMsgListModel::searchSortPreferenceImplementation(const QStringList
         return false;
     }
 
-    const Model *realModel;
+    const Model *realModel = nullptr;
     QModelIndex someMessage = sourceModel()->index(0,0);
     QModelIndex realIndex;
     Model::realTreeItem(someMessage, &realModel, &realIndex);
@@ -1559,7 +1559,7 @@ void ThreadingMsgListModel::applySort()
         return;
     }
 
-    const Imap::Mailbox::Model *realModel;
+    const Imap::Mailbox::Model *realModel = nullptr;
     QModelIndex someMessage = sourceModel()->index(0,0);
     QModelIndex realIndex;
     Model::realTreeItem(someMessage, &realModel, &realIndex);

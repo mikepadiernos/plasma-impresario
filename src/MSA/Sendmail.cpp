@@ -56,6 +56,8 @@ void Sendmail::sendMail(const QByteArray &from, const QList<QByteArray> &to, con
         myArgs << QString::fromUtf8(*it);
     }
     writtenSoFar = 0;
+    m_writeFailed = false;
+    m_reported = false;
     emit connecting();
     emit logged(Common::LogKind::LOG_IO_WRITTEN, QStringLiteral("sendmail"),
                 QStringLiteral("*** Exec: %1 %2").arg(command, myArgs.join(QLatin1Char(' '))));
@@ -81,7 +83,21 @@ void Sendmail::handleStarted()
 
 void Sendmail::handleError(QProcess::ProcessError e)
 {
-    Q_UNUSED(e);
+    switch (e) {
+    case QProcess::WriteError:
+        // A command which refuses the message often exits before reading it; its exit code and output explain why
+        m_writeFailed = true;
+        return;
+    case QProcess::Crashed:
+    case QProcess::ReadError:
+        // Reported when the process finishes
+        return;
+    default:
+        break;
+    }
+    if (m_reported)
+        return;
+    m_reported = true;
     emit error(tr("The sendmail process has failed: %1").arg(proc->errorString()));
 }
 
@@ -92,20 +108,34 @@ void Sendmail::handleBytesWritten(qint64 bytes)
     emit progress(writtenSoFar + 1);
 }
 
-void Sendmail::handleFinished(const int exitCode)
+void Sendmail::handleFinished(const int exitCode, const QProcess::ExitStatus exitStatus)
 {
     // that's the last one
     emit progressMax(dataToSend.size() + 2);
 
-    if (exitCode == 0) {
+    if (m_reported)
+        return;
+    m_reported = true;
+
+    const bool tookEverything = !m_writeFailed && writtenSoFar >= dataToSend.size();
+    if (exitStatus == QProcess::NormalExit && exitCode == 0 && tookEverything) {
         emit sent();
         return;
     }
 
     QByteArray allStdout = proc->readAllStandardOutput();
     QByteArray allStderr = proc->readAllStandardError();
-    emit error(tr("The sendmail process has failed (%1):\n%2\n%3").arg(QString::number(exitCode), QString::fromUtf8(allStdout),
-                                                                       QString::fromUtf8(allStderr)));
+    if (exitStatus == QProcess::CrashExit) {
+        emit error(tr("The sendmail process stopped unexpectedly:\n%1\n%2")
+                .arg(QString::fromUtf8(allStdout), QString::fromUtf8(allStderr)));
+    } else if (exitCode == 0) {
+        // Finishing successfully without reading the whole message does not deliver it
+        emit error(tr("The sendmail process finished before reading the whole message:\n%1\n%2")
+                .arg(QString::fromUtf8(allStdout), QString::fromUtf8(allStderr)));
+    } else {
+        emit error(tr("The sendmail process has failed (%1):\n%2\n%3")
+                .arg(QString::number(exitCode), QString::fromUtf8(allStdout), QString::fromUtf8(allStderr)));
+    }
 }
 
 SendmailFactory::SendmailFactory(const QString &command, const QStringList &args):

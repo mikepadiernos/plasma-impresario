@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include <QCoreApplication>
+#include <QLocale>
 
 namespace UiUtils {
 
@@ -59,6 +60,7 @@ bool ActivityLog::finish(const QString &key, State state, const QString &error)
     Entry entry = m_entries.at(row);
     entry.state = state;
     entry.error = error;
+    entry.response.clear();
     entry.time = QDateTime();
     if (state == State::Done)
         entry.progress = entry.progress >= 0 ? 100 : -1;
@@ -151,6 +153,7 @@ bool ActivityLog::retry(const QString &key)
     Entry entry = m_entries.at(row);
     entry.state = State::Running;
     entry.error.clear();
+    entry.response.clear();
     entry.action = Action::None;
     entry.detail = tr("Trying again");
     entry.time = QDateTime();
@@ -261,6 +264,103 @@ QString ActivityLog::actionName(Action action)
     return {};
 }
 
+QString ActivityLog::kindName(Kind kind)
+{
+    switch (kind) {
+    case Kind::Sync:
+        return tr("Connection and synchronization");
+    case Kind::Rule:
+        return tr("Mail rule");
+    case Kind::Scan:
+        return tr("Virus scan");
+    case Kind::Notification:
+        return tr("Notification");
+    case Kind::Job:
+        return tr("Background task");
+    }
+    return {};
+}
+
+void ActivityLog::setAccountNames(const std::function<QString(const QString &)> &names)
+{
+    m_accountNames = names;
+    if (!m_entries.isEmpty())
+        emit dataChanged(index(0), index(count() - 1));
+}
+
+QString ActivityLog::accountName(const QString &accountId) const
+{
+    if (accountId.isEmpty())
+        return tr("Application");
+    const QString name = m_accountNames ? m_accountNames(accountId) : QString();
+    return name.isEmpty() ? accountId : name;
+}
+
+QStringList ActivityLog::accounts() const
+{
+    QStringList ids;
+    bool application = false;
+    for (const Entry &entry : std::as_const(m_entries)) {
+        if (entry.accountId.isEmpty())
+            application = true;
+        else if (!ids.contains(entry.accountId))
+            ids << entry.accountId;
+    }
+    std::sort(ids.begin(), ids.end(), [this](const QString &a, const QString &b) {
+        const int order = QString::localeAwareCompare(accountName(a), accountName(b));
+        return order != 0 ? order < 0 : a < b;
+    });
+    if (application)
+        ids << QString();
+    return ids;
+}
+
+bool ActivityLog::matchesAccount(const Entry &entry, const std::optional<QString> &accountId)
+{
+    return !accountId || entry.accountId == *accountId;
+}
+
+QList<int> ActivityLog::rows(const std::optional<QString> &accountId) const
+{
+    QList<int> result;
+    for (int row = 0; row < m_entries.size(); ++row) {
+        if (matchesAccount(m_entries.at(row), accountId))
+            result << row;
+    }
+    return result;
+}
+
+QString ActivityLog::detailsText(int row) const
+{
+    if (row < 0 || row >= m_entries.size())
+        return {};
+    const Entry &entry = m_entries.at(row);
+    QStringList lines;
+    if (!entry.title.isEmpty())
+        lines << entry.title;
+    QString state = stateName(entry.state);
+    if (entry.state == State::Running && entry.progress >= 0)
+        state = tr("%1 (%2%)").arg(state, QString::number(entry.progress));
+    lines << tr("State: %1").arg(state);
+    if (entry.time.isValid())
+        lines << tr("Time: %1").arg(QLocale().toString(entry.time.toLocalTime(), QLocale::LongFormat));
+    lines << tr("Account: %1").arg(accountName(entry.accountId));
+    lines << tr("Kind: %1").arg(kindName(entry.kind));
+    if (!entry.detail.isEmpty())
+        lines << tr("Details: %1").arg(entry.detail);
+    if (!entry.error.isEmpty())
+        lines << tr("Error: %1").arg(entry.error);
+    if (!entry.response.isEmpty() && entry.response != entry.error)
+        lines << tr("Reported by the server or system: %1").arg(entry.response);
+    Action action = entry.action;
+    // A failure whose work cannot run again any more has nothing to retry
+    if (action == Action::Retry && !canRetry(entry.key))
+        action = Action::None;
+    if (action != Action::None)
+        lines << tr("What helps: %1").arg(actionName(action));
+    return lines.join(QLatin1Char('\n'));
+}
+
 int ActivityLog::rowCount(const QModelIndex &parent) const
 {
     return parent.isValid() ? 0 : count();
@@ -280,6 +380,8 @@ QVariant ActivityLog::data(const QModelIndex &index, int role) const
             lines << entry.detail;
         if (!entry.error.isEmpty())
             lines << entry.error;
+        if (!entry.response.isEmpty() && entry.response != entry.error)
+            lines << entry.response;
         return lines.join(QLatin1Char('\n'));
     }
     case KindRole:
@@ -302,6 +404,8 @@ QVariant ActivityLog::data(const QModelIndex &index, int role) const
         return entry.progress;
     case KeyRole:
         return entry.key;
+    case ResponseRole:
+        return entry.response;
     }
     return {};
 }
@@ -319,6 +423,7 @@ QHash<int, QByteArray> ActivityLog::roleNames() const
     names.insert(TimeRole, "time");
     names.insert(ProgressRole, "progress");
     names.insert(KeyRole, "key");
+    names.insert(ResponseRole, "response");
     return names;
 }
 

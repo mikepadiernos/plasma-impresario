@@ -7,6 +7,8 @@
 #include "UiUtils/FolderColors.h"
 #include "UiUtils/Theme.h"
 #include "UiUtils/ThemeProfiles.h"
+#include "UiUtils/Workspaces.h"
+#include <functional>
 
 class KColorButton;
 class KFontRequester;
@@ -20,7 +22,8 @@ text, profiles and the stylesheet
 
 Every option follows Plasma until it is changed here, and nothing here changes
 the desktop. Changes can be previewed in the window before they are saved;
-closing the dialog without saving goes back to the saved appearance.
+cancelling or closing the dialog without saving goes back to the saved
+appearance, including what Apply saved.
 */
 class ThemeGroup : public SettingsGroupPage {
     Q_OBJECT
@@ -34,8 +37,18 @@ public:
     /** @short A short name of the appearance option stored as @arg entry, for lists of options */
     static QString optionLabel(const QString &entry);
 
+    /** @short Follow the workspaces of the dialog's Workspaces group, which @arg workspaces gives, and hand a
+    workspace changed here to @arg update, so that the group saves it; without them the page reads and saves the
+    workspaces itself */
+    void setWorkspaces(std::function<QList<UiUtils::Workspaces::Workspace>()> workspaces,
+                       std::function<void(const UiUtils::Workspaces::Workspace &workspace)> update);
+
+    /** @short Go back from a preview to the saved appearance */
+    void discardChanges() override;
+
 protected:
     void saveSettings() override;
+    void showEvent(QShowEvent *event) override;
 
 private:
     QWidget *colorsPage();
@@ -43,6 +56,8 @@ private:
     QWidget *listsPage();
     QWidget *textPage();
     QWidget *profilesPage();
+    /** @short Say in the Profiles tab when the followed file is missing or cannot be read */
+    void explainFollowedFile();
     QWidget *styleSheetPage();
 
     QComboBox *addChoice(QFormLayout *form, const QString &entry, const QString &label);
@@ -78,6 +93,29 @@ private:
     void importStyleSheet();
     void exportStyleSheet();
 
+    const UiUtils::Workspaces::Workspace *activeWorkspace() const;
+    /** @short The layers of the appearance with the options as the page shows them as the global ones */
+    UiUtils::Theme::Layers layers() const;
+    void addMarkers();
+    void updateMarkers();
+    /** @short Remove the value of @arg entry from the layer it comes from, so that the value below applies */
+    void resetOption(const QString &entry);
+    void changeWorkspace(const std::function<void(UiUtils::Workspaces::Workspace &)> &change);
+
+    /** @short Which layer an option's value comes from, under its editor */
+    struct Marker {
+        QFormLayout *form = nullptr;
+        QWidget *row = nullptr;
+        QLabel *source = nullptr;
+        QLabel *suspended = nullptr;
+        QPushButton *reset = nullptr;
+    };
+    QHash<QString, Marker> m_markers;
+    QList<UiUtils::Workspaces::Workspace> m_workspaces;
+    std::function<QList<UiUtils::Workspaces::Workspace>()> m_workspaceSource;
+    std::function<void(const UiUtils::Workspaces::Workspace &)> m_updateWorkspace;
+    bool m_workspacesChanged = false;
+
     UiUtils::Theme::Values m_values;
     QList<UiUtils::ThemeProfiles::Profile> m_profiles;
     QList<UiUtils::FolderColors::Rule> m_rules;
@@ -111,8 +149,8 @@ private:
     QLabel *m_styleSheetStatus = nullptr;
 
     bool m_loading = false;
+    /** Whether the window shows a preview that is not saved */
     bool m_previewed = false;
-    bool m_saved = false;
 };
 
 } // namespace Gui

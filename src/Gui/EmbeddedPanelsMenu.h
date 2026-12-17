@@ -32,9 +32,9 @@ public:
 
 private:
     struct Entry {
-        EmbeddedPanel *panel;
-        QAction *visible;
-        QAction *autoHide;
+        EmbeddedPanel *panel = nullptr;
+        QAction *visible = nullptr;
+        QAction *autoHide = nullptr;
         QList<QAction *> placements;
     };
 

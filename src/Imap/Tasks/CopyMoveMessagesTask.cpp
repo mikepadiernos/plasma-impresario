@@ -162,6 +162,7 @@ bool CopyMoveMessagesTask::handleStateHelper(const Imap::Responses::State *const
                 if (_dead) {
                     // Yeah, that's bad -- the COPY has succeeded, yet we cannot update the flags :(
                     log(QStringLiteral("COPY succeeded, but cannot update flags due to received die()"));
+                    m_copiedWithoutRemoving = true;
                     _failed(tr("Asked to die"));
                     return true;
                 }
@@ -170,6 +171,23 @@ bool CopyMoveMessagesTask::handleStateHelper(const Imap::Responses::State *const
                 if (model->accessParser(parser).capabilities.contains(QStringLiteral("UIDPLUS"))) {
                     new ExpungeMessagesTask(model, flagTask, messages);
                 }
+                // The move is only done once the originals are marked for removal, so wait for that answer; until
+                // then, a lost connection also leaves the copies behind
+                m_copiedWithoutRemoving = true;
+                connect(flagTask, &ImapTask::completed, this, [this]() {
+                    if (_finished)
+                        return;
+                    m_copiedWithoutRemoving = false;
+                    _completed();
+                });
+                connect(flagTask, &ImapTask::failed, this, [this](const QString &message) {
+                    if (_finished)
+                        return;
+                    _failed(tr("The messages were copied to %1, but could not be removed from this folder: %2")
+                            .arg(targetMailbox, message));
+                });
+                flagTask->perform();
+                return true;
             }
             _completed();
         } else {
@@ -216,6 +234,11 @@ bool CopyMoveMessagesTask::handleCopyUid(const Imap::Responses::State *const res
     m_copyUidDestination += destinationUids;
     emit copyUidReceived(uidValidity, sourceUids, destinationUids);
     return true;
+}
+
+bool CopyMoveMessagesTask::copiedWithoutRemoving() const
+{
+    return m_copiedWithoutRemoving;
 }
 
 QString CopyMoveMessagesTask::targetMailboxName() const

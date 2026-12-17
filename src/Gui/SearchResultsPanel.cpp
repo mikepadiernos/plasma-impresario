@@ -17,6 +17,7 @@
 #include "Imap/Model/UnifiedMsgListModel.h"
 #include "Imap/Model/Utils.h"
 #include "MsgListView.h"
+#include "UiUtils/Formatting.h"
 
 namespace Gui {
 
@@ -226,7 +227,7 @@ void SearchResultsPanel::setSortsByRelevance(bool relevance)
 void SearchResultsPanel::setStatus(const QString &text, const QString &details)
 {
     m_status->setText(text);
-    m_status->setToolTip(details);
+    m_status->setToolTip(UiUtils::Formatting::plainToolTip(details));
     m_status->setVisible(!text.isEmpty());
 }
 

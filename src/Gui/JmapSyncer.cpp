@@ -189,7 +189,7 @@ void JmapSyncer::onFailed(Jmap::Client::Failure failure, const QString &message)
         const QString host = m_account ? Jmap::Settings::fromSettings(*m_account).host() : QString();
         if (m_interactive && m_window && m_profile && !m_rejectedChain.isEmpty()) {
             QString title, text;
-            UiUtils::Formatting::IconType icon;
+            UiUtils::Formatting::IconType icon{};
             UiUtils::Formatting::formatSslState(m_rejectedChain, QByteArray(), m_rejectedErrors, &title, &text, &icon,
                                                 UiUtils::Formatting::ServerKind::Jmap);
             QPointer<JmapSyncer> guard(this);

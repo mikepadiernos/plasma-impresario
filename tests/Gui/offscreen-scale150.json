@@ -1,0 +1,14 @@
+{
+    "screens": [
+        {
+            "name": "Fractional150",
+            "x": 0,
+            "y": 0,
+            "width": 2880,
+            "height": 1800,
+            "logicalDpi": 144,
+            "logicalBaseDpi": 96,
+            "dpr": 1.5
+        }
+    ]
+}

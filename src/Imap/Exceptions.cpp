@@ -27,18 +27,25 @@
 namespace Imap
 {
 
-const char *ImapException::what() const throw()
+ImapException::ImapException(const std::string &msg, const QByteArray &line, const int offset)
+    : m_msg(msg)
+    , m_line(line)
+    , m_offset(offset)
+    , m_exceptionClass("ImapException")
 {
     if (m_offset == -1)
-        return m_msg.c_str();
-    else {
-        QByteArray out(m_msg.c_str());
-        out += " when parsing this:\n";
-        out += m_line;
-        out += QByteArray(m_offset, ' ');
-        out += "^ here (offset " + QByteArray::number(m_offset) + ")\n";
-        return out.constData();
-    }
+        return;
+    QByteArray out(m_msg.c_str());
+    out += " when parsing this:\n";
+    out += m_line;
+    out += QByteArray(qMax(m_offset, 0), ' ');
+    out += "^ here (offset " + QByteArray::number(m_offset) + ")\n";
+    m_what = out.toStdString();
+}
+
+const char *ImapException::what() const throw()
+{
+    return m_offset == -1 ? m_msg.c_str() : m_what.c_str();
 }
 
 

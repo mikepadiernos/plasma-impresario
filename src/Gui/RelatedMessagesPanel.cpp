@@ -23,6 +23,7 @@
 #include "Imap/Model/ItemRoles.h"
 #include "Imap/Model/Utils.h"
 #include "Imap/Parser/MailAddress.h"
+#include "UiUtils/Formatting.h"
 #include "UiUtils/RelatedMessages.h"
 #include "UiUtils/SearchScope.h"
 
@@ -433,7 +434,7 @@ void RelatedMessagesPanel::updateServerStatus()
     }
     m_serverStatus = lines.join(QLatin1Char('\n'));
     m_serverStatusLabel->setText(m_serverStatus);
-    m_serverStatusLabel->setToolTip(toolTip);
+    m_serverStatusLabel->setToolTip(UiUtils::Formatting::plainToolTip(toolTip));
     m_serverStatusLabel->setVisible(!m_serverStatus.isEmpty());
 }
 
@@ -527,7 +528,7 @@ void RelatedMessagesPanel::fillGroup(QTreeWidgetItem *group, const QList<QPersis
         }
         auto *item = new QTreeWidgetItem(group, {text});
         item->setData(0, MessageRole, QVariant::fromValue(message));
-        item->setToolTip(0, toolTip);
+        item->setToolTip(0, UiUtils::Formatting::plainToolTip(toolTip));
         if (!message.data(Imap::Mailbox::RoleMessageIsMarkedRead).toBool()) {
             QFont unread = item->font(0);
             unread.setBold(true);

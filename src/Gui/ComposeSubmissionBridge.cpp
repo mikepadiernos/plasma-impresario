@@ -159,7 +159,7 @@ void ComposeSubmissionBridge::certificateCheckRequested(const QList<QSslCertific
     const QByteArray oldPubKey = pinned ? pinned->value(Common::SettingsNames::smtpSslPemPubKey).toByteArray()
                                         : QByteArray();
     QString title, message;
-    UiUtils::Formatting::IconType icon;
+    UiUtils::Formatting::IconType icon{};
     UiUtils::Formatting::formatSslState(chain, oldPubKey, errors, &title, &message, &icon,
                                         jmap ? UiUtils::Formatting::ServerKind::Jmap
                                              : UiUtils::Formatting::ServerKind::Smtp);

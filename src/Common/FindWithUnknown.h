@@ -51,7 +51,7 @@ RandomAccessIterator lowerBoundWithUnknownElements(RandomAccessIterator begin, R
 {
     RandomAccessIterator middle;
     int n = int(end - begin);
-    int half;
+    int half = 0;
 
     while (n > 0) {
         half = n >> 1;

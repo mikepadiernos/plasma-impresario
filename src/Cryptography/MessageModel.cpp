@@ -123,7 +123,10 @@ void MessageModel::insertSubtree(const QModelIndex &parent, std::vector<Cryptogr
     qDebug() << "Inserting at:\n" << (void*)(part);
 #endif
 
-    beginInsertRows(parent, 0, parts.size());
+    // An empty list inserts no rows, but still marks a local part as fetched below
+    const bool inserting = !parts.empty();
+    if (inserting)
+        beginInsertRows(parent, 0, static_cast<int>(parts.size()) - 1);
 
     Q_ASSERT(part->m_children.empty());
     for (size_t i = 0; i < parts.size(); ++i) {
@@ -140,7 +143,8 @@ void MessageModel::insertSubtree(const QModelIndex &parent, std::vector<Cryptogr
         needsDataChanged = true;
     }
 
-    endInsertRows();
+    if (inserting)
+        endInsertRows();
 
     if (needsDataChanged) {
         emit dataChanged(parent, parent);

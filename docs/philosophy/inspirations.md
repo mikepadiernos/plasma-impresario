@@ -13,7 +13,9 @@ what is implemented and what is planned.
 This page is the source of truth for which products Plasma Impresario learns
 from and why. The [roadmap](../ROADMAP.md) and the project board are the source
 of truth for whether an adopted pattern is done. Statuses were re-verified on
-2026-11-29.
+2026-11-29. The [inspiration gap review](../quality/inspiration-gaps.md)
+compares the supported workflows with these principles and ranks the gaps
+that remain.
 
 | Badge               | Meaning                                                          |
 | ------------------- | ---------------------------------------------------------------- |

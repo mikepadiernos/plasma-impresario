@@ -49,6 +49,7 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -93,6 +94,7 @@ void configureOffline(QSettings &settings, const QString &host)
 void seedTwoAccounts(const QTemporaryDir &directory, QSettings &settings)
 {
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1"), QStringLiteral("account-2")});
     settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
     settings.setValue(QStringLiteral("accounts/next"), 3);
@@ -206,6 +208,7 @@ private slots:
         QSettings settings(directory.filePath(QStringLiteral("legacy.ini")), QSettings::IniFormat);
         configureOffline(settings, QStringLiteral("legacy.example.test"));
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         Gui::MainWindow window(&settings);
         QCOMPARE(window.imapAccess()->server(), QStringLiteral("legacy.example.test"));
         QCOMPARE(window.accountSettings()->value(Common::SettingsNames::imapHostKey).toString(),
@@ -1119,8 +1122,7 @@ private slots:
         Gui::MainWindow window(&settings);
         auto *action = window.findChild<QAction *>(QStringLiteral("action_find_saved_files"));
         auto *search = window.findChild<QLineEdit *>(QStringLiteral("quickSearch"));
-        auto *panel = window.findChild<Gui::AttachmentPanel *>();
-        QVERIFY(action && search && panel);
+        QVERIFY(action && search);
         bool inMenu = false;
         for (QMenu *menu : window.findChildren<QMenu *>())
             inMenu = inMenu || menu->actions().contains(action);
@@ -1135,10 +1137,15 @@ private slots:
         QCOMPARE(dialog->searchText(), QStringLiteral("budget"));
         QCOMPARE(dialog->folder(), saved);
 
-        // The Attachments panel looks for an attachment's name, in the same dialog
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+        // The Attachments panel looks for an attachment's name, in the same dialog. The embedded panels need the
+        // message reader.
+        auto *panel = window.findChild<Gui::AttachmentPanel *>();
+        QVERIFY(panel);
         emit panel->findSavedCopiesRequested(QStringLiteral("photo.png"));
         QCOMPARE(window.findChildren<Gui::SavedFilesSearchDialog *>().size(), 1);
         QCOMPARE(dialog->searchText(), QStringLiteral("photo.png"));
+#endif
 
         dialog->reject();
         QTRY_VERIFY(!dialog);
@@ -1256,6 +1263,35 @@ private slots:
         QTRY_COMPARE(openMailbox(), QStringLiteral("INBOX"));
     }
 
+    void checkMailOfflineOffersToGoOnline()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+        Gui::MainWindow window(&settings);
+
+        auto *checkMail = window.findChild<QAction *>(QStringLiteral("action_check_mail"));
+        auto *bar = window.findChild<Gui::InlineNotificationBar *>(QStringLiteral("messageNotificationBar"));
+        QVERIFY(checkMail && bar);
+        QVERIFY(bar->isHidden());
+
+        // Neither account is online, which the bar says until it is closed rather than a passing status message
+        checkMail->trigger();
+        QVERIFY(!bar->isHidden());
+        QCOMPARE(bar->kind(), Gui::InlineNotificationBar::Kind::Warning);
+        QVERIFY(bar->text().contains(QStringLiteral("No account is online")));
+        QVERIFY(bar->offersAction(QStringLiteral("checkMailGoOnline")));
+        QVERIFY(bar->offersAction(QStringLiteral("checkMailShowActivity")));
+        QVERIFY(!window.imapModel()->isNetworkAvailable());
+
+        QVERIFY(bar->triggerAction(QStringLiteral("checkMailShowActivity")));
+        auto *activity = window.findChild<QDialog *>(QStringLiteral("activityDialog"));
+        QVERIFY(activity);
+        QTRY_VERIFY(activity->isVisible());
+        activity->close();
+    }
+
     void destructiveActionsOffline()
     {
         QTemporaryDir directory;
@@ -1324,6 +1360,103 @@ private slots:
         // A notification about one account must not linger after switching to another
         nextAccount->trigger();
         QVERIFY(bar->isHidden());
+    }
+
+    void undoMoveFromTheKeyboard()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+
+        Gui::MainWindow window(&settings);
+        window.resize(1400, 900);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        auto *undo = window.findChild<QAction *>(QStringLiteral("action_undo_move"));
+        auto *bar = window.findChild<Gui::InlineNotificationBar *>(QStringLiteral("messageNotificationBar"));
+        auto *messages = window.findChild<Gui::MsgListView *>(QStringLiteral("messageListView"));
+        auto *search = window.findChild<QLineEdit *>(QStringLiteral("quickSearch"));
+        QVERIFY(undo && bar && messages && search);
+        QCOMPARE(undo->shortcut(), QKeySequence(QKeySequence::Undo));
+        int answering = 0;
+        for (QAction *action : window.findChildren<QAction *>()) {
+            if (action->shortcuts().contains(QKeySequence(QKeySequence::Undo)))
+                ++answering;
+        }
+        QCOMPARE(answering, 1);
+        bool inMenu = false;
+        for (QMenu *menu : window.findChildren<QMenu *>())
+            inMenu = inMenu || menu->actions().contains(undo);
+        QVERIFY(inMenu);
+        QVERIFY(!undo->isEnabled());
+
+        // Only a notice that offers Undo enables it; the key presses that button
+        int undoCalls = 0;
+        const auto showUndo = [&]() {
+            bar->showInfo(QStringLiteral("Moved 1 message to Trash"),
+                {{QStringLiteral("Undo"), QStringLiteral("edit-undo"), QStringLiteral("undoMove"),
+                    [&undoCalls]() { ++undoCalls; }}});
+        };
+        bar->showInfo(QStringLiteral("Moved 1 message to Trash"),
+            {{QStringLiteral("Open Trash"), QString(), QStringLiteral("openMoveTarget"), []() { }}});
+        QVERIFY(!undo->isEnabled());
+        showUndo();
+        QVERIFY(undo->isEnabled());
+        messages->setFocus();
+        QTest::keySequence(messages, QKeySequence(QKeySequence::Undo));
+        QCOMPARE(undoCalls, 1);
+        QVERIFY(bar->isHidden());
+        QVERIFY(!undo->isEnabled());
+        QTest::keySequence(messages, QKeySequence(QKeySequence::Undo));
+        QCOMPARE(undoCalls, 1);
+
+        // A text field keeps the key for its own editing
+        showUndo();
+        QVERIFY(undo->isEnabled());
+        search->setEnabled(true);
+        search->setFocus();
+        QVERIFY(search->hasFocus());
+        QTest::keyClicks(search, QStringLiteral("ab"));
+        QTest::keySequence(search, QKeySequence(QKeySequence::Undo));
+        QCOMPARE(undoCalls, 1);
+        QVERIFY(!bar->isHidden());
+
+        // Closing the notice withdraws it
+        bar->dismiss();
+        QVERIFY(!undo->isEnabled());
+    }
+
+    void openMessageWindowFromTheMenu()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
+        seedTwoAccounts(directory, settings);
+
+        Gui::MainWindow window(&settings);
+        auto *open = window.findChild<QAction *>(QStringLiteral("action_open_messagewindow"));
+        QVERIFY(open);
+        QCOMPARE(open->shortcut(), QKeySequence(QStringLiteral("Ctrl+Return")));
+        QMenu *messageMenu = nullptr;
+        for (QMenu *menu : window.findChildren<QMenu *>()) {
+            if (menu->title() == QLatin1String("&Message"))
+                messageMenu = menu;
+        }
+        QVERIFY(messageMenu);
+        QVERIFY(messageMenu->actions().contains(open));
+        // The key stays with the message list rather than the whole window
+        QVERIFY(!window.actions().contains(open));
+        QVERIFY(window.findChild<Gui::MsgListView *>(QStringLiteral("messageListView"))->actions().contains(open));
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+        QVERIFY(open->isVisible());
+#else
+        QVERIFY(!open->isVisible());
+#endif
+        // Nothing to open before a message is current
+        QVERIFY(!open->isEnabled());
     }
 
     void quickActionsOffline()
@@ -1909,7 +2042,10 @@ private slots:
             else
                 panels << panel;
         }
+#ifdef IMPRESARIO_HAVE_WEBENGINE
+        // The embedded panels need the message reader
         QVERIFY(!panels.isEmpty());
+#endif
 
         dense->trigger();
         QVERIFY(dense->isChecked());
@@ -2124,7 +2260,10 @@ private slots:
         for (const QModelIndex &index : std::as_const(translated))
             QVERIFY(index.isValid() && index.model() == &messages);
 
-        // Up and Down step over the headers of expanded groups; Left and Right collapse and expand a group
+        // Up and Down step over the headers of expanded groups; Left and Right collapse and expand a group,
+        // mirrored in a right-to-left layout
+        const Qt::Key collapseKey = tree->isRightToLeft() ? Qt::Key_Right : Qt::Key_Left;
+        const Qt::Key expandKey = tree->isRightToLeft() ? Qt::Key_Left : Qt::Key_Right;
         const QModelIndex lastUnread = groups.index(groups.rowCount(unread) - 1, 0, unread);
         tree->setCurrentIndex(lastUnread);
         QTest::keyPress(tree, Qt::Key_Down);
@@ -2132,9 +2271,9 @@ private slots:
         QTest::keyPress(tree, Qt::Key_Up);
         QCOMPARE(tree->currentIndex().siblingAtColumn(0), lastUnread);
         tree->setCurrentIndex(read);
-        QTest::keyPress(tree, Qt::Key_Left);
+        QTest::keyPress(tree, collapseKey);
         QVERIFY(!tree->isExpanded(read));
-        QTest::keyPress(tree, Qt::Key_Right);
+        QTest::keyPress(tree, expandKey);
         QVERIFY(tree->isExpanded(read));
         tree->setModel(nullptr);
     }

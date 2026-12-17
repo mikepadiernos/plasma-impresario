@@ -401,7 +401,7 @@ private:
     enum { ReadingLine, ReadingNumberOfBytes } readingMode;
     QByteArray currentLine;
     int oldLiteralPosition;
-    uint readingBytes;
+    uint readingBytes = 0;
     QByteArray startTlsCommand;
     QByteArray startTlsReply;
     QByteArray compressDeflateCommand;

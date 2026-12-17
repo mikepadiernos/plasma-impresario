@@ -50,6 +50,38 @@ void RFCCodecsTest::testIMAPEncoding()
   QVERIFY( decoded == "Test.Cl&AOE-udio" );
 }
 
+void RFCCodecsTest::testIMAPDecodingTruncated()
+{
+    QFETCH(QByteArray, raw);
+    QFETCH(QString, decoded);
+
+    // Without its terminating null, reading past the name would read the bytes after it
+    const QByteArray buffer = raw + QByteArrayLiteral("-AOE-");
+    const QByteArray name = QByteArray::fromRawData(buffer.constData(), raw.size());
+    QCOMPARE(decodeImapFolderName(name), decoded);
+}
+
+void RFCCodecsTest::testQuotedPrintableEncodeAtEnd()
+{
+    // The byte after the input is a line feed, which must not make the space look like the end of a line
+    const QByteArray buffer = QByteArrayLiteral("a \r\n");
+    const QByteArray input = QByteArray::fromRawData(buffer.constData(), 3);
+    QCOMPARE(Imap::quotedPrintableEncode(input), QByteArrayLiteral("a =0D"));
+    QCOMPARE(Imap::quotedPrintableEncode(QByteArrayLiteral("a \r\nb")), QByteArrayLiteral("a=20\r\nb"));
+}
+
+void RFCCodecsTest::testIMAPDecodingTruncated_data()
+{
+    QTest::addColumn<QByteArray>("raw");
+    QTest::addColumn<QString>("decoded");
+
+    QTest::newRow("ends-after-ampersand") << QByteArray("INBOX&") << QStringLiteral("INBOX");
+    QTest::newRow("ends-inside-base64") << QByteArray("Test&APg") << QStringLiteral("Test\u00F8");
+    QTest::newRow("ends-inside-character") << QByteArray("Test&AP") << QStringLiteral("Test");
+    QTest::newRow("only-ampersand") << QByteArray("&") << QString();
+    QTest::newRow("empty") << QByteArray() << QString();
+}
+
 void RFCCodecsTest::testDecodeRFC2047String()
 {
     QFETCH( QByteArray, raw );

@@ -52,6 +52,8 @@ public:
     bool needsMailbox() const override {return true;}
 
     QString targetMailboxName() const;
+    /** @short A move which failed after the copy succeeded, so the originals are still in place next to the copies */
+    bool copiedWithoutRemoving() const;
     /** @short UIDVALIDITY of the target mailbox as reported by COPYUID, or zero if the server did not report it */
     uint copyUidValidity() const;
     /** @short Source UIDs as reported by COPYUID (RFC 4315), in the server's order */
@@ -78,6 +80,7 @@ private:
     /** @short UIDs sent to the server */
     Imap::Uids requestedUids;
     uint m_copyUidValidity = 0;
+    bool m_copiedWithoutRemoving = false;
     Imap::Uids m_copyUidSource;
     Imap::Uids m_copyUidDestination;
 };

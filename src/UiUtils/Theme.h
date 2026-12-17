@@ -102,6 +102,9 @@ struct Layers {
     Values global;
     /** The theme profile of the active workspace; empty for none */
     Values profile;
+    /** Whether profile holds only the options the workspace selected: they replace the values below them, and the
+     * options it leaves out keep those values rather than going back to their defaults */
+    bool partialProfile = false;
     /** The workspace's overrides; entries outside overrideEntries() are ignored
      */
     Values overrides;
@@ -110,6 +113,39 @@ struct Layers {
 /** @short Every option's value after layering defaults, global settings, the
  * profile and the overrides */
 Values resolve(const Layers &layers);
+
+/** @short The layer a value in effect comes from, in the order Plasma Impresario and Plasma Opus share
+
+The shared order is Plasma defaults, the global theme profile, workspace overrides and the custom stylesheet. The
+global settings are the global theme profile here, as applying or following a profile writes its values into them;
+the active workspace adds its theme profile and its own overrides. The custom stylesheet is the top layer, and its
+entries report the layer holding the stylesheet in effect.
+*/
+enum class Source {
+    /** Plasma's own appearance: the option's default */
+    Plasma,
+    /** The global settings */
+    Global,
+    /** The theme profile of the active workspace */
+    Profile,
+    /** The overrides of the active workspace */
+    Workspace,
+};
+
+/** @short The layer whose value of @arg entry resolve() uses
+
+A value of the global settings at its default reports Plasma, as the settings do not store it. So does a value of a
+whole profile at its default: a profile holds every option it covers, and it returns the ones it leaves out to their
+defaults. The options a partial profile holds report it whatever their values, as they replace the global ones.
+*/
+Source source(const Layers &layers, const QString &entry);
+/** @short @arg layers without the value of @arg entry in the layer source() reports, so that the value below it
+applies; unchanged when that is Plasma
+
+For a whole profile, which is stored with every option, this is the same as setting the default; for a partial
+profile, as deselecting the option in the workspace.
+*/
+Layers withoutValue(const Layers &layers, const QString &entry);
 
 /** @short The entries suspended while a high-contrast colour scheme is in use
  */

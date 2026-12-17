@@ -17,6 +17,7 @@
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -123,6 +124,7 @@ int runChild(QApplication &app, const QString &phase)
     settings.setValue(Common::SettingsNames::imapMethodKey, Common::SettingsNames::methodSSL);
     settings.setValue(Common::SettingsNames::imapStartMode, Common::SettingsNames::netOffline);
     settings.setValue(Common::SettingsNames::guiShowSystray, false);
+    UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
     settings.setValue(Common::SettingsNames::msaMethodKey, Common::SettingsNames::methodSENDMAIL);
     Gui::MainWindow window(&settings);
     if (phase != QLatin1String("read"))

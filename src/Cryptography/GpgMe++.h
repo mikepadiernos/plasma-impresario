@@ -37,17 +37,19 @@ class Signature;
 
 namespace Cryptography {
 
+/** Every flag starts false, so a result that is filled in only partly never
+ * reports a valid signature */
 struct SignatureDataBundle {
-    bool wasSigned;
-    bool isValidDisregardingTrust;
-    bool isValidTrusted;
+    bool wasSigned = false;
+    bool isValidDisregardingTrust = false;
+    bool isValidTrusted = false;
     QString tldrStatus;
     QString longStatus;
     QString statusIcon;
     QString signatureUid;
     QDateTime signatureDate;
-    bool keyMissing;
-    bool isBad;
+    bool keyMissing = false;
+    bool isBad = false;
 };
 
 /** @short What sort of crypto messages is this? */

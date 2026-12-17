@@ -94,7 +94,7 @@ void MessageRowsMenu::setCards(bool cards)
 
 void MessageRowsMenu::followAppearance()
 {
-    // The style can change with a workspace or in the Theme settings; columns stay columns
+    // The style can change with a workspace or in the Themes settings; columns stay columns
     if (m_columns->isChecked() || cardsInEffect() == m_cards->isChecked())
         return;
     (cardsInEffect() ? m_cards : m_multiLine)->setChecked(true);

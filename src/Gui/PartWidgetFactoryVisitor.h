@@ -44,28 +44,26 @@ It is used by PartWalker which traverses the mail tree and builds up a messageVi
 class PartWidgetFactoryVisitor: public UiUtils::PartVisitor<QWidget *, MessageView *>
 {
 public:
-    virtual ~PartWidgetFactoryVisitor();
-    virtual QWidget *visitError(QString text, QWidget *parent);
-    virtual QWidget *visitLoadablePart(QWidget *parent, Imap::Network::MsgPartNetAccessManager *manager, const QModelIndex &part,
-                                            PartWidgetFactory *factory, int recursionDepth,
-                                            const UiUtils::PartLoadingOptions loadingMode);
-    virtual QWidget *visitAttachmentPart(QWidget *parent, Imap::Network::MsgPartNetAccessManager *manager, const QModelIndex &m_partIndex,
-                                      MessageView *messageView, QWidget *contentView);
-    virtual QWidget *visitMultipartAlternative(QWidget *parent, PartWidgetFactory *factory, const QModelIndex &partIndex,
-                                                  const int recursionDepth, const UiUtils::PartLoadingOptions options);
-    virtual QWidget *visitMultipartEncryptedView(QWidget *parent, PartWidgetFactory *factory, const QModelIndex &partIndex, const int recursionDepth,
-                                              const UiUtils::PartLoadingOptions loadingOptions);
-    virtual QWidget *visitMultipartSignedView(QWidget *parent, PartWidgetFactory *factory, const QModelIndex &partIndex, const int recursionDepth,
-                                              const UiUtils::PartLoadingOptions loadingOptions);
-    virtual QWidget *visitGenericMultipartView(QWidget *parent,
-                                              PartWidgetFactory *factory, const QModelIndex &partIndex,
-                                              int recursionDepth, const UiUtils::PartLoadingOptions options);
-    virtual QWidget *visitMessage822View(QWidget *parent,
-                                 PartWidgetFactory *factory, const QModelIndex &partIndex,
-                                 int recursionDepth, const UiUtils::PartLoadingOptions options);
-    virtual QWidget *visitSimplePartView(QWidget *parent, Imap::Network::MsgPartNetAccessManager *manager, const QModelIndex &partIndex,
-                                 MessageView *messageView);
-    virtual void applySetHidden(QWidget *view);
+    ~PartWidgetFactoryVisitor() override;
+    QWidget *visitError(QString text, QWidget *parent) override;
+    QWidget *visitLoadablePart(QWidget *parent, Imap::Network::MsgPartNetAccessManager *manager,
+        const QModelIndex &part, PartWidgetFactory *factory, int recursionDepth,
+        const UiUtils::PartLoadingOptions loadingMode) override;
+    QWidget *visitAttachmentPart(QWidget *parent, Imap::Network::MsgPartNetAccessManager *manager,
+        const QModelIndex &m_partIndex, MessageView *messageView, QWidget *contentView) override;
+    QWidget *visitMultipartAlternative(QWidget *parent, PartWidgetFactory *factory, const QModelIndex &partIndex,
+        const int recursionDepth, const UiUtils::PartLoadingOptions options) override;
+    QWidget *visitMultipartEncryptedView(QWidget *parent, PartWidgetFactory *factory, const QModelIndex &partIndex,
+        const int recursionDepth, const UiUtils::PartLoadingOptions loadingOptions) override;
+    QWidget *visitMultipartSignedView(QWidget *parent, PartWidgetFactory *factory, const QModelIndex &partIndex,
+        const int recursionDepth, const UiUtils::PartLoadingOptions loadingOptions) override;
+    QWidget *visitGenericMultipartView(QWidget *parent, PartWidgetFactory *factory, const QModelIndex &partIndex,
+        int recursionDepth, const UiUtils::PartLoadingOptions options) override;
+    QWidget *visitMessage822View(QWidget *parent, PartWidgetFactory *factory, const QModelIndex &partIndex,
+        int recursionDepth, const UiUtils::PartLoadingOptions options) override;
+    QWidget *visitSimplePartView(QWidget *parent, Imap::Network::MsgPartNetAccessManager *manager,
+        const QModelIndex &partIndex, MessageView *messageView) override;
+    void applySetHidden(QWidget *view) override;
 };
 
 }

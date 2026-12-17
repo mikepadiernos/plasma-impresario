@@ -750,7 +750,7 @@ QModelIndex MsgListView::moveCursor(CursorAction cursorAction, Qt::KeyboardModif
     };
     if (!isExpandedHeader(next))
         return next;
-    bool downwards;
+    bool downwards = false;
     switch (cursorAction) {
     case MoveDown:
     case MovePageDown:

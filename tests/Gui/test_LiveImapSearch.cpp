@@ -3,7 +3,6 @@
 */
 #include "Common/MetaTypes.h"
 #include "Common/SettingsNames.h"
-#include "Gui/EnvelopeView.h"
 #include "Gui/InlineNotificationBar.h"
 #include "Gui/MailBoxTreeView.h"
 #include "Gui/MessageListWidget.h"
@@ -35,12 +34,14 @@
 #include "UiUtils/SearchScope.h"
 #include "configure.cmake.h"
 #ifdef IMPRESARIO_HAVE_WEBENGINE
+#include "Gui/EnvelopeView.h"
 #include "Gui/MessageView.h"
 #include "Gui/WebEngineMessageProfile.h"
 #endif
 #include "static_plugins.h"
 
 #include "Plugins/PluginManager.h"
+#include "UiUtils/SettingsStore.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -258,6 +259,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"),
                           QStringList{QStringLiteral("account-1"), QStringLiteral("account-2"), QStringLiteral("account-3")});
@@ -475,6 +477,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1"), QStringLiteral("account-2")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -590,6 +593,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -701,6 +705,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -841,7 +846,9 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::autoMarkReadEnabled, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("Reading/AutoMarkRead"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -1040,7 +1047,9 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::autoMarkReadEnabled, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("Reading/AutoMarkRead"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -1188,7 +1197,9 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::autoMarkReadEnabled, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("Reading/AutoMarkRead"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1"), QStringLiteral("account-2")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -1411,6 +1422,9 @@ private slots:
      */
     void showsMailingLists()
     {
+#ifndef IMPRESARIO_HAVE_WEBENGINE
+        QSKIP("The mailing list header is part of the message reader, which needs Qt WebEngine");
+#else
         bool ok = false;
         const int port = qEnvironmentVariableIntValue("PLASMA_TEST_IMAPS_PORT", &ok);
         QVERIFY(ok && port > 0 && port <= 65535);
@@ -1418,6 +1432,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -1426,6 +1441,7 @@ private slots:
         settings.setValue(QStringLiteral("accountPasswords/account-1/imap"), syntheticPassword);
         // The second run of the query syntax test expects the release notes to stay unread
         settings.setValue(Common::SettingsNames::autoMarkReadEnabled, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("Reading/AutoMarkRead"), false);
         settings.sync();
         configureAccount(directory.filePath(QStringLiteral("main-account-1.conf")), port, QStringLiteral("gamma@example.test"));
         auto config = KSharedConfig::openConfig(QStringLiteral("plasma-impresariorc"));
@@ -1541,6 +1557,7 @@ private slots:
 
         searches.deleteGroup();
         QVERIFY(config->sync());
+#endif
     }
 
     void clearsSearchAndFiltersInOneStep()
@@ -1553,6 +1570,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -1561,6 +1579,7 @@ private slots:
         settings.setValue(QStringLiteral("accountPasswords/account-1/imap"), syntheticPassword);
         // Clicking messages must not change their flags, which the later searches of the same folder rely on
         settings.setValue(Common::SettingsNames::autoMarkReadEnabled, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("Reading/AutoMarkRead"), false);
         settings.sync();
         configureAccount(directory.filePath(QStringLiteral("main-account-1.conf")), port, QStringLiteral("gamma@example.test"));
 
@@ -1676,6 +1695,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"),
                           QStringList{QStringLiteral("account-1"), QStringLiteral("account-2"), QStringLiteral("account-3")});
@@ -1687,6 +1707,7 @@ private slots:
         for (const QString &id : {QStringLiteral("account-1"), QStringLiteral("account-2"), QStringLiteral("account-3")})
             settings.setValue(QStringLiteral("accountPasswords/%1/imap").arg(id), syntheticPassword);
         settings.setValue(Common::SettingsNames::autoMarkReadEnabled, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("Reading/AutoMarkRead"), false);
         settings.sync();
         configureAccount(directory.filePath(QStringLiteral("main-account-1.conf")), port, QStringLiteral("alpha@example.test"));
         configureAccount(directory.filePath(QStringLiteral("main-account-2.conf")), port, QStringLiteral("beta@example.test"));
@@ -1901,6 +1922,7 @@ private slots:
         QVERIFY(directory.isValid());
         QSettings settings(directory.filePath(QStringLiteral("main.ini")), QSettings::IniFormat);
         settings.setValue(Common::SettingsNames::guiShowSystray, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("General/ShowTrayIcon"), false);
         settings.setValue(Common::SettingsNames::passwordPlugin, QStringLiteral("cleartextpassword"));
         settings.setValue(QStringLiteral("accounts/ids"), QStringList{QStringLiteral("account-1"), QStringLiteral("account-2")});
         settings.setValue(QStringLiteral("accounts/active"), QStringLiteral("account-1"));
@@ -1910,6 +1932,7 @@ private slots:
         settings.setValue(QStringLiteral("accountPasswords/account-1/imap"), syntheticPassword);
         settings.setValue(QStringLiteral("accountPasswords/account-2/imap"), syntheticPassword);
         settings.setValue(Common::SettingsNames::autoMarkReadEnabled, false);
+        UiUtils::SettingsStore::setAppValue(QStringLiteral("Reading/AutoMarkRead"), false);
         settings.sync();
         configureAccount(directory.filePath(QStringLiteral("main-account-1.conf")), port, QStringLiteral("alpha@example.test"));
         configureAccount(directory.filePath(QStringLiteral("main-account-2.conf")), port, QStringLiteral("beta@example.test"));

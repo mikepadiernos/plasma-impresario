@@ -55,12 +55,18 @@ struct SettingsContext {
     };
     QList<Activity> activities;
     bool activitiesAvailable = false;
+    /** @short The id of the workspace whose appearance applies now; empty for none */
+    QString activeWorkspace;
     /** @short Integrations which are set up on this computer */
     UiUtils::SettingsSchema::Features available;
     /** @short Single-key shortcuts of the window, which Vim mode may shadow */
     QList<QKeySequence> shortcuts;
 
     std::function<void()> configureNotifications;
+    /** @short Show another group of the settings dialog; unset when the groups are not in one dialog */
+    std::function<void(UiUtils::SettingsSchema::Group group)> showGroup;
+    /** @short Open Plasma's notification settings for this application; unset when they cannot be opened */
+    std::function<void()> plasmaNotificationSettings;
     std::function<void(QWidget *parent)> manageSearchIndex;
     std::function<void()> clearSearchHistory;
     /** @short Ask a yes-or-no question; true for yes */
@@ -88,10 +94,6 @@ struct SettingsContext {
     /** @short Disconnect a Nextcloud account and revoke its app password; @arg done gets a warning or nothing */
     std::function<void(QWidget *parent, const QString &id, std::function<void(const QString &warning)> done)>
         disconnectNextcloud;
-
-    /** @short The profile's settings, where settings which predate KConfig keep
-     * their application value */
-    QSettings *legacy = nullptr;
 };
 
 /** @short A group of the application settings, shown as one page of the
@@ -107,6 +109,9 @@ public:
     QWidget *asWidget() override;
     bool checkValidity() const override;
     bool passwordFailures(QString &message) const override;
+    /** @short Undo what the page shows in the window before it is saved, such as a preview, when the dialog is
+     * cancelled; what is already saved stays */
+    virtual void discardChanges();
 
 public slots:
     void updateWidgets();
@@ -122,15 +127,29 @@ protected:
     QFormLayout *addSection(const QString &title);
     /** @short A note under the rows of a section, in a smaller font */
     QLabel *addNote(QFormLayout *form, const QString &text);
+    /** @short A note under @arg controls, which take effect at once rather than on Save, saying that Cancel does not
+     * undo them; screen readers announce it with each control */
+    QLabel *addImmediateNote(QFormLayout *form, const QList<QWidget *> &controls, const QString &text);
+    /** @short A note saying that the setting @arg key waits for a restart or a reconnection; nullptr when it does not
+     */
+    QLabel *addActivationNote(QFormLayout *form, const QString &key);
+    /** @short A note saying how many accounts and folders replace the settings @arg keys, with a button to show them
+     * on the Accounts page; the note is updated each time the page is shown */
+    void addOverridesNote(QFormLayout *form, const QStringList &keys);
     KSharedConfig::Ptr config() const;
     QVariant application(const QString &key) const;
     void setApplication(const QString &key, const QVariant &value);
+    void showEvent(QShowEvent *event) override;
 
     const SettingsContext &m_context;
 
 private:
+    void updateOverridesNote();
+
     UiUtils::SettingsSchema::Group m_group;
     QVBoxLayout *m_contents;
+    QStringList m_overrideKeys;
+    QLabel *m_overridesNote = nullptr;
 };
 
 /** @short Starting, the system tray and running in the background */
@@ -159,6 +178,8 @@ private:
     using Target = std::pair<QString, QString>;
     void fillScopes();
     void showOverrides();
+    /** @short The folders of an account; the account is asked only once it reports some */
+    QStringList knownFolders(const QString &accountId);
     UiUtils::SettingsSchema::Values storedValues(const Target &target) const;
     UiUtils::SettingsSchema::Values values(const Target &target) const;
     void setPending(const QString &key, const QVariant &value);
@@ -170,8 +191,11 @@ private:
     QGridLayout *m_rows;
     QWidget *m_rowsWidget;
     QLabel *m_empty;
+    QLabel *m_foldersNote;
     /** Changes not saved yet; an invalid value removes the override */
     QMap<Target, UiUtils::SettingsSchema::Values> m_pending;
+    /** Folders already listed per account, so switching accounts does not list them again */
+    QMap<QString, QStringList> m_knownFolders;
 };
 
 /** @short Layout presets, the folder sidebar, the header, tabs and favorite
@@ -190,6 +214,7 @@ private:
 
     QComboBox *m_preset;
     QComboBox *m_sidebar;
+    QComboBox *m_navigationToolbar;
     QCheckBox *m_header;
     QCheckBox *m_symbolicTray;
     QCheckBox *m_tabs;
@@ -202,6 +227,7 @@ class ReadingGroup : public SettingsGroupPage
 {
     Q_OBJECT
 public:
+    /** Without @arg general, as in tests, the page leaves out the widgets of the General page */
     ReadingGroup(GeneralPage *general, const SettingsContext &context, QWidget *parent);
 
 protected:
@@ -230,11 +256,21 @@ protected:
     void saveSettings() override;
 };
 
+/** @short The command line of kcmshell6 which opens Plasma's notification settings for this application */
+QStringList plasmaNotificationSettingsArguments();
+
+/** @short Opens Plasma's notification settings for this application through kcmshell6
+
+Empty when kcmshell6 is not installed, which leaves the button disabled.
+*/
+std::function<void()> plasmaNotificationSettingsLauncher(QWidget *window);
+
 /** @short The unread count and the notifications of new mail */
 class NotificationsGroup : public SettingsGroupPage
 {
     Q_OBJECT
 public:
+    /** Without @arg general, as in tests, the page leaves out the unread count */
     NotificationsGroup(GeneralPage *general, const SettingsContext &context, QWidget *parent);
 
 protected:
@@ -291,6 +327,7 @@ private:
     QLabel *m_notesReason;
     QLineEdit *m_notesFolder;
     QCheckBox *m_workContext;
+    QLabel *m_workContextReason;
 };
 
 /** @short Accounts, a notes folder and a Plasma Activity which belong together
@@ -300,6 +337,11 @@ class WorkspacesGroup : public SettingsGroupPage
     Q_OBJECT
 public:
     WorkspacesGroup(const SettingsContext &context, QWidget *parent);
+
+    /** @short The workspaces as the page shows them, with changes not saved yet */
+    const QList<UiUtils::Workspaces::Workspace> &workspaces() const;
+    /** @short Replace the workspace with the id of @arg workspace, as another page changed it */
+    void updateWorkspace(const UiUtils::Workspaces::Workspace &workspace);
 
 protected:
     void saveSettings() override;
@@ -347,6 +389,9 @@ private:
     UiUtils::Keymap::Profile profile() const;
     void importProfile();
     void exportProfile();
+    void exportOpusProfile();
+    /** @short Asks where to save @arg contents and saves them; returns the file, or nothing when not saved */
+    QString writeProfile(const QString &title, const QString &suggested, const QByteArray &contents);
     void chooseFollowed();
 
     QCheckBox *m_vimMode;

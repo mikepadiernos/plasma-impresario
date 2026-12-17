@@ -139,6 +139,8 @@ public:
     void setSslMode(const QString &sslMode);
     int numberRefreshInterval() const;
     void setNumberRefreshInterval(const int interval);
+    /** @short Whether the next doConnect() reports the application's versions in its IMAP ID */
+    void setRevealVersions(bool reveal);
 
     QString accountName() const;
 
@@ -202,6 +204,7 @@ private:
 
     QSettings *m_settings;
     QSettings *m_appSettings;
+    bool m_revealVersions = true;
     Imap::Mailbox::Model *m_imapModel;
     Imap::Mailbox::SearchIndexer *m_searchIndexer = nullptr;
     QPointer<Imap::Mailbox::HeaderBackfill> m_headerBackfill;

@@ -77,7 +77,7 @@ class SslSocketFactory: public SocketFactory
     /** @short Port number */
     quint16 port;
     /** @short Specify Proxy Settings for connection */
-    ProxySettings m_proxySettings;
+    ProxySettings m_proxySettings = ProxySettings::RespectSystemProxy;
     /** @short Protocol for the requested connection */
     QString m_protocolTag;
 public:
@@ -95,7 +95,7 @@ class TlsAbleSocketFactory: public SocketFactory
     /** @short Port number */
     quint16 port;
     /** @short Specify Proxy Settings for connection */
-    ProxySettings m_proxySettings;
+    ProxySettings m_proxySettings = ProxySettings::RespectSystemProxy;
     /** @short Protocol for the requested connection */
     QString m_protocolTag;
 public:

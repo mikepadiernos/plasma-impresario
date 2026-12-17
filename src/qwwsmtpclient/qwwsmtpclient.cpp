@@ -53,8 +53,8 @@ CONNECTION ESTABLISHMENT
 
 struct SMTPCommand {
     enum Type { Connect, Disconnect, StartTLS, Authenticate, Mail, MailBurl, RawCommand, AuthenticateSasl };
-    int id;
-    Type type;
+    int id = 0;
+    Type type = Connect;
     QVariant data;
     QVariant extra;
 };
@@ -64,9 +64,9 @@ public:
     QwwSmtpClientPrivate(QwwSmtpClient *qq) {
         q = qq;
     }
-    QSslSocket *socket;
+    QSslSocket *socket = nullptr;
 
-    QwwSmtpClient::State state;
+    QwwSmtpClient::State state = QwwSmtpClient::Disconnected;
     void setState(QwwSmtpClient::State s);
     void parseOption(const QString &buffer);
 
@@ -86,8 +86,8 @@ public:
     void sendQuit();
     void sendRcpt();
 
-    int lastId;
-    bool inProgress;
+    int lastId = 0;
+    bool inProgress = false;
     QString localName;
     QString localNameEncrypted;
     QString errorString;
